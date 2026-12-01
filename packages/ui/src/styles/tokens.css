@@ -1,0 +1,135 @@
+/*
+ * Design tokens.
+ *
+ * Direction: instrument panel / technical drawing. Graphite surfaces, hairline
+ * rules, monospace data, one signal colour (orange) used only for focus,
+ * selection and the primary action. Semantic colours are reserved for state.
+ */
+
+:root {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --fs-micro: 10px; /* labels, axis ticks */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px; /* body */
+  --fs-lg: 15px;
+  --fs-xl: 20px;
+  --fs-display: 28px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+
+  --topbar-h: 44px;
+  --statusbar-h: 26px;
+  --rail-w: 212px;
+  --rail-w-collapsed: 52px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur: 120ms;
+
+  /* Environment colours (also used for the top band) */
+  --env-dev: #3ddc97;
+  --env-test: #6aa9ff;
+  --env-staging: #ffb020;
+  --env-prod: #ff4d4f;
+  --env-other: #8b95a3;
+}
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0b0d10;
+  --bg-grid: rgba(139, 149, 163, 0.045);
+  --surface-1: #101318;
+  --surface-2: #151920;
+  --surface-3: #1b2028;
+  --surface-hover: #1a1f27;
+  --surface-active: #20262f;
+
+  --line: #222831;
+  --line-strong: #2f3641;
+  --line-soft: #191d24;
+
+  --text-1: #dde2e9;
+  --text-2: #98a2b0;
+  --text-3: #636d7b;
+  --text-inverse: #0b0d10;
+
+  --accent: #ff7a1a;
+  --accent-strong: #ff8f3d;
+  --accent-soft: rgba(255, 122, 26, 0.12);
+  --accent-line: rgba(255, 122, 26, 0.45);
+
+  --ok: #3ddc97;
+  --ok-soft: rgba(61, 220, 151, 0.12);
+  --warn: #ffb020;
+  --warn-soft: rgba(255, 176, 32, 0.12);
+  --err: #ff5c5c;
+  --err-soft: rgba(255, 92, 92, 0.12);
+  --info: #6aa9ff;
+  --info-soft: rgba(106, 169, 255, 0.12);
+  --muted: #636d7b;
+  --muted-soft: rgba(99, 109, 123, 0.16);
+
+  --focus-ring: 0 0 0 1px var(--bg), 0 0 0 2px var(--accent);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--line-strong);
+  --led-glow: 0 0 6px currentColor;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* Drafting paper */
+  --bg: #efeee9;
+  --bg-grid: rgba(22, 24, 28, 0.05);
+  --surface-1: #f8f7f3;
+  --surface-2: #fdfcfa;
+  --surface-3: #ffffff;
+  --surface-hover: #f0efe9;
+  --surface-active: #e8e6df;
+
+  --line: #d8d5cc;
+  --line-strong: #bfbbb0;
+  --line-soft: #e6e3db;
+
+  --text-1: #16181c;
+  --text-2: #4d535c;
+  --text-3: #80858d;
+  --text-inverse: #ffffff;
+
+  --accent: #e2570a;
+  --accent-strong: #c94b06;
+  --accent-soft: rgba(226, 87, 10, 0.1);
+  --accent-line: rgba(226, 87, 10, 0.45);
+
+  --ok: #0f9a5f;
+  --ok-soft: rgba(15, 154, 95, 0.1);
+  --warn: #b57400;
+  --warn-soft: rgba(181, 116, 0, 0.1);
+  --err: #d42f2f;
+  --err-soft: rgba(212, 47, 47, 0.09);
+  --info: #2364c8;
+  --info-soft: rgba(35, 100, 200, 0.09);
+  --muted: #80858d;
+  --muted-soft: rgba(128, 133, 141, 0.14);
+
+  --env-dev: #0f9a5f;
+  --env-test: #2364c8;
+  --env-staging: #c98500;
+  --env-prod: #d42f2f;
+  --env-other: #80858d;
+
+  --shadow-pop: 0 12px 32px rgba(40, 36, 28, 0.16), 0 0 0 1px var(--line-strong);
+  --led-glow: none;
+}

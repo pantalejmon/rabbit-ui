@@ -1,0 +1,32 @@
+[
+  {
+    "vhost": "shop",
+    "component": "shovel",
+    "name": "outbox-to-archive",
+    "value": {
+      "src-protocol": "amqp091",
+      "src-uri": "amqp:///shop",
+      "src-queue": "outbox.archive",
+      "dest-protocol": "amqp091",
+      "dest-uri": "amqp://admin:admin@rabbit-b:5672/archive",
+      "dest-exchange": "archive",
+      "dest-add-forward-headers": true,
+      "ack-mode": "on-confirm",
+      "src-delete-after": "never"
+    }
+  },
+  {
+    "vhost": "shop",
+    "component": "shovel",
+    "name": "broken-shovel",
+    "value": {
+      "src-protocol": "amqp091",
+      "src-uri": "amqp:///shop",
+      "src-queue": "orders.dlq",
+      "dest-protocol": "amqp091",
+      "dest-uri": "amqp://admin:admin@does-not-exist.invalid:5672/%2F",
+      "dest-queue": "nowhere",
+      "ack-mode": "on-confirm"
+    }
+  }
+]

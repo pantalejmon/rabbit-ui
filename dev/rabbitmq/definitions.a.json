@@ -1,0 +1,362 @@
+{
+  "users": [
+    {
+      "name": "admin",
+      "password_hash": "kI0uxPMxFJldyZhPcBkCW4nQ9VUVfhcIQ/zX0+9qVtkDH5Rx",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "administrator"
+      ]
+    },
+    {
+      "name": "viewer",
+      "password_hash": "kI0uxNJKw7nRr9lPrK4BxKKAMfjP0wkt3opb8MHqR29et3HI",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "monitoring"
+      ]
+    },
+    {
+      "name": "dev",
+      "password_hash": "kI0uxIACM1Gqp6FQLpKu67SbEQVsdt9KGUNTZR0y7q1CeJwh",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "management"
+      ]
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "/"
+    },
+    {
+      "name": "shop"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "admin",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    },
+    {
+      "user": "admin",
+      "vhost": "shop",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    },
+    {
+      "user": "viewer",
+      "vhost": "shop",
+      "configure": "^$",
+      "write": "^$",
+      "read": ".*"
+    },
+    {
+      "user": "dev",
+      "vhost": "shop",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "policies": [
+    {
+      "vhost": "shop",
+      "name": "payments-dlx",
+      "pattern": "^payments\\.",
+      "apply-to": "queues",
+      "priority": 1,
+      "definition": {
+        "dead-letter-exchange": "orders.dlx"
+      }
+    },
+    {
+      "vhost": "shop",
+      "name": "orders-ae",
+      "pattern": "^payments$",
+      "apply-to": "exchanges",
+      "priority": 0,
+      "definition": {
+        "alternate-exchange": "orders.unrouted"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "orders",
+      "vhost": "shop",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {
+        "alternate-exchange": "orders.unrouted"
+      }
+    },
+    {
+      "name": "orders.unrouted",
+      "vhost": "shop",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "orders.dlx",
+      "vhost": "shop",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "payments",
+      "vhost": "shop",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "notifications",
+      "vhost": "shop",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "audit",
+      "vhost": "shop",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": true,
+      "arguments": {}
+    },
+    {
+      "name": "events.headers",
+      "vhost": "shop",
+      "type": "headers",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "orders.created",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "orders.dlx"
+      }
+    },
+    {
+      "name": "orders.shipped",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 3600000
+      }
+    },
+    {
+      "name": "orders.unrouted",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "orders.dlq",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "payments.incoming",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "payments.refunds",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "notifications.email",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "notifications.sms",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "audit.log",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "stream",
+        "x-max-age": "7D"
+      }
+    },
+    {
+      "name": "events.eu",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "outbox.archive",
+      "vhost": "shop",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "hello",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "orders",
+      "vhost": "shop",
+      "destination": "orders.created",
+      "destination_type": "queue",
+      "routing_key": "order.created",
+      "arguments": {}
+    },
+    {
+      "source": "orders",
+      "vhost": "shop",
+      "destination": "orders.shipped",
+      "destination_type": "queue",
+      "routing_key": "order.*.shipped",
+      "arguments": {}
+    },
+    {
+      "source": "orders",
+      "vhost": "shop",
+      "destination": "audit",
+      "destination_type": "exchange",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "orders.unrouted",
+      "vhost": "shop",
+      "destination": "orders.unrouted",
+      "destination_type": "queue",
+      "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "orders.dlx",
+      "vhost": "shop",
+      "destination": "orders.dlq",
+      "destination_type": "queue",
+      "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "payments",
+      "vhost": "shop",
+      "destination": "payments.incoming",
+      "destination_type": "queue",
+      "routing_key": "payment.incoming",
+      "arguments": {}
+    },
+    {
+      "source": "payments",
+      "vhost": "shop",
+      "destination": "payments.refunds",
+      "destination_type": "queue",
+      "routing_key": "payment.refund",
+      "arguments": {}
+    },
+    {
+      "source": "notifications",
+      "vhost": "shop",
+      "destination": "notifications.email",
+      "destination_type": "queue",
+      "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "notifications",
+      "vhost": "shop",
+      "destination": "notifications.sms",
+      "destination_type": "queue",
+      "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "audit",
+      "vhost": "shop",
+      "destination": "audit.log",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "events.headers",
+      "vhost": "shop",
+      "destination": "events.eu",
+      "destination_type": "queue",
+      "routing_key": "",
+      "arguments": {
+        "x-match": "any",
+        "region": "eu",
+        "country": "pl"
+      }
+    }
+  ]
+}

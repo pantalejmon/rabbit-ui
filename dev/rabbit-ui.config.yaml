@@ -1,0 +1,32 @@
+# rabbit-ui config for local development against dev/docker-compose.yml.
+# Values support ${ENV_VAR} and ${ENV_VAR:-default} interpolation.
+server:
+  host: 127.0.0.1
+  port: 15680
+  readOnly: false
+  allowConnectionEdit: true
+  dataDir: ../.data # UI-added connections are stored here (git-ignored)
+
+connections:
+  - id: local-a
+    name: Local A
+    managementUrl: http://localhost:15672
+    amqpUrl: amqp://localhost:5672
+    username: admin
+    password: ${RABBIT_A_PASSWORD:-admin}
+    environment: dev
+
+  - id: local-a-viewer
+    name: Local A (monitoring user)
+    managementUrl: http://localhost:15672
+    username: viewer
+    password: viewer
+    environment: staging
+    readOnly: true
+
+  - id: local-b
+    name: Local B (archive)
+    managementUrl: http://localhost:15673
+    username: admin
+    password: admin
+    environment: prod

@@ -1,0 +1,86 @@
+import { memo } from 'react';
+import {
+  EdgeLabelRenderer,
+  getBezierPath,
+  useViewportStore,
+  type Edge,
+  type EdgeProps,
+} from '@xyflow/react';
+import type { TopologyEdge } from '@rabbit-ui/core';
+import { useCanvas } from './context';
+import { useNodeStats } from './stream';
+
+export type GraphEdge = Edge<{ edge: TopologyEdge }, 'topology'>;
+
+function labelOf(e: TopologyEdge): string | undefined {
+  if (e.kind === 'dead-letter')
+    return e.routingKey !== undefined ? `dlx → ${e.routingKey || '""'}` : 'dlx';
+  if (e.kind === 'alternate') return 'unroutable';
+  if (e.arguments && 'x-match' in e.arguments) {
+    const parts = Object.entries(e.arguments)
+      .filter(([k]) => k !== 'x-match')
+      .map(([k, v]) => `${k}=${String(v)}`);
+    return `${String(e.arguments['x-match'])}: ${parts.join(' ')}`;
+  }
+  return e.routingKey || undefined;
+}
+
+export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<GraphEdge>) {
+  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data } = props;
+  const e = data!.edge;
+  const { highlight, store, ratesAvailable } = useCanvas();
+  const showLabels = useViewportStore((s) => s.transform[2] > 0.6);
+  // Brokers report rates per exchange and per queue, not per binding: animate a
+  // binding when its target queue is receiving messages.
+  const targetStats = useNodeStats(store, e.target);
+  const sourceStats = useNodeStats(store, e.source);
+  const flowing =
+    ratesAvailable &&
+    e.kind === 'binding' &&
+    (targetStats?.publishIn ?? 0) > 0 &&
+    (sourceStats?.publishOut ?? 0) > 0;
+
+  const [path, lx, ly] = getBezierPath({
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    sourcePosition,
+    targetPosition,
+    curvature: 0.35,
+  });
+  const dim = highlight ? !highlight.edges.has(id) : false;
+  const hit = highlight ? highlight.edges.has(id) : false;
+  const label = labelOf(e);
+  const cls = `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}`;
+
+  return (
+    <>
+      <path d={path} className={cls} data-dim={dim} data-hit={hit} />
+      {/* wide invisible stroke for easier clicking */}
+      <path
+        d={path}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={14}
+        className="react-flow__edge-interaction"
+      />
+      {flowing && !dim && <path d={path} className="tedge-flow" />}
+      {label && (showLabels || hit) && (
+        <EdgeLabelRenderer>
+          <div
+            className={`tedge-label tedge-label--${e.kind} nodrag nopan`}
+            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
+            data-dim={dim}
+            data-hit={hit}
+            title={label}
+          >
+            {label}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  );
+});
+
+export const edgeTypes = { topology: TopologyEdgeView };

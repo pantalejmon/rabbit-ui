@@ -1,0 +1,32 @@
+# Two local brokers with a realistic fixture topology.
+#   rabbit-a: http://localhost:15672  (admin/admin, viewer/viewer, dev/dev)
+#   rabbit-b: http://localhost:15673  (admin/admin) – target for the cross-cluster shovel
+# Override the image to test other versions: RABBITMQ_IMAGE=rabbitmq:3.13-management
+name: rabbit-ui-dev
+
+x-broker: &broker
+  image: ${RABBITMQ_IMAGE:-rabbitmq:4-management}
+  healthcheck:
+    test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+    interval: 5s
+    timeout: 10s
+    retries: 30
+
+services:
+  rabbit-a:
+    <<: *broker
+    hostname: rabbit-a
+    ports: ['5672:5672', '15672:15672', '15692:15692']
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - ./rabbitmq/definitions.a.json:/etc/rabbitmq/definitions.json:ro
+
+  rabbit-b:
+    <<: *broker
+    hostname: rabbit-b
+    ports: ['5673:5672', '15673:15672']
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - ./rabbitmq/definitions.b.json:/etc/rabbitmq/definitions.json:ro

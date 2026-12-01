@@ -1,0 +1,99 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ManagementClient, type FetchLike } from '../src/client.js';
+import { ManagementApiError } from '../src/errors.js';
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+function client(
+  fetch: FetchLike,
+  extra: Partial<ConstructorParameters<typeof ManagementClient>[0]> = {},
+) {
+  return new ManagementClient({
+    url: 'http://mq:15672',
+    auth: { type: 'basic', username: 'ząb', password: 'p:ss' },
+    fetch,
+    retries: 2,
+    ...extra,
+  });
+}
+
+describe('ManagementClient', () => {
+  it('builds URLs, query and auth header', async () => {
+    const fetch = vi.fn<FetchLike>(async () => json(200, []));
+    await client(fetch).queues('/', { columns: ['name', 'messages'], disableStats: true });
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe('http://mq:15672/api/queues/%2F?columns=name%2Cmessages&disable_stats=true');
+    const header = (init.headers as Record<string, string>).authorization!;
+    expect(Buffer.from(header.replace('Basic ', ''), 'base64').toString('utf8')).toBe('ząb:p:ss');
+  });
+
+  it('supports bearer tokens', async () => {
+    const fetch = vi.fn<FetchLike>(async () => json(200, {}));
+    await client(fetch, { auth: { type: 'bearer', token: 't0k' } }).overview();
+    expect((fetch.mock.calls[0]![1].headers as Record<string, string>).authorization).toBe(
+      'Bearer t0k',
+    );
+  });
+
+  it('throws typed errors with broker reason', async () => {
+    const fetch = vi.fn<FetchLike>(async () =>
+      json(401, { error: 'not_authorised', reason: 'Not monitor user' }),
+    );
+    const err = await client(fetch)
+      .nodes()
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ManagementApiError);
+    expect(err).toMatchObject({ kind: 'forbidden', status: 401, brokerReason: 'Not monitor user' });
+    expect(fetch).toHaveBeenCalledTimes(1); // not retryable
+  });
+
+  it('retries idempotent requests on 5xx, then succeeds', async () => {
+    const fetch = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(json(503, {}))
+      .mockResolvedValueOnce(json(200, { cluster_name: 'c' }));
+    await expect(client(fetch).overview()).resolves.toMatchObject({ cluster_name: 'c' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry POST', async () => {
+    const fetch = vi.fn<FetchLike>(async () => json(503, {}));
+    await expect(client(fetch).request('POST', '/x', { body: {} })).rejects.toMatchObject({
+      kind: 'server',
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports non-JSON responses (wrong URL, proxy login page)', async () => {
+    const fetch = vi.fn<FetchLike>(async () => new Response('<html>login</html>', { status: 200 }));
+    await expect(client(fetch).overview()).rejects.toMatchObject({ kind: 'invalid_response' });
+  });
+
+  it('times out', async () => {
+    const fetch: FetchLike = (_url, init) =>
+      new Promise((_resolve, reject) =>
+        init.signal!.addEventListener('abort', () =>
+          reject(new DOMException('aborted', 'AbortError')),
+        ),
+      );
+    await expect(client(fetch, { timeoutMs: 20, retries: 0 }).overview()).rejects.toMatchObject({
+      kind: 'timeout',
+    });
+  });
+
+  it('collects pages until page_count', async () => {
+    const c = client(vi.fn<FetchLike>());
+    const pages = [
+      { items: [1, 2], page: 1, page_count: 2 },
+      { items: [3], page: 2, page_count: 2 },
+    ];
+    const fetchPage = vi.fn(async (p: number) => pages[p - 1] as never);
+    await expect(c.collectPages<number>(fetchPage)).resolves.toEqual([1, 2, 3]);
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+});

@@ -1,0 +1,95 @@
+# Compatibility & known limitations
+
+A living document. Every feature that only works in some setups adds a line here, and the UI
+explains the same thing where the feature is disabled.
+
+## Requirements
+
+| Needed for                    | Requirement                                                            |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| Everything                    | `rabbitmq_management` plugin, HTTP(S) access from the rabbit-ui server |
+| Shovel status                 | `rabbitmq_shovel_management` + user tag `monitoring`                   |
+| Creating / editing shovels    | `rabbitmq_shovel` + user tag `policymaker`                             |
+| Federation                    | `rabbitmq_federation_management`                                       |
+| Live topology events (M1)     | `rabbitmq_event_exchange` + an AMQP URL on the connection              |
+| Node health                   | user tag `monitoring`                                                  |
+| Policies & runtime parameters | user tag `policymaker`                                                 |
+| Definitions export / import   | user tag `administrator`                                               |
+
+User tags follow RabbitMQ's hierarchy: `administrator` ⊃ `monitoring`, `policymaker` ⊃
+`management`. rabbit-ui detects tags, plugins and metric settings per connection; open
+**Connections → Test connection** or the Overview page to see what a user can do.
+
+### Versions
+
+CI runs the integration tests against **RabbitMQ 3.13 and every 4.x line**. Older 3.x releases
+probably work for read-only features (the Management API is stable) but are best effort.
+
+## Known limitations
+
+### Broker API behaviour
+
+- **A missing user tag returns HTTP 401, not 403.** rabbit-ui distinguishes a bad password from a
+  missing permission by the broker's reason text (`Not monitor user`, `User not authorised to
+access object`).
+- **Right after a broker starts**, `/api/nodes` does not report enabled plugins for a few seconds.
+  Capabilities then show as _unknown_; refresh once the broker is fully up.
+- **Shovels that are still connecting may be missing from the shovel status list** for several
+  seconds (observed on 3.13). The shovel manager therefore combines definitions with status.
+- **Operator policies are not part of boot-time definitions import**, and whether they are applied
+  depends on broker settings – the effective policy shown by the API may not include them.
+
+### Metrics
+
+- Message rates come from the management statistics. Newer RabbitMQ versions deprecate this
+  collection and it may be disabled (`disable_stats`), in which case rates are not shown unless a
+  Prometheus source is configured (planned).
+- Message counts and rates are always polled – RabbitMQ has no push mechanism for them. The
+  rabbit-ui server polls once per connection regardless of how many browsers are open (M1).
+- Live topology updates use `rabbitmq_event_exchange` when available; otherwise polling. Events
+  need an **AMQP URL** on the connection, and the user needs read access to `amq.rabbitmq.event` in
+  the URL's vhost (where the plugin publishes, by default `/`). With events, bindings and policies
+  are still re-read every 60 s as a safety net, and after every reconnect.
+
+### Messages (M4)
+
+- Peeking messages through the Management API requeues them: order changes, the `redelivered`
+  flag is set and on quorum queues the delivery count grows – which can hit `delivery-limit` and
+  dead-letter or drop the message.
+- Stream queues cannot be read via the Management API; reading them needs AMQP access from the
+  rabbit-ui server.
+- Live tail creates a temporary queue on the broker.
+
+### Shovels (M2)
+
+- TLS certificate paths in shovel URIs refer to the **broker node's** filesystem.
+- Connectivity pre-checks run from the rabbit-ui server's network, not the broker's – firewalls and
+  DNS may differ.
+- Shovel URIs with passwords are stored as runtime parameters, readable by `policymaker` /
+  `administrator` users.
+- Static shovels (from `rabbitmq.conf` / `advanced.config`) are read-only.
+
+### Topology
+
+- The routing simulator cannot model plugin exchange types (consistent hash, delayed message,
+  random, custom).
+- Changes made in rabbit-ui can be reverted by GitOps tooling (definitions import on boot,
+  Messaging Topology Operator).
+- **Measured size limits** (1 050 nodes / 1 200 edges, small cloud VM, Chromium): the server builds
+  the topology in < 0.2 s, the layout (ELK, in a web worker) takes ~1 s, the first frame appears
+  after ~3 s, and zooming costs ~0.25 s per step. Up to a few hundred nodes the view is fluid;
+  beyond ~1 000 use search, focus mode or _group by prefix_ (which collapsed this test graph to 102
+  nodes). Only visible elements are rendered once the graph exceeds 300 nodes.
+- Rates exist per exchange and per queue, not per binding. An edge is animated when its source
+  exchange routes messages _and_ its target queue receives them – an approximation.
+- The graph is per vhost. Cross-vhost links (shovels, federation) are added in M2.
+- The topology is fetched with unpaged list requests; brokers with tens of thousands of objects
+  per vhost will be slow to load.
+- AMQP 1.0 / MQTT / STOMP clients appear only as connections.
+
+### rabbit-ui server
+
+- No authentication until M5. The server binds to `127.0.0.1` by default.
+- Connections added in the UI are stored in `<dataDir>/connections.json` with file mode `0600`,
+  in plain text. Prefer config-file connections with secrets from environment variables or files
+  for shared deployments.
