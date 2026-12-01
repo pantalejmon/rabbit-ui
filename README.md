@@ -76,4 +76,4 @@ M4 Messages · M5 Web server & Kubernetes · M6 Desktop app.
 
 ## License
 
-Not chosen yet – see [#10](https://github.com/pantalejmon/rabbit-ui/issues/10).
+[MIT](LICENSE)

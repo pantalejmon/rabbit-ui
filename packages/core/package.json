@@ -2,7 +2,7 @@
   "name": "@rabbit-ui/core",
   "version": "0.1.0",
   "description": "Typed RabbitMQ Management HTTP API client and domain logic for rabbit-ui",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

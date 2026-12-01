@@ -2,7 +2,7 @@
   "name": "@rabbit-ui/server",
   "version": "0.1.0",
   "description": "rabbit-ui backend: serves the UI and talks to RabbitMQ on its behalf",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "rabbit-ui": "./dist/main.js"
