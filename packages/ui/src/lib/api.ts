@@ -12,6 +12,10 @@ import type {
   ShovelCheckResult,
   ShovelListResponse,
   ShovelValue,
+  Arguments,
+  Definitions,
+  DiffItem,
+  Policy,
   Topology,
   TestConnectionResult,
   Vhost,
@@ -49,6 +53,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 const c = (id: string) => `/api/connections/${encodeURIComponent(id)}`;
+const enc = encodeURIComponent;
 
 export const api = {
   meta: () => request<AppMeta>('GET', '/api/meta'),
@@ -93,6 +98,92 @@ export const api = {
     ),
   checkShovel: (id: string, req: ShovelCheckRequest) =>
     request<ShovelCheckResult>('POST', `${c(id)}/shovels/check`, req),
+  createExchange: (
+    id: string,
+    vhost: string,
+    name: string,
+    body: {
+      type: string;
+      durable: boolean;
+      autoDelete: boolean;
+      internal: boolean;
+      arguments: Arguments;
+    },
+  ) => request<{ ok: true }>('PUT', `${c(id)}/exchanges/${enc(vhost)}/${enc(name)}`, body),
+  deleteExchange: (id: string, vhost: string, name: string, ifUnused = false) =>
+    request<void>(
+      'DELETE',
+      `${c(id)}/exchanges/${enc(vhost)}/${enc(name)}${ifUnused ? '?ifUnused=1' : ''}`,
+    ),
+  createQueue: (
+    id: string,
+    vhost: string,
+    name: string,
+    body: { type: string; durable: boolean; autoDelete: boolean; arguments: Arguments },
+  ) => request<{ ok: true }>('PUT', `${c(id)}/queues/${enc(vhost)}/${enc(name)}`, body),
+  deleteQueue: (id: string, vhost: string, name: string, ifEmpty = false) =>
+    request<void>(
+      'DELETE',
+      `${c(id)}/queues/${enc(vhost)}/${enc(name)}${ifEmpty ? '?ifEmpty=1' : ''}`,
+    ),
+  purgeQueue: (id: string, vhost: string, name: string) =>
+    request<void>('DELETE', `${c(id)}/queues/${enc(vhost)}/${enc(name)}/contents`),
+  createBinding: (
+    id: string,
+    body: {
+      vhost: string;
+      source: string;
+      destinationType: 'queue' | 'exchange';
+      destination: string;
+      routingKey: string;
+      arguments: Arguments;
+    },
+  ) => request<{ ok: true }>('POST', `${c(id)}/bindings`, body),
+  deleteBinding: (
+    id: string,
+    q: {
+      vhost: string;
+      source: string;
+      destinationType: 'queue' | 'exchange';
+      destination: string;
+      propertiesKey: string;
+    },
+  ) => request<void>('DELETE', `${c(id)}/bindings?${new URLSearchParams(q).toString()}`),
+  policies: (id: string, vhost?: string) =>
+    request<{ policies: Policy[]; operatorPolicies: Policy[]; operatorAvailable: boolean }>(
+      'GET',
+      `${c(id)}/policies${vhost ? `?vhost=${enc(vhost)}` : ''}`,
+    ),
+  setPolicy: (
+    id: string,
+    vhost: string,
+    name: string,
+    body: Omit<Policy, 'name' | 'vhost'>,
+    operator: boolean,
+  ) =>
+    request<{ ok: true }>(
+      'PUT',
+      `${c(id)}/policies/${enc(vhost)}/${enc(name)}${operator ? '?operator=1' : ''}`,
+      body,
+    ),
+  deletePolicy: (id: string, vhost: string, name: string, operator: boolean) =>
+    request<void>(
+      'DELETE',
+      `${c(id)}/policies/${enc(vhost)}/${enc(name)}${operator ? '?operator=1' : ''}`,
+    ),
+  definitions: (id: string, vhost?: string) =>
+    request<Definitions>('GET', `${c(id)}/definitions${vhost ? `?vhost=${enc(vhost)}` : ''}`),
+  previewDefinitions: (id: string, definitions: Definitions, vhost?: string) =>
+    request<{ items: DiffItem[] }>('POST', `${c(id)}/definitions/preview`, {
+      definitions,
+      ...(vhost ? { vhost } : {}),
+    }),
+  importDefinitions: (id: string, definitions: Definitions, selected: string[], vhost?: string) =>
+    request<{ ok: true; imported: number }>('POST', `${c(id)}/definitions/import`, {
+      definitions,
+      selected,
+      ...(vhost ? { vhost } : {}),
+    }),
   topology: (id: string, vhost: string) =>
     request<Topology>('GET', `${c(id)}/topology?vhost=${encodeURIComponent(vhost)}`),
 };

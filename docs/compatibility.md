@@ -88,6 +88,22 @@ access object`).
 - Shovels appear on the topology graph when one of their ends is in the vhost shown; the other end
   is drawn as a _remote_ node.
 
+### Topology editing
+
+- **Definitions import silently skips** queues and exchanges that already exist with different
+  properties – the broker reports success and keeps the old object. The import preview marks
+  them as _conflict_ and leaves them unselected.
+- **Quorum queues and streams reject conditional deletes** (`if-empty`, `if-unused`); the option is
+  hidden for them.
+- Per-vhost definition exports omit the `vhost` field; rabbit-ui fills it in to compare them.
+- The binding id (`properties_key`) is returned URL-encoded by the API (`a.%23`).
+- RabbitMQ 4.x rejects transient (non-durable) non-exclusive queues by default; the queue form
+  warns about it. Quorum queues and streams are always durable.
+- The queue purge endpoint answers **HTTP 406** to `Accept: application/json` (it returns no
+  body); rabbit-ui sends `application/json, */*;q=0.1`.
+- Every write is checked against the server and connection read-only flags on the server and
+  logged as an `audit` line (connection, action, target, result).
+
 ### Topology
 
 - The routing simulator cannot model plugin exchange types (consistent hash, delayed message,

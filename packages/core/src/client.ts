@@ -6,6 +6,7 @@ import {
   isManagementApiError,
 } from './errors.js';
 import type {
+  Arguments,
   Binding,
   Channel,
   Connection,
@@ -121,7 +122,8 @@ export class ManagementClient {
     const timeout = AbortSignal.timeout(options.timeoutMs ?? this.timeoutMs);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     const headers: Record<string, string> = {
-      accept: 'application/json',
+      // Some endpoints (e.g. queue purge) answer 406 to a strict JSON Accept header.
+      accept: 'application/json, */*;q=0.1',
       ...this.headers,
       ...this.authHeader(),
     };
@@ -325,6 +327,105 @@ export class ManagementClient {
 
   vhost(name: string, signal?: AbortSignal) {
     return this.get<Vhost>(apiPath`/vhosts/${name}`, undefined, signal);
+  }
+
+  // ------------------------------------------------------------------ writes
+
+  createExchange(
+    vhost: string,
+    name: string,
+    def: {
+      type: string;
+      durable?: boolean;
+      auto_delete?: boolean;
+      internal?: boolean;
+      arguments?: Arguments;
+    },
+  ) {
+    return this.request<void>('PUT', apiPath`/exchanges/${vhost}/${name}`, { body: def });
+  }
+
+  deleteExchange(vhost: string, name: string, opts: { ifUnused?: boolean } = {}) {
+    return this.request<void>('DELETE', apiPath`/exchanges/${vhost}/${name}`, {
+      query: { 'if-unused': opts.ifUnused || undefined },
+    });
+  }
+
+  createQueue(
+    vhost: string,
+    name: string,
+    def: { durable?: boolean; auto_delete?: boolean; arguments?: Arguments },
+  ) {
+    return this.request<void>('PUT', apiPath`/queues/${vhost}/${name}`, { body: def });
+  }
+
+  deleteQueue(vhost: string, name: string, opts: { ifEmpty?: boolean; ifUnused?: boolean } = {}) {
+    return this.request<void>('DELETE', apiPath`/queues/${vhost}/${name}`, {
+      query: { 'if-empty': opts.ifEmpty || undefined, 'if-unused': opts.ifUnused || undefined },
+    });
+  }
+
+  purgeQueue(vhost: string, name: string) {
+    return this.request<void>('DELETE', apiPath`/queues/${vhost}/${name}/contents`);
+  }
+
+  createBinding(
+    vhost: string,
+    source: string,
+    destinationType: 'queue' | 'exchange',
+    destination: string,
+    def: { routing_key?: string; arguments?: Arguments },
+  ) {
+    const t = destinationType === 'queue' ? 'q' : 'e';
+    return this.request<void>('POST', apiPath`/bindings/${vhost}/e/${source}/${t}/${destination}`, {
+      body: def,
+    });
+  }
+
+  /**
+   * `propertiesKey` comes from the binding listing (`properties_key`). The API
+   * returns it already URL-encoded (`a.%23`), so it is decoded before encoding.
+   */
+  deleteBinding(
+    vhost: string,
+    source: string,
+    destinationType: 'queue' | 'exchange',
+    destination: string,
+    propertiesKey: string,
+  ) {
+    const t = destinationType === 'queue' ? 'q' : 'e';
+    let key = propertiesKey;
+    try {
+      key = decodeURIComponent(propertiesKey);
+    } catch {
+      /* not encoded */
+    }
+    return this.request<void>(
+      'DELETE',
+      apiPath`/bindings/${vhost}/e/${source}/${t}/${destination}/${key}`,
+    );
+  }
+
+  setPolicy(vhost: string, name: string, def: Omit<Policy, 'name' | 'vhost'>, operator = false) {
+    const path = operator
+      ? apiPath`/operator-policies/${vhost}/${name}`
+      : apiPath`/policies/${vhost}/${name}`;
+    return this.request<void>('PUT', path, { body: def });
+  }
+
+  deletePolicy(vhost: string, name: string, operator = false) {
+    const path = operator
+      ? apiPath`/operator-policies/${vhost}/${name}`
+      : apiPath`/policies/${vhost}/${name}`;
+    return this.request<void>('DELETE', path);
+  }
+
+  /** Imports definitions. Cluster-wide import requires `administrator`. */
+  importDefinitions(defs: Definitions, vhost?: string) {
+    return this.request<void>('POST', this.scoped('definitions', vhost), {
+      body: defs,
+      timeoutMs: 120_000,
+    });
   }
 
   /** Requires `administrator`. */

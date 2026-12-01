@@ -14,6 +14,8 @@ import { z } from 'zod';
 import type { AppConfig } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import { parse, toProblem } from './problems.js';
+import { registerEditRoutes } from './edit-routes.js';
+import { WriteGuard } from './guard.js';
 import { registerShovelRoutes } from './shovel-routes.js';
 import { TopologyHub, type HubOptions } from './topology-hub.js';
 import { VERSION } from './version.js';
@@ -211,7 +213,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     });
   });
 
-  registerShovelRoutes(app, registry, config);
+  const guard = new WriteGuard(config, registry, app.log);
+  registerShovelRoutes(app, registry, guard);
+  registerEditRoutes(app, registry, guard);
 
   app.all('/api/*', async (_req, reply) => {
     reply

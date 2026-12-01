@@ -830,3 +830,64 @@ select.input {
   color: var(--err);
   border-color: color-mix(in srgb, var(--err) 45%, transparent);
 }
+
+/* -------------------------------------------------------------- edit mode */
+
+.topo--edit .react-flow__handle {
+  opacity: 1;
+  width: 10px;
+  height: 10px;
+  background: var(--surface-1);
+  border: 1.5px solid var(--text-3);
+}
+
+.topo--edit .react-flow__node-exchange .react-flow__handle-right {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  cursor: crosshair;
+}
+
+.topo--edit .react-flow__handle.connectingto,
+.topo--edit .react-flow__handle.valid {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.topo--edit .react-flow__pane {
+  /* Engineering-paper hint that the canvas is "live" */
+  outline: 1px dashed var(--accent-line);
+  outline-offset: -6px;
+}
+
+.react-flow__connection-path {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.chip-toggle--edit[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.topo__banner--edit {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.danger-zone {
+  background: color-mix(in srgb, var(--err) 4%, transparent);
+}
+
+.raw-args {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.raw-args__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+}

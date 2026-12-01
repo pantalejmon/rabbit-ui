@@ -4,6 +4,8 @@ import { api } from '../lib/api';
 import { ConnectionsPage } from '../pages/ConnectionsPage';
 import { OverviewPage } from '../pages/OverviewPage';
 import { PlannedPage } from '../pages/PlannedPage';
+import { DefinitionsPage } from '../pages/DefinitionsPage';
+import { PoliciesPage } from '../pages/PoliciesPage';
 import { ShovelsPage } from '../pages/shovels/ShovelsPage';
 import { TopologyPage } from '../pages/topology/TopologyPage';
 import { SECTIONS } from './sections';
@@ -56,5 +58,7 @@ function SectionRoute({ connId, sectionId }: { connId: string; sectionId: string
   if (section.planned) return <PlannedPage key={section.id} section={section} connId={connId} />;
   if (section.id === 'topology') return <TopologyPage connId={connId} />;
   if (section.id === 'shovels') return <ShovelsPage connId={connId} />;
+  if (section.id === 'policies') return <PoliciesPage connId={connId} />;
+  if (section.id === 'definitions') return <DefinitionsPage connId={connId} />;
   return <OverviewPage connId={connId} />;
 }
