@@ -9,6 +9,8 @@ import {
   type TopologyWarning,
 } from './model.js';
 import { matchPolicy, mergePolicyDefinitions } from './policies.js';
+import { addShovels } from './shovels.js';
+import type { ShovelRow } from '../shovel/model.js';
 
 export interface TopologyInput {
   /** Restrict to one vhost; `undefined` keeps everything given. */
@@ -19,6 +21,8 @@ export interface TopologyInput {
   /** Needed to resolve exchange policies and as a fallback for queues. */
   policies?: readonly Policy[] | undefined;
   operatorPolicies?: readonly Policy[] | undefined;
+  /** Shovels (all vhosts). Those touching `vhost` become edges. Requires `vhost`. */
+  shovels?: readonly ShovelRow[] | undefined;
 }
 
 function str(v: unknown): string | undefined {
@@ -249,6 +253,9 @@ export function buildTopology(input: TopologyInput): Topology {
       }
     }
   }
+
+  if (input.shovels && input.vhost !== undefined)
+    addShovels(input.vhost, input.shovels, nodes, edges);
 
   return {
     vhost: input.vhost ?? null,

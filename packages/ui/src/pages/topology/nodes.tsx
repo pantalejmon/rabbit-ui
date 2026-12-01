@@ -8,9 +8,10 @@ import { useNodeStats } from './stream';
 export const NODE_SIZE = {
   exchange: { width: 220, height: 62 },
   queue: { width: 244, height: 74 },
+  remote: { width: 232, height: 66 },
 } as const;
 
-export type GraphNode = Node<{ node: TopologyNode }, 'exchange' | 'queue'>;
+export type GraphNode = Node<{ node: TopologyNode }, 'exchange' | 'queue' | 'remote'>;
 
 function compact(n: number | undefined) {
   const f = fmtCompact(n ?? 0);
@@ -185,4 +186,32 @@ export const QueueNode = memo(function QueueNode({ data }: NodeProps<GraphNode>)
   );
 });
 
-export const nodeTypes = { exchange: ExchangeNode, queue: QueueNode };
+/** Shovel endpoint outside this vhost – another vhost or another broker. */
+export const RemoteNode = memo(function RemoteNode({ data }: NodeProps<GraphNode>) {
+  const n = data.node;
+  const r = n.remote!;
+  return (
+    <Shell node={n} className="tnode--remote" size={NODE_SIZE.remote}>
+      <div className="tnode__head">
+        <span className="tnode__kind">remote {r.object}</span>
+        {r.note && (
+          <span className="tnode__flags">
+            <span className="tnode__flag tnode__flag--warn" title="The shovel declares it on start">
+              {r.note}
+            </span>
+          </span>
+        )}
+      </div>
+      <div className="tnode__name" title={displayName(n)}>
+        {displayName(n)}
+      </div>
+      <div className="tnode__metrics" title={`${r.host} · vhost ${r.vhost}`}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {r.host} · vhost <b>{r.vhost}</b>
+        </span>
+      </div>
+    </Shell>
+  );
+});
+
+export const nodeTypes = { exchange: ExchangeNode, queue: QueueNode, remote: RemoteNode };

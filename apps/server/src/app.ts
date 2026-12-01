@@ -14,6 +14,7 @@ import { z } from 'zod';
 import type { AppConfig } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import { parse, toProblem } from './problems.js';
+import { registerShovelRoutes } from './shovel-routes.js';
 import { TopologyHub, type HubOptions } from './topology-hub.js';
 import { VERSION } from './version.js';
 
@@ -209,6 +210,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       unsubscribe();
     });
   });
+
+  registerShovelRoutes(app, registry, config);
 
   app.all('/api/*', async (_req, reply) => {
     reply

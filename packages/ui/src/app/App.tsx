@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { ConnectionsPage } from '../pages/ConnectionsPage';
 import { OverviewPage } from '../pages/OverviewPage';
 import { PlannedPage } from '../pages/PlannedPage';
+import { ShovelsPage } from '../pages/shovels/ShovelsPage';
 import { TopologyPage } from '../pages/topology/TopologyPage';
 import { SECTIONS } from './sections';
 import { SettingsProvider } from './settings';
@@ -54,5 +55,6 @@ function SectionRoute({ connId, sectionId }: { connId: string; sectionId: string
   if (!section) return <Redirect to={`/c/${connId}/overview`} replace />;
   if (section.planned) return <PlannedPage key={section.id} section={section} connId={connId} />;
   if (section.id === 'topology') return <TopologyPage connId={connId} />;
+  if (section.id === 'shovels') return <ShovelsPage connId={connId} />;
   return <OverviewPage connId={connId} />;
 }

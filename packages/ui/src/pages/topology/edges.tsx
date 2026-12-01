@@ -16,6 +16,7 @@ function labelOf(e: TopologyEdge): string | undefined {
   if (e.kind === 'dead-letter')
     return e.routingKey !== undefined ? `dlx → ${e.routingKey || '""'}` : 'dlx';
   if (e.kind === 'alternate') return 'unroutable';
+  if (e.kind === 'shovel') return `⇢ ${e.shovel?.name ?? 'shovel'}`;
   if (e.arguments && 'x-match' in e.arguments) {
     const parts = Object.entries(e.arguments)
       .filter(([k]) => k !== 'x-match')
@@ -36,9 +37,12 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
   const sourceStats = useNodeStats(store, e.source);
   const flowing =
     ratesAvailable &&
-    e.kind === 'binding' &&
-    (targetStats?.publishIn ?? 0) > 0 &&
-    (sourceStats?.publishOut ?? 0) > 0;
+    ((e.kind === 'binding' &&
+      (targetStats?.publishIn ?? 0) > 0 &&
+      (sourceStats?.publishOut ?? 0) > 0) ||
+      // A running shovel consuming from its source queue
+      (e.kind === 'shovel' && e.shovel?.state === 'running' && (sourceStats?.deliver ?? 0) > 0));
+  const shovelState = e.kind === 'shovel' ? e.shovel?.state : undefined;
 
   const [path, lx, ly] = getBezierPath({
     sourceX,
@@ -52,7 +56,7 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
   const dim = highlight ? !highlight.edges.has(id) : false;
   const hit = highlight ? highlight.edges.has(id) : false;
   const label = labelOf(e);
-  const cls = `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}`;
+  const cls = `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}${shovelState ? ` tedge--${shovelState}` : ''}`;
 
   return (
     <>
@@ -69,7 +73,7 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
       {label && (showLabels || hit) && (
         <EdgeLabelRenderer>
           <div
-            className={`tedge-label tedge-label--${e.kind} nodrag nopan`}
+            className={`tedge-label tedge-label--${e.kind}${shovelState ? ` tedge-label--${shovelState}` : ''} nodrag nopan`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
             data-dim={dim}
             data-hit={hit}

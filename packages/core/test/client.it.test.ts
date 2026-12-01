@@ -7,6 +7,7 @@ import { detectCapabilities } from '../src/capabilities.js';
 import { ManagementClient } from '../src/client.js';
 import { versionAtLeast } from '../src/version.js';
 import { buildTopology, exchangeId, queueId, simulateRoute } from '../src/topology/index.js';
+import { emptyShovelForm, shovelValueFromForm } from '../src/shovel/index.js';
 
 const url = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const as = (user: string) =>
@@ -142,5 +143,34 @@ describe('topology against a real broker', () => {
       headers: { region: 'eu' },
     });
     expect(r.queues).toEqual([queueId('shop', 'events.eu')]);
+  });
+});
+
+describe('shovel parameters against a real broker', () => {
+  it('creates, reads, restarts and deletes a dynamic shovel', async () => {
+    const value = shovelValueFromForm({
+      ...emptyShovelForm('shop'),
+      name: 'it-temp',
+      src: { ...emptyShovelForm('shop').src, uris: ['amqp:///shop'], name: 'orders.dlq' },
+      dest: { ...emptyShovelForm('shop').dest, uris: ['amqp:///shop'], name: 'it-temp.target' },
+    });
+    await admin.setParameter('shovel', 'shop', 'it-temp', value);
+    try {
+      const back = await admin.parameter<Record<string, unknown>>('shovel', 'shop', 'it-temp');
+      expect(back.value).toMatchObject({
+        'src-queue': 'orders.dlq',
+        'dest-queue': 'it-temp.target',
+      });
+      await expect
+        .poll(async () => (await admin.shovels('shop')).find((s) => s.name === 'it-temp')?.state, {
+          timeout: 15_000,
+          interval: 500,
+        })
+        .toBe('running');
+      await admin.restartShovel('shop', 'it-temp');
+    } finally {
+      await admin.deleteParameter('shovel', 'shop', 'it-temp');
+      await admin.request('DELETE', '/queues/shop/it-temp.target').catch(() => undefined);
+    }
   });
 });

@@ -130,7 +130,7 @@ export function suggestGroups(t: Topology, separators = /[.:_/-]/, minSize = 3):
     .map(([key, members]) => {
       const [kind, vhost, prefix] = key.split('\0') as [TopologyNode['kind'], string, string];
       return {
-        id: `g:${kind === 'exchange' ? 'x' : 'q'}:${encodeURIComponent(vhost)}/${encodeURIComponent(prefix)}`,
+        id: `g:${kind === 'exchange' ? 'x' : kind === 'queue' ? 'q' : 'r'}:${encodeURIComponent(vhost)}/${encodeURIComponent(prefix)}`,
         prefix,
         kind,
         memberIds: members.map((m) => m.id),

@@ -2,11 +2,15 @@ import {
   buildTopology,
   extractStats,
   isManagementApiError,
+  mergeShovels,
   structureKey,
   type Binding,
   type Exchange,
   type Policy,
   type Queue,
+  type RuntimeParameter,
+  type ShovelStatus,
+  type ShovelValue,
   type Topology,
   type TopologyStreamEvent,
   type UpdateSource,
@@ -98,7 +102,7 @@ export class TopologyHub {
   /** One-shot topology (REST). */
   async fetch(connId: string, vhost: string): Promise<Topology> {
     const raw = await fetchRaw(this.registry, connId, vhost, true);
-    return buildTopology({ vhost, ...raw });
+    return buildTopology({ vhost, ...toBuildInput(raw) });
   }
 
   subscribe(connId: string, vhost: string, intervalMs: number | undefined, send: Send): () => void {
@@ -204,6 +208,14 @@ interface RawTopology {
   bindings: Binding[];
   policies: Policy[];
   operatorPolicies: Policy[];
+  shovelDefs: Array<RuntimeParameter<ShovelValue>> | undefined;
+  shovelStatus: ShovelStatus[] | undefined;
+}
+
+function toBuildInput(raw: RawTopology) {
+  const { shovelDefs, shovelStatus, ...rest } = raw;
+  const shovels = shovelDefs || shovelStatus ? mergeShovels(shovelDefs, shovelStatus) : undefined;
+  return { ...rest, shovels };
 }
 
 async function fetchRaw(
@@ -224,17 +236,33 @@ async function fetchRaw(
         return [] as T[];
       throw e;
     });
+  const maybe = <T>(p: Promise<T[]>) =>
+    p.catch((e: unknown) => {
+      if (
+        isManagementApiError(e) &&
+        (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
+      )
+        return undefined;
+      throw e;
+    });
   const needStructure = structure || !previous;
-  const [exchanges, queues, bindings, policies, operatorPolicies] = await Promise.all([
-    c.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
-    c.queues(vhost, { columns: QUEUE_COLUMNS }),
-    needStructure ? c.bindings(vhost) : Promise.resolve(previous!.bindings),
-    needStructure ? optional(c.policies(vhost)) : Promise.resolve(previous!.policies),
-    needStructure
-      ? optional(c.operatorPolicies(vhost))
-      : Promise.resolve(previous!.operatorPolicies),
-  ]);
-  return { exchanges, queues, bindings, policies, operatorPolicies };
+  const [exchanges, queues, bindings, policies, operatorPolicies, shovelDefs, shovelStatus] =
+    await Promise.all([
+      c.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
+      c.queues(vhost, { columns: QUEUE_COLUMNS }),
+      needStructure ? c.bindings(vhost) : Promise.resolve(previous!.bindings),
+      needStructure ? optional(c.policies(vhost)) : Promise.resolve(previous!.policies),
+      needStructure
+        ? optional(c.operatorPolicies(vhost))
+        : Promise.resolve(previous!.operatorPolicies),
+      // Shovels are listed for all vhosts: one defined elsewhere may read from or write to this one.
+      needStructure
+        ? maybe(c.parameters<ShovelValue>('shovel'))
+        : Promise.resolve(previous!.shovelDefs),
+      // Status changes (running → terminated) emit no events – poll every tick.
+      maybe(c.shovels()),
+    ]);
+  return { exchanges, queues, bindings, policies, operatorPolicies, shovelDefs, shovelStatus };
 }
 
 class Feed {
@@ -312,7 +340,7 @@ class Feed {
       this.structureDirty = false;
       this.raw = await fetchRaw(this.hub.registry, this.connId, this.vhost, structure, this.raw);
       if (structure) this.lastStructureAt = now;
-      const topology = buildTopology({ vhost: this.vhost, ...this.raw });
+      const topology = buildTopology({ vhost: this.vhost, ...toBuildInput(this.raw) });
       const key = structureKey(topology);
       if (key !== this.key) {
         this.key = key;

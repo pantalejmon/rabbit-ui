@@ -299,6 +299,34 @@ export class ManagementClient {
     return this.get<ShovelStatus[]>(this.scoped('shovels', vhost), undefined, signal);
   }
 
+  /** Creates or replaces a runtime parameter (e.g. a dynamic shovel). Requires `policymaker`. */
+  setParameter(component: string, vhost: string, name: string, value: unknown) {
+    return this.request<void>('PUT', apiPath`/parameters/${component}/${vhost}/${name}`, {
+      body: { value },
+    });
+  }
+
+  deleteParameter(component: string, vhost: string, name: string) {
+    return this.request<void>('DELETE', apiPath`/parameters/${component}/${vhost}/${name}`);
+  }
+
+  parameter<T = unknown>(component: string, vhost: string, name: string, signal?: AbortSignal) {
+    return this.get<RuntimeParameter<T>>(
+      apiPath`/parameters/${component}/${vhost}/${name}`,
+      undefined,
+      signal,
+    );
+  }
+
+  /** Restarts a dynamic shovel (`rabbitmq_shovel_management`). */
+  restartShovel(vhost: string, name: string) {
+    return this.request<void>('DELETE', apiPath`/shovels/vhost/${vhost}/${name}/restart`);
+  }
+
+  vhost(name: string, signal?: AbortSignal) {
+    return this.get<Vhost>(apiPath`/vhosts/${name}`, undefined, signal);
+  }
+
   /** Requires `administrator`. */
   permissionsOf(user: string, signal?: AbortSignal) {
     return this.get<Permission[]>(apiPath`/users/${user}/permissions`, undefined, signal);
