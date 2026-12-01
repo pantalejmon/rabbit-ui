@@ -9,6 +9,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/topology.css';
 import { App } from './app/App';
 
 createRoot(document.getElementById('root')!).render(

@@ -6,9 +6,10 @@ publishing messages.
 
 ![Overview, dark theme](docs/images/overview-dark.png)
 
-> **Status: early development (milestone M0).** The foundation – Management API client,
-> connections, capability detection and the app shell – works. The topology graph, shovel
-> manager and message tools are next; see the [roadmap](#roadmap).
+> **Status: early development.** M0 (foundation) and M1 (topology graph) work. The shovel manager
+> and message tools are next; see the [roadmap](#roadmap).
+
+![Topology graph](docs/images/topology-dark.png)
 
 ## Why
 
@@ -17,7 +18,8 @@ rabbit-ui talks to the same [Management HTTP API](https://www.rabbitmq.com/docs/
 and turns it into:
 
 - **a node graph** of exchanges, queues and bindings – including dead-letter and
-  alternate-exchange edges the stock UI never draws (M1)
+  alternate-exchange edges the stock UI never draws, live stats, focus mode, grouping and a
+  **routing simulator** that shows where a routing key would go (M1 ✓)
 - **a shovel manager** with a URI builder, live pickers, pre-flight checks and readable errors (M2)
 - **safe topology editing** – drag a wire to create a binding (M3)
 - **message tools** – publisher with templates, stream reader, live tail, DLQ replay (M4)
@@ -76,4 +78,5 @@ M4 Messages · M5 Web server & Kubernetes · M6 Desktop app.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The graph layout uses [elkjs](https://github.com/kieler/elkjs) (EPL-2.0) and
+[React Flow](https://reactflow.dev) (MIT).

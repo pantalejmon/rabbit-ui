@@ -17,6 +17,7 @@
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@rabbit-ui/core": "workspace:*",
+    "amqplib": "^2.4.3",
     "fastify": "^5.12.8",
     "undici": "^8.14.0",
     "yaml": "^2.9.1",

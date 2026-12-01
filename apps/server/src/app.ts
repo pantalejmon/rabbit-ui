@@ -2,17 +2,19 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import {
-  isManagementApiError,
   type ApiProblem,
   type AppMeta,
   type ConnectionInput,
   type TestConnectionResult,
+  type TopologyStreamEvent,
   detectCapabilities,
 } from '@rabbit-ui/core';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppConfig } from './config.js';
-import { ConnectionRegistry, RegistryError } from './connections.js';
+import { ConnectionRegistry } from './connections.js';
+import { parse, toProblem } from './problems.js';
+import { TopologyHub, type HubOptions } from './topology-hub.js';
 import { VERSION } from './version.js';
 
 const connectionInputSchema = z.object({
@@ -48,9 +50,11 @@ export interface BuildAppOptions {
   config: AppConfig;
   /** Override the logger (tests pass `false`). */
   logger?: boolean | object;
+  hub?: Partial<HubOptions>;
 }
 
-export async function buildApp({ config, logger }: BuildAppOptions): Promise<FastifyInstance> {
+export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
+  const { config, logger } = options;
   const app = Fastify({
     logger: logger ?? {
       level: config.server.logLevel,
@@ -65,6 +69,9 @@ export async function buildApp({ config, logger }: BuildAppOptions): Promise<Fas
     dataDir: config.server.dataDir,
     allowEdit: config.server.allowConnectionEdit,
   });
+
+  const hub = new TopologyHub(registry, app.log, options.hub);
+  app.addHook('onClose', async () => hub.close());
 
   app.setErrorHandler((error, request, reply) => sendError(reply, error, request.log));
 
@@ -156,6 +163,53 @@ export async function buildApp({ config, logger }: BuildAppOptions): Promise<Fas
     client(req.params.id).bindings(vhostOf(req.query)),
   );
 
+  const objectQuery = z.object({ vhost: z.string(), name: z.string() });
+  app.get<ById>('/api/connections/:id/queue', async (req) => {
+    const q = parse(objectQuery, req.query);
+    return client(req.params.id).queue(q.vhost, q.name);
+  });
+  app.get<ById>('/api/connections/:id/exchange', async (req) => {
+    const q = parse(objectQuery, req.query);
+    return client(req.params.id).exchange(q.vhost, q.name);
+  });
+
+  // ---------------------------------------------------------------- topology
+
+  const topologyQuery = z.object({
+    vhost: z.string({ error: 'vhost is required' }),
+    interval: z.coerce.number().int().positive().optional(),
+  });
+
+  app.get<ById>('/api/connections/:id/topology', async (req) => {
+    const q = parse(topologyQuery, req.query);
+    return hub.fetch(req.params.id, q.vhost);
+  });
+
+  /** Server-sent events: `topology` on structure change, `stats` otherwise. */
+  app.get<ById>('/api/connections/:id/topology/stream', (req, reply) => {
+    const q = parse(topologyQuery, req.query);
+    const connId = req.params.id;
+    registry.get(connId); // 404 before switching to a stream
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no', // nginx / ingress: do not buffer
+    });
+    res.write('retry: 3000\n\n');
+    const send = (e: TopologyStreamEvent) => {
+      res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
+    };
+    const unsubscribe = hub.subscribe(connId, q.vhost, q.interval, send);
+    const heartbeat = setInterval(() => res.write(': ping\n\n'), 15_000);
+    req.raw.on('close', () => {
+      clearInterval(heartbeat);
+      unsubscribe();
+    });
+  });
+
   app.all('/api/*', async (_req, reply) => {
     reply
       .code(404)
@@ -191,51 +245,6 @@ function resolveUiDir(configured: string | undefined): string | undefined {
         fileURLToPath(new URL('../../../packages/ui/dist', import.meta.url)),
       ];
   return candidates.find((dir) => existsSync(`${dir}/index.html`));
-}
-
-class ValidationError extends Error {
-  constructor(readonly details: unknown) {
-    super('Invalid request');
-  }
-}
-
-function parse<T>(schema: z.ZodType<T>, value: unknown): T {
-  const r = schema.safeParse(value);
-  if (!r.success) {
-    throw new ValidationError(
-      r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
-    );
-  }
-  return r.data;
-}
-
-function toProblem(e: unknown): { status: number; body: ApiProblem } {
-  if (isManagementApiError(e)) {
-    const status =
-      e.kind === 'not_found'
-        ? 404
-        : e.kind === 'bad_request'
-          ? 400
-          : e.kind === 'conflict'
-            ? 409
-            : 502;
-    const body: ApiProblem = { error: e.kind, message: e.message };
-    if (e.status !== undefined) body.upstreamStatus = e.status;
-    if (e.brokerReason !== undefined) body.brokerReason = e.brokerReason;
-    return { status, body };
-  }
-  if (e instanceof RegistryError) {
-    const status = { not_found: 404, conflict: 409, read_only: 403, validation: 400 }[e.code];
-    return { status, body: { error: e.code, message: e.message } };
-  }
-  if (e instanceof ValidationError) {
-    return { status: 400, body: { error: 'validation', message: e.message, details: e.details } };
-  }
-  const fastifyStatus = (e as { statusCode?: number }).statusCode;
-  if (fastifyStatus && fastifyStatus < 500) {
-    return { status: fastifyStatus, body: { error: 'validation', message: (e as Error).message } };
-  }
-  return { status: 500, body: { error: 'internal', message: 'Internal server error' } };
 }
 
 function sendError(

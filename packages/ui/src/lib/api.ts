@@ -6,6 +6,8 @@ import type {
   ConnectionSummary,
   Node,
   Overview,
+  Queue,
+  Topology,
   TestConnectionResult,
   Vhost,
 } from '@rabbit-ui/core';
@@ -58,9 +60,25 @@ export const api = {
   overview: (id: string) => request<Overview>('GET', `${c(id)}/overview`),
   nodes: (id: string) => request<Node[]>('GET', `${c(id)}/nodes`),
   vhosts: (id: string) => request<Vhost[]>('GET', `${c(id)}/vhosts`),
+  queue: (id: string, vhost: string, name: string) =>
+    request<QueueDetail>(
+      'GET',
+      `${c(id)}/queue?vhost=${encodeURIComponent(vhost)}&name=${encodeURIComponent(name)}`,
+    ),
+  topology: (id: string, vhost: string) =>
+    request<Topology>('GET', `${c(id)}/topology?vhost=${encodeURIComponent(vhost)}`),
 };
 
 export function problemOf(e: unknown): ApiProblem {
   if (e instanceof ApiError) return e.problem;
   return { error: 'internal', message: e instanceof Error ? e.message : String(e) };
 }
+
+export interface ConsumerDetail {
+  consumer_tag: string;
+  prefetch_count: number;
+  ack_required: boolean;
+  channel_details?: { connection_name?: string; peer_host?: string };
+}
+
+export type QueueDetail = Queue & { consumer_details?: ConsumerDetail[] };

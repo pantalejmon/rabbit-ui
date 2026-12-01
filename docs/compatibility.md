@@ -46,7 +46,10 @@ access object`).
   Prometheus source is configured (planned).
 - Message counts and rates are always polled – RabbitMQ has no push mechanism for them. The
   rabbit-ui server polls once per connection regardless of how many browsers are open (M1).
-- Live topology updates use `rabbitmq_event_exchange` when available; otherwise polling.
+- Live topology updates use `rabbitmq_event_exchange` when available; otherwise polling. Events
+  need an **AMQP URL** on the connection, and the user needs read access to `amq.rabbitmq.event` in
+  the URL's vhost (where the plugin publishes, by default `/`). With events, bindings and policies
+  are still re-read every 60 s as a safety net, and after every reconnect.
 
 ### Messages (M4)
 
@@ -72,8 +75,16 @@ access object`).
   random, custom).
 - Changes made in rabbit-ui can be reverted by GitOps tooling (definitions import on boot,
   Messaging Topology Operator).
-- Very large topologies are limited by Management API response times and browser rendering; the
-  measured limit will be documented with M1.
+- **Measured size limits** (1 050 nodes / 1 200 edges, small cloud VM, Chromium): the server builds
+  the topology in < 0.2 s, the layout (ELK, in a web worker) takes ~1 s, the first frame appears
+  after ~3 s, and zooming costs ~0.25 s per step. Up to a few hundred nodes the view is fluid;
+  beyond ~1 000 use search, focus mode or _group by prefix_ (which collapsed this test graph to 102
+  nodes). Only visible elements are rendered once the graph exceeds 300 nodes.
+- Rates exist per exchange and per queue, not per binding. An edge is animated when its source
+  exchange routes messages _and_ its target queue receives them – an approximation.
+- The graph is per vhost. Cross-vhost links (shovels, federation) are added in M2.
+- The topology is fetched with unpaged list requests; brokers with tens of thousands of objects
+  per vhost will be slow to load.
 - AMQP 1.0 / MQTT / STOMP clients appear only as connections.
 
 ### rabbit-ui server

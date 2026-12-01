@@ -11,23 +11,7 @@ export interface Section {
 
 export const SECTIONS: Section[] = [
   { id: 'overview', index: '01', label: 'Overview', icon: Gauge },
-  {
-    id: 'topology',
-    index: '02',
-    label: 'Topology',
-    icon: Network,
-    planned: {
-      milestone: 'M1',
-      epic: 2,
-      summary: 'Exchanges, queues and bindings as a live node graph.',
-      bullets: [
-        'Dead-letter and alternate-exchange edges the stock UI never shows',
-        'Focus mode, search and grouping for large vhosts',
-        'Live rates on edges, problem highlighting',
-        'Routing simulator: where does this routing key go?',
-      ],
-    },
-  },
+  { id: 'topology', index: '02', label: 'Topology', icon: Network },
   {
     id: 'shovels',
     index: '03',

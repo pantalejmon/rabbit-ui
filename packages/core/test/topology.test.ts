@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyViewFilter,
+  buildTopology,
+  collapseGroups,
+  exchangeId as X,
+  extractStats,
+  matchPolicy,
+  mergePolicyDefinitions,
+  neighborhood,
+  parseNodeId,
+  queueId as Q,
+  structureKey,
+  suggestGroups,
+} from '../src/topology/index.js';
+import { fixture } from './topology.fixture.js';
+
+const t = buildTopology({ vhost: 'shop', ...fixture });
+const edge = (kind: string, source: string, target: string) =>
+  t.edges.find((e) => e.kind === kind && e.source === source && e.target === target);
+
+describe('node ids', () => {
+  it('round-trips awkward names', () => {
+    const id = Q('/', 'a/b c:%');
+    expect(parseNodeId(id)).toEqual({ kind: 'queue', vhost: '/', name: 'a/b c:%' });
+    expect(parseNodeId(X('shop', ''))).toEqual({ kind: 'exchange', vhost: 'shop', name: '' });
+  });
+});
+
+describe('buildTopology', () => {
+  it('creates nodes with resolved queue types', () => {
+    expect(t.nodes.find((n) => n.id === Q('shop', 'orders.created'))).toMatchObject({
+      type: 'quorum',
+      builtin: false,
+    });
+    expect(t.nodes.find((n) => n.id === X('shop', 'amq.topic'))?.builtin).toBe(true);
+  });
+
+  it('includes exchange-to-exchange bindings and marks default-exchange bindings implicit', () => {
+    expect(edge('binding', X('shop', 'orders'), X('shop', 'audit'))).toMatchObject({
+      routingKey: '#',
+    });
+    expect(edge('binding', X('shop', ''), Q('shop', 'orders.created'))?.implicit).toBe(true);
+  });
+
+  it('adds dead-letter edges from arguments and policies', () => {
+    expect(edge('dead-letter', Q('shop', 'orders.created'), X('shop', 'orders.dlx'))?.origin).toBe(
+      'argument',
+    );
+    expect(
+      edge('dead-letter', Q('shop', 'payments.refunds'), X('shop', 'orders.dlx'))?.origin,
+    ).toBe('policy');
+  });
+
+  it('adds alternate-exchange edges from arguments and policies', () => {
+    expect(edge('alternate', X('shop', 'orders'), X('shop', 'orders.unrouted'))?.origin).toBe(
+      'argument',
+    );
+    expect(edge('alternate', X('shop', 'payments'), X('shop', 'orders.unrouted'))?.origin).toBe(
+      'policy',
+    );
+  });
+
+  it('creates a placeholder and a warning for missing dead-letter targets', () => {
+    expect(t.nodes.find((n) => n.id === X('shop', 'gone'))).toMatchObject({ missing: true });
+    expect(t.warnings).toContainEqual(expect.objectContaining({ code: 'missing-target' }));
+  });
+
+  it('resolves policies locally when the broker does not report them', () => {
+    const local = buildTopology({
+      vhost: 'shop',
+      exchanges: fixture.exchanges.map(({ policy: _p, ...x }) => x),
+      queues: fixture.queues.map(({ policy: _p, effective_policy_definition: _e, ...q }) => q),
+      bindings: fixture.bindings,
+      policies: fixture.policies,
+    });
+    const refunds = local.nodes.find((n) => n.id === Q('shop', 'payments.incoming'))!;
+    expect(refunds).toMatchObject({
+      policy: 'payments-dlx',
+      effectivePolicy: { 'dead-letter-exchange': 'orders.dlx' },
+    });
+  });
+
+  it('separates structure from stats', () => {
+    const changed = buildTopology({
+      vhost: 'shop',
+      ...fixture,
+      queues: fixture.queues.map((q) => ({ ...q, messages: (q.messages ?? 0) + 5 })),
+    });
+    expect(structureKey(changed)).toBe(structureKey(t));
+    expect(extractStats(changed)[Q('shop', 'orders.created')]?.messages).toBe(8);
+  });
+});
+
+describe('policies', () => {
+  const p = (name: string, pattern: string, priority: number, applyTo = 'all') => ({
+    vhost: 'v',
+    name,
+    pattern,
+    priority,
+    'apply-to': applyTo,
+    definition: {},
+  });
+  it('picks the highest priority and reports ties', () => {
+    expect(
+      matchPolicy({ kind: 'queue', name: 'a.b' }, [p('low', '^a', 0), p('high', '^a\\.', 5)])
+        ?.policy.name,
+    ).toBe('high');
+    expect(
+      matchPolicy({ kind: 'queue', name: 'a' }, [p('x', 'a', 1), p('y', 'a', 1)])?.tiedWith,
+    ).toHaveLength(1);
+  });
+  it('respects apply-to and queue types', () => {
+    expect(
+      matchPolicy({ kind: 'exchange', name: 'a' }, [p('q', 'a', 0, 'queues')]),
+    ).toBeUndefined();
+    expect(
+      matchPolicy({ kind: 'queue', name: 'a', queueType: 'stream' }, [p('s', 'a', 0, 'streams')]),
+    ).toBeDefined();
+    expect(
+      matchPolicy({ kind: 'queue', name: 'a', queueType: 'quorum' }, [
+        p('c', 'a', 0, 'classic_queues'),
+      ]),
+    ).toBeUndefined();
+  });
+  it('operator policy caps numeric limits', () => {
+    expect(mergePolicyDefinitions({ 'max-length': 500, x: 1 }, { 'max-length': 100 })).toEqual({
+      'max-length': 100,
+      x: 1,
+    });
+    expect(mergePolicyDefinitions({ 'max-length': 50 }, { 'max-length': 100 })).toEqual({
+      'max-length': 50,
+    });
+  });
+});
+
+describe('graph helpers', () => {
+  it('finds neighbourhoods by direction', () => {
+    const down = neighborhood(t, [X('shop', 'orders')], 1, 'downstream');
+    expect(down).toEqual(
+      new Set([
+        X('shop', 'orders'),
+        Q('shop', 'orders.created'),
+        Q('shop', 'orders.shipped'),
+        X('shop', 'audit'),
+        X('shop', 'orders.unrouted'),
+      ]),
+    );
+    const up2 = neighborhood(t, [Q('shop', 'orders.dlq')], 2, 'upstream');
+    expect(up2.has(Q('shop', 'orders.created'))).toBe(true); // via orders.dlx dead-lettering
+  });
+
+  it('hides the default exchange and unused amq.* by default', () => {
+    const v = applyViewFilter(t, {});
+    expect(v.nodes.some((n) => n.name === '' || n.name === 'amq.topic')).toBe(false);
+    expect(v.edges.some((e) => e.implicit)).toBe(false);
+  });
+
+  it('search keeps matches and their direct neighbours', () => {
+    const v = applyViewFilter(t, { search: 'refunds' });
+    expect(v.nodes.map((n) => n.name).sort()).toEqual([
+      'orders.dlx',
+      'payments',
+      'payments.refunds',
+    ]);
+    expect(applyViewFilter(t, { search: '/^notif.*sms$/' }).nodes.map((n) => n.name)).toContain(
+      'notifications.sms',
+    );
+  });
+
+  it('suggests and collapses prefix groups', () => {
+    const groups = suggestGroups(t);
+    const orders = groups.find((g) => g.prefix === 'orders.' && g.kind === 'queue')!;
+    expect(orders.memberIds).toHaveLength(4);
+    const c = collapseGroups(t, [orders]);
+    const agg = c.nodes.find((n) => n.id === orders.id)!;
+    expect(agg).toMatchObject({ name: 'orders.*', stats: { messages: 3 } });
+    // orders → (created, shipped) collapse into one edge to the group
+    expect(
+      c.edges.filter((e) => e.source === X('shop', 'orders') && e.target === orders.id),
+    ).toHaveLength(1);
+    expect(c.nodes.some((n) => n.id === Q('shop', 'orders.created'))).toBe(false);
+  });
+});

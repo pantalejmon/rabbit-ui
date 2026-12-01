@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { detectCapabilities } from '../src/capabilities.js';
 import { ManagementClient } from '../src/client.js';
 import { versionAtLeast } from '../src/version.js';
+import { buildTopology, exchangeId, queueId, simulateRoute } from '../src/topology/index.js';
 
 const url = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const as = (user: string) =>
@@ -110,5 +111,36 @@ describe('detectCapabilities', () => {
     expect(c.plugins).toBeNull();
     expect(c.features.nodes.status).toBe('unavailable');
     expect(c.features['definitions.export'].status).toBe('unavailable');
+  });
+});
+
+describe('topology against a real broker', () => {
+  it('builds the fixture graph including policy-based edges', async () => {
+    const [exchanges, queues, bindings, policies] = await Promise.all([
+      admin.exchanges('shop'),
+      admin.queues('shop'),
+      admin.bindings('shop'),
+      admin.policies('shop'),
+    ]);
+    const t = buildTopology({ vhost: 'shop', exchanges, queues, bindings, policies });
+    const has = (kind: string, source: string, target: string) =>
+      t.edges.some((e) => e.kind === kind && e.source === source && e.target === target);
+    expect(
+      has('dead-letter', queueId('shop', 'orders.created'), exchangeId('shop', 'orders.dlx')),
+    ).toBe(true);
+    expect(
+      has('dead-letter', queueId('shop', 'payments.refunds'), exchangeId('shop', 'orders.dlx')),
+    ).toBe(true);
+    expect(
+      has('alternate', exchangeId('shop', 'payments'), exchangeId('shop', 'orders.unrouted')),
+    ).toBe(true);
+    expect(has('binding', exchangeId('shop', 'orders'), exchangeId('shop', 'audit'))).toBe(true);
+
+    const r = simulateRoute(t, {
+      exchangeId: exchangeId('shop', 'events.headers'),
+      routingKey: '',
+      headers: { region: 'eu' },
+    });
+    expect(r.queues).toEqual([queueId('shop', 'events.eu')]);
   });
 });

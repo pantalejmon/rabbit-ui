@@ -12,6 +12,7 @@ import {
 } from '@rabbit-ui/core';
 import { Agent, fetch as undiciFetch } from 'undici';
 import { connectionConfigSchema, slugify, type ConnectionConfig } from './config.js';
+import { amqpUrlWithCredentials } from './events.js';
 
 export class RegistryError extends Error {
   constructor(
@@ -67,6 +68,13 @@ export class ConnectionRegistry {
     const e = this.entry(id);
     e.client ??= createClient(e.config);
     return e.client;
+  }
+
+  /** AMQP URL with credentials for the event watcher, when the connection has one. */
+  eventsUrl(id: string): string | undefined {
+    const c = this.entry(id).config;
+    if (!c.amqpUrl) return undefined;
+    return amqpUrlWithCredentials(c.amqpUrl, c.username, c.password);
   }
 
   async capabilities(id: string, refresh = false): Promise<Capabilities> {
