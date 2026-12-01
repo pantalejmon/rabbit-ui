@@ -74,6 +74,8 @@ export interface TopologyEdge {
   /** Binding routing key, or the dead-letter routing key (undefined = original key). */
   routingKey?: string;
   arguments?: Arguments;
+  /** Bindings: identifies the binding for deletion (`properties_key`). */
+  propertiesKey?: string;
   /** The default exchange's binding to every queue. Hidden by default. */
   implicit?: boolean;
   origin?: SettingOrigin;

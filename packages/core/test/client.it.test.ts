@@ -174,3 +174,42 @@ describe('shovel parameters against a real broker', () => {
     }
   });
 });
+
+describe('topology editing against a real broker', () => {
+  it('creates and removes an exchange, queue and binding', async () => {
+    const v = 'shop';
+    await admin.createExchange(v, 'it.edit.x', { type: 'topic', durable: true });
+    await admin.createQueue(v, 'it.edit.q', {
+      durable: true,
+      arguments: { 'x-queue-type': 'classic' },
+    });
+    try {
+      await admin.createBinding(v, 'it.edit.x', 'queue', 'it.edit.q', { routing_key: 'a.#' });
+      const b = (await admin.bindings(v)).find(
+        (x) => x.source === 'it.edit.x' && x.destination === 'it.edit.q',
+      )!;
+      expect(b.properties_key).toBe('a.%23');
+      await admin.deleteBinding(v, 'it.edit.x', 'queue', 'it.edit.q', b.properties_key);
+      expect((await admin.bindings(v)).some((x) => x.source === 'it.edit.x')).toBe(false);
+      await admin.purgeQueue(v, 'it.edit.q');
+    } finally {
+      await admin.deleteQueue(v, 'it.edit.q', { ifEmpty: true });
+      await admin.deleteExchange(v, 'it.edit.x', { ifUnused: true });
+    }
+    await expect(admin.queue(v, 'it.edit.q')).rejects.toMatchObject({ kind: 'not_found' });
+  });
+
+  it('rejects conditional delete of quorum queues', async () => {
+    await admin.createQueue('shop', 'it.edit.qq', {
+      durable: true,
+      arguments: { 'x-queue-type': 'quorum' },
+    });
+    try {
+      await expect(
+        admin.deleteQueue('shop', 'it.edit.qq', { ifEmpty: true }),
+      ).rejects.toMatchObject({ kind: 'bad_request' });
+    } finally {
+      await admin.deleteQueue('shop', 'it.edit.qq');
+    }
+  });
+});

@@ -7,3 +7,4 @@ export * from './version.js';
 export * from './topology/index.js';
 export type * from './api-contract.js';
 export * from './shovel/index.js';
+export * from './editing/index.js';

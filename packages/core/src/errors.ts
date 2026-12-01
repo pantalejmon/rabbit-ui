@@ -98,7 +98,7 @@ export function classifyHttpError(
   }
   if (status === 404) return { kind: 'not_found', message: reason || 'Object not found' };
   if (status === 400) return { kind: 'bad_request', message: reason || err || 'Bad request' };
-  if (status === 405 || status === 409 || status === 412) {
+  if (status === 405 || status === 406 || status === 409 || status === 412) {
     return { kind: 'conflict', message: reason || err || `Request rejected (${status})` };
   }
   if (status >= 500) {

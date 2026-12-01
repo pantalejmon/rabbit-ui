@@ -97,3 +97,11 @@ describe('ManagementClient', () => {
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('deleteBinding', () => {
+  it('does not double-encode the properties key returned by the API', async () => {
+    const fetch = vi.fn<FetchLike>(async () => new Response(null, { status: 204 }));
+    await client(fetch).deleteBinding('/', 'orders', 'queue', 'q 1', 'a.%23');
+    expect(fetch.mock.calls[0]![0]).toBe('http://mq:15672/api/bindings/%2F/e/orders/q/q%201/a.%23');
+  });
+});

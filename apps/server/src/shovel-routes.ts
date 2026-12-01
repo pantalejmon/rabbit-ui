@@ -13,8 +13,8 @@ import {
 } from '@rabbit-ui/core';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { AppConfig } from './config.js';
-import { RegistryError, type ConnectionRegistry } from './connections.js';
+import type { ConnectionRegistry } from './connections.js';
+import type { WriteGuard } from './guard.js';
 import { parse, ValidationError } from './problems.js';
 import { checkShovel } from './shovel-check.js';
 
@@ -35,14 +35,9 @@ function isUnavailable(e: unknown) {
 export function registerShovelRoutes(
   app: FastifyInstance,
   registry: ConnectionRegistry,
-  config: AppConfig,
+  guard: WriteGuard,
 ) {
-  const assertWritable = (id: string) => {
-    if (config.server.readOnly)
-      throw new RegistryError('read_only', 'This rabbit-ui server is read-only');
-    if (registry.isReadOnly(id))
-      throw new RegistryError('read_only', `Connection "${id}" is read-only`);
-  };
+  const assertWritable = (id: string) => guard.assertWritable(id);
 
   app.get<{ Params: { id: string } }>(
     '/api/connections/:id/shovels',
@@ -104,7 +99,9 @@ export function registerShovelRoutes(
         })),
       );
     }
-    await c.setParameter('shovel', vhost, name, value);
+    await guard.write(req.params.id, 'shovel.save', { vhost, name }, () =>
+      c.setParameter('shovel', vhost, name, value),
+    );
     return { ok: true, created: previous === undefined };
   });
 
@@ -112,9 +109,10 @@ export function registerShovelRoutes(
     '/api/connections/:id/shovels/:vhost/:name',
     async (req, reply) => {
       assertWritable(req.params.id);
-      await registry
-        .client(req.params.id)
-        .deleteParameter('shovel', req.params.vhost, req.params.name);
+      const { vhost, name } = req.params;
+      await guard.write(req.params.id, 'shovel.delete', { vhost, name }, () =>
+        registry.client(req.params.id).deleteParameter('shovel', vhost, name),
+      );
       reply.code(204);
     },
   );
@@ -123,7 +121,10 @@ export function registerShovelRoutes(
     '/api/connections/:id/shovels/:vhost/:name/restart',
     async (req, reply) => {
       assertWritable(req.params.id);
-      await registry.client(req.params.id).restartShovel(req.params.vhost, req.params.name);
+      const { vhost, name } = req.params;
+      await guard.write(req.params.id, 'shovel.restart', { vhost, name }, () =>
+        registry.client(req.params.id).restartShovel(vhost, name),
+      );
       reply.code(204);
     },
   );

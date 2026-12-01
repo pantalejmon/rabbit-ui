@@ -1,4 +1,13 @@
-import { Boxes, Gauge, Mail, Network, ScrollText, Waypoints, type LucideIcon } from 'lucide-react';
+import {
+  Boxes,
+  FileJson,
+  Gauge,
+  Mail,
+  Network,
+  ScrollText,
+  Waypoints,
+  type LucideIcon,
+} from 'lucide-react';
 
 export interface Section {
   id: string;
@@ -30,21 +39,8 @@ export const SECTIONS: Section[] = [
       ],
     },
   },
-  {
-    id: 'policies',
-    index: '05',
-    label: 'Policies',
-    icon: ScrollText,
-    planned: {
-      milestone: 'M3',
-      epic: 4,
-      summary: 'Policies and operator policies with a live match preview.',
-      bullets: [
-        'See which objects a pattern matches and which policy wins',
-        'Edit with known keys as fields',
-      ],
-    },
-  },
+  { id: 'policies', index: '05', label: 'Policies', icon: ScrollText },
+  { id: 'definitions', index: '06', label: 'Definitions', icon: FileJson },
 ];
 
 export const CONNECTIONS_SECTION = {

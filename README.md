@@ -6,8 +6,8 @@ publishing messages.
 
 ![Overview, dark theme](docs/images/overview-dark.png)
 
-> **Status: early development.** M0 (foundation), M1 (topology graph) and M2 (shovel manager)
-> work. Topology editing and message tools are next; see the [roadmap](#roadmap).
+> **Status: early development.** M0 (foundation), M1 (topology graph), M2 (shovel manager) and
+> M3 (topology editing) work. Message tools are next; see the [roadmap](#roadmap).
 
 ![Topology graph](docs/images/topology-dark.png)
 
@@ -26,7 +26,10 @@ and turns it into:
 
 ![Shovel editor](docs/images/shovel-editor.png)
 
-- **safe topology editing** – drag a wire to create a binding (M3)
+- **safe topology editing** – drag a wire from an exchange to a queue to bind, create exchanges
+  and queues with type-aware argument forms, purge / delete with typed confirmation on
+  production, a policy editor with a live "which objects does this match, and does it win"
+  preview, and definitions import with a diff (M3 ✓)
 - **message tools** – publisher with templates, stream reader, live tail, DLQ replay (M4)
 
 It runs as a small server you start locally or deploy to Kubernetes (M5), or as a desktop app (M6).

@@ -207,6 +207,7 @@ export function buildTopology(input: TopologyInput): Topology {
       source,
       target,
       routingKey: b.routing_key,
+      ...(b.properties_key !== undefined ? { propertiesKey: b.properties_key } : {}),
       ...(Object.keys(b.arguments ?? {}).length ? { arguments: b.arguments } : {}),
       ...(b.source === '' ? { implicit: true } : {}),
     });

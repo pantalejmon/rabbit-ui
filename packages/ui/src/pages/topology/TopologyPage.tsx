@@ -14,14 +14,17 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import { useSearchParams } from 'wouter';
-import { AlertTriangle, FlaskConical, Group, LayoutGrid, Search } from 'lucide-react';
+import { AlertTriangle, FlaskConical, Group, LayoutGrid, Pencil, Plus, Search } from 'lucide-react';
 import {
   applyViewFilter,
   collapseGroups,
   filterNodes,
   neighborhood,
   suggestGroups,
+  exchangeId,
+  queueId,
   type EdgeKind,
+  type QueueKind,
   type Topology,
   type TopologyNode,
 } from '@rabbit-ui/core';
@@ -38,6 +41,8 @@ import { NODE_SIZE, nodeTypes, type GraphNode } from './nodes';
 import { runSimulation, SimulatorPanel, type SimulationInput } from './SimulatorPanel';
 import { useTopologyStream, type TopologyStream } from './stream';
 import { ZoomControls } from './ZoomControls';
+import { BindingDialog, CreateExchangeDrawer, CreateQueueDrawer } from './EditDialogs';
+import { useWriteAccess } from '../../lib/access';
 
 interface Filters {
   hideDefaultExchange: boolean;
@@ -132,6 +137,23 @@ function TopologyView({
     cc: '',
   });
   const searchRef = useRef<HTMLInputElement>(null);
+  const access = useWriteAccess(connId);
+  const [editMode, setEditMode] = useState(false);
+  const editing = editMode && access.writable;
+  const [creating, setCreating] = useState<'exchange' | 'queue' | null>(null);
+  const [pendingBinding, setPendingBinding] = useState<{
+    source: TopologyNode;
+    target: TopologyNode;
+  } | null>(null);
+  /** Node created in the UI – selected and centred once it shows up in the stream. */
+  const [revealId, setRevealId] = useState<string | null>(null);
+  const vhostsQ = useQuery({
+    queryKey: ['vhosts', connId],
+    queryFn: () => api.vhosts(connId),
+    staleTime: 30_000,
+  });
+  const defaultQueueType = (vhostsQ.data?.find((v) => v.name === vhost)?.default_queue_type ??
+    'classic') as QueueKind;
 
   // ------------------------------------------------------------- view graph
 
@@ -309,6 +331,17 @@ function TopologyView({
     [topology, view, focus, search, grouping, flow],
   );
 
+  useEffect(() => {
+    if (!revealId || !nodes.some((n) => n.id === revealId)) return;
+    const id = revealId;
+    // Wait a frame so React Flow knows the node's position.
+    const t = setTimeout(() => {
+      setRevealId(null);
+      selectNode(id);
+    }, 50);
+    return () => clearTimeout(t);
+  }, [revealId, nodes, selectNode]);
+
   const openSimulator = useCallback((exchangeId?: string) => {
     setPanel('simulator');
     if (exchangeId) setSim((s) => ({ ...s, exchangeId }));
@@ -353,7 +386,7 @@ function TopologyView({
 
   return (
     <CanvasContext.Provider value={{ store, highlight, ratesAvailable }}>
-      <div className="topo">
+      <div className={editing ? 'topo topo--edit' : 'topo'}>
         <div className="topo__toolbar" role="toolbar" aria-label="Topology tools">
           <div className="topo__search">
             <Search size={13} />
@@ -428,6 +461,29 @@ function TopologyView({
           >
             <FlaskConical size={12} /> simulate
           </button>
+          {access.writable && (
+            <>
+              <span className="sep" />
+              <button
+                className="chip-toggle chip-toggle--edit"
+                aria-pressed={editing}
+                onClick={() => setEditMode(!editMode)}
+                title="Edit mode: drag from an exchange to a queue to bind; add exchanges and queues"
+              >
+                <Pencil size={12} /> edit
+              </button>
+              {editing && (
+                <>
+                  <button className="chip-toggle" onClick={() => setCreating('exchange')}>
+                    <Plus size={12} /> exchange
+                  </button>
+                  <button className="chip-toggle" onClick={() => setCreating('queue')}>
+                    <Plus size={12} /> queue
+                  </button>
+                </>
+              )}
+            </>
+          )}
           <span style={{ flex: 1 }} />
           {warnings.length > 0 && (
             <button
@@ -479,7 +535,28 @@ function TopologyView({
             onNodeMouseEnter={(_e, n) => !simulating && setHover(n.id)}
             onNodeMouseLeave={() => setHover(null)}
             onNodeDragStop={(_e, n) => setManual({ ...manual, [n.id]: n.position })}
-            nodesConnectable={false}
+            nodesConnectable={editing}
+            onConnect={(c) => {
+              const source = view?.nodes.find((n) => n.id === c.source);
+              const target = view?.nodes.find((n) => n.id === c.target);
+              if (source && target) setPendingBinding({ source, target });
+            }}
+            isValidConnection={(c) => {
+              const source = view?.nodes.find((n) => n.id === c.source);
+              const target = view?.nodes.find((n) => n.id === c.target);
+              return (
+                !!source &&
+                !!target &&
+                source.id !== target.id &&
+                source.kind === 'exchange' &&
+                source.name !== '' &&
+                !source.missing &&
+                !('group' in source) &&
+                (target.kind === 'queue' || target.kind === 'exchange') &&
+                !target.missing &&
+                !('group' in target)
+              );
+            }}
             elementsSelectable
             minZoom={0.05}
             maxZoom={2}
@@ -519,6 +596,15 @@ function TopologyView({
             <Panel position="bottom-left">
               <Legend />
             </Panel>
+            {editing && (
+              <Panel position="top-center">
+                <div className="topo__banner topo__banner--edit">
+                  <Pencil size={12} />
+                  edit mode · drag from an exchange's right edge to a queue or exchange to bind ·
+                  changes go straight to the broker
+                </div>
+              </Panel>
+            )}
             {focus && (
               <Panel position="top-center">
                 <div className="topo__banner">
@@ -561,6 +647,7 @@ function TopologyView({
 
           {panel === 'details' && selection && topology && view && (
             <DetailsPanel
+              access={access}
               connId={connId}
               topology={
                 view.nodes.some((n) => 'nodeId' in selection && n.id === selection.nodeId)
@@ -578,6 +665,45 @@ function TopologyView({
                 setPanel(null);
                 setSelection(null);
               }}
+            />
+          )}
+          {creating === 'exchange' && vhost && (
+            <CreateExchangeDrawer
+              connId={connId}
+              vhost={vhost}
+              exchangeTypes={caps.data?.exchangeTypes ?? []}
+              exchanges={(topology?.nodes ?? []).filter((n) => n.kind === 'exchange')}
+              onClose={() => setCreating(null)}
+              onCreated={(name) => {
+                setCreating(null);
+                setRevealId(exchangeId(vhost, name));
+              }}
+            />
+          )}
+          {creating === 'queue' && vhost && (
+            <CreateQueueDrawer
+              connId={connId}
+              vhost={vhost}
+              defaultType={
+                defaultQueueType === 'quorum' || defaultQueueType === 'stream'
+                  ? defaultQueueType
+                  : 'classic'
+              }
+              exchanges={(topology?.nodes ?? []).filter((n) => n.kind === 'exchange')}
+              onClose={() => setCreating(null)}
+              onCreated={(name) => {
+                setCreating(null);
+                setRevealId(queueId(vhost, name));
+              }}
+            />
+          )}
+          {pendingBinding && (
+            <BindingDialog
+              connId={connId}
+              source={pendingBinding.source}
+              target={pendingBinding.target}
+              onClose={() => setPendingBinding(null)}
+              onCreated={() => setPendingBinding(null)}
             />
           )}
           {panel === 'simulator' && view && (

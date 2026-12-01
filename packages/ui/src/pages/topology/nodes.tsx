@@ -77,10 +77,21 @@ function Shell({
       data-dim={dim}
       data-hit={hit}
     >
-      <Handle type="target" position={Position.Left} isConnectable={false} />
+      {/* Connectable only in edit mode (ReactFlow nodesConnectable); bindings start at exchanges. */}
+      <Handle
+        type="target"
+        position={Position.Left}
+        isConnectable={node.kind !== 'remote' && !node.missing ? undefined : false}
+      />
       <div className="tnode__bar" />
       <div className="tnode__body">{children}</div>
-      <Handle type="source" position={Position.Right} isConnectable={false} />
+      <Handle
+        type="source"
+        position={Position.Right}
+        isConnectable={
+          node.kind === 'exchange' && node.name !== '' && !node.missing ? undefined : false
+        }
+      />
     </div>
   );
 }

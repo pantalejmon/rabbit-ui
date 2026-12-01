@@ -14,6 +14,7 @@ import { api } from '../../lib/api';
 import { fmtInt, fmtRate } from '../../lib/format';
 import { Led, Tag } from '../../components/primitives';
 import { queueHealth } from './nodes';
+import { DangerZone } from './DangerZone';
 import { Sparkline } from './Sparkline';
 import { useNodeStats, useStatsVersion, type StatsStore } from './stream';
 
@@ -34,7 +35,9 @@ export function DetailsPanel({
   onSelectNode,
   onSimulate,
   onClose,
+  access,
 }: {
+  access: { writable: boolean; environment?: string | undefined };
   connId: string;
   topology: Topology;
   nodeId: string | undefined;
@@ -110,6 +113,16 @@ export function DetailsPanel({
         )}
         {edge && (
           <EdgeDetails connId={connId} edge={edge} byId={byId} onSelectNode={onSelectNode} />
+        )}
+        {access.writable && (
+          <DangerZone
+            connId={connId}
+            environment={access.environment}
+            node={node}
+            edge={edge}
+            byId={byId}
+            onDone={onClose}
+          />
         )}
       </div>
     </aside>
