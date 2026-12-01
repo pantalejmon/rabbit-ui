@@ -1,6 +1,7 @@
 import type { Arguments } from '../types.js';
 
-export type NodeKind = 'exchange' | 'queue';
+/** `remote`: a shovel endpoint outside the vhost shown (another vhost or broker). */
+export type NodeKind = 'exchange' | 'queue' | 'remote';
 
 /** Volatile numbers – kept apart from structure so updates do not trigger re-layout. */
 export interface NodeStats {
@@ -46,13 +47,20 @@ export interface TopologyNode {
   builtin: boolean;
   /** Referenced by a dead-letter / alternate-exchange setting but does not exist. */
   missing?: boolean;
+  /** Remote endpoints only: where it lives and what it is. */
+  remote?: {
+    host: string;
+    vhost: string;
+    object: 'queue' | 'exchange' | 'address' | 'original';
+    note?: string;
+  };
   /** Erlang node (classic) or leader (quorum / stream). */
   node?: string;
   members?: string[];
   stats?: NodeStats;
 }
 
-export type EdgeKind = 'binding' | 'dead-letter' | 'alternate';
+export type EdgeKind = 'binding' | 'dead-letter' | 'alternate' | 'shovel';
 
 /** Where a dead-letter / alternate-exchange setting came from. */
 export type SettingOrigin = 'argument' | 'policy' | 'operator-policy';
@@ -69,6 +77,8 @@ export interface TopologyEdge {
   /** The default exchange's binding to every queue. Hidden by default. */
   implicit?: boolean;
   origin?: SettingOrigin;
+  /** Shovel edges: which shovel moves messages along this edge. */
+  shovel?: { name: string; vhost: string; state: string; type: 'dynamic' | 'static' };
 }
 
 export interface Topology {
@@ -97,11 +107,19 @@ export function queueId(vhost: string, name: string): string {
   return `q:${enc(vhost)}/${enc(name)}`;
 }
 
-export function nodeId(kind: NodeKind, vhost: string, name: string): string {
+export function nodeId(kind: Exclude<NodeKind, 'remote'>, vhost: string, name: string): string {
   return kind === 'exchange' ? exchangeId(vhost, name) : queueId(vhost, name);
 }
 
-export function parseNodeId(id: string): { kind: NodeKind; vhost: string; name: string } {
+export function remoteId(host: string, vhost: string, object: string, name: string): string {
+  return `r:${enc(host)}/${enc(vhost)}/${object}/${enc(name)}`;
+}
+
+export function parseNodeId(id: string): {
+  kind: Exclude<NodeKind, 'remote'>;
+  vhost: string;
+  name: string;
+} {
   const m = /^([xq]):([^/]*)\/(.*)$/.exec(id);
   if (!m) throw new Error(`Invalid node id ${id}`);
   return {
@@ -113,5 +131,7 @@ export function parseNodeId(id: string): { kind: NodeKind; vhost: string; name: 
 
 /** Display name; the default exchange has an empty name. */
 export function displayName(node: Pick<TopologyNode, 'kind' | 'name'>): string {
-  return node.kind === 'exchange' && node.name === '' ? '(AMQP default)' : node.name;
+  if (node.name === '' && node.kind !== 'queue')
+    return node.kind === 'remote' ? '(original exchange)' : '(AMQP default)';
+  return node.name;
 }

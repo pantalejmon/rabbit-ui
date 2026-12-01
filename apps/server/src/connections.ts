@@ -8,7 +8,9 @@ import {
   type ConnectionInput,
   type ConnectionSummary,
   type FetchLike,
+  type KnownCredential,
   type ManagementAuth,
+  parseAmqpUri,
 } from '@rabbit-ui/core';
 import { Agent, fetch as undiciFetch } from 'undici';
 import { connectionConfigSchema, slugify, type ConnectionConfig } from './config.js';
@@ -68,6 +70,32 @@ export class ConnectionRegistry {
     const e = this.entry(id);
     e.client ??= createClient(e.config);
     return e.client;
+  }
+
+  /** Whether writes to this connection are blocked by its own read-only flag. */
+  isReadOnly(id: string): boolean {
+    return this.entry(id).config.readOnly;
+  }
+
+  /**
+   * AMQP credentials of all saved connections – lets the shovel editor reference
+   * a saved broker without the password ever reaching the browser.
+   */
+  knownCredentials(): KnownCredential[] {
+    const out: KnownCredential[] = [];
+    for (const { config: c } of this.entries.values()) {
+      if (!c.amqpUrl) continue;
+      try {
+        const p = parseAmqpUri(c.amqpUrl);
+        const username = p.username ?? c.username;
+        const password = p.password ?? c.password;
+        if (p.host && username && password !== undefined)
+          out.push({ host: p.host, port: p.port, username, password });
+      } catch {
+        /* invalid amqpUrl – ignore */
+      }
+    }
+    return out;
   }
 
   /** AMQP URL with credentials for the event watcher, when the connection has one. */

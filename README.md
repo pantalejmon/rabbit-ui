@@ -6,8 +6,8 @@ publishing messages.
 
 ![Overview, dark theme](docs/images/overview-dark.png)
 
-> **Status: early development.** M0 (foundation) and M1 (topology graph) work. The shovel manager
-> and message tools are next; see the [roadmap](#roadmap).
+> **Status: early development.** M0 (foundation), M1 (topology graph) and M2 (shovel manager)
+> work. Topology editing and message tools are next; see the [roadmap](#roadmap).
 
 ![Topology graph](docs/images/topology-dark.png)
 
@@ -20,7 +20,12 @@ and turns it into:
 - **a node graph** of exchanges, queues and bindings – including dead-letter and
   alternate-exchange edges the stock UI never draws, live stats, focus mode, grouping and a
   **routing simulator** that shows where a routing key would go (M1 ✓)
-- **a shovel manager** with a URI builder, live pickers, pre-flight checks and readable errors (M2)
+- **a shovel manager** with a URI builder that gets vhost encoding and TLS right, live pickers,
+  connectivity checks that explain _why_ a shovel is down, restart / clone / export / import, and
+  shovels drawn on the graph (M2 ✓)
+
+![Shovel editor](docs/images/shovel-editor.png)
+
 - **safe topology editing** – drag a wire to create a binding (M3)
 - **message tools** – publisher with templates, stream reader, live tail, DLQ replay (M4)
 

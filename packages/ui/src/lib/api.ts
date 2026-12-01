@@ -5,8 +5,13 @@ import type {
   ConnectionInput,
   ConnectionSummary,
   Node,
+  Exchange,
   Overview,
   Queue,
+  ShovelCheckRequest,
+  ShovelCheckResult,
+  ShovelListResponse,
+  ShovelValue,
   Topology,
   TestConnectionResult,
   Vhost,
@@ -65,6 +70,29 @@ export const api = {
       'GET',
       `${c(id)}/queue?vhost=${encodeURIComponent(vhost)}&name=${encodeURIComponent(name)}`,
     ),
+  queues: (id: string, vhost: string) =>
+    request<Queue[]>('GET', `${c(id)}/queues?vhost=${encodeURIComponent(vhost)}`),
+  exchanges: (id: string, vhost: string) =>
+    request<Exchange[]>('GET', `${c(id)}/exchanges?vhost=${encodeURIComponent(vhost)}`),
+  shovels: (id: string) => request<ShovelListResponse>('GET', `${c(id)}/shovels`),
+  saveShovel: (id: string, vhost: string, name: string, value: ShovelValue) =>
+    request<{ ok: true; created: boolean }>(
+      'PUT',
+      `${c(id)}/shovels/${encodeURIComponent(vhost)}/${encodeURIComponent(name)}`,
+      { value },
+    ),
+  deleteShovel: (id: string, vhost: string, name: string) =>
+    request<void>(
+      'DELETE',
+      `${c(id)}/shovels/${encodeURIComponent(vhost)}/${encodeURIComponent(name)}`,
+    ),
+  restartShovel: (id: string, vhost: string, name: string) =>
+    request<void>(
+      'POST',
+      `${c(id)}/shovels/${encodeURIComponent(vhost)}/${encodeURIComponent(name)}/restart`,
+    ),
+  checkShovel: (id: string, req: ShovelCheckRequest) =>
+    request<ShovelCheckResult>('POST', `${c(id)}/shovels/check`, req),
   topology: (id: string, vhost: string) =>
     request<Topology>('GET', `${c(id)}/topology?vhost=${encodeURIComponent(vhost)}`),
 };

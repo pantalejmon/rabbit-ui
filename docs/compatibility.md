@@ -60,14 +60,33 @@ access object`).
   rabbit-ui server.
 - Live tail creates a temporary queue on the broker.
 
-### Shovels (M2)
+### Shovels
 
-- TLS certificate paths in shovel URIs refer to the **broker node's** filesystem.
-- Connectivity pre-checks run from the rabbit-ui server's network, not the broker's – firewalls and
-  DNS may differ.
-- Shovel URIs with passwords are stored as runtime parameters, readable by `policymaker` /
-  `administrator` users.
+- **RabbitMQ 4.x reports almost every connection failure as the same text** – "failed to connect
+  to destination" covers a wrong password, a refused port, an unknown host, a missing vhost and TLS
+  errors alike. rabbit-ui lists the likely causes and offers a connectivity check, which tells them
+  apart.
+- The connectivity check runs **from the rabbit-ui server's network**, not from the broker node.
+  A host that only the broker can resolve (e.g. a cluster-internal service name) fails the check
+  but may work for the shovel – and the reverse: `localhost` means a different machine for each.
+- Direct URIs (`amqp://`, `amqp:///vhost`) are checked through the management API instead.
+- AMQP 1.0 endpoints are not checked yet.
+- TLS certificate paths in shovel URIs (`cacertfile`, `certfile`, `keyfile`) refer to the **broker
+  node's** filesystem. rabbit-ui cannot read them, so a remote TLS check that fails only because of
+  an untrusted CA is reported as a warning and repeated without verification.
+- **Shovel URIs, including passwords, are stored as runtime parameters** and returned in plain text
+  by `/api/parameters/shovel` to `policymaker` / `administrator` users. rabbit-ui replaces passwords
+  with `***` before sending definitions to the browser and puts them back on save when host, port
+  and user are unchanged (or match a saved connection's AMQP URL). Exports contain `***` as well.
+- Picking a **saved connection** as an endpoint uses its AMQP URL. That URL must be reachable from
+  the broker node running the shovel, not just from rabbit-ui.
+- Shovel definitions need the `policymaker` tag, status needs `monitoring` and
+  `rabbitmq_shovel_management`; with only one of them the list degrades and says why.
+- A shovel that is still connecting can be missing from the status list for several seconds; it is
+  shown as _pending_.
 - Static shovels (from `rabbitmq.conf` / `advanced.config`) are read-only.
+- Shovels appear on the topology graph when one of their ends is in the vhost shown; the other end
+  is drawn as a _remote_ node.
 
 ### Topology
 

@@ -12,23 +12,7 @@ export interface Section {
 export const SECTIONS: Section[] = [
   { id: 'overview', index: '01', label: 'Overview', icon: Gauge },
   { id: 'topology', index: '02', label: 'Topology', icon: Network },
-  {
-    id: 'shovels',
-    index: '03',
-    label: 'Shovels',
-    icon: Waypoints,
-    planned: {
-      milestone: 'M2',
-      epic: 3,
-      summary: 'Create, inspect and debug shovels without hand-crafting URIs.',
-      bullets: [
-        'URI builder with correct vhost encoding and TLS options',
-        'Wizard with live pickers for queues and exchanges',
-        'Pre-flight connectivity check before saving',
-        'Termination reasons explained in plain language',
-      ],
-    },
-  },
+  { id: 'shovels', index: '03', label: 'Shovels', icon: Waypoints },
   {
     id: 'messages',
     index: '04',

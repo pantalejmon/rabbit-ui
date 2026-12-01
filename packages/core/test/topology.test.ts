@@ -14,6 +14,7 @@ import {
   suggestGroups,
 } from '../src/topology/index.js';
 import { fixture } from './topology.fixture.js';
+import { mergeShovels } from '../src/shovel/index.js';
 
 const t = buildTopology({ vhost: 'shop', ...fixture });
 const edge = (kind: string, source: string, target: string) =>
@@ -180,5 +181,58 @@ describe('graph helpers', () => {
       c.edges.filter((e) => e.source === X('shop', 'orders') && e.target === orders.id),
     ).toHaveLength(1);
     expect(c.nodes.some((n) => n.id === Q('shop', 'orders.created'))).toBe(false);
+  });
+});
+
+describe('shovel edges', () => {
+  const rows = mergeShovels(
+    [
+      {
+        name: 'outbox',
+        vhost: 'shop',
+        value: {
+          'src-uri': 'amqp:///shop',
+          'src-queue': 'orders.shipped',
+          'dest-uri': 'amqp://u:p@rabbit-b:5672/archive',
+          'dest-exchange': 'archive',
+        },
+      },
+      {
+        name: 'other-vhost',
+        vhost: '/',
+        value: { 'src-uri': 'amqp://', 'src-queue': 'x', 'dest-uri': 'amqp://', 'dest-queue': 'y' },
+      },
+      {
+        name: 'into-shop',
+        vhost: '/',
+        value: {
+          'src-uri': 'amqp://',
+          'src-queue': 'x',
+          'dest-uri': 'amqp:///shop',
+          'dest-queue': 'new.q',
+        },
+      },
+    ],
+    [{ name: 'outbox', vhost: 'shop', type: 'dynamic', state: 'running' }],
+  );
+  const ts = buildTopology({ vhost: 'shop', ...fixture, shovels: rows });
+  const shovelEdges = ts.edges.filter((e) => e.kind === 'shovel');
+
+  it('links local queues to remote endpoints', () => {
+    const e = shovelEdges.find((x) => x.shovel?.name === 'outbox')!;
+    expect(e.source).toBe(Q('shop', 'orders.shipped'));
+    expect(ts.nodes.find((n) => n.id === e.target)).toMatchObject({
+      kind: 'remote',
+      name: 'archive',
+      remote: { host: 'rabbit-b:5672', vhost: 'archive', object: 'exchange' },
+    });
+    expect(e.shovel?.state).toBe('running');
+  });
+
+  it('ignores shovels that do not touch the vhost and marks undeclared targets', () => {
+    expect(shovelEdges.map((x) => x.shovel?.name).sort()).toEqual(['into-shop', 'outbox']);
+    const into = shovelEdges.find((x) => x.shovel?.name === 'into-shop')!;
+    expect(ts.nodes.find((n) => n.id === into.source)?.remote?.host).toBe('this broker');
+    expect(ts.nodes.find((n) => n.id === into.target)?.remote?.note).toBe('not declared yet');
   });
 });

@@ -9,6 +9,7 @@ import {
   type TopologyEdge,
   type TopologyNode,
 } from '@rabbit-ui/core';
+import { Link } from 'wouter';
 import { api } from '../../lib/api';
 import { fmtInt, fmtRate } from '../../lib/format';
 import { Led, Tag } from '../../components/primitives';
@@ -107,7 +108,9 @@ export function DetailsPanel({
             onSimulate={onSimulate}
           />
         )}
-        {edge && <EdgeDetails edge={edge} byId={byId} onSelectNode={onSelectNode} />}
+        {edge && (
+          <EdgeDetails connId={connId} edge={edge} byId={byId} onSelectNode={onSelectNode} />
+        )}
       </div>
     </aside>
   );
@@ -224,7 +227,36 @@ function NodeDetails({
         onSelectNode={onSelectNode}
       />
 
-      {!group && !node.missing && (
+      {node.remote && (
+        <section className="topo__section">
+          <div className="label">
+            <span>Remote endpoint</span>
+          </div>
+          <table className="args">
+            <tbody>
+              <tr>
+                <td>broker</td>
+                <td>{node.remote.host}</td>
+              </tr>
+              <tr>
+                <td>vhost</td>
+                <td>{node.remote.vhost}</td>
+              </tr>
+              <tr>
+                <td>{node.remote.object}</td>
+                <td>{displayName(node)}</td>
+              </tr>
+            </tbody>
+          </table>
+          {node.remote.note && (
+            <p className="faint" style={{ fontSize: 'var(--fs-xs)', marginTop: 'var(--space-2)' }}>
+              Does not exist yet – the shovel declares it when it starts.
+            </p>
+          )}
+        </section>
+      )}
+
+      {!group && !node.missing && !node.remote && (
         <section className="topo__section">
           <div className="label">
             <span>Properties</span>
@@ -396,12 +428,23 @@ function EdgeList({
 }
 
 export function EdgeGlyph({ kind }: { kind: TopologyEdge['kind'] }) {
-  const stroke =
-    kind === 'dead-letter' ? 'var(--err)' : kind === 'alternate' ? 'var(--warn)' : 'var(--text-3)';
-  const dash = kind === 'dead-letter' ? '4 3' : kind === 'alternate' ? '1.5 3' : undefined;
+  const stroke = {
+    binding: 'var(--text-3)',
+    'dead-letter': 'var(--err)',
+    alternate: 'var(--warn)',
+    shovel: 'var(--info)',
+  }[kind];
+  const dash = { binding: undefined, 'dead-letter': '4 3', alternate: '1.5 3', shovel: '6 2' }[
+    kind
+  ];
   return (
     <svg width="16" height="8" aria-hidden>
-      <path d="M0 4 H16" stroke={stroke} strokeWidth="1.5" strokeDasharray={dash} />
+      <path
+        d="M0 4 H16"
+        stroke={stroke}
+        strokeWidth={kind === 'shovel' ? 2 : 1.5}
+        strokeDasharray={dash}
+      />
     </svg>
   );
 }
@@ -487,10 +530,12 @@ function Consumers({ connId, node }: { connId: string; node: TopologyNode }) {
 }
 
 function EdgeDetails({
+  connId,
   edge,
   byId,
   onSelectNode,
 }: {
+  connId: string;
   edge: TopologyEdge;
   byId: Map<string, TopologyNode>;
   onSelectNode: (id: string) => void;
@@ -504,9 +549,36 @@ function EdgeDetails({
         ? `Messages that no binding of "${displayName(s)}" matches are forwarded here instead of being dropped.`
         : edge.implicit
           ? 'Every queue is bound to the default exchange with its own name as routing key.'
-          : undefined;
+          : edge.kind === 'shovel'
+            ? `Shovel "${edge.shovel?.name}" consumes from "${displayName(s)}" and republishes to "${displayName(t)}".`
+            : undefined;
   return (
     <>
+      {edge.shovel && (
+        <section className="topo__section">
+          <div className="label">
+            <span>Shovel</span>
+            <span>
+              <Led
+                tone={
+                  edge.shovel.state === 'running'
+                    ? 'ok'
+                    : edge.shovel.state === 'terminated'
+                      ? 'err'
+                      : 'warn'
+                }
+              />{' '}
+              {edge.shovel.state}
+            </span>
+          </div>
+          <Link
+            className="btn btn--sm"
+            href={`/c/${encodeURIComponent(connId)}/shovels?shovel=${encodeURIComponent(`${edge.shovel.vhost}/${edge.shovel.name}`)}`}
+          >
+            Open in shovel manager →
+          </Link>
+        </section>
+      )}
       {explain && (
         <section className="topo__section">
           <p style={{ fontSize: 'var(--fs-sm)' }} className="muted">

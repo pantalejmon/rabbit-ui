@@ -797,3 +797,36 @@ select.input {
   border-bottom: 1px solid var(--line-strong);
   background: var(--bg);
 }
+
+/* ------------------------------------------------- shovels on the graph */
+
+.tnode--remote {
+  --bar: var(--info);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--info) 6%, var(--surface-2));
+}
+
+.tedge--shovel {
+  stroke: var(--info);
+  stroke-width: 2;
+  stroke-dasharray: 8 3;
+}
+
+.tedge--shovel.tedge--terminated {
+  stroke: var(--err);
+}
+
+.tedge--shovel.tedge--starting,
+.tedge--shovel.tedge--pending {
+  stroke: var(--warn);
+}
+
+.tedge-label--shovel {
+  color: var(--info);
+  border-color: color-mix(in srgb, var(--info) 45%, transparent);
+}
+
+.tedge-label--shovel.tedge-label--terminated {
+  color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 45%, transparent);
+}

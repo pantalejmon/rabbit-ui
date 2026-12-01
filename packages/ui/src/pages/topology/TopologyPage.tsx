@@ -44,15 +44,24 @@ interface Filters {
   hideUnusedBuiltins: boolean;
   hideExclusive: boolean;
   hideAutoDelete: boolean;
-  edgeKinds: EdgeKind[];
+  /** Stored as "hidden" so edge kinds added later are visible by default. */
+  hiddenEdgeKinds: EdgeKind[];
 }
+
+const EDGE_KINDS: EdgeKind[] = ['binding', 'dead-letter', 'alternate', 'shovel'];
+const EDGE_LABEL: Record<EdgeKind, string> = {
+  binding: 'bindings',
+  'dead-letter': 'dlx',
+  alternate: 'alt-exch.',
+  shovel: 'shovels',
+};
 
 const DEFAULT_FILTERS: Filters = {
   hideDefaultExchange: true,
   hideUnusedBuiltins: true,
   hideExclusive: false,
   hideAutoDelete: false,
-  edgeKinds: ['binding', 'dead-letter', 'alternate'],
+  hiddenEdgeKinds: [],
 };
 
 type Selection = { nodeId: string } | { edgeId: string } | null;
@@ -105,7 +114,7 @@ function TopologyView({
   const flow = useReactFlow<GraphNode, GraphEdge>();
 
   const [filters, setFilters] = useLocalStorage<Filters>(
-    'rabbit-ui.topology.filters',
+    'rabbit-ui.topology.filters.v2',
     DEFAULT_FILTERS,
   );
   const [search, setSearchText] = useState('');
@@ -129,7 +138,11 @@ function TopologyView({
   const simulating = panel === 'simulator';
   const view = useMemo<Topology | undefined>(() => {
     if (!topology) return undefined;
-    let t = applyViewFilter(topology, { ...filters, search });
+    let t = applyViewFilter(topology, {
+      ...filters,
+      edgeKinds: EDGE_KINDS.filter((k) => !filters.hiddenEdgeKinds.includes(k)),
+      search,
+    });
     if (focus && t.nodes.some((n) => n.id === focus.nodeId)) {
       const keep = neighborhood(t, [focus.nodeId], focus.depth, focus.direction);
       t = filterNodes(t, (n) => keep.has(n.id));
@@ -324,13 +337,13 @@ function TopologyView({
   const toggleKind = (k: EdgeKind) =>
     setFilters({
       ...filters,
-      edgeKinds: filters.edgeKinds.includes(k)
-        ? filters.edgeKinds.filter((x) => x !== k)
-        : [...filters.edgeKinds, k],
+      hiddenEdgeKinds: filters.hiddenEdgeKinds.includes(k)
+        ? filters.hiddenEdgeKinds.filter((x) => x !== k)
+        : [...filters.hiddenEdgeKinds, k],
     });
 
   const counts = useMemo(() => {
-    const c = { binding: 0, 'dead-letter': 0, alternate: 0 } as Record<EdgeKind, number>;
+    const c: Record<EdgeKind, number> = { binding: 0, 'dead-letter': 0, alternate: 0, shovel: 0 };
     for (const e of topology?.edges ?? []) if (!e.implicit) c[e.kind]++;
     return c;
   }, [topology]);
@@ -355,15 +368,15 @@ function TopologyView({
             {!search && <kbd>/</kbd>}
           </div>
           <span className="sep" />
-          {(['binding', 'dead-letter', 'alternate'] as const).map((k) => (
+          {EDGE_KINDS.filter((k) => k !== 'shovel' || counts.shovel > 0).map((k) => (
             <button
               key={k}
               className="chip-toggle"
-              aria-pressed={filters.edgeKinds.includes(k)}
+              aria-pressed={!filters.hiddenEdgeKinds.includes(k)}
               onClick={() => toggleKind(k)}
             >
               <EdgeGlyph kind={k} />
-              {k === 'binding' ? 'bindings' : k === 'dead-letter' ? 'dlx' : 'alt-exch.'}
+              {EDGE_LABEL[k]}
               <span className="faint">{counts[k]}</span>
             </button>
           ))}
@@ -491,11 +504,14 @@ function TopologyView({
               position="bottom-right"
               pannable
               zoomable
-              nodeColor={(n) =>
-                (n.data as GraphNode['data']).node.kind === 'exchange'
+              nodeColor={(n) => {
+                const kind = (n.data as GraphNode['data']).node.kind;
+                return kind === 'exchange'
                   ? 'var(--accent)'
-                  : 'var(--text-3)'
-              }
+                  : kind === 'remote'
+                    ? 'var(--info)'
+                    : 'var(--text-3)';
+              }}
               maskColor="color-mix(in srgb, var(--bg) 70%, transparent)"
               nodeBorderRadius={0}
               style={{ width: 160, height: 100 }}
@@ -665,6 +681,9 @@ function Legend() {
       </div>
       <div>
         <EdgeGlyph kind="alternate" /> alternate exchange
+      </div>
+      <div>
+        <EdgeGlyph kind="shovel" /> shovel
       </div>
     </div>
   );
