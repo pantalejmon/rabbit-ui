@@ -1,0 +1,74 @@
+/*
+ * Contract between apps/server and packages/ui. Type-only – both sides import
+ * these so a change breaks the build instead of the runtime.
+ */
+import type { Capabilities } from './capabilities.js';
+import type { ManagementErrorKind } from './errors.js';
+
+export type EnvironmentTag = 'dev' | 'test' | 'staging' | 'prod' | 'other';
+
+export interface TlsSettings {
+  /** PEM file with CA certificates to trust (server-side path). */
+  caFile?: string;
+  certFile?: string;
+  keyFile?: string;
+  /** Disables certificate verification. Development only. */
+  insecureSkipVerify?: boolean;
+}
+
+/** Connection as the UI sees it – never contains secrets. */
+export interface ConnectionSummary {
+  id: string;
+  name: string;
+  managementUrl: string;
+  amqpUrl?: string;
+  environment: EnvironmentTag;
+  color?: string;
+  readOnly: boolean;
+  /** `config` entries come from the config file / env and cannot be edited in the UI. */
+  source: 'config' | 'user';
+  auth: { type: 'basic'; username: string } | { type: 'bearer' } | { type: 'none' };
+  tls?: Omit<TlsSettings, 'keyFile'> & { hasClientCert?: boolean };
+}
+
+/** Payload to create / update / test a connection. */
+export interface ConnectionInput {
+  /** Existing connection id – when testing an edit, missing secrets are taken from it. */
+  id?: string;
+  name: string;
+  managementUrl: string;
+  amqpUrl?: string;
+  environment?: EnvironmentTag;
+  color?: string;
+  readOnly?: boolean;
+  auth:
+    | { type: 'basic'; username: string; password?: string }
+    | { type: 'bearer'; token?: string }
+    | { type: 'none' };
+  tls?: TlsSettings;
+}
+
+/** Error body for every non-2xx response of the rabbit-ui server. */
+export interface ApiProblem {
+  error: ManagementErrorKind | 'validation' | 'read_only' | 'conflict' | 'not_found' | 'internal';
+  message: string;
+  /** HTTP status the broker answered with, when the error came from the broker. */
+  upstreamStatus?: number;
+  brokerReason?: string;
+  details?: unknown;
+}
+
+export type TestConnectionResult =
+  | { ok: true; latencyMs: number; capabilities: Capabilities }
+  | { ok: false; latencyMs: number; problem: ApiProblem };
+
+export interface AppMeta {
+  name: string;
+  version: string;
+  /** Global read-only switch – write operations are rejected server-side. */
+  readOnly: boolean;
+  /** Whether connections may be added / edited from the UI. */
+  allowConnectionEdit: boolean;
+  /** Whether UI-added connections survive a restart. */
+  persistentConnections: boolean;
+}

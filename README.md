@@ -1,2 +1,79 @@
 # rabbit-ui
-UI dla Rabbit MQ
+
+A readable, graph-first UI for RabbitMQ – for the things the stock management UI makes painful:
+seeing how exchanges and queues are actually wired, configuring shovels, and reading or
+publishing messages.
+
+![Overview, dark theme](docs/images/overview-dark.png)
+
+> **Status: early development (milestone M0).** The foundation – Management API client,
+> connections, capability detection and the app shell – works. The topology graph, shovel
+> manager and message tools are next; see the [roadmap](#roadmap).
+
+## Why
+
+`rabbitmqadmin` and the management UI can do everything, but neither shows you the topology.
+rabbit-ui talks to the same [Management HTTP API](https://www.rabbitmq.com/docs/management#http-api)
+and turns it into:
+
+- **a node graph** of exchanges, queues and bindings – including dead-letter and
+  alternate-exchange edges the stock UI never draws (M1)
+- **a shovel manager** with a URI builder, live pickers, pre-flight checks and readable errors (M2)
+- **safe topology editing** – drag a wire to create a binding (M3)
+- **message tools** – publisher with templates, stream reader, live tail, DLQ replay (M4)
+
+It runs as a small server you start locally or deploy to Kubernetes (M5), or as a desktop app (M6).
+
+## Quick start
+
+Requires Node.js 22+ and pnpm. From a checkout:
+
+```sh
+pnpm install
+pnpm build
+RABBIT_UI_MANAGEMENT_URL=http://localhost:15672 \
+RABBIT_UI_USERNAME=guest RABBIT_UI_PASSWORD=guest \
+node apps/server/dist/main.js
+# → http://127.0.0.1:15680
+```
+
+Or with a config file holding several brokers – see [docs/configuration.md](docs/configuration.md).
+
+> Authentication of the rabbit-ui server itself arrives in M5. Until then it binds to
+> `127.0.0.1` by default; do not expose it to a network you do not trust.
+
+## What works with which broker
+
+rabbit-ui needs the `rabbitmq_management` plugin. Everything else is detected per connection –
+plugins, user tags, disabled metrics – and features that cannot work are disabled with an
+explanation instead of failing. See [docs/compatibility.md](docs/compatibility.md) for the
+requirements and the **known limitations**.
+
+CI runs the integration tests against RabbitMQ 3.13 and every 4.x line.
+
+## Development
+
+```sh
+pnpm install
+pnpm broker:up        # two RabbitMQ brokers with a fixture topology (Docker)
+pnpm dev              # server on :15680 + Vite on http://localhost:5173
+```
+
+More in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+| Package         | What                                                                |
+| --------------- | ------------------------------------------------------------------- |
+| `packages/core` | Typed Management API client, capability detection, shared types     |
+| `packages/ui`   | React frontend                                                      |
+| `apps/server`   | Fastify backend: serves the UI, holds connections, talks to brokers |
+| `apps/desktop`  | Electron app (planned, M6)                                          |
+
+## Roadmap
+
+Tracked as [milestones](https://github.com/pantalejmon/rabbit-ui/milestones):
+M0 Foundation · M1 Topology viewer · **M2 Shovel manager** · M3 Topology editing ·
+M4 Messages · M5 Web server & Kubernetes · M6 Desktop app.
+
+## License
+
+Not chosen yet – see [#10](https://github.com/pantalejmon/rabbit-ui/issues/10).

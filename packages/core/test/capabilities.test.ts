@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { effectiveTags, evaluateCapabilities } from '../src/capabilities.js';
+import type { Overview } from '../src/types.js';
+
+const overview: Overview = {
+  rabbitmq_version: '4.1.0',
+  management_version: '4.1.0',
+  cluster_name: 'c',
+  node: 'rabbit@a',
+  rates_mode: 'basic',
+  disable_stats: false,
+};
+const ALL = [
+  'rabbitmq_management',
+  'rabbitmq_shovel',
+  'rabbitmq_shovel_management',
+  'rabbitmq_event_exchange',
+  'rabbitmq_federation_management',
+  'rabbitmq_prometheus',
+];
+
+describe('effectiveTags', () => {
+  it('expands the tag hierarchy', () => {
+    expect([...effectiveTags(['administrator'])].sort()).toEqual([
+      'administrator',
+      'management',
+      'monitoring',
+      'policymaker',
+    ]);
+    expect(effectiveTags(['policymaker']).has('management')).toBe(true);
+  });
+});
+
+describe('evaluateCapabilities', () => {
+  it('administrator with all plugins gets everything', () => {
+    const c = evaluateCapabilities({
+      overview,
+      whoami: { name: 'a', tags: ['administrator'] },
+      plugins: ALL,
+    });
+    const unavailable = Object.values(c.features).filter((f) => f.status !== 'available');
+    expect(unavailable).toEqual([]);
+  });
+
+  it('management-only user: no nodes, no shovel status, explains why', () => {
+    const c = evaluateCapabilities({
+      overview,
+      whoami: { name: 'dev', tags: 'management' },
+      plugins: null,
+      shovelProbe: 'unknown',
+    });
+    expect(c.user.tags).toEqual(['management']);
+    expect(c.features['topology.read'].status).toBe('available');
+    expect(c.features.nodes.status).toBe('unavailable');
+    expect(c.features['shovels.status'].note).toMatch(/monitoring/);
+    expect(c.features.events.status).toBe('unknown');
+  });
+
+  it('missing plugin is reported as such', () => {
+    const c = evaluateCapabilities({
+      overview,
+      whoami: { name: 'a', tags: ['administrator'] },
+      plugins: ['rabbitmq_management'],
+    });
+    expect(c.features['shovels.manage']).toMatchObject({
+      status: 'unavailable',
+      note: 'Plugin rabbitmq_shovel is not enabled',
+    });
+  });
+
+  it('detects disabled metrics collection', () => {
+    const c = evaluateCapabilities({
+      overview: { ...overview, disable_stats: true },
+      whoami: { name: 'a', tags: ['administrator'] },
+      plugins: ALL,
+    });
+    expect(c.features.messageRates.status).toBe('unavailable');
+  });
+});

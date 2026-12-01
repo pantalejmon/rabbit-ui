@@ -1,0 +1,91 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ConfigError, interpolateEnv, loadConfig, slugify } from '../src/config.js';
+
+function tmpFile(name: string, content: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'rabbit-ui-'));
+  const file = join(dir, name);
+  writeFileSync(file, content);
+  return { dir, file };
+}
+
+describe('interpolateEnv', () => {
+  it('replaces variables and defaults recursively', () => {
+    expect(interpolateEnv({ a: ['${X}', '${Y:-fallback}'], b: 1 }, { X: 'x' })).toEqual({
+      a: ['x', 'fallback'],
+      b: 1,
+    });
+  });
+  it('fails loudly on missing variables', () =>
+    expect(() => interpolateEnv('${MISSING}', {})).toThrow(ConfigError));
+});
+
+describe('slugify', () => {
+  it('produces ids', () => expect(slugify('Produkcja – Łódź #1')).toBe('produkcja-odz-1'));
+});
+
+describe('loadConfig', () => {
+  it('uses safe defaults', () => {
+    const c = loadConfig({ env: {} });
+    expect(c.server).toMatchObject({ host: '127.0.0.1', port: 15680, readOnly: false });
+    expect(c.connections).toEqual([]);
+  });
+
+  it('reads YAML, secrets from files and env overrides', () => {
+    const { dir } = tmpFile('pw', 's3cret\n');
+    const { file } = tmpFile(
+      'c.yaml',
+      `
+server: { port: 9000 }
+connections:
+  - name: Prod EU
+    managementUrl: https://mq.example.com
+    username: \${MQ_USER}
+    passwordFile: ${join(dir, 'pw')}
+    environment: prod
+`,
+    );
+    const c = loadConfig({
+      configPath: file,
+      env: { MQ_USER: 'ops', RABBIT_UI_READ_ONLY: 'true' },
+    });
+    expect(c.server.port).toBe(9000);
+    expect(c.server.readOnly).toBe(true);
+    expect(c.connections[0]).toMatchObject({
+      id: 'prod-eu',
+      username: 'ops',
+      password: 's3cret',
+      environment: 'prod',
+    });
+  });
+
+  it('builds a quick-start connection from env', () => {
+    const c = loadConfig({
+      env: {
+        RABBIT_UI_MANAGEMENT_URL: 'http://mq:15672',
+        RABBIT_UI_USERNAME: 'u',
+        RABBIT_UI_PASSWORD: 'p',
+      },
+    });
+    expect(c.connections).toEqual([
+      expect.objectContaining({ id: 'default', username: 'u', password: 'p' }),
+    ]);
+  });
+
+  it('reports schema errors with paths', () => {
+    const { file } = tmpFile('c.yaml', 'connections:\n  - name: x\n    environment: moon\n');
+    expect(() => loadConfig({ configPath: file, env: {} })).toThrow(
+      /connections\.0\.managementUrl/,
+    );
+  });
+
+  it('rejects duplicate ids', () => {
+    const { file } = tmpFile(
+      'c.yaml',
+      'connections:\n  - { name: A, managementUrl: a }\n  - { name: a, managementUrl: b }\n',
+    );
+    expect(() => loadConfig({ configPath: file, env: {} })).toThrow(/Duplicate connection id "a"/);
+  });
+});
