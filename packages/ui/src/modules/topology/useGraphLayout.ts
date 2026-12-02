@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNodesInitialized, useNodesState, useReactFlow } from '@xyflow/react';
+import type { Topology } from '@rabbit-ui/core/topology/model';
+import { useLocalStorage } from '@platform/storage/useLocalStorage';
+import type { GraphEdge } from './canvas/edges';
+import { computeLayout, type Positions } from './canvas/layout';
+import { NODE_SIZE, type GraphNode } from './canvas/node-model';
+
+type Position = { x: number; y: number };
+
+const FIT_PADDING = '40px';
+const FIT_MAX_ZOOM = 1.1;
+const FIT_MIN_ZOOM = 0.15;
+const REFIT_DURATION_MS = 250;
+
+/** Identifies the structure a layout was computed for: nodes and edges, not their stats. */
+function structureKey(view: Topology | undefined): string {
+  return view ? JSON.stringify([view.nodes.map((n) => [n.id, n.kind]), view.edges.map((e) => [e.source, e.target])]) : '';
+}
+
+/**
+ * ELK layout in a worker, positions the user dragged (kept per connection and vhost),
+ * and fitting the view once React Flow has measured the nodes.
+ */
+export function useGraphLayout(view: Topology | undefined, storageKey: string, selectedNodeId: string | undefined) {
+  const flow = useReactFlow<GraphNode, GraphEdge>();
+  const layoutKey = useMemo(() => structureKey(view), [view]);
+  // positions remember the structure they belong to; a mismatch means "laying out"
+  const [layout, setLayout] = useState<{ key: string; positions: Positions }>({ key: '', positions: new Map() });
+  const [manual, setManual] = useLocalStorage<Record<string, Position>>(storageKey, {});
+  const fitPending = useRef(true);
+  const layingOut = layout.key !== layoutKey;
+
+  useEffect(() => {
+    if (!view) {
+      return;
+    }
+    let cancelled = false;
+    const key = layoutKey;
+    computeLayout({
+      // exchanges first: ELK uses the model order as a hint for the flow direction
+      nodes: [...view.nodes].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'exchange' ? -1 : 1)).map((n) => ({ id: n.id, ...NODE_SIZE[n.kind] })),
+      edges: view.edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
+    })
+      .then((positions) => !cancelled && setLayout({ key, positions }))
+      // keep the old positions on failure, but stop showing "laying out"
+      .catch(() => !cancelled && setLayout((current) => ({ key, positions: current.positions })));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- layoutKey captures the structure
+  }, [layoutKey]);
+
+  const builtNodes = useMemo<GraphNode[]>(() => {
+    const positions = layout.positions;
+    return (view?.nodes ?? []).flatMap((n) => {
+      const position = manual[n.id] ?? positions.get(n.id);
+      if (!position) {
+        return [];
+      }
+      const size = NODE_SIZE[n.kind];
+      return [{ id: n.id, type: n.kind, position, data: { node: n }, selected: n.id === selectedNodeId, width: size.width, height: size.height }];
+    });
+  }, [view, layout.positions, manual, selectedNodeId]);
+
+  const [nodes, setNodes, onNodesChange] = useNodesState<GraphNode>([]);
+  useEffect(() => setNodes(builtNodes), [builtNodes, setNodes]);
+
+  // fit only once React Flow has measured the nodes – earlier calls see empty bounds
+  const initialized = useNodesInitialized();
+  useEffect(() => {
+    if (!initialized || layingOut || !fitPending.current || nodes.length === 0) {
+      return;
+    }
+    fitPending.current = false;
+    void flow.fitView({ padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, minZoom: FIT_MIN_ZOOM, duration: 0 });
+  }, [initialized, layingOut, nodes, flow]);
+
+  const refit = useCallback(() => {
+    fitPending.current = true;
+    void flow.fitView({ padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration: REFIT_DURATION_MS });
+  }, [flow]);
+
+  /** Fit again after the next layout – when the visible set changes. */
+  const fitNextLayout = useCallback(() => {
+    fitPending.current = true;
+  }, []);
+
+  return {
+    nodes,
+    onNodesChange,
+    layingOut,
+    refit,
+    fitNextLayout,
+    savePosition: (id: string, position: Position) => setManual({ ...manual, [id]: position }),
+    resetPositions: () => {
+      setManual({});
+      refit();
+    },
+  };
+}

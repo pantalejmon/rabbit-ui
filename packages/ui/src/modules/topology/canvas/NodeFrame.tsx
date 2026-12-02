@@ -1,0 +1,49 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { Handle, Position } from '@xyflow/react';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { useCanvas } from './context';
+import { nodeFlags } from './node-model';
+
+/** Card around every graph node: handles, the coloured edge, highlight and dimming. */
+export function NodeFrame({
+  node,
+  className,
+  size,
+  children,
+}: {
+  node: TopologyNode;
+  className: string;
+  size: { width: number; height: number };
+  children: ReactNode;
+}) {
+  const { highlight } = useCanvas();
+  const dim = highlight ? !highlight.nodes.has(node.id) : false;
+  const hit = highlight ? highlight.nodes.has(node.id) && highlight.edges.size > 0 : false;
+  return (
+    <div className={`tnode ${className}`} style={{ '--w': `${size.width}px`, '--h': `${size.height}px` } as CSSProperties} data-dim={dim} data-hit={hit}>
+      {/* connectable only in edit mode (nodesConnectable); bindings start at exchanges */}
+      <Handle type="target" position={Position.Left} isConnectable={node.kind !== 'remote' && !node.missing ? undefined : false} />
+      <div className="tnode__body">{children}</div>
+      <Handle type="source" position={Position.Right} isConnectable={node.kind === 'exchange' && node.name !== '' && !node.missing ? undefined : false} />
+    </div>
+  );
+}
+
+/** Type line with flags: "topic  AE  Internal". */
+export function NodeHead({ node, kind }: { node: TopologyNode; kind: string }) {
+  const members = isCollapsed(node) ? node.group.memberIds.length : 0;
+  return (
+    <div className="tnode__head">
+      <span className="tnode__kind">{kind}</span>
+      {members > 0 && <span className="tnode__count">{members} objects</span>}
+      <span className="tnode__flags">
+        {nodeFlags(node).map((flag) => (
+          <span key={flag.label} className={flag.tone ? `tnode__flag tnode__flag--${flag.tone}` : 'tnode__flag'} title={flag.title}>
+            {flag.label}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}

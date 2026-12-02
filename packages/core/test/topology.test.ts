@@ -1,20 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applyViewFilter,
-  buildTopology,
-  collapseGroups,
-  exchangeId as X,
-  extractStats,
-  matchPolicy,
-  mergePolicyDefinitions,
-  neighborhood,
-  parseNodeId,
-  queueId as Q,
-  structureKey,
-  suggestGroups,
-} from '../src/topology/index.js';
+import { applyViewFilter, neighborhood } from '../src/topology/graph.js';
+import { buildTopology, extractStats, structureKey } from '../src/topology/build.js';
+import { collapseGroups, suggestGroups } from '../src/topology/grouping.js';
+import { exchangeId as X, parseNodeId, queueId as Q } from '../src/topology/model.js';
+import { matchPolicy, mergePolicyDefinitions } from '../src/policies/matching.js';
 import { fixture } from './topology.fixture.js';
-import { mergeShovels } from '../src/shovel/index.js';
+import { mergeShovels } from '../src/shovels/list.js';
 
 const t = buildTopology({ vhost: 'shop', ...fixture });
 const edge = (kind: string, source: string, target: string) =>

@@ -1,0 +1,153 @@
+/*
+ * Design tokens – the only place colours, type sizes, radii and spacing are defined.
+ *
+ * Neutral surfaces and one accent: RabbitMQ orange, used sparingly – primary action, active
+ * navigation, focus and selection. Semantic colours (ok / warn / err) are for state only.
+ * `--accent` is for text and indicators on the background; `--accent-fill` is the deeper
+ * shade behind white text (≥ 4.5:1). Category colours exist for the topology graph only.
+ */
+
+:root {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --fs-11: 11px; /* captions, units – never smaller */
+  --fs-12: 12px; /* labels, table headers, secondary text */
+  --fs-13: 13px; /* body */
+  --fs-14: 14px; /* emphasised body, section titles */
+  --fs-16: 16px; /* drawer and dialog titles */
+  --fs-20: 20px; /* page titles */
+  --fs-24: 24px; /* key figures */
+
+  --lh-tight: 1.25;
+  --lh-body: 1.5;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  --control-h: 32px;
+  --control-h-sm: 26px;
+  --topbar-h: 52px;
+  --statusbar-h: 28px;
+  --rail-w: 224px;
+  --rail-w-collapsed: 56px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur: 120ms;
+}
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0f1013;
+  --surface-1: #16171b;
+  --surface-2: #1c1e22;
+  --surface-3: #24262b;
+  --surface-hover: #202227;
+  --surface-active: #272a30;
+
+  --line: #26282d;
+  --line-strong: #34373e;
+
+  --text-1: #ececef;
+  --text-2: #a8acb5; /* 7.4:1 on surface-1 */
+  --text-3: #80858f; /* 4.6:1 on surface-1 – captions and units only */
+  --text-on-accent: #ffffff;
+
+  --accent: #ff7f36; /* 6.6:1 on surface-1 */
+  --accent-fill: #c64f0b; /* white text 4.7:1 */
+  --accent-fill-hover: #d45810;
+  --accent-soft: rgba(255, 127, 54, 0.12);
+  --accent-line: rgba(255, 127, 54, 0.5);
+
+  --ok: #43b883;
+  --ok-soft: rgba(67, 184, 131, 0.14);
+  --warn: #e3a23b;
+  --warn-soft: rgba(227, 162, 59, 0.14);
+  --err: #ec5b52;
+  --err-soft: rgba(236, 91, 82, 0.14);
+  --info: #6b9cf0;
+  --info-soft: rgba(107, 156, 240, 0.12);
+  --neutral-soft: rgba(168, 172, 181, 0.12);
+
+  /* topology categories */
+  --cat-exchange: #ff7f36;
+  --cat-queue: #8f95a0;
+  --cat-shovel: #a487f0;
+  --cat-shovel-soft: rgba(164, 135, 240, 0.12);
+  --canvas-dot: #2a2d33;
+
+  --env-dev: #43b883;
+  --env-test: #6b9cf0;
+  --env-staging: #e3a23b;
+  --env-prod: #ec5b52;
+  --env-other: #80858f;
+
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-line);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line-strong);
+  --scrim: rgba(5, 6, 8, 0.6);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f6f7f9;
+  --surface-1: #ffffff;
+  --surface-2: #f4f5f7;
+  --surface-3: #eceef1;
+  --surface-hover: #f1f2f5;
+  --surface-active: #e9ebef;
+
+  --line: #e5e7eb;
+  --line-strong: #d2d5db;
+
+  --text-1: #17181c;
+  --text-2: #555a64; /* 7.2:1 on white */
+  --text-3: #6f747e; /* 4.8:1 on white */
+  --text-on-accent: #ffffff;
+
+  --accent: #c2410c; /* 5.2:1 on white */
+  --accent-fill: #c2410c;
+  --accent-fill-hover: #a8380a;
+  --accent-soft: rgba(194, 65, 12, 0.08);
+  --accent-line: rgba(194, 65, 12, 0.45);
+
+  --ok: #178a57;
+  --ok-soft: rgba(23, 138, 87, 0.1);
+  --warn: #a86a00;
+  --warn-soft: rgba(168, 106, 0, 0.1);
+  --err: #cf3a31;
+  --err-soft: rgba(207, 58, 49, 0.09);
+  --info: #2f6fe4;
+  --info-soft: rgba(47, 111, 228, 0.08);
+  --neutral-soft: rgba(85, 90, 100, 0.08);
+
+  --cat-exchange: #c2410c;
+  --cat-queue: #8a909b;
+  --cat-shovel: #7c5ad9;
+  --cat-shovel-soft: rgba(124, 90, 217, 0.08);
+  --canvas-dot: #cfd3da;
+
+  --env-dev: #178a57;
+  --env-test: #2f6fe4;
+  --env-staging: #a86a00;
+  --env-prod: #cf3a31;
+  --env-other: #6f747e;
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14), 0 0 0 1px var(--line-strong);
+  --scrim: rgba(15, 17, 21, 0.35);
+}

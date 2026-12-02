@@ -1,0 +1,25 @@
+/** Removes the password from an amqp(s):// URL. */
+export function redactUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.password) u.password = '***';
+    return u.toString();
+  } catch {
+    return url.replace(/:\/\/([^:@/]+):[^@/]+@/, '://$1:***@');
+  }
+}
+
+/** Puts the connection's credentials into the AMQP URL when it has none. */
+export function amqpUrlWithCredentials(
+  amqpUrl: string,
+  username?: string,
+  password?: string,
+): string {
+  const u = new URL(amqpUrl);
+  if (!u.username && username) {
+    // The URL setters percent-encode reserved characters themselves.
+    u.username = username;
+    u.password = password ?? '';
+  }
+  return u.toString();
+}

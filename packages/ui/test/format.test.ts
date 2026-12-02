@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtBytes, fmtCompact, fmtDuration, fmtInt, fmtRate, pct } from '../src/lib/format';
+import { fmtBytes, fmtCompact, fmtDuration, fmtInt, fmtRate, pct } from '../src/platform/format/format';
 
 describe('format', () => {
   it('integers use thin-space grouping', () => expect(fmtInt(1234567)).toBe('1 234 567'));

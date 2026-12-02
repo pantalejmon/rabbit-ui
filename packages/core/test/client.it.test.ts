@@ -3,11 +3,13 @@
  * (`pnpm broker:up`). Override with RABBIT_UI_IT_URL.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { detectCapabilities } from '../src/capabilities.js';
-import { ManagementClient } from '../src/client.js';
-import { versionAtLeast } from '../src/version.js';
-import { buildTopology, exchangeId, queueId, simulateRoute } from '../src/topology/index.js';
-import { emptyShovelForm, shovelValueFromForm } from '../src/shovel/index.js';
+import { detectCapabilities } from '../src/capabilities/capabilities.js';
+import { ManagementClient } from '../src/management/client.js';
+import { versionAtLeast } from '../src/management/version.js';
+import { buildTopology } from '../src/topology/build.js';
+import { exchangeId, queueId } from '../src/topology/model.js';
+import { simulateRoute } from '../src/topology/routing.js';
+import { emptyShovelForm, shovelValueFromForm } from '../src/shovels/form.js';
 
 const url = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const as = (user: string) =>

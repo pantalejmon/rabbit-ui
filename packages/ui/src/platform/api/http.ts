@@ -1,0 +1,58 @@
+import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
+import { ApiError } from './api-error';
+
+/** JSON request to the rabbit-ui server. Throws `ApiError` for anything but 2xx. */
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, { error: 'network', message: 'The rabbit-ui server is not reachable' });
+  }
+  if (res.status === 204) {
+    return undefined as T;
+  }
+  const json = (await res.json().catch(() => undefined)) as unknown;
+  if (!res.ok) {
+    throw new ApiError(res.status, (json as ApiProblem | undefined) ?? { error: 'internal', message: `HTTP ${res.status}` });
+  }
+  return json as T;
+}
+
+/** `/api/connections/<id>` with the id encoded. */
+export function connectionPath(connId: string): string {
+  return `/api/connections/${encodeURIComponent(connId)}`;
+}
+
+/** Builds a query string, skipping undefined values. */
+export function query(params: Record<string, string | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) {
+      search.set(key, value);
+    }
+  }
+  const s = search.toString();
+  return s ? `?${s}` : '';
+}
+
+/** Any error as an `ApiProblem`, for display. */
+export function problemOf(e: unknown): ApiProblem {
+  if (e instanceof ApiError) {
+    return e.problem;
+  }
+  return { error: 'internal', message: e instanceof Error ? e.message : String(e) };
+}
+
+/** Validation details (`{ path, message }[]`) joined for a one-line error, or the message. */
+export function problemText(e: unknown): string {
+  const p = problemOf(e);
+  const details = Array.isArray(p.details)
+    ? (p.details as Array<{ message?: string }>).map((d) => d.message).filter(Boolean)
+    : [];
+  return details.length > 0 ? details.join(' · ') : p.message;
+}

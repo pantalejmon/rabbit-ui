@@ -1,0 +1,69 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { LucideProvider } from 'lucide-react';
+import { Redirect, Route, Switch } from 'wouter';
+import { ConnectionsPage } from '@modules/connections/ConnectionsPage';
+import { DefinitionsPage } from '@modules/definitions/DefinitionsPage';
+import { OverviewPage } from '@modules/overview/OverviewPage';
+import { PoliciesPage } from '@modules/policies/PoliciesPage';
+import { ShovelsPage } from '@modules/shovels/ShovelsPage';
+import { TopologyPage } from '@modules/topology/TopologyPage';
+import { useConnections } from '@platform/connections/queries';
+import { DEFAULT_SECTION, sectionHref } from '@platform/shell/navigation';
+import { SettingsProvider } from '@platform/shell/settings';
+import { Shell } from '@platform/shell/Shell';
+
+const STALE_MS = 2_000;
+/** Icon defaults from the style guide: 16 px in controls, stroke 1.75. */
+const ICON_SIZE_PX = 16;
+const ICON_STROKE = 1.75;
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: STALE_MS, retry: 1 } },
+});
+
+const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
+  overview: OverviewPage,
+  topology: TopologyPage,
+  shovels: ShovelsPage,
+  policies: PoliciesPage,
+  definitions: DefinitionsPage,
+};
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <LucideProvider size={ICON_SIZE_PX} strokeWidth={ICON_STROKE}>
+      <SettingsProvider>
+        <Shell>
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/connections" component={ConnectionsPage} />
+            <Route path="/c/:conn/:section">{(params) => <SectionPage connId={params.conn} sectionId={params.section} />}</Route>
+            <Route>
+              <Redirect to="/" />
+            </Route>
+          </Switch>
+        </Shell>
+      </SettingsProvider>
+      </LucideProvider>
+    </QueryClientProvider>
+  );
+}
+
+/** Opens the first connection, or the connection list when there is none. */
+function Home() {
+  const connections = useConnections();
+  if (!connections.data) {
+    return null;
+  }
+  const first = connections.data[0];
+  return <Redirect to={first ? sectionHref(first.id, DEFAULT_SECTION) : '/connections'} replace />;
+}
+
+function SectionPage({ connId, sectionId }: { connId: string; sectionId: string }) {
+  const Page = PAGES[sectionId];
+  if (!Page) {
+    return <Redirect to={sectionHref(connId, DEFAULT_SECTION)} replace />;
+  }
+  return <Page connId={connId} />;
+}

@@ -1,4 +1,4 @@
-import type { Arguments } from '../types.js';
+import type { Arguments } from '../management/resources.js';
 
 /** `remote`: a shovel endpoint outside the vhost shown (another vhost or broker). */
 export type NodeKind = 'exchange' | 'queue' | 'remote';

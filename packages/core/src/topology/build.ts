@@ -1,16 +1,8 @@
-import type { Arguments, Binding, Exchange, Policy, Queue } from '../types.js';
-import {
-  exchangeId,
-  queueId,
-  type SettingOrigin,
-  type Topology,
-  type TopologyEdge,
-  type TopologyNode,
-  type TopologyWarning,
-} from './model.js';
-import { matchPolicy, mergePolicyDefinitions } from './policies.js';
-import { addShovels } from './shovels.js';
-import type { ShovelRow } from '../shovel/model.js';
+import type { Arguments, Binding, Exchange, Policy, Queue } from '../management/resources.js';
+import { exchangeId, queueId, type SettingOrigin, type Topology, type TopologyEdge, type TopologyNode, type TopologyWarning } from './model.js';
+import { matchPolicy, mergePolicyDefinitions } from '../policies/matching.js';
+import { addShovels } from './shovel-edges.js';
+import type { ShovelRow } from '../shovels/list.js';
 
 export interface TopologyInput {
   /** Restrict to one vhost; `undefined` keeps everything given. */

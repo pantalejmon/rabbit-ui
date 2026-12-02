@@ -1,0 +1,108 @@
+import type { ReactNode } from 'react';
+import { Background, BackgroundVariant, MiniMap, Panel, ReactFlow, type OnNodesChange } from '@xyflow/react';
+import '@xyflow/react/dist/base.css';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
+import { canBind } from './connection-rules';
+import { edgeTypes, type GraphEdge } from './edges';
+import { Legend } from './Legend';
+import type { GraphNode } from './node-model';
+import { nodeTypes } from './node-types';
+import { ZoomControls } from './ZoomControls';
+
+/** Above this many nodes only the visible part of the graph is rendered. */
+const LARGE_GRAPH_NODES = 300;
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 2;
+const DOT_GAP_PX = 20;
+const MINIMAP_SIZE = { width: 160, height: 100 };
+
+const MINIMAP_COLOR: Record<TopologyNode['kind'], string> = {
+  exchange: 'var(--cat-exchange)',
+  queue: 'var(--cat-queue)',
+  remote: 'var(--cat-shovel)',
+};
+
+export interface CanvasHandlers {
+  onSelectNode: (id: string) => void;
+  onSelectEdge: (id: string) => void;
+  onClearSelection: () => void;
+  onHover: (id: string | null) => void;
+  onExpandGroup: (id: string) => void;
+  onMoveNode: (id: string, position: { x: number; y: number }) => void;
+  onBind: (source: TopologyNode, target: TopologyNode) => void;
+  onFit: () => void;
+}
+
+/** The React Flow canvas with zoom, minimap and legend; overlays come in as children. */
+export function TopologyCanvas({
+  view,
+  nodes,
+  edges,
+  onNodesChange,
+  editing,
+  handlers,
+  children,
+}: {
+  view: Topology | undefined;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  onNodesChange: OnNodesChange<GraphNode>;
+  editing: boolean;
+  handlers: CanvasHandlers;
+  children?: ReactNode;
+}) {
+  const find = (id: string | null) => view?.nodes.find((n) => n.id === id);
+  return (
+    <ReactFlow<GraphNode, GraphEdge>
+      nodes={nodes}
+      edges={edges}
+      nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
+      onNodesChange={onNodesChange}
+      onNodeClick={(_e, n) => handlers.onSelectNode(n.id)}
+      onNodeDoubleClick={(_e, n) => {
+        if (isCollapsed(n.data.node)) {
+          handlers.onExpandGroup(n.id);
+        }
+      }}
+      onEdgeClick={(_e, edge) => handlers.onSelectEdge(edge.id)}
+      onPaneClick={handlers.onClearSelection}
+      onNodeMouseEnter={(_e, n) => handlers.onHover(n.id)}
+      onNodeMouseLeave={() => handlers.onHover(null)}
+      onNodeDragStop={(_e, n) => handlers.onMoveNode(n.id, n.position)}
+      nodesConnectable={editing}
+      onConnect={(c) => {
+        const source = find(c.source);
+        const target = find(c.target);
+        if (source && target) {
+          handlers.onBind(source, target);
+        }
+      }}
+      isValidConnection={(c) => canBind(find(c.source), find(c.target))}
+      elementsSelectable
+      minZoom={MIN_ZOOM}
+      maxZoom={MAX_ZOOM}
+      onlyRenderVisibleElements={nodes.length > LARGE_GRAPH_NODES}
+    >
+      <Background variant={BackgroundVariant.Dots} gap={DOT_GAP_PX} size={1.2} color="var(--canvas-dot)" />
+      <Panel position="top-left">
+        <ZoomControls onFit={handlers.onFit} />
+      </Panel>
+      <MiniMap
+        position="bottom-right"
+        pannable
+        zoomable
+        nodeColor={(n) => MINIMAP_COLOR[(n.data as GraphNode['data']).node.kind]}
+        maskColor="color-mix(in srgb, var(--bg) 70%, transparent)"
+        nodeBorderRadius={2}
+        style={MINIMAP_SIZE}
+        ariaLabel="Overview map"
+      />
+      <Panel position="bottom-left">
+        <Legend />
+      </Panel>
+      {children}
+    </ReactFlow>
+  );
+}

@@ -3,8 +3,8 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
-import { classifyConnectError } from '../src/shovel-check.js';
+import { loadConfig } from '../src/platform/config/config.js';
+import { classifyConnectError } from '../src/modules/shovels/shovel-check.js';
 
 /** Fake broker storing shovel parameters in memory. */
 const params = new Map<string, Record<string, unknown>>();

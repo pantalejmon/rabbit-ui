@@ -1,0 +1,67 @@
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { StatsStore } from '../live/stats-store';
+import type { FocusState } from '../useViewGraph';
+import { ArgumentsTable } from './ArgumentsTable';
+import { ConnectedEdges } from './ConnectedEdges';
+import { ConsumersSection } from './ConsumersSection';
+import { FocusControls } from './FocusControls';
+import { ExchangeStats, QueueStats } from './LiveStats';
+import { NodeProperties, RemoteEndpoint } from './NodeProperties';
+import { PanelSection } from './SidePanel';
+
+/** Name of a group member from its node id (`q:<vhost>/<name>`). */
+const memberName = (id: string): string => decodeURIComponent(id.split('/').slice(1).join('/'));
+
+export function NodeDetails({
+  connId,
+  node,
+  topology,
+  byId,
+  store,
+  focus,
+  onFocus,
+  onSelectNode,
+  onSimulate,
+}: {
+  connId: string;
+  node: TopologyNode;
+  topology: Topology;
+  byId: ReadonlyMap<string, TopologyNode>;
+  store: StatsStore;
+  focus: FocusState | null;
+  onFocus: (focus: FocusState | null) => void;
+  onSelectNode: (id: string) => void;
+  onSimulate: (exchangeId: string) => void;
+}) {
+  const group = isCollapsed(node) ? node.group : undefined;
+  const hasPolicy = node.policy || node.operatorPolicy || Object.keys(node.effectivePolicy).length > 0;
+  const policyNames = [node.policy, node.operatorPolicy && `operator ${node.operatorPolicy}`].filter(Boolean).join(', ');
+  return (
+    <>
+      <FocusControls node={node} focus={focus} onFocus={onFocus} onSimulate={onSimulate} />
+      {node.kind === 'queue' && !group && <QueueStats node={node} store={store} />}
+      {node.kind === 'exchange' && !node.missing && !group && <ExchangeStats node={node} store={store} />}
+      {group && (
+        <PanelSection title="Group members" meta={group.memberIds.length}>
+          <ul className="edge-list">
+            {group.memberIds.map((id) => (
+              <li key={id}>
+                <button onClick={() => onSelectNode(id)}>
+                  <span className="edge-list__name">{memberName(id)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </PanelSection>
+      )}
+      <ConnectedEdges title="Incoming" edges={topology.edges.filter((e) => e.target === node.id)} byId={byId} otherEnd={(e) => e.source} onSelectNode={onSelectNode} />
+      <ConnectedEdges title="Outgoing" edges={topology.edges.filter((e) => e.source === node.id)} byId={byId} otherEnd={(e) => e.target} onSelectNode={onSelectNode} />
+      <RemoteEndpoint node={node} />
+      {!group && !node.missing && !node.remote && <NodeProperties node={node} />}
+      <ArgumentsTable title="Arguments" args={node.arguments} />
+      {hasPolicy && <ArgumentsTable title="Effective policy" meta={policyNames} args={node.effectivePolicy} shadowedBy={node.arguments} />}
+      {node.kind === 'queue' && !group && <ConsumersSection connId={connId} node={node} />}
+    </>
+  );
+}

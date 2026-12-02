@@ -1,0 +1,24 @@
+import type { EdgeKind } from '@rabbit-ui/core/topology/model';
+
+const STROKE: Record<EdgeKind, string> = {
+  binding: 'var(--text-3)',
+  'dead-letter': 'var(--err)',
+  alternate: 'var(--warn)',
+  shovel: 'var(--cat-shovel)',
+};
+
+const DASH: Record<EdgeKind, string | undefined> = {
+  binding: undefined,
+  'dead-letter': '4 3',
+  alternate: '1.5 3',
+  shovel: '6 2',
+};
+
+/** A short line drawn like the edge kind on the canvas – colour and dash, so it does not rely on colour alone. */
+export function EdgeSwatch({ kind }: { kind: EdgeKind }) {
+  return (
+    <svg width="16" height="8" aria-hidden className="edge-swatch">
+      <path d="M0 4 H16" stroke={STROKE[kind]} strokeWidth={kind === 'shovel' ? 2 : 1.5} strokeDasharray={DASH[kind]} />
+    </svg>
+  );
+}

@@ -1,0 +1,45 @@
+import type { Arguments } from '@rabbit-ui/core/management/resources';
+import { connectionPath, query, request } from '@platform/api/http';
+
+export interface ExchangeDraft {
+  type: string;
+  durable: boolean;
+  autoDelete: boolean;
+  internal: boolean;
+  arguments: Arguments;
+}
+
+export interface QueueDraft {
+  type: string;
+  durable: boolean;
+  autoDelete: boolean;
+  arguments: Arguments;
+}
+
+export interface BindingRef {
+  vhost: string;
+  source: string;
+  destinationType: 'queue' | 'exchange';
+  destination: string;
+}
+
+const object = (connId: string, kind: 'exchanges' | 'queues', vhost: string, name: string) =>
+  `${connectionPath(connId)}/${kind}/${encodeURIComponent(vhost)}/${encodeURIComponent(name)}`;
+
+/** Topology writes. The server validates again and enforces read-only. */
+export const topologyApi = {
+  createExchange: (connId: string, vhost: string, name: string, draft: ExchangeDraft) =>
+    request<{ ok: true }>('PUT', object(connId, 'exchanges', vhost, name), draft),
+  deleteExchange: (connId: string, vhost: string, name: string, ifUnused: boolean) =>
+    request<void>('DELETE', `${object(connId, 'exchanges', vhost, name)}${query({ ifUnused: ifUnused ? '1' : undefined })}`),
+  createQueue: (connId: string, vhost: string, name: string, draft: QueueDraft) =>
+    request<{ ok: true }>('PUT', object(connId, 'queues', vhost, name), draft),
+  deleteQueue: (connId: string, vhost: string, name: string, ifEmpty: boolean) =>
+    request<void>('DELETE', `${object(connId, 'queues', vhost, name)}${query({ ifEmpty: ifEmpty ? '1' : undefined })}`),
+  purgeQueue: (connId: string, vhost: string, name: string) =>
+    request<void>('DELETE', `${object(connId, 'queues', vhost, name)}/contents`),
+  createBinding: (connId: string, ref: BindingRef, routingKey: string, args: Arguments) =>
+    request<{ ok: true }>('POST', `${connectionPath(connId)}/bindings`, { ...ref, routingKey, arguments: args }),
+  deleteBinding: (connId: string, ref: BindingRef, propertiesKey: string) =>
+    request<void>('DELETE', `${connectionPath(connId)}/bindings${query({ ...ref, propertiesKey })}`),
+};
