@@ -64,7 +64,8 @@ same commit** — the docs are the source of truth for the intent behind the cod
 - `docs/compatibility.md` — requirements per feature (plugins, user tags) and **every known limitation**,
   including RabbitMQ behaviour found the hard way (401 for a missing tag, purge answering 406 to a JSON Accept,
   definitions import skipping conflicts silently, …). A feature that cannot work somewhere adds a line here.
-- `docs/configuration.md` — config file, env vars, quick-start connection, authentication and sessions.
+- `docs/configuration.md` — config file, env vars, quick-start connection, authentication, access control (roles)
+  and sessions.
 - `docs/topology.md` — how the graph is built (implicit edges, policy resolution, shovel edges), how it stays
   live (one poller per connection + vhost, SSE, `rabbitmq_event_exchange`), layout and the routing simulator.
 - `docs/shovels.md` — shovel form ⇄ parameter mapping, URI rules, masked passwords, the connectivity check.

@@ -361,7 +361,7 @@ ${extra}`,
       config: loadConfig({ env: { RABBIT_UI_STATIC_DIR: '/nonexistent' } }),
       logger: false,
     });
-    expect((await a.inject('/api/auth/session')).json()).toEqual({ mode: 'none' });
+    expect((await a.inject('/api/auth/session')).json()).toEqual({ mode: 'none', role: 'admin' });
     expect((await a.inject('/api/connections')).statusCode).toBe(200);
   });
 });

@@ -58,6 +58,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const guard = new WriteGuard({
     serverReadOnly: config.server.readOnly,
     isConnectionReadOnly: (id) => registry.isReadOnly(id),
+    access: config.access,
     log: app.log,
   });
   const hub = new TopologyHub(registry, app.log, options.hub);
@@ -67,7 +68,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     config.auth.mode === 'rabbitmq'
       ? new BrokerPasswordCheck(registry, config.auth.connection)
       : undefined;
-  registerAuth(app, config.auth, brokerPasswords); // first: its hook guards every route below
+  // First: its hook guards every route registered below.
+  registerAuth(app, config.auth, { access: config.access, brokerPasswords });
 
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async () => ({ status: 'ok', connections: registry.list().length }));
@@ -79,7 +81,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     persistentConnections: registry.persistent,
   }));
 
-  registerConnectionRoutes(app, registry);
+  registerConnectionRoutes(app, registry, guard);
   registerOverviewRoutes(app, registry);
   registerTopologyRoutes(app, registry, hub);
   registerObjectEditRoutes(app, new ObjectEditService(registry, guard));

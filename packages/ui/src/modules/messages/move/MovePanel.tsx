@@ -28,7 +28,7 @@ export function MovePanel({
   vhost: string;
   initialQueue: string | undefined;
 }) {
-  const access = useWriteAccess(connId);
+  const access = useWriteAccess(connId, 'message.move');
   const shovels = useCapabilities(connId).data?.features['shovels.manage'];
   const [queueName, setQueueName] = useState(initialQueue ?? '');
   const [destination, setDestination] = useState<MoveDestination>({ kind: 'queue', queue: '' });

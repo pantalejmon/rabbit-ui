@@ -23,6 +23,8 @@ const staticUserSchema = z
     /** From `rabbit-ui hash-password`. Plain passwords are not accepted. */
     passwordHash: z.string().optional(),
     passwordHashFile: z.string().optional(),
+    /** For `access.rules[].groups`. */
+    groups: z.array(z.string().min(1)).optional(),
   })
   .strict()
   .refine((u) => (u.passwordHash === undefined) !== (u.passwordHashFile === undefined), {
@@ -95,6 +97,7 @@ type ParsedAuthConfig = z.infer<typeof authConfigSchema>;
 export interface StaticUser {
   username: string;
   passwordHash: string;
+  groups?: string[] | undefined;
 }
 
 export type OidcConfig = Omit<

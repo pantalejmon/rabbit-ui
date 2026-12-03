@@ -50,7 +50,7 @@ export class ObjectEditService {
     draft: ExchangeDraft,
   ): Promise<void> {
     rejectIssues(validateExchange({ name, ...draft }));
-    this.guard.assertWritable(connId);
+    this.guard.assertWritable(caller, connId, 'exchange.create');
     const client = this.registry.client(connId, caller);
     await assertAbsent(() => client.exchange(vhost, name), `Exchange "${name}"`);
     await this.guard.write(
@@ -90,7 +90,7 @@ export class ObjectEditService {
   ): Promise<void> {
     const input = { name, ...draft };
     rejectIssues(validateQueue(input));
-    this.guard.assertWritable(connId);
+    this.guard.assertWritable(caller, connId, 'queue.create');
     const client = this.registry.client(connId, caller);
     await assertAbsent(() => client.queue(vhost, name), `Queue "${name}"`);
     await this.guard.write(caller, connId, 'queue.create', { vhost, name, type: draft.type }, () =>

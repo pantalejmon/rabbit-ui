@@ -3,7 +3,7 @@ import { Panel } from '@xyflow/react';
 import { suggestGroups } from '@rabbit-ui/core/topology/grouping';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model';
 import { useCapabilities } from '@platform/connections/queries';
-import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { useAccess } from '@platform/connections/useWriteAccess';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { CanvasBanners } from './canvas/CanvasBanners';
@@ -39,7 +39,9 @@ export function TopologyView({
 }) {
   const { topology, store, problem } = stream;
   const caps = useCapabilities(connId);
-  const access = useWriteAccess(connId);
+  const access = useAccess(connId);
+  // Edit mode creates exchanges, queues and bindings – all editor actions.
+  const canEdit = access.write('queue.create').writable;
 
   const [filters, setFilters] = useLocalStorage<ViewFilters>(
     'rabbit-ui.topology.filters.v2',
@@ -58,7 +60,7 @@ export function TopologyView({
     null,
   );
   const searchRef = useRef<HTMLInputElement>(null);
-  const editing = editMode && access.writable;
+  const editing = editMode && canEdit;
   const { selectedNodeId, selectedEdgeId, panel, setPanel, select, clearSelection, closePanel } =
     useSelection();
   const simulating = panel === 'simulator';
@@ -154,7 +156,7 @@ export function TopologyView({
             grouping,
             simulating,
             editing,
-            canEdit: access.writable,
+            canEdit,
             findings: warnings.length,
             showFindings,
           }}

@@ -11,6 +11,7 @@ export interface ApiProblem {
     | 'upstream'
     | 'unauthenticated'
     | 'csrf'
+    | 'access_denied'
     | 'rate_limited'
     | 'internal';
   message: string;

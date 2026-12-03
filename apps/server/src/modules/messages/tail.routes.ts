@@ -36,7 +36,7 @@ export function registerTailRoutes(
     const q = parse(tailQuery, req.query);
     const connId = req.params.id;
     registry.get(connId);
-    guard.assertWritable(connId);
+    guard.assertWritable(req.caller, connId, 'message.tail');
     assertNotCrossSite(req);
 
     let tail: ExchangeTail | undefined;

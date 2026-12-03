@@ -3,6 +3,7 @@
  * these so a change breaks the build instead of the runtime.
  */
 import type { Capabilities } from '../capabilities/capabilities.js';
+import type { Role } from '../platform/access.js';
 import type { ApiProblem } from '../platform/api-problem.js';
 
 export type EnvironmentTag = 'dev' | 'test' | 'staging' | 'prod' | 'other';
@@ -29,6 +30,8 @@ export interface ConnectionSummary {
   source: 'config' | 'user';
   auth: { type: 'basic'; username: string } | { type: 'bearer' } | { type: 'none' };
   tls?: Omit<TlsSettings, 'keyFile'> & { hasClientCert?: boolean };
+  /** The signed-in user's rabbit-ui role on this connection (docs/configuration.md#access-control). */
+  role?: Role;
 }
 
 /** Payload to create / update / test a connection. */

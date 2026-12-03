@@ -16,7 +16,9 @@ export class DefinitionsService {
     private readonly guard: WriteGuard,
   ) {}
 
+  /** Admins only: an export holds every broker user's password hash. */
   export(caller: Caller, connId: string, vhost: string | undefined): Promise<Definitions> {
+    this.guard.assertAllowed(caller, connId, 'definitions.export');
     return this.registry.client(connId, caller).definitions(vhost);
   }
 
@@ -27,6 +29,7 @@ export class DefinitionsService {
     incoming: Definitions,
     vhost: string | undefined,
   ): Promise<DiffItem[]> {
+    this.guard.assertAllowed(caller, connId, 'definitions.export');
     const current = await this.registry.client(connId, caller).definitions(vhost);
     const fill = (d: Definitions) => (vhost ? withVhost(d, vhost) : d);
     return diffDefinitions(fill(incoming), fill(current));

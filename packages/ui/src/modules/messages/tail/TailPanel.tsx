@@ -30,7 +30,7 @@ export function TailPanel({
   vhost: string;
   initialExchange: string | undefined;
 }) {
-  const access = useWriteAccess(connId);
+  const access = useWriteAccess(connId, 'message.tail');
   const amqp = useAmqpAccess(connId);
   const tail = useTail(connId);
   const [exchangeName, setExchangeName] = useState(initialExchange ?? '');

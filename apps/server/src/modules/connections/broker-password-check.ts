@@ -1,3 +1,4 @@
+import { normaliseTags } from '@rabbit-ui/core/capabilities/capabilities';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Caller } from '../../platform/auth/caller.js';
 import type { PasswordVerifier } from '../../platform/auth/password-login.js';
@@ -18,7 +19,8 @@ export class BrokerPasswordCheck implements PasswordVerifier {
     const login = { username, password };
     try {
       const me = await this.registry.loginClient(this.connectionId, login).whoami();
-      return { principal: { name: me.name }, brokerLogin: login };
+      // Tags count as groups, so access rules can follow what the broker already says.
+      return { principal: { name: me.name, groups: normaliseTags(me.tags) }, brokerLogin: login };
     } catch (e) {
       if (!isManagementApiError(e)) {
         throw e;

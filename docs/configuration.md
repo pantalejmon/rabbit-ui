@@ -149,6 +149,45 @@ auth:
   quick-start connection works too: `RABBIT_UI_AUTH_MODE=rabbitmq` with
   `RABBIT_UI_MANAGEMENT_URL` and no username.
 
+## Access control
+
+Without an `access` section everyone who may sign in may do everything. With one, each user gets
+a role – per connection where a rule says so:
+
+```yaml
+access:
+  defaultRole: viewer # anyone no rule names; viewer when unset
+  rules:
+    - { role: admin, users: [alice] }
+    - { role: editor, groups: [rabbitmq-platform] } # OIDC groups, static users' groups
+    - { role: operator, groups: [support], connections: [prod-eu] }
+```
+
+| Role       | May also                                                              |
+| ---------- | --------------------------------------------------------------------- |
+| `viewer`   | see everything: topology, overview, policies, shovels, stream reader  |
+| `operator` | publish, peek, consume, move and tail messages; purge queues; shovels |
+| `editor`   | create and delete exchanges, queues and bindings; policies            |
+| `admin`    | export and import definitions; add, change and remove connections     |
+
+Each role may do everything the ones above it may. A user's role is the highest one any matching
+rule grants, never below `defaultRole`: a rule can raise a role, not lower it. A rule matches by
+name (`users`) or by group (`groups`); rules with `connections` apply on those connections only.
+Managing connections belongs to no single connection, so only rules without `connections` count
+for it. A connection id with a typo makes a rule grant nothing.
+
+Groups come from the OIDC `groupsClaim`, from `groups` on static users
+(`{ username: bob, passwordHash: …, groups: [support] }`) and, in `auth.mode: rabbitmq`, from the
+user's RabbitMQ tags (`administrator`, `monitoring`, …). In `auth.mode: none` the user is
+`anonymous`.
+
+The server checks every action ([write guard](editing.md#write-guard)) and answers
+`403 access_denied`; the UI disables what the role cannot do and says why. The broker's own
+permissions still apply: an editor whose broker user lacks the `configure` permission is still
+refused by RabbitMQ.
+
+## Sessions
+
 Sessions are kept in memory and identified by an `HttpOnly`, `SameSite=Lax` cookie with a fresh
 random id on every sign-in. `secureCookie: auto` adds `Secure` when the request came over HTTPS –
 behind a TLS-terminating proxy that needs `server.trustProxy: true`. A restart signs everyone out,

@@ -40,7 +40,7 @@ export function PeekPanel({
 }) {
   const queryClient = useQueryClient();
   const [, setSearch] = useSearchParams();
-  const access = useWriteAccess(connId);
+  const access = useWriteAccess(connId, 'message.peek');
   const caps = useCapabilities(connId);
   const [queueName, setQueueName] = useState(initialQueue ?? '');
   const [count, setCount] = useState(DEFAULT_COUNT);

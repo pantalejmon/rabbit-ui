@@ -67,7 +67,7 @@ export class ShovelService {
     name: string,
     submitted: ShovelValue,
   ): Promise<boolean> {
-    this.guard.assertWritable(connId);
+    this.guard.assertWritable(caller, connId, 'shovel.save');
     const issues = validateShovel(shovelFormFromValue(name, vhost, submitted));
     if (hasErrors(issues)) {
       throw new ValidationError(issues.filter((i) => i.severity === 'error'));
@@ -112,6 +112,7 @@ export class ShovelService {
     name: string | undefined,
     submitted: ShovelValue,
   ): Promise<ShovelCheckResult> {
+    this.guard.assertAllowed(caller, connId, 'shovel.check');
     const previous = name
       ? await this.stored(caller, connId, vhost, name).catch(() => undefined)
       : undefined;
