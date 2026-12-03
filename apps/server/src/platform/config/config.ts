@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import { OPEN_ACCESS, ROLES, type AccessPolicy } from '@rabbit-ui/core/platform/access';
 import { parsePasswordHash } from '../auth/password-hash.js';
 import {
   authConfigSchema,
@@ -49,6 +50,33 @@ export const connectionConfigSchema = z
 
 export type ConnectionConfig = z.infer<typeof connectionConfigSchema> & { id: string };
 
+const names = z.array(z.string().min(1).max(256)).max(1000);
+
+/** docs/configuration.md#access-control. Absent: everyone signed in may do everything. */
+const accessSchema = z
+  .object({
+    defaultRole: z.enum(ROLES).default('viewer'),
+    rules: z
+      .array(
+        z
+          .object({
+            role: z.enum(ROLES),
+            users: names.optional(),
+            groups: names.optional(),
+            /** Connection ids; the rule applies to all connections when unset. */
+            connections: names.optional(),
+          })
+          .strict()
+          .refine((r) => (r.users?.length ?? 0) + (r.groups?.length ?? 0) > 0, {
+            message: 'name the users or groups the rule is for',
+          }),
+      )
+      .max(1000)
+      .default([]),
+  })
+  .strict()
+  .optional();
+
 const configSchema = z
   .object({
     server: z
@@ -72,12 +100,14 @@ const configSchema = z
       .strict()
       .prefault({}),
     auth: authConfigSchema,
+    access: accessSchema,
     connections: z.array(connectionConfigSchema).default([]),
   })
   .strict();
 
-export type AppConfig = Omit<z.infer<typeof configSchema>, 'connections' | 'auth'> & {
+export type AppConfig = Omit<z.infer<typeof configSchema>, 'connections' | 'auth' | 'access'> & {
   auth: AuthConfig;
+  access: AccessPolicy;
   connections: ConnectionConfig[];
 };
 
@@ -231,6 +261,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
       allowConnectionEdit: s.allowConnectionEdit && auth.mode !== 'rabbitmq',
     },
     auth,
+    access: parsed.data.access ?? OPEN_ACCESS,
     connections: resolved,
   };
 }
@@ -306,7 +337,7 @@ function resolveAuth(
         `auth.users: the password hash of "${u.username}" is not one \`rabbit-ui hash-password\` produces`,
       );
     }
-    return { username: u.username, passwordHash };
+    return { username: u.username, passwordHash, groups: u.groups };
   });
   return { ...auth, users };
 }

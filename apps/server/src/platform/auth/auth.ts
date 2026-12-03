@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CSRF_HEADER, type SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import { roleFor, type AccessPolicy } from '@rabbit-ui/core/platform/access';
 import type { AuthConfig } from '../config/auth-config.js';
 import { ANONYMOUS, type Caller } from './caller.js';
 import { AppError } from '../http/app-error.js';
@@ -39,7 +40,7 @@ const loginBody = z.object({
 export function registerAuth(
   app: FastifyInstance,
   auth: AuthConfig,
-  brokerPasswords?: PasswordVerifier,
+  options: { access: AccessPolicy; brokerPasswords?: PasswordVerifier | undefined },
 ): void {
   // Fastify forbids object defaults on decorators, so the value lives beside the request.
   const callers = new WeakMap<FastifyRequest, Caller>();
@@ -54,21 +55,23 @@ export function registerAuth(
   if (auth.mode === 'none') {
     app.get('/api/auth/session', { config: { public: true } }, async (): Promise<SessionInfo> => ({
       mode: 'none',
+      role: roleFor(options.access, ANONYMOUS.principal),
     }));
     return;
   }
   const sessions = new SessionCookies(auth.session);
   guardApi(app, sessions);
-  registerSessionRoutes(app, auth, sessions);
+  const info = (session: Session | undefined) => sessionInfo(auth, options.access, session);
+  registerSessionRoutes(app, sessions, info);
   if (auth.mode === 'oidc') {
     registerOidcRoutes(app, sessions, new OidcLogin(auth));
     return;
   }
-  const verifier = auth.mode === 'basic' ? new StaticUsers(auth.users) : brokerPasswords;
+  const verifier = auth.mode === 'basic' ? new StaticUsers(auth.users) : options.brokerPasswords;
   if (!verifier) {
     throw new Error('auth.mode rabbitmq needs a broker password check');
   }
-  registerPasswordLogin(app, auth, sessions, new PasswordLogin(verifier));
+  registerPasswordLogin(app, sessions, info, new PasswordLogin(verifier));
 }
 
 function sameToken(a: string, b: string): boolean {
@@ -104,36 +107,43 @@ function guardApi(app: FastifyInstance, sessions: SessionCookies): void {
   });
 }
 
-function sessionInfo(auth: SessionAuthConfig, session: Session | undefined): SessionInfo {
+function sessionInfo(
+  auth: SessionAuthConfig,
+  access: AccessPolicy,
+  session: Session | undefined,
+): SessionInfo {
   const info: SessionInfo = { mode: auth.mode };
   if (auth.mode === 'oidc') {
     info.providerName = auth.providerName;
   }
   if (session) {
     info.user = { name: session.principal.name };
+    info.role = roleFor(access, session.principal);
     info.csrfToken = session.csrfToken;
   }
   return info;
 }
 
+type InfoFor = (session: Session | undefined) => SessionInfo;
+
 function registerSessionRoutes(
   app: FastifyInstance,
-  auth: SessionAuthConfig,
   sessions: SessionCookies,
+  info: InfoFor,
 ): void {
   app.get('/api/auth/session', { config: { public: true } }, async (req) =>
-    sessionInfo(auth, sessions.current(req)),
+    info(sessions.current(req)),
   );
   app.post('/api/auth/logout', async (req, reply): Promise<SessionInfo> => {
     sessions.end(req, reply);
-    return sessionInfo(auth, undefined); // what the sign-in page needs next
+    return info(undefined); // what the sign-in page needs next
   });
 }
 
 function registerPasswordLogin(
   app: FastifyInstance,
-  auth: SessionAuthConfig,
   sessions: SessionCookies,
+  info: InfoFor,
   passwords: PasswordLogin,
 ): void {
   app.post('/api/auth/login', { config: { public: true } }, async (req, reply) => {
@@ -147,6 +157,6 @@ function registerPasswordLogin(
     }
     const session = sessions.begin(req, reply, caller);
     req.log.info({ username: caller.principal.name }, 'signed in');
-    return sessionInfo(auth, session);
+    return info(session);
   });
 }

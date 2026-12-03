@@ -1,9 +1,14 @@
 import { detectCapabilities } from '@rabbit-ui/core/capabilities/capabilities';
-import type { ConnectionInput, TestConnectionResult } from '@rabbit-ui/core/connections/contract';
-import type { FastifyInstance } from 'fastify';
+import type {
+  ConnectionInput,
+  ConnectionSummary,
+  TestConnectionResult,
+} from '@rabbit-ui/core/connections/contract';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { toProblem } from '../../platform/http/problem.js';
 import { parse } from '../../platform/http/validation.js';
+import type { WriteGuard } from '../../platform/write-guard.js';
 import type { ConnectionRegistry } from './connection-registry.js';
 
 const connectionInput = z.object({
@@ -35,26 +40,40 @@ const connectionInput = z.object({
 
 const parseInput = (body: unknown) => parse(connectionInput, body) as ConnectionInput;
 
-export function registerConnectionRoutes(app: FastifyInstance, registry: ConnectionRegistry): void {
-  app.get('/api/connections', async () => registry.list());
+export function registerConnectionRoutes(
+  app: FastifyInstance,
+  registry: ConnectionRegistry,
+  guard: WriteGuard,
+): void {
+  app.get('/api/connections', async (req): Promise<ConnectionSummary[]> =>
+    registry.list().map((c) => ({ ...c, role: guard.roleOf(req.caller, c.id) })),
+  );
+
+  // Connection settings belong to no single connection: only a role on all of them counts.
+  const assertMayEdit = (req: FastifyRequest) =>
+    guard.assertAllowed(req.caller, undefined, 'connection.edit');
 
   app.post('/api/connections', async (req, reply) => {
+    assertMayEdit(req);
     const created = await registry.add(parseInput(req.body));
     reply.code(201);
     return created;
   });
 
-  app.put<{ Params: { id: string } }>('/api/connections/:id', async (req) =>
-    registry.update(req.params.id, parseInput(req.body)),
-  );
+  app.put<{ Params: { id: string } }>('/api/connections/:id', async (req) => {
+    assertMayEdit(req);
+    return registry.update(req.params.id, parseInput(req.body));
+  });
 
   app.delete<{ Params: { id: string } }>('/api/connections/:id', async (req, reply) => {
+    assertMayEdit(req);
     await registry.remove(req.params.id);
     reply.code(204);
   });
 
   /** Tests unsaved settings. Always 200 – the result says whether it worked. */
   app.post('/api/connections/test', async (req): Promise<TestConnectionResult> => {
+    assertMayEdit(req);
     const input = parseInput(req.body);
     const started = performance.now();
     const latencyMs = () => Math.round(performance.now() - started);

@@ -142,7 +142,7 @@ export class OidcLogin {
     if (allowed.length > 0 && !groups.some((g) => allowed.includes(g))) {
       return { ok: false, failure: 'denied', detail: `${name} is in none of the allowed groups` };
     }
-    return { ok: true, principal: { name }, returnTo };
+    return { ok: true, principal: { name, groups }, returnTo };
   }
 
   private client(): Promise<Configuration> {

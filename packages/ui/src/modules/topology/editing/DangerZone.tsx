@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Eraser, Trash2, Unlink } from 'lucide-react';
+import type { GuardedAction } from '@rabbit-ui/core/platform/access';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
@@ -10,6 +11,8 @@ import { PanelSection } from '../details/SidePanel';
 import { topologyApi } from '../topology.api';
 
 interface Action {
+  /** What the server checks the user's role against. */
+  guardedAs: GuardedAction;
   label: string;
   icon: ReactNode;
   /** Deleting removes the selection; purging keeps it. */
@@ -36,6 +39,7 @@ function nodeActions(
   const conditional = supportsConditionalDelete(node);
   if (node.kind === 'queue') {
     actions.push({
+      guardedAs: 'queue.purge',
       label: 'Purge',
       icon: <Eraser />,
       removes: false,
@@ -55,6 +59,7 @@ function nodeActions(
     });
   }
   actions.push({
+    guardedAs: node.kind === 'queue' ? 'queue.delete' : 'exchange.delete',
     label: 'Delete',
     icon: <Trash2 />,
     removes: true,
@@ -115,6 +120,7 @@ function bindingAction(
     return undefined;
   }
   return {
+    guardedAs: 'binding.delete',
     label: 'Delete binding',
     icon: <Unlink />,
     removes: true,
@@ -145,13 +151,14 @@ function bindingAction(
   };
 }
 
-/** Destructive actions for the selected node or edge. Only rendered when writes are allowed. */
+/** Destructive actions for the selected node or edge – those `allowed` lets the user do. */
 export function DangerZone({
   connId,
   environment,
   node,
   edge,
   byId,
+  allowed,
   onDone,
 }: {
   connId: string;
@@ -159,6 +166,7 @@ export function DangerZone({
   node?: TopologyNode | undefined;
   edge?: TopologyEdge | undefined;
   byId: ReadonlyMap<string, TopologyNode>;
+  allowed: (action: GuardedAction) => boolean;
   /** Called after an action that removed the selected object. */
   onDone: () => void;
 }) {
@@ -179,7 +187,7 @@ export function DangerZone({
   const actions = [
     ...(node ? nodeActions(connId, node, typed(node.name), setOnlyIfUnused) : []),
     ...(binding ? [binding] : []),
-  ];
+  ].filter((a) => allowed(a.guardedAs));
   if (actions.length === 0) {
     return null;
   }

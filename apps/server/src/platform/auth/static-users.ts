@@ -15,6 +15,6 @@ export class StaticUsers {
     // An unknown name still costs one hash, so response times do not tell which names exist.
     const hash = user?.passwordHash ?? this.users[0]?.passwordHash ?? '';
     const ok = await verifyPassword(password, hash);
-    return user && ok ? { principal: { name: user.username } } : undefined;
+    return user && ok ? { principal: { name: user.username, groups: user.groups } } : undefined;
   }
 }

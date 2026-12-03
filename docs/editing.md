@@ -8,13 +8,18 @@ follow the same rules and are described in [shovels.md](shovels.md). Broker quir
 
 Every write goes through `WriteGuard.write` (`apps/server/src/platform/write-guard.ts`):
 
-1. **Read-only is enforced on the server.** The server-wide `readOnly` flag and the
+1. **The role is enforced on the server.** Each action needs a least role (`ACTION_ROLE` in
+   `packages/core/src/platform/access.ts`); a lower one is refused with `access_denied` before
+   the broker is called ([access control](configuration.md#access-control)).
+2. **Read-only is enforced on the server.** The server-wide `readOnly` flag and the
    connection's `readOnly` flag both reject the write with `read_only` before the broker is
-   called. The UI hides edit controls for such connections, but that is only a mirror.
-2. **One `audit` log line per write** – connection, action (`queue.create`, `binding.delete`,
-   `policy.set`, `definitions.import`, …), target and result, also when the write fails.
+   called. The UI hides or disables edit controls for both, but that is only a mirror.
+3. **One `audit` log line per write** – the signed-in user, connection, action (`queue.create`,
+   `binding.delete`, `policy.set`, `definitions.import`, …), target and result, also when the write fails.
 
-A route that writes without the guard is a bug.
+A route that writes without the guard is a bug. Reads that need a role – the definitions export,
+which holds every broker user's password hash, and the shovel connectivity check – call
+`WriteGuard.assertAllowed`.
 
 ## Topology objects
 

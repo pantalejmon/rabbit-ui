@@ -1,5 +1,5 @@
 import { displayName, type Topology, type TopologyEdge } from '@rabbit-ui/core/topology/model';
-import type { WriteAccess } from '@platform/connections/useWriteAccess';
+import type { Access } from '@platform/connections/useWriteAccess';
 import { Badge, type BadgeTone } from '@platform/ui/Badge';
 import { DangerZone } from '../editing/DangerZone';
 import type { StatsStore } from '../live/stats-store';
@@ -35,7 +35,7 @@ export function DetailsPanel({
   onClose,
   access,
 }: {
-  access: WriteAccess;
+  access: Access;
   connId: string;
   topology: Topology;
   nodeId: string | undefined;
@@ -103,16 +103,15 @@ export function DetailsPanel({
           onSelectNode={onSelectNode}
         />
       )}
-      {access.writable && (
-        <DangerZone
-          connId={connId}
-          environment={access.environment}
-          node={node}
-          edge={edge}
-          byId={byId}
-          onDone={onClose}
-        />
-      )}
+      <DangerZone
+        connId={connId}
+        environment={access.write('queue.purge').environment}
+        node={node}
+        edge={edge}
+        byId={byId}
+        allowed={(action) => access.write(action).writable}
+        onDone={onClose}
+      />
     </SidePanel>
   );
 }

@@ -5,6 +5,8 @@ const ID_BYTES = 32;
 
 export interface Principal {
   name: string;
+  /** OIDC groups, static users' groups or RabbitMQ tags – for `access.rules[].groups`. */
+  groups?: readonly string[] | undefined;
 }
 
 export interface Session {

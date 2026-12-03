@@ -21,7 +21,7 @@ type Kind = 'policies' | 'operator';
 export function PoliciesPage({ connId }: { connId: string }) {
   const { vhost } = useCurrent();
   const queryClient = useQueryClient();
-  const access = useWriteAccess(connId);
+  const access = useWriteAccess(connId, 'policy.set');
   const [kind, setKind] = useState<Kind>('policies');
   const [editing, setEditing] = useState<Policy | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Policy | null>(null);

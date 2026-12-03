@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'wouter';
 import { Plus } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { AppMeta, ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import { ACTION_ROLE, allows, type Role } from '@rabbit-ui/core/platform/access';
 import { problemText } from '@platform/api/http';
+import { useSession } from '@platform/auth/session';
 import { connectionsApi } from '@platform/connections/connections.api';
 import { useConnections, useMeta } from '@platform/connections/queries';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
@@ -18,6 +20,7 @@ export function ConnectionsPage() {
   const queryClient = useQueryClient();
   const connections = useConnections();
   const meta = useMeta();
+  const session = useSession();
   const [editing, setEditing] = useState<ConnectionSummary | 'new' | null>(
     search.get('new') ? 'new' : null,
   );
@@ -37,14 +40,15 @@ export function ConnectionsPage() {
       return params;
     });
   };
-  const canEdit = meta.data?.allowConnectionEdit ?? false;
+  const blocked = editBlockedBy(meta.data, session.data?.role);
+  const canEdit = meta.data !== undefined && blocked === undefined;
   const list = connections.data ?? [];
   const newButton = (
     <button
       className="btn btn--primary"
       disabled={!canEdit}
       onClick={() => setEditing('new')}
-      title={canEdit ? undefined : 'Adding connections is disabled on this server'}
+      title={blocked}
     >
       <Plus /> New connection
     </button>
@@ -110,6 +114,17 @@ const CONFIG_EXAMPLE = `connections:
     username: monitoring
     password: \${RABBITMQ_PASSWORD}
     environment: prod`;
+
+/** Why connections cannot be added or changed here, if they cannot. */
+function editBlockedBy(meta: AppMeta | undefined, role: Role | undefined): string | undefined {
+  if (role !== undefined && !allows(role, 'connection.edit')) {
+    return `Your role is ${role}; managing connections needs ${ACTION_ROLE['connection.edit']}`;
+  }
+  if (meta && !meta.allowConnectionEdit) {
+    return 'Adding connections is disabled on this server';
+  }
+  return undefined;
+}
 
 function EmptyState({ canEdit, action }: { canEdit: boolean; action: React.ReactNode }) {
   return (

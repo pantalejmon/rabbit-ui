@@ -35,7 +35,7 @@ export function PublishPanel({
   vhost: string;
   initialExchange: string | undefined;
 }) {
-  const access = useWriteAccess(connId);
+  const access = useWriteAccess(connId, 'message.publish');
   const [draft, setDraft] = useState<MessageDraft>(() => ({
     ...emptyDraft(),
     exchange: initialExchange ?? '',

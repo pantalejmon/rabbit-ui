@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.8.0 – 2026-12-03
+
+- Roles (#49): viewer, operator, editor and admin, from an `access` section with rules by user,
+  group (OIDC groups, static users' groups, RabbitMQ tags) and connection. The server refuses
+  what a role does not allow (`403 access_denied`) before calling the broker; the UI disables it
+  and says which role it needs. Without an `access` section nothing changes.
+
 ## 0.7.0 – 2026-12-03
 
 - Sign-in with RabbitMQ credentials (`auth.mode: rabbitmq`): the broker checks the password and

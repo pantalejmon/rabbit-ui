@@ -5,7 +5,7 @@ import type { DiffItem } from '@rabbit-ui/core/definitions/diff';
 import type { Definitions } from '@rabbit-ui/core/management/resources';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
 import { problemOf, problemText } from '@platform/api/http';
-import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { useAccess, useWriteAccess } from '@platform/connections/useWriteAccess';
 import { useCurrent } from '@platform/shell/useCurrent';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Notice } from '@platform/ui/Notice';
@@ -24,7 +24,8 @@ type Outcome = { tone: 'ok' | 'err'; message: string };
 
 export function DefinitionsPage({ connId }: { connId: string }) {
   const { vhost } = useCurrent();
-  const access = useWriteAccess(connId);
+  const access = useWriteAccess(connId, 'definitions.import');
+  const exportAccess = useAccess(connId).read('definitions.export');
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<UploadedFile | null>(null);
   const [items, setItems] = useState<DiffItem[] | null>(null);
@@ -104,7 +105,8 @@ export function DefinitionsPage({ connId }: { connId: string }) {
             <button
               className="btn"
               onClick={() => exportDefinitions.mutate()}
-              disabled={exportDefinitions.isPending}
+              disabled={!exportAccess.writable || exportDefinitions.isPending}
+              title={exportAccess.reason}
             >
               <Download /> Export
             </button>

@@ -38,7 +38,7 @@ export function ShovelsPage({ connId }: { connId: string }) {
   });
   const connections = useConnections();
   const caps = useCapabilities(connId);
-  const access = useWriteAccess(connId);
+  const access = useWriteAccess(connId, 'shovel.save');
   const connection = connections.data?.find((c) => c.id === connId);
   const canManage = caps.data?.features['shovels.manage'].status !== 'unavailable';
   const readOnly = !access.writable;

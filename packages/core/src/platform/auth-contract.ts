@@ -1,3 +1,5 @@
+import type { Role } from './access.js';
+
 /** How users sign in to rabbit-ui. `none` is only allowed on a loopback address. */
 export type AuthMode = 'none' | 'basic' | 'oidc' | 'rabbitmq';
 
@@ -15,6 +17,11 @@ export interface SessionInfo {
   csrfToken?: string;
   /** `oidc`: the identity provider's name, for the sign-in button. */
   providerName?: string;
+  /**
+   * The caller's role for what belongs to no connection (connection settings); per connection
+   * it is on each `ConnectionSummary`. Absent while nobody is signed in.
+   */
+  role?: Role;
 }
 
 /** `oidc`: the browser goes here to sign in, with `?returnTo=<path>`. */
