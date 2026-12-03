@@ -162,7 +162,11 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
 
 ### rabbit-ui server
 
-- No authentication until M5. The server binds to `127.0.0.1` by default.
+- Without authentication (`auth.mode: none`, the default) the server refuses to listen anywhere
+  but loopback, unless `auth.allowRemote` says a proxy in front authenticates.
+- Sessions live in the server's memory: a restart signs everyone out, and several replicas need
+  sticky sessions. In exchange, signing out revokes a session at once.
+- Signing in with OIDC or with RabbitMQ credentials is not there yet (#48 continues).
 - Connections added in the UI are stored in `<dataDir>/connections.json` with file mode `0600`,
   in plain text. Prefer config-file connections with secrets from environment variables or files
   for shared deployments.

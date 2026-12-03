@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LucideProvider } from 'lucide-react';
 import { Redirect, Route, Switch } from 'wouter';
 import { ConnectionsPage } from '@modules/connections/ConnectionsPage';
@@ -8,6 +8,9 @@ import { OverviewPage } from '@modules/overview/OverviewPage';
 import { PoliciesPage } from '@modules/policies/PoliciesPage';
 import { ShovelsPage } from '@modules/shovels/ShovelsPage';
 import { TopologyPage } from '@modules/topology/TopologyPage';
+import { ApiError } from '@platform/api/api-error';
+import { AuthGate } from '@platform/auth/AuthGate';
+import { SESSION_KEY } from '@platform/auth/session';
 import { useConnections } from '@platform/connections/queries';
 import { DEFAULT_SECTION, sectionHref } from '@platform/shell/navigation';
 import { SettingsProvider } from '@platform/shell/settings';
@@ -18,8 +21,23 @@ const STALE_MS = 2_000;
 const ICON_SIZE_PX = 16;
 const ICON_STROKE = 1.75;
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: STALE_MS, retry: 1 } },
+/** A request refused for want of a session (it expired, or someone signed out elsewhere). */
+function onError(e: unknown) {
+  if (e instanceof ApiError && e.problem.error === 'unauthenticated') {
+    void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+  }
+}
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      staleTime: STALE_MS,
+      retry: (failures, e) => !(e instanceof ApiError && e.status === 401) && failures < 1,
+    },
+  },
 });
 
 const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
@@ -36,18 +54,20 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <LucideProvider size={ICON_SIZE_PX} strokeWidth={ICON_STROKE}>
         <SettingsProvider>
-          <Shell>
-            <Switch>
-              <Route path="/" component={Home} />
-              <Route path="/connections" component={ConnectionsPage} />
-              <Route path="/c/:conn/:section">
-                {(params) => <SectionPage connId={params.conn} sectionId={params.section} />}
-              </Route>
-              <Route>
-                <Redirect to="/" />
-              </Route>
-            </Switch>
-          </Shell>
+          <AuthGate>
+            <Shell>
+              <Switch>
+                <Route path="/" component={Home} />
+                <Route path="/connections" component={ConnectionsPage} />
+                <Route path="/c/:conn/:section">
+                  {(params) => <SectionPage connId={params.conn} sectionId={params.section} />}
+                </Route>
+                <Route>
+                  <Redirect to="/" />
+                </Route>
+              </Switch>
+            </Shell>
+          </AuthGate>
         </SettingsProvider>
       </LucideProvider>
     </QueryClientProvider>

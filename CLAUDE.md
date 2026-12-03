@@ -64,7 +64,7 @@ same commit** — the docs are the source of truth for the intent behind the cod
 - `docs/compatibility.md` — requirements per feature (plugins, user tags) and **every known limitation**,
   including RabbitMQ behaviour found the hard way (401 for a missing tag, purge answering 406 to a JSON Accept,
   definitions import skipping conflicts silently, …). A feature that cannot work somewhere adds a line here.
-- `docs/configuration.md` — config file, env vars, quick-start connection.
+- `docs/configuration.md` — config file, env vars, quick-start connection, authentication and sessions.
 - `docs/topology.md` — how the graph is built (implicit edges, policy resolution, shovel edges), how it stays
   live (one poller per connection + vhost, SSE, `rabbitmq_event_exchange`), layout and the routing simulator.
 - `docs/shovels.md` — shovel form ⇄ parameter mapping, URI rules, masked passwords, the connectivity check.
@@ -113,11 +113,12 @@ packages/core/src/                  apps/server/src/                 packages/ui
 ├── connections/                    │   topology/ shovels/ messages/  │   policies/ definitions/
 ├── topology/                       │   policies/ definitions/        │   shovels/   list/ editor/
 ├── shovels/                        └── platform/                     │   topology/  canvas/ details/
-├── policies/                           config/ http/ write-guard     │              editing/ live/ simulator/
-├── definitions/                        static-ui, version            │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
+├── policies/                           auth/ config/ http/           │              editing/ live/ simulator/
+├── definitions/                        write-guard, …                │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
 ├── messages/                                                         └── platform/
-└── platform/    api-problem                                              shell/ ui/ api/ connections/
-                                                                          files/ format/ storage/ styles/
+└── platform/    api-problem                                              shell/ ui/ api/ auth/
+                 auth-contract                                            connections/ files/
+                                                                          format/ storage/ styles/
 ```
 
 - **Group by module, not by file kind.** A change to shovels belongs in one directory per package.
@@ -183,7 +184,9 @@ rabbit-ui holds broker credentials and can delete queues. **Treat every change a
   mapped to `ApiProblem`.
 - **Secrets never live in the repo.** Config supports `${ENV}` and `*File` secrets; UI-added connections are stored
   with mode `0600`.
-- **Until authentication exists (M5)** the server binds to `127.0.0.1` by default and warns otherwise.
+- **Every `/api/` route needs a session** unless it is marked `config: { public: true }`; requests that are
+  not GETs also need the CSRF token (`platform/auth/auth.ts`). Without authentication the server refuses to
+  listen anywhere but loopback.
 - **Dependencies:** `pnpm audit --prod` when adding or bumping packages; don't add a dependency for what a few lines
   of code do.
 

@@ -1,0 +1,29 @@
+import type { ReactNode } from 'react';
+import { problemOf } from '@platform/api/http';
+import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import { LoginPage } from './LoginPage';
+import { useSession } from './session';
+
+/** Shows the app to signed-in users (everyone in mode `none`) and the sign-in page to the rest. */
+export function AuthGate({ children }: { children: ReactNode }) {
+  const session = useSession();
+  if (session.isPending) {
+    return null;
+  }
+  if (session.isError) {
+    return (
+      <main className="auth-page">
+        <div className="auth-card">
+          <ProblemNotice problem={problemOf(session.error)} />
+          <button className="btn" onClick={() => void session.refetch()}>
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
+  if (session.data.mode !== 'none' && !session.data.user) {
+    return <LoginPage />;
+  }
+  return children;
+}

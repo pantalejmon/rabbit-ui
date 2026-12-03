@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import { parsePasswordHash } from '../auth/password-hash.js';
+import { authConfigSchema, isLoopback, type AuthConfig } from './auth-config.js';
 import { ConfigError } from './config-error.js';
 
 const environment = z.enum(['dev', 'test', 'staging', 'prod', 'other']);
@@ -59,14 +61,18 @@ const configSchema = z
         logLevel: z
           .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
           .default('info'),
+        /** Trust X-Forwarded-* from a reverse proxy (client address, HTTPS for Secure cookies). */
+        trustProxy: z.boolean().default(false),
       })
       .strict()
       .prefault({}),
+    auth: authConfigSchema,
     connections: z.array(connectionConfigSchema).default([]),
   })
   .strict();
 
-export type AppConfig = Omit<z.infer<typeof configSchema>, 'connections'> & {
+export type AppConfig = Omit<z.infer<typeof configSchema>, 'connections' | 'auth'> & {
+  auth: AuthConfig;
   connections: ConnectionConfig[];
 };
 
@@ -158,6 +164,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   setIf('dataDir', env.RABBIT_UI_DATA_DIR);
   setIf('uiDir', env.RABBIT_UI_STATIC_DIR);
   setIf('logLevel', env.RABBIT_UI_LOG_LEVEL);
+  setIf('trustProxy', bool(env.RABBIT_UI_TRUST_PROXY));
   setIf('host', options.overrides?.host);
   setIf('port', options.overrides?.port);
 
@@ -212,8 +219,41 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
       dataDir: s.dataDir && resolve(baseDir, s.dataDir),
       uiDir: s.uiDir && resolve(baseDir, s.uiDir),
     },
+    auth: resolveAuth(parsed.data.auth, s.host, baseDir),
     connections: resolved,
   };
+}
+
+function resolveAuth(
+  auth: z.infer<typeof authConfigSchema>,
+  host: string,
+  baseDir: string,
+): AuthConfig {
+  if (auth.mode === 'none') {
+    if (!auth.allowRemote && !isLoopback(host)) {
+      throw new ConfigError(
+        `Refusing to listen on ${host} without authentication: anyone who can reach the port ` +
+          'could use the configured broker credentials. Configure auth (docs/configuration.md), ' +
+          'or set auth.allowRemote: true when a proxy in front of rabbit-ui authenticates users.',
+      );
+    }
+    return auth;
+  }
+  const names = auth.users.map((u) => u.username);
+  const duplicate = names.find((name, i) => names.indexOf(name) !== i);
+  if (duplicate !== undefined) {
+    throw new ConfigError(`auth.users: "${duplicate}" is listed twice`);
+  }
+  const users = auth.users.map((u) => {
+    const passwordHash = u.passwordHash ?? readSecret(u.passwordHashFile, baseDir) ?? '';
+    if (!parsePasswordHash(passwordHash)) {
+      throw new ConfigError(
+        `auth.users: the password hash of "${u.username}" is not one \`rabbit-ui hash-password\` produces`,
+      );
+    }
+    return { username: u.username, passwordHash };
+  });
+  return { ...auth, users };
 }
 
 function readSecret(file: string | undefined, baseDir: string): string | undefined {

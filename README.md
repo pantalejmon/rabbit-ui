@@ -52,8 +52,9 @@ node apps/server/dist/main.js
 
 Or with a config file holding several brokers – see [docs/configuration.md](docs/configuration.md).
 
-> Authentication of the rabbit-ui server itself arrives in M5. Until then it binds to
-> `127.0.0.1` by default; do not expose it to a network you do not trust.
+Without authentication the server listens on `127.0.0.1` only and refuses any other address.
+To expose it, configure sign-in – see
+[Authentication](docs/configuration.md#authentication).
 
 ## What works with which broker
 

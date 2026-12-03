@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { buildApp } from './app.js';
+import { hashPassword } from './platform/auth/password-hash.js';
+import { isLoopback } from './platform/config/auth-config.js';
 import { loadConfig } from './platform/config/config.js';
 import { ConfigError } from './platform/config/config-error.js';
 import { VERSION } from './platform/version.js';
@@ -8,6 +10,7 @@ import { VERSION } from './platform/version.js';
 const HELP = `rabbit-ui ${VERSION} – a readable UI for RabbitMQ
 
 Usage: rabbit-ui [options]
+       rabbit-ui hash-password   Read a password from stdin, print its hash for auth.users
 
 Options:
   -c, --config <file>  YAML config file (env: RABBIT_UI_CONFIG)
@@ -21,8 +24,45 @@ Quick start without a config file:
   RABBIT_UI_USERNAME=guest RABBIT_UI_PASSWORD=guest rabbit-ui
 `;
 
+/** Reads one line from stdin; on a terminal without echoing it. */
+async function readPassword(): Promise<string> {
+  const stdin = process.stdin;
+  if (stdin.isTTY) {
+    process.stderr.write('Password: ');
+    stdin.setRawMode(true);
+  }
+  let input = '';
+  stdin.setEncoding('utf8');
+  for await (const chunk of stdin) {
+    input += String(chunk);
+    // Ctrl-C in raw mode arrives as a character instead of a signal
+    if (input.includes('\u0003')) {
+      process.exit(130);
+    }
+    if (/[\r\n]/.test(input)) {
+      break;
+    }
+  }
+  if (stdin.isTTY) {
+    stdin.setRawMode(false);
+    process.stderr.write('\n');
+  }
+  stdin.pause();
+  return input.split(/\r?\n|\r/)[0] ?? '';
+}
+
+async function printPasswordHash() {
+  const password = await readPassword();
+  if (password === '') {
+    console.error('No password given.');
+    process.exit(2);
+  }
+  process.stdout.write(`${await hashPassword(password)}\n`);
+}
+
 async function main() {
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
     options: {
       config: { type: 'string', short: 'c' },
       host: { type: 'string', short: 'H' },
@@ -37,17 +77,24 @@ async function main() {
   if (values.version) {
     return void process.stdout.write(`${VERSION}\n`);
   }
+  if (positionals[0] === 'hash-password') {
+    return printPasswordHash();
+  }
+  if (positionals.length > 0) {
+    console.error(`Unknown command "${positionals[0]}".\n\n${HELP}`);
+    process.exit(2);
+  }
 
   const config = loadConfig({
     configPath: values.config,
     overrides: { host: values.host, port: values.port ? Number(values.port) : undefined },
   });
 
-  if (config.server.host !== '127.0.0.1' && config.server.host !== 'localhost') {
-    // Authentication arrives in M5 – until then exposing the server is the operator's call.
+  if (config.auth.mode === 'none' && !isLoopback(config.server.host)) {
+    // allowed only by auth.allowRemote – the operator said a proxy in front authenticates
     console.warn(
-      `WARNING: listening on ${config.server.host} without authentication. ` +
-        'Anyone who can reach this port can use the configured broker credentials.',
+      `WARNING: listening on ${config.server.host} without authentication (auth.allowRemote). ` +
+        'Make sure only an authenticating proxy can reach this port.',
     );
   }
 
