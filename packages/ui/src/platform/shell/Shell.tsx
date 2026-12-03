@@ -10,7 +10,21 @@ import { useMediaQuery } from './useMediaQuery';
 
 const NARROW_SCREEN = '(max-width: 760px)';
 
-export function Shell({ children }: { children: ReactNode }) {
+/** How the navigation rail is shown – for what a module puts into it. */
+export interface RailState {
+  collapsed: boolean;
+  /** False on narrow screens, where the rail stays collapsed. */
+  canExpand: boolean;
+}
+
+export function Shell({
+  children,
+  railExtra,
+}: {
+  children: ReactNode;
+  /** Rendered in the rail below the connection's sections (the topology explorer). */
+  railExtra?: (rail: RailState) => ReactNode;
+}) {
   const { railCollapsed } = useSettings();
   const narrow = useMediaQuery(NARROW_SCREEN);
   const { connId } = useCurrent();
@@ -28,7 +42,15 @@ export function Shell({ children }: { children: ReactNode }) {
       data-rail={railCollapsed || narrow ? 'collapsed' : 'expanded'}
       style={{ '--env-band': band } as CSSProperties}
     >
-      <Sidebar connId={connId} canCollapse={!narrow} />
+      <Sidebar
+        connId={connId}
+        canCollapse={!narrow}
+        extra={
+          connId
+            ? railExtra?.({ collapsed: railCollapsed || narrow, canExpand: !narrow })
+            : undefined
+        }
+      />
       <Topbar current={current} />
       <main className="main">{children}</main>
       <StatusBar connection={current} />
