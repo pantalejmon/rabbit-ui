@@ -2,6 +2,7 @@ import {
   Boxes,
   FileJson,
   Gauge,
+  Mail,
   Network,
   ScrollText,
   Waypoints,
@@ -18,6 +19,7 @@ export interface Section {
 export const BROKER_SECTIONS: readonly Section[] = [
   { id: 'overview', label: 'Overview', icon: Gauge },
   { id: 'topology', label: 'Topology', icon: Network },
+  { id: 'messages', label: 'Messages', icon: Mail },
   { id: 'shovels', label: 'Shovels', icon: Waypoints },
   { id: 'policies', label: 'Policies', icon: ScrollText },
   { id: 'definitions', label: 'Definitions', icon: FileJson },

@@ -314,3 +314,62 @@ export interface Page<T> {
   filtered_count: number;
   total_count: number;
 }
+
+// ------------------------------------------------------------------ messages
+
+/** AMQP 0-9-1 basic properties as the Management API reads and writes them. */
+export interface MessageProperties {
+  content_type?: string;
+  content_encoding?: string;
+  /** 1 = transient, 2 = persistent. */
+  delivery_mode?: 1 | 2;
+  priority?: number;
+  correlation_id?: string;
+  reply_to?: string;
+  /** Per-message TTL in milliseconds, as a string. */
+  expiration?: string;
+  message_id?: string;
+  /** Seconds since the epoch. */
+  timestamp?: number;
+  type?: string;
+  user_id?: string;
+  app_id?: string;
+  headers?: Record<string, unknown>;
+}
+
+export type PayloadEncoding = 'string' | 'base64';
+
+/** Body of `POST /api/exchanges/{vhost}/{name}/publish`. */
+export interface PublishBody {
+  properties: MessageProperties;
+  routing_key: string;
+  payload: string;
+  payload_encoding: PayloadEncoding;
+}
+
+/** How `POST /api/queues/{vhost}/{name}/get` settles the messages it fetched. */
+export type GetAckMode =
+  'ack_requeue_true' | 'ack_requeue_false' | 'reject_requeue_true' | 'reject_requeue_false';
+
+/** Body of `POST /api/queues/{vhost}/{name}/get`. */
+export interface GetBody {
+  count: number;
+  ackmode: GetAckMode;
+  /** `auto` returns UTF-8 text as a string and anything else as base64. */
+  encoding: 'auto' | 'base64';
+  /** Payload bytes to return per message; the rest is cut off. */
+  truncate?: number;
+}
+
+/** One message returned by the get endpoint. */
+export interface GotMessage {
+  payload_bytes: number;
+  redelivered: boolean;
+  exchange: string;
+  routing_key: string;
+  /** Messages left in the queue after this one was fetched. */
+  message_count: number;
+  properties: MessageProperties | [];
+  payload: string;
+  payload_encoding: PayloadEncoding;
+}

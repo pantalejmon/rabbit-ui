@@ -215,3 +215,88 @@ describe('topology editing against a real broker', () => {
     }
   });
 });
+
+describe('messages against a real broker', () => {
+  const v = 'shop';
+  const publishTo = (queue: string, payload: string) =>
+    admin.publish(v, '', {
+      properties: { headers: { n: 1, b: true } },
+      routing_key: queue,
+      payload,
+      payload_encoding: 'string',
+    });
+  const peek = (
+    queue: string,
+    ackmode: 'ack_requeue_true' | 'ack_requeue_false' = 'ack_requeue_true',
+  ) => admin.getMessages(v, queue, { count: 1, ackmode, encoding: 'auto' });
+
+  it('publishes to the default exchange and reads the message back with typed headers', async () => {
+    await admin.createQueue(v, 'it.msg.q', {
+      durable: true,
+      arguments: { 'x-queue-type': 'classic' },
+    });
+    try {
+      expect(await publishTo('it.msg.q', '{"a":1}')).toEqual({ routed: true });
+      const [first] = await peek('it.msg.q');
+      expect(first).toMatchObject({
+        payload: '{"a":1}',
+        payload_encoding: 'string',
+        redelivered: false,
+        routing_key: 'it.msg.q',
+        properties: { headers: { n: 1, b: true } },
+      });
+      expect((await peek('it.msg.q', 'ack_requeue_false'))[0]?.redelivered).toBe(true);
+      expect(await peek('it.msg.q')).toEqual([]);
+    } finally {
+      await admin.deleteQueue(v, 'it.msg.q');
+    }
+  });
+
+  it('reports unroutable messages as routed: false', async () => {
+    await admin.createExchange(v, 'it.msg.x', {
+      type: 'direct',
+      durable: false,
+      auto_delete: false,
+    });
+    try {
+      expect(
+        await admin.publish(v, 'it.msg.x', {
+          properties: {},
+          routing_key: 'nowhere',
+          payload: 'x',
+          payload_encoding: 'string',
+        }),
+      ).toEqual({ routed: false });
+    } finally {
+      await admin.deleteExchange(v, 'it.msg.x');
+    }
+  });
+
+  it('refuses basic.get on streams with a bad request', async () => {
+    await expect(peek('audit.log')).rejects.toMatchObject({ kind: 'bad_request' });
+  });
+
+  // docs/messages.md: whether a peek counts towards a quorum queue's delivery-limit depends on the version
+  it('counts quorum requeues towards delivery-limit only before 4.3', async () => {
+    const { rabbitmq_version } = await admin.overview();
+    await admin.createQueue(v, 'it.msg.qq', {
+      durable: true,
+      arguments: { 'x-queue-type': 'quorum', 'x-delivery-limit': 1 },
+    });
+    try {
+      await publishTo('it.msg.qq', 'x');
+      for (let i = 0; i < 3; i++) {
+        await peek('it.msg.qq');
+      }
+      const left = await peek('it.msg.qq');
+      if (versionAtLeast(rabbitmq_version, '4.3.0')) {
+        expect(left).toHaveLength(1);
+        expect(left[0]?.properties).toMatchObject({ headers: { 'x-acquired-count': 3 } });
+      } else {
+        expect(left).toEqual([]);
+      }
+    } finally {
+      await admin.deleteQueue(v, 'it.msg.qq');
+    }
+  });
+});

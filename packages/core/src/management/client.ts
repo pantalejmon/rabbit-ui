@@ -13,11 +13,14 @@ import type {
   Consumer,
   Definitions,
   Exchange,
+  GetBody,
+  GotMessage,
   Node,
   Overview,
   Page,
   Permission,
   Policy,
+  PublishBody,
   Queue,
   RuntimeParameter,
   ShovelStatus,
@@ -73,6 +76,8 @@ export interface PageOptions extends ListOptions {
 }
 
 const IDEMPOTENT = new Set(['GET', 'HEAD', 'PUT', 'DELETE']);
+/** The default exchange (empty name) in API paths. */
+const DEFAULT_EXCHANGE_PATH = 'amq.default';
 
 /**
  * Typed client for the RabbitMQ Management HTTP API – the same API the stock
@@ -371,6 +376,23 @@ export class ManagementClient {
     return this.request<void>('DELETE', apiPath`/queues/${vhost}/${name}`, {
       query: { 'if-empty': opts.ifEmpty || undefined, 'if-unused': opts.ifUnused || undefined },
     });
+  }
+
+  /**
+   * Publishes one message. The default exchange has no name in the API path –
+   * RabbitMQ addresses it as `amq.default`.
+   */
+  publish(vhost: string, exchange: string, body: PublishBody) {
+    return this.request<{ routed: boolean }>(
+      'POST',
+      apiPath`/exchanges/${vhost}/${exchange || DEFAULT_EXCHANGE_PATH}/publish`,
+      { body },
+    );
+  }
+
+  /** Fetches messages with `basic.get`. Every mode has side effects – see docs/messages.md. */
+  getMessages(vhost: string, queue: string, body: GetBody) {
+    return this.request<GotMessage[]>('POST', apiPath`/queues/${vhost}/${queue}/get`, { body });
   }
 
   purgeQueue(vhost: string, name: string) {

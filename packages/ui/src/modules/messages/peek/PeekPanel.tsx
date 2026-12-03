@@ -1,0 +1,180 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Inbox } from 'lucide-react';
+import { MAX_PEEK_COUNT } from '@rabbit-ui/core/messages/contract';
+import {
+  deliveryLimitOf,
+  peekSideEffects,
+  peekUnsupported,
+  type PeekMode,
+} from '@rabbit-ui/core/messages/peek';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+import { brokerApi } from '@platform/api/broker.api';
+import { problemText } from '@platform/api/http';
+import { useCapabilities } from '@platform/connections/queries';
+import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
+import { Field } from '@platform/ui/Field';
+import { Notice } from '@platform/ui/Notice';
+import { Panel } from '@platform/ui/Panel';
+import { messagesApi } from '../messages.api';
+import { MessageList } from './MessageList';
+import { QueuePicker } from './QueuePicker';
+import { SideEffects } from './SideEffects';
+
+const DEFAULT_COUNT = 10;
+const MODES: ReadonlyArray<{ value: PeekMode; label: string }> = [
+  { value: 'requeue', label: 'Peek and put back' },
+  { value: 'consume', label: 'Consume and remove' },
+];
+
+export function PeekPanel({
+  connId,
+  vhost,
+  initialQueue,
+}: {
+  connId: string;
+  vhost: string;
+  initialQueue: string | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const access = useWriteAccess(connId);
+  const caps = useCapabilities(connId);
+  const [queueName, setQueueName] = useState(initialQueue ?? '');
+  const [count, setCount] = useState(DEFAULT_COUNT);
+  const [mode, setMode] = useState<PeekMode>('requeue');
+  const [confirming, setConfirming] = useState(false);
+
+  const queues = useQuery({
+    queryKey: ['queues', connId, vhost],
+    queryFn: () => brokerApi.queues(connId, vhost),
+  });
+  const queue = queues.data?.find((q) => q.name === queueName);
+  const type = queue?.type ?? 'classic';
+  const unsupported = queue ? peekUnsupported(type) : undefined;
+  const effects = queue
+    ? peekSideEffects(
+        {
+          type,
+          brokerVersion: caps.data?.broker.version,
+          deliveryLimit: deliveryLimitOf(queue),
+          consumers: queue.consumers ?? 0,
+        },
+        mode,
+      )
+    : [];
+  const countValid = Number.isInteger(count) && count >= 1 && count <= MAX_PEEK_COUNT;
+
+  const fetch = useMutation({
+    mutationFn: async () => ({
+      mode,
+      ...(await messagesApi.peek(connId, { vhost, queue: queueName, count, mode })),
+    }),
+    onSettled: async () => {
+      setConfirming(false);
+      // message counts changed (consume) or redelivery flags did (peek)
+      await queryClient.invalidateQueries({ queryKey: ['queues', connId, vhost] });
+    },
+  });
+  const start = () => (mode === 'consume' ? setConfirming(true) : fetch.mutate());
+  const canFetch = access.writable && !!queue && !unsupported && countValid && !fetch.isPending;
+
+  return (
+    <div className="messages-layout">
+      <div className="messages-layout__main">
+        <Panel
+          title="Messages"
+          meta={fetch.data ? `${fetch.data.messages.length} fetched` : undefined}
+          flush
+        >
+          {fetch.isError && (
+            <div className="panel__empty">
+              <span className="field__error">{problemText(fetch.error)}</span>
+            </div>
+          )}
+          {fetch.data ? (
+            <MessageList messages={fetch.data.messages} removed={fetch.data.mode === 'consume'} />
+          ) : (
+            <p className="panel__empty messages-empty">
+              <Inbox /> Pick a queue and fetch messages to see them here.
+            </p>
+          )}
+        </Panel>
+      </div>
+
+      <aside className="messages-layout__side">
+        <Panel title="Fetch">
+          <QueuePicker queues={queues.data} value={queueName} onChange={setQueueName} />
+          <Field label="How many" hint={`1 to ${MAX_PEEK_COUNT}, oldest first.`}>
+            <input
+              className="input input--mono"
+              type="number"
+              min={1}
+              max={MAX_PEEK_COUNT}
+              value={count}
+              aria-invalid={countValid ? undefined : true}
+              onChange={(e) => setCount(e.target.valueAsNumber)}
+            />
+          </Field>
+          <div className="segmented segmented--block" role="group" aria-label="Mode">
+            {MODES.map((m) => (
+              <button
+                key={m.value}
+                aria-pressed={mode === m.value}
+                onClick={() => setMode(m.value)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {unsupported ? (
+            <Notice tone="info" title="Not available for streams">
+              <p>{unsupported}</p>
+            </Notice>
+          ) : (
+            <SideEffects effects={effects} />
+          )}
+
+          <button
+            className={
+              mode === 'consume'
+                ? 'btn btn--danger publish-button'
+                : 'btn btn--primary publish-button'
+            }
+            disabled={!canFetch}
+            title={access.reason}
+            onClick={start}
+          >
+            {fetch.isPending
+              ? 'Fetching…'
+              : mode === 'consume'
+                ? 'Consume messages'
+                : 'Peek messages'}
+          </button>
+          {!access.writable && (
+            <p className="field__hint">
+              {access.reason}. Peeking changes the queue, so it counts as a write.
+            </p>
+          )}
+        </Panel>
+      </aside>
+
+      {confirming && (
+        <ConfirmDialog
+          options={{
+            title: `Remove up to ${count} messages from ${queueName}?`,
+            body: <p>They are acknowledged and deleted. Only this page will have seen them.</p>,
+            confirmLabel: 'Consume and remove',
+            danger: true,
+            typeToConfirm: requiresTypedConfirmation(access.environment) ? queueName : undefined,
+          }}
+          busy={fetch.isPending}
+          error={fetch.isError ? problemText(fetch.error) : undefined}
+          onConfirm={() => fetch.mutate()}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </div>
+  );
+}

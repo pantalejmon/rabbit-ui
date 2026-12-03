@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.3.0 – 2026-12-03
+
+- Messages page (M4, part 1): publisher with typed headers, all basic properties, JSON / text /
+  binary payloads, a routing preview and batches of up to 1 000 copies; templates with
+  `{{uuid}}`, `{{now}}`, `{{seq}}` and custom variables, import / export; queue peek with the
+  side effects spelled out per queue type and broker version, consume mode, payload views and the
+  `x-death` history explained. Shortcuts from the topology side panel.
+- CI also runs the integration tests against RabbitMQ 4.3.
+
 ## 0.2.0 – 2026-12-03
 
 - Restructured every package into `modules/` (one per menu section) and `platform/`; ESLint now

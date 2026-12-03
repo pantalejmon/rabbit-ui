@@ -69,6 +69,7 @@ same commit** — the docs are the source of truth for the intent behind the cod
   live (one poller per connection + vhost, SSE, `rabbitmq_event_exchange`), layout and the routing simulator.
 - `docs/shovels.md` — shovel form ⇄ parameter mapping, URI rules, masked passwords, the connectivity check.
 - `docs/editing.md` — write guard, confirmations, policies preview, definitions diff and import.
+- `docs/messages.md` — publisher, templates and placeholders, peek modes and their side effects, `x-death`.
 
 ## Build & Run Commands
 
@@ -101,18 +102,19 @@ RabbitMQ 3.13 and every 4.x line.
 ## Source Tree Layout
 
 Opening any `src/` must answer **what is this app about?** — the app's modules (mirroring the menu: Overview,
-Topology, Shovels, Policies, Definitions, Connections) and the platform that serves them.
+Topology, Messages, Shovels, Policies, Definitions, Connections) and the platform that serves them.
 
 ```
 packages/core/src/                  apps/server/src/                 packages/ui/src/
 ├── management/  client, errors,    ├── main.ts, app.ts               ├── main.tsx, App.tsx
 │                resources, …       ├── modules/                      ├── modules/
 ├── capabilities/                   │   connections/ overview/        │   overview/ connections/
-├── connections/                    │   topology/ shovels/            │   policies/ definitions/
+├── connections/                    │   topology/ shovels/ messages/  │   policies/ definitions/
 ├── topology/                       │   policies/ definitions/        │   shovels/   list/ editor/
 ├── shovels/                        └── platform/                     │   topology/  canvas/ details/
 ├── policies/                           config/ http/ write-guard     │              editing/ live/ simulator/
-├── definitions/                        static-ui, version            └── platform/
+├── definitions/                        static-ui, version            │   messages/  publish/ peek/
+├── messages/                                                         └── platform/
 └── platform/    api-problem                                              shell/ ui/ api/ connections/
                                                                           files/ format/ storage/ styles/
 ```
