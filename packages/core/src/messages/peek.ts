@@ -46,7 +46,7 @@ export function deliveryLimitOf(
 /** Why a queue cannot be peeked at all, or undefined when it can. */
 export function peekUnsupported(type: string): string | undefined {
   return type === 'stream'
-    ? 'Streams cannot be read with basic.get. Reading a stream needs a stream reader (an AMQP consumer with an offset), which leaves the stream unchanged.'
+    ? 'Streams cannot be read with basic.get. The stream reader reads them from an offset and leaves them unchanged.'
     : undefined;
 }
 
@@ -100,6 +100,12 @@ export function peekSideEffects(target: PeekTarget, mode: PeekMode): PeekSideEff
 export interface PeekedMessage extends Omit<GotMessage, 'properties'> {
   properties: MessageProperties;
 }
+
+/**
+ * What the message viewer shows. Peek, the stream reader and the live tail all produce it;
+ * only `basic.get` knows how many messages are left behind.
+ */
+export type ViewedMessage = Omit<PeekedMessage, 'message_count'>;
 
 export function normaliseGotMessage(m: GotMessage): PeekedMessage {
   return { ...m, properties: Array.isArray(m.properties) ? {} : m.properties };

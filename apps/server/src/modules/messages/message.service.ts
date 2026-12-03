@@ -1,17 +1,22 @@
+import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type {
+  MoveRequest,
+  MoveResult,
   PeekRequest,
   PeekResult,
   PublishRequest,
   PublishResult,
 } from '@rabbit-ui/core/messages/contract';
 import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract';
+import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move';
 import { normaliseGotMessage, PEEK_ACK_MODE, peekUnsupported } from '@rabbit-ui/core/messages/peek';
+import { AppError } from '../../platform/http/app-error.js';
 import { toProblem } from '../../platform/http/problem.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 
-/** Publishing and fetching messages through the Management API. Both change the broker. */
+/** Publishing, fetching and moving messages through the Management API. All change the broker. */
 export class MessageService {
   constructor(
     private readonly registry: ConnectionRegistry,
@@ -70,5 +75,59 @@ export class MessageService {
         }),
     );
     return { messages: got.map(normaliseGotMessage) };
+  }
+
+  /**
+   * Moves the messages a queue holds now to another queue or exchange with a temporary
+   * shovel that deletes itself when done. Both ends must exist; nothing is declared.
+   */
+  async move(connId: string, req: MoveRequest): Promise<MoveResult> {
+    const shovels = (await this.registry.capabilities(connId)).features['shovels.manage'];
+    if (shovels.status === 'unavailable') {
+      throw new AppError('validation', `Moving uses a shovel. ${shovels.note ?? ''}`.trim());
+    }
+    const client = this.registry.client(connId);
+    const source = await client.queue(req.vhost, req.queue);
+    if (source.type === 'stream') {
+      throw new ValidationError([
+        { path: 'queue', message: 'Streams keep their messages; there is nothing to move out.' },
+      ]);
+    }
+    // statistics lag by up to the stats interval, so an "empty" queue is not refused:
+    // on a really empty queue the shovel moves nothing and deletes itself
+    const messages = source.messages_ready ?? 0;
+    const { destination } = req;
+    if (destination.kind === 'queue' && destination.queue === req.queue) {
+      throw new ValidationError([
+        { path: 'destination', message: 'Source and destination are the same queue.' },
+      ]);
+    }
+    await this.assertDestinationExists(connId, req);
+    const shovel = moveShovelName(req.queue, new Date());
+    const value = moveShovelValue(req.vhost, req.queue, destination);
+    await this.guard.write(
+      connId,
+      'message.move',
+      { vhost: req.vhost, queue: req.queue, destination, shovel, messages },
+      () => client.setParameter('shovel', req.vhost, shovel, value),
+    );
+    return { shovel, messages };
+  }
+
+  private async assertDestinationExists(connId: string, req: MoveRequest): Promise<void> {
+    const client = this.registry.client(connId);
+    const { destination } = req;
+    try {
+      await (destination.kind === 'queue'
+        ? client.queue(req.vhost, destination.queue)
+        : client.exchange(req.vhost, destination.exchange));
+    } catch (e) {
+      if (isManagementApiError(e) && e.kind === 'not_found') {
+        throw new ValidationError([
+          { path: 'destination', message: `The destination ${destination.kind} does not exist.` },
+        ]);
+      }
+      throw e;
+    }
   }
 }

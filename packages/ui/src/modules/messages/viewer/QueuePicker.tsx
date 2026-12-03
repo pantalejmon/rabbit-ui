@@ -4,10 +4,12 @@ import { Field } from '@platform/ui/Field';
 
 /** Free-text queue name with suggestions, and a one-line summary of the chosen queue. */
 export function QueuePicker({
+  label = 'Queue',
   queues,
   value,
   onChange,
 }: {
+  label?: string;
   /** Undefined while loading – then an unknown name is not an error yet. */
   queues: readonly Queue[] | undefined;
   value: string;
@@ -18,7 +20,7 @@ export function QueuePicker({
   return (
     <>
       <Field
-        label="Queue"
+        label={label}
         error={value && queues && !queue ? 'No such queue in this virtual host' : undefined}
       >
         <input

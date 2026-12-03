@@ -1,0 +1,67 @@
+import type { StreamFilter } from '@rabbit-ui/core/messages/stream';
+import { Field } from '@platform/ui/Field';
+
+export interface FilterInput {
+  text: string;
+  headerKey: string;
+  headerValue: string;
+}
+
+export const EMPTY_FILTER: FilterInput = { text: '', headerKey: '', headerValue: '' };
+
+export function toStreamFilter(input: FilterInput): StreamFilter | undefined {
+  const filter: StreamFilter = {};
+  if (input.text) {
+    filter.text = input.text;
+  }
+  if (input.headerKey) {
+    filter.header = input.headerValue
+      ? { key: input.headerKey, value: input.headerValue }
+      : { key: input.headerKey };
+  }
+  return Object.keys(filter).length > 0 ? filter : undefined;
+}
+
+/** Optional filter, applied on the server while reading. */
+export function FilterFields({
+  value,
+  onChange,
+}: {
+  value: FilterInput;
+  onChange: (value: FilterInput) => void;
+}) {
+  return (
+    <>
+      <Field
+        label="Payload contains"
+        optional
+        hint="Case-insensitive; binary payloads never match."
+      >
+        <input
+          className="input input--mono"
+          value={value.text}
+          onChange={(e) => onChange({ ...value, text: e.target.value })}
+        />
+      </Field>
+      <div className="filter-header">
+        <Field label="Header" optional>
+          <input
+            className="input input--mono"
+            placeholder="name"
+            value={value.headerKey}
+            onChange={(e) => onChange({ ...value, headerKey: e.target.value })}
+          />
+        </Field>
+        <Field label="Equals">
+          <input
+            className="input input--mono"
+            placeholder="any value"
+            disabled={!value.headerKey}
+            value={value.headerValue}
+            onChange={(e) => onChange({ ...value, headerValue: e.target.value })}
+          />
+        </Field>
+      </div>
+    </>
+  );
+}

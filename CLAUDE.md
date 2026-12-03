@@ -69,7 +69,8 @@ same commit** — the docs are the source of truth for the intent behind the cod
   live (one poller per connection + vhost, SSE, `rabbitmq_event_exchange`), layout and the routing simulator.
 - `docs/shovels.md` — shovel form ⇄ parameter mapping, URI rules, masked passwords, the connectivity check.
 - `docs/editing.md` — write guard, confirmations, policies preview, definitions diff and import.
-- `docs/messages.md` — publisher, templates and placeholders, peek modes and their side effects, `x-death`.
+- `docs/messages.md` — publisher, templates and placeholders, peek modes and their side effects, `x-death`,
+  stream reader, live tail, move and replay.
 
 ## Build & Run Commands
 
@@ -113,7 +114,7 @@ packages/core/src/                  apps/server/src/                 packages/ui
 ├── topology/                       │   policies/ definitions/        │   shovels/   list/ editor/
 ├── shovels/                        └── platform/                     │   topology/  canvas/ details/
 ├── policies/                           config/ http/ write-guard     │              editing/ live/ simulator/
-├── definitions/                        static-ui, version            │   messages/  publish/ peek/
+├── definitions/                        static-ui, version            │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
 ├── messages/                                                         └── platform/
 └── platform/    api-problem                                              shell/ ui/ api/ connections/
                                                                           files/ format/ storage/ styles/

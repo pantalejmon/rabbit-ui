@@ -2,6 +2,19 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.4.0 – 2026-12-03
+
+- Messages, part 2 (M4 complete):
+  - stream reader – read a stream from the first offset, the last chunk, an offset or a time,
+    page by page, filtered by payload text or header; it changes nothing and works on read-only
+    connections;
+  - live tail – watch the messages an exchange routes through a temporary, capped, exclusive
+    queue, at most 50 a second, with pause, clear and filter;
+  - move – move a queue's messages to another queue or exchange with a shovel that deletes
+    itself; on dead-letter queues, "replay to original" when the source is unambiguous.
+- Shortcuts from the topology side panel to all message tools.
+- The server runs AMQP integration tests too (`pnpm test:integration`).
+
 ## 0.3.0 – 2026-12-03
 
 - Messages page (M4, part 1): publisher with typed headers, all basic properties, JSON / text /

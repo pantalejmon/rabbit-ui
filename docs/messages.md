@@ -1,7 +1,9 @@
 # Messages
 
-Publishing test messages and looking into queues. Everything goes through the Management HTTP API
-and changes the broker, so it all runs through the write guard. Broker quirks are in
+Publishing test messages, looking into queues and streams, watching an exchange and moving
+messages. Publish, peek and move use the Management HTTP API; the stream reader and the live tail
+open an AMQP connection (the connection's AMQP URL, pointed at the vhost). Everything that changes
+the broker runs through the write guard. Broker quirks are in
 [compatibility.md](compatibility.md#messages).
 
 ## Publisher
@@ -74,6 +76,7 @@ Before fetching, the panel lists the side effects for the chosen queue and mode
 - with consumers attached: messages they hold unacknowledged are invisible.
 
 Streams are refused on the server (and disabled in the UI): `basic.get` does not work on them.
+The panel offers the stream reader instead.
 
 ### Viewer
 
@@ -83,19 +86,86 @@ Each message shows its payload as pretty JSON, text, hex dump or base64 – whic
 routing keys it was originally published with, and when. `x-death` is read defensively – a
 publisher can set any header. Payloads are cut off after 50 000 bytes and the viewer says so.
 
+The viewer (`…/messages/viewer/`) is shared by peek, the stream reader and the live tail; they
+differ only in the leading column (position, `#offset`, time received).
+
+## Stream reader
+
+`POST /api/connections/:id/messages/stream` reads one page of a stream (`readStream`,
+`apps/server/src/modules/messages/stream-reader.ts`):
+
+1. A short-lived AMQP connection consumes the stream with `x-stream-offset`: `first`, `last`
+   (start of the last chunk), a numeric offset, or a time (sent as an AMQP timestamp; the broker
+   starts at the chunk containing it).
+2. Every delivery is acknowledged at once – stream consumers get credit per ack – and handed to
+   `StreamPage` (`messages/stream.ts`), which applies the filter (payload text, header present or
+   equal) and decides when to stop: enough matches, 10 000 messages scanned, no delivery for 1.5 s
+   (the end), or 15 s in total.
+3. The result carries `nextOffset` (last offset seen + 1); _Load more_ continues from it.
+
+Not a write: the consumer only moves its own offset and is gone when the read returns, so it works
+on read-only connections. The offset arrives as the `x-stream-offset` header and is shown as
+`#offset`, not repeated as a header.
+
+## Live tail
+
+`GET /api/connections/:id/messages/tail?vhost&exchange&pattern` is a server-sent event stream of
+`TailEvent`s (`messages/tail.ts`): `started`, `message`, and a final `ended` with the reason.
+
+- **Queue**: server-named, exclusive, auto-delete, non-durable, explicitly classic,
+  `x-max-length` 1 000 with `drop-head`. It goes away with the AMQP connection – when the tail
+  stops, the browser leaves, or the server shuts down.
+- **Binding** (`tailBinding`): topic → pattern or `#`; fanout → everything; headers →
+  `x-match: all` without keys, i.e. everything; direct and other types → the key typed. The
+  default exchange cannot be bound to.
+- **Rate limit**: the server sends at most 50 messages a second and acknowledges only what it sent
+  (prefetch 100). The backlog stays in the capped queue on the broker, so a busy exchange never
+  piles up in rabbit-ui.
+- It is a write (`message.tail`): it declares a queue and a binding. Read-only connections get
+  403 before the stream opens. At most 10 tails run per rabbit-ui server.
+- Because it must be a GET (EventSource cannot POST), the CORS preflight does not protect it: a
+  request whose `Sec-Fetch-Site` is `cross-site` or `same-site` is refused, so another web page
+  cannot start tails through the user's browser.
+- The browser keeps the newest 500 messages. _Pause_ stops the list from moving (arrivals are
+  counted and shown on resume), _Clear_ empties it, the filter searches routing keys and payloads
+  already received. The EventSource is closed on `ended` and on any error, so it never
+  reconnects into a second tail by itself.
+
+## Move and replay
+
+`POST /api/connections/:id/messages/move` moves the ready messages of a queue to another queue
+or to an exchange (with an optional routing key; empty keeps each message's own):
+
+- It creates a dynamic shovel `rabbit-ui-move-<queue>-<time>` (`moveShovelValue`,
+  `messages/move.ts`): local `amqp:///<vhost>` URIs (the shovel runs as the user who created it),
+  `src-delete-after: queue-length`, `ack-mode: on-confirm`, both ends `predeclared`.
+- The server checks first that the shovel plugin is available, the source is not a stream, the
+  destination exists and differs from the source. One guarded write (`message.move`).
+- Progress: the UI polls the shovel list. Gone means done (the shovel deleted itself); terminated
+  means it failed – the reason is explained and the shovel can be removed from the same panel.
+- **Replay to original**: on a dead-letter queue the panel offers the queue the messages came
+  from when exactly one queue's dead-letter exchange reaches it (`deadLetterSources`). With
+  several candidates it lists them and leaves the choice to the user.
+
+Moving confirms; on `prod` the user types the source queue name.
+
 ## Entry points
 
-`/c/<connection>/messages?vhost=…&tab=publish|peek&exchange=…&queue=…` opens the page pre-filled.
-The topology side panel links to it: _Publish a message here_ on exchanges, _Peek messages_ on
-queues (not on internal exchanges or streams).
+`/c/<connection>/messages?vhost=…&tab=publish|peek|stream|tail|move&exchange=…&queue=…` opens the
+page pre-filled. The topology side panel links to it: _Publish a message here_ and _Live tail_ on
+exchanges (not internal ones), _Peek messages_ and _Move messages_ on queues, _Read stream_ on
+streams.
 
 ## Code map
 
-| Concern                                  | Where                                     |
-| ---------------------------------------- | ----------------------------------------- |
-| Draft, templates, payload, x-death, peek | `packages/core/src/messages/`             |
-| Client calls                             | `ManagementClient.publish`, `getMessages` |
-| Service and routes                       | `apps/server/src/modules/messages/`       |
-| Page                                     | `packages/ui/src/modules/messages/`       |
-| Publisher, templates                     | `…/messages/publish/`                     |
-| Peek and viewer                          | `…/messages/peek/`                        |
+| Concern                                  | Where                                           |
+| ---------------------------------------- | ----------------------------------------------- |
+| Draft, templates, payload, x-death, peek | `packages/core/src/messages/`                   |
+| Stream page, tail binding, move shovel   | `…/messages/stream.ts`, `tail.ts`, `move.ts`    |
+| Client calls                             | `ManagementClient.publish`, `getMessages`       |
+| Service and routes                       | `apps/server/src/modules/messages/`             |
+| AMQP: stream reader, tail                | `stream-reader.ts`, `exchange-tail.ts`          |
+| Page                                     | `packages/ui/src/modules/messages/`             |
+| Publisher, templates                     | `…/messages/publish/`                           |
+| Peek / stream / tail / move              | `…/messages/peek/`, `stream/`, `tail/`, `move/` |
+| Message viewer                           | `…/messages/viewer/`                            |

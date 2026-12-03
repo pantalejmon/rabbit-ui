@@ -305,3 +305,79 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* ------------------------------------------------------------- stream */
+
+.stream-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.filter-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* --------------------------------------------------------------- tail */
+
+.tail-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.tail-controls__status {
+  flex: 1 1 240px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+
+.tail-controls__status::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.tail-controls__status--live::before {
+  background: var(--ok);
+}
+
+.tail-controls__status--starting::before {
+  background: var(--warn);
+}
+
+.tail-controls__filter {
+  flex: 0 1 260px;
+  height: var(--control-h-sm);
+}
+
+/* --------------------------------------------------------------- move */
+
+.messages-layout--narrow {
+  grid-template-columns: minmax(0, 640px);
+}
+
+.messages-layout--narrow .panel__body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.messages-layout--narrow .panel__body > .btn--sm {
+  align-self: flex-start;
+}
