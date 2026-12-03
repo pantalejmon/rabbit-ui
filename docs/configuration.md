@@ -93,6 +93,8 @@ docker run --rm -p 15680:15680 \
 - `GET /healthz` answers while the process runs (also the image's `HEALTHCHECK`), `GET /readyz`
   once the configuration is loaded. Neither needs a session nor is logged per request.
 
+For Kubernetes use the Helm chart – [kubernetes.md](kubernetes.md).
+
 Verify a signature:
 
 ```sh

@@ -1,0 +1,41 @@
+{{- define "rabbit-ui.name" -}}
+{{- .Chart.Name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "rabbit-ui.fullname" -}}
+{{- if contains .Chart.Name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name .Chart.Name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "rabbit-ui.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "rabbit-ui.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define "rabbit-ui.labels" -}}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
+{{ include "rabbit-ui.selectorLabels" . }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+
+{{- define "rabbit-ui.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create -}}
+{{- default (include "rabbit-ui.fullname" .) .Values.serviceAccount.name -}}
+{{- else -}}
+{{- default "default" .Values.serviceAccount.name -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "rabbit-ui.configMapName" -}}
+{{- default (include "rabbit-ui.fullname" .) .Values.existingConfigMap -}}
+{{- end -}}
+
+{{/* The config file: the user's `config` with the address the container must listen on. */}}
+{{- define "rabbit-ui.config" -}}
+{{- $listen := dict "server" (dict "host" "0.0.0.0" "port" 15680) -}}
+{{- toYaml (mustMergeOverwrite (deepCopy .Values.config) $listen) -}}
+{{- end -}}

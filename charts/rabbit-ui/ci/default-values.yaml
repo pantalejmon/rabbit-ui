@@ -1,0 +1,6 @@
+# chart-testing: the defaults plus the one connection `auth.mode: rabbitmq` needs. rabbit-ui
+# starts and becomes ready without reaching the broker.
+config:
+  connections:
+    - name: Test
+      managementUrl: http://rabbitmq.invalid:15672

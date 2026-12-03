@@ -1,0 +1,11 @@
+{{- if not .Values.existingConfigMap }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "rabbit-ui.fullname" . }}
+  labels:
+    {{- include "rabbit-ui.labels" . | nindent 4 }}
+data:
+  rabbit-ui.config.yaml: |
+    {{- include "rabbit-ui.config" . | nindent 4 }}
+{{- end }}
