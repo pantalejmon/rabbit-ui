@@ -1,3 +1,8 @@
 packages:
   - packages/*
   - apps/*
+
+# Electron's install script downloads a ~100 MB binary. Only the desktop app needs it, and its
+# scripts fetch it on first use (`pnpm --filter @rabbit-ui/desktop electron:install`).
+ignoredBuiltDependencies:
+  - electron

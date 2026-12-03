@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CSRF_HEADER, type SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
@@ -6,10 +5,12 @@ import { roleFor, type AccessPolicy } from '@rabbit-ui/core/platform/access';
 import type { AuthConfig } from '../config/auth-config.js';
 import { ANONYMOUS, type Caller } from './caller.js';
 import { AppError } from '../http/app-error.js';
+import { registerDesktopAuth } from './desktop-auth.js';
 import { parse } from '../http/validation.js';
 import { OidcLogin } from './oidc-login.js';
 import { registerOidcRoutes } from './oidc.routes.js';
 import { PasswordLogin, type PasswordVerifier } from './password-login.js';
+import { sameSecret } from './same-secret.js';
 import { SessionCookies } from './session-cookies.js';
 import type { Session } from './session-store.js';
 import { StaticUsers } from './static-users.js';
@@ -21,7 +22,7 @@ declare module 'fastify' {
   }
 }
 
-type SessionAuthConfig = Exclude<AuthConfig, { mode: 'none' }>;
+type SessionAuthConfig = Exclude<AuthConfig, { mode: 'none' | 'desktop' }>;
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -34,6 +35,7 @@ const loginBody = z.object({
  * Sign-in, sessions and CSRF protection (docs/configuration.md#authentication). With
  * `auth.mode: none` every request is let through – config loading has already made sure the
  * server then listens on loopback only, or that the operator said a proxy authenticates.
+ * In `desktop` the Electron app's own window is the only caller (docs/desktop.md).
  * `brokerPasswords` checks passwords in `auth.mode: rabbitmq` – it needs the connections, which
  * live in a module.
  */
@@ -59,6 +61,10 @@ export function registerAuth(
     }));
     return;
   }
+  if (auth.mode === 'desktop') {
+    registerDesktopAuth(app, auth, options.access);
+    return;
+  }
   const sessions = new SessionCookies(auth.session);
   guardApi(app, sessions);
   const info = (session: Session | undefined) => sessionInfo(auth, options.access, session);
@@ -72,12 +78,6 @@ export function registerAuth(
     throw new Error('auth.mode rabbitmq needs a broker password check');
   }
   registerPasswordLogin(app, sessions, info, new PasswordLogin(verifier));
-}
-
-function sameToken(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
 }
 
 /**
@@ -100,7 +100,7 @@ function guardApi(app: FastifyInstance, sessions: SessionCookies): void {
     const token = req.headers[CSRF_HEADER];
     if (
       !SAFE_METHODS.has(req.method) &&
-      (typeof token !== 'string' || !sameToken(token, session.csrfToken))
+      (typeof token !== 'string' || !sameSecret(token, session.csrfToken))
     ) {
       throw new AppError('csrf', 'The request is missing its CSRF token. Reload the page.');
     }

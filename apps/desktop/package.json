@@ -1,9 +1,26 @@
 {
   "name": "@rabbit-ui/desktop",
+  "productName": "rabbit-ui",
   "version": "0.0.0",
   "private": true,
-  "description": "Electron app – planned in milestone M6 (see epic #7)",
+  "description": "rabbit-ui as a desktop app: Electron around the same server and UI",
   "license": "MIT",
   "type": "module",
-  "scripts": {}
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "electron:install": "node node_modules/electron/install.js",
+    "start": "pnpm electron:install && electron .",
+    "test:e2e": "pnpm electron:install && vitest run --config vitest.e2e.config.ts"
+  },
+  "dependencies": {
+    "@rabbit-ui/server": "workspace:*"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "playwright-core": "1.65.2",
+    "vitest": "^5.1.2"
+  }
 }

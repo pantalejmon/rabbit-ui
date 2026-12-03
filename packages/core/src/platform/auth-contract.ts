@@ -1,7 +1,10 @@
 import type { Role } from './access.js';
 
-/** How users sign in to rabbit-ui. `none` is only allowed on a loopback address. */
-export type AuthMode = 'none' | 'basic' | 'oidc' | 'rabbitmq';
+/**
+ * How users sign in to rabbit-ui. `none` is only allowed on a loopback address; `desktop` is the
+ * Electron app, whose window is signed in from the start.
+ */
+export type AuthMode = 'none' | 'basic' | 'oidc' | 'rabbitmq' | 'desktop';
 
 /** Who is signed in, as the UI shows it. */
 export interface SessionUser {

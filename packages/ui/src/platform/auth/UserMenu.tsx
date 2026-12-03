@@ -3,7 +3,10 @@ import { LogOut, UserRound } from 'lucide-react';
 import { authApi } from './auth.api';
 import { replaceSession, useSession } from './session';
 
-/** Who is signed in and a way out. Renders nothing in mode `none`. */
+/**
+ * Who is signed in and a way out. Renders nothing in mode `none`, nor in the desktop app, whose
+ * window is signed in for as long as it is open.
+ */
 export function UserMenu() {
   const queryClient = useQueryClient();
   const session = useSession();
@@ -12,7 +15,7 @@ export function UserMenu() {
     onSuccess: (signedOut) => replaceSession(queryClient, signedOut),
   });
   const user = session.data?.user;
-  if (!user) {
+  if (!user || session.data?.mode === 'desktop') {
     return null;
   }
   return (

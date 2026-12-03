@@ -183,6 +183,9 @@ auth:
   quick-start connection works too: `RABBIT_UI_AUTH_MODE=rabbitmq` with
   `RABBIT_UI_MANAGEMENT_URL` and no username.
 
+The desktop app runs the server in a fifth mode, `desktop`, which only the app sets and a config
+file cannot choose: its window is the only caller ([desktop.md](desktop.md)).
+
 ## Access control
 
 Without an `access` section everyone who may sign in may do everything. With one, each user gets
