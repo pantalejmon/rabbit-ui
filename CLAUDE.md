@@ -117,7 +117,7 @@ packages/core/src/                  apps/server/src/                 packages/ui
 ├── connections/                    │   topology/ shovels/ messages/  │   policies/ definitions/
 ├── topology/                       │   policies/ definitions/ audit/ │   shovels/   list/ editor/
 ├── shovels/                        └── platform/                     │   topology/  canvas/ details/
-├── policies/                           auth/ config/ http/           │              editing/ live/ simulator/
+├── policies/                           auth/ config/ http/           │              editing/ explorer/ live/ simulator/
 ├── definitions/                        write-guard, audit-log, …     │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
 ├── messages/                                                         │   audit/
 │                                                                     └── platform/

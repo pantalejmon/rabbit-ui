@@ -64,6 +64,10 @@ structure refresh after 300 ms (bursts such as a definitions import coalesce). B
 policies are still re-read every 60 s and after every reconnect, since events can be missed.
 Shovel status changes emit no events and are polled on every tick.
 
+In the browser one stream per (connection, vhost) is shared by the graph and the sidebar explorer
+(`TopologyFeedProvider`). It is open while the topology page is shown or the explorer lists
+something, and closed otherwise.
+
 ## Layout
 
 ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.ts`):
@@ -100,15 +104,50 @@ The matched path is highlighted on the graph. A delayed-message exchange routes 
 random, custom) cannot be modelled: the step says so and lists their bindings as possible. Dead-lettering is not simulated –
 it happens later, when a message is rejected or expires.
 
+## Explorer
+
+The navigation rail lists the current vhost's queues and exchanges under _Explore_, one line per
+object (a queue with its message count, an exchange with its type), with a name filter. Both lists
+start closed: an open list keeps the topology stream running on every page.
+
+Expanding an object shows its neighbourhood, computed from the same topology as the graph
+(`neighbours` in `packages/core/src/topology/neighbours.ts`):
+
+| Group                    | What it lists                                                               |
+| ------------------------ | --------------------------------------------------------------------------- |
+| Bindings in / out        | Bindings with their routing key (`headers` for a headers binding)           |
+| Alternate exchange (of)  | The exchange's alternate exchange, or the exchanges using it as one         |
+| Dead-letters to          | A queue's dead-letter exchange with the dead-letter routing key             |
+| Dead letters from        | Queues dead-lettering into an exchange                                      |
+| Dead letters arrive from | Queues whose dead letters can reach this queue, and the exchange in between |
+| Shovelled in from / to   | Shovels, with the shovel's name; remote ends show their host                |
+
+_Dead letters arrive from_ follows a queue's dead-letter edge to its exchange and that exchange's
+bindings to this queue. A direct or topic exchange is matched against the dead-letter routing key;
+with the original key, a headers or a plugin exchange it counts as possible. Through the default
+exchange a queue is reached only when the dead-letter routing key names it. The default exchange's
+implicit bindings are left out, as on the graph.
+
+The first line under an expanded object gives its type, policy and consumers and the _Show on
+graph_ link, which opens the topology page with `?focus=<node id>`: the graph focuses on the
+object and its direct neighbours and opens its details. A neighbour opens in turn in its own list.
+
+The list is one virtual list of fixed-height lines: it draws only the lines in view (24 of 1 000
+objects on a test vhost, with filtering and expanding in well under 0.1 s). It is a tree for
+assistive technology: arrows move, Right or Enter expands, Left collapses or goes up, Enter on a
+neighbour opens it and on the first line shows it on the graph, Home and End jump. On a collapsed
+rail two buttons open the rail on either list.
+
 ## Code map
 
-| Concern                     | Where                                                        |
-| --------------------------- | ------------------------------------------------------------ |
-| Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/` |
-| Pollers, events, SSE        | `apps/server/src/modules/topology/`                          |
-| Page, toolbar, view state   | `packages/ui/src/modules/topology/`                          |
-| Nodes, edges, layout worker | `…/topology/canvas/`                                         |
-| Side panel                  | `…/topology/details/`                                        |
-| Create, bind, delete        | `…/topology/editing/` – see [editing.md](editing.md)         |
-| Live stats store, stream    | `…/topology/live/`                                           |
-| Simulator panel             | `…/topology/simulator/`                                      |
+| Concern                     | Where                                                              |
+| --------------------------- | ------------------------------------------------------------------ |
+| Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/`       |
+| Pollers, events, SSE        | `apps/server/src/modules/topology/`                                |
+| Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                |
+| Nodes, edges, layout worker | `…/topology/canvas/`                                               |
+| Side panel                  | `…/topology/details/`                                              |
+| Create, bind, delete        | `…/topology/editing/` – see [editing.md](editing.md)               |
+| Live stats store, stream    | `…/topology/live/`                                                 |
+| Simulator panel             | `…/topology/simulator/`                                            |
+| Sidebar explorer            | `…/topology/explorer/`, `packages/core/src/topology/neighbours.ts` |

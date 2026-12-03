@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { allows } from '@rabbit-ui/core/platform/access';
@@ -17,9 +18,11 @@ import { useSettings } from './settings';
 export function Sidebar({
   connId,
   canCollapse,
+  extra,
 }: {
   connId: string | undefined;
   canCollapse: boolean;
+  extra?: ReactNode;
 }) {
   const { railCollapsed, setRailCollapsed } = useSettings();
   const meta = useMeta();
@@ -47,6 +50,7 @@ export function Sidebar({
             />
           ))}
         </div>
+        {extra}
         <div className="rail__group">
           <div className="rail__group-label">Settings</div>
           <RailItem

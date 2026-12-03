@@ -2,6 +2,17 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.12.0 – 2026-12-03
+
+- Topology explorer (#75): the navigation rail lists the current vhost's queues and exchanges with
+  a filter. Expanding one shows its neighbourhood – bindings in and out with routing keys,
+  alternate exchange, dead-letter exchange, the queues whose dead letters arrive there, shovels,
+  policy and consumers – and every neighbour opens in turn. _Show on graph_ focuses the topology
+  view on the object. Live from the same stream as the graph, keyboard-operable as a tree, and
+  virtual, so a 1 000-object vhost stays fast.
+- The graph and the explorer share one topology stream per connection and vhost.
+- The navigation rail is 24 px wider.
+
 ## 0.11.0 – 2026-12-03
 
 - Helm chart (#52) in `charts/rabbit-ui`: Deployment, Service, optional Ingress, NetworkPolicy and

@@ -8,6 +8,8 @@ import { MessagesPage } from '@modules/messages/MessagesPage';
 import { OverviewPage } from '@modules/overview/OverviewPage';
 import { PoliciesPage } from '@modules/policies/PoliciesPage';
 import { ShovelsPage } from '@modules/shovels/ShovelsPage';
+import { TopologyExplorer } from '@modules/topology/explorer/TopologyExplorer';
+import { TopologyFeedProvider } from '@modules/topology/live/TopologyFeed';
 import { TopologyPage } from '@modules/topology/TopologyPage';
 import { ApiError } from '@platform/api/api-error';
 import { AuthGate } from '@platform/auth/AuthGate';
@@ -60,19 +62,21 @@ export function App() {
       <LucideProvider size={ICON_SIZE_PX} strokeWidth={ICON_STROKE}>
         <SettingsProvider>
           <AuthGate>
-            <Shell>
-              <Switch>
-                <Route path="/" component={Home} />
-                <Route path="/connections" component={ConnectionsPage} />
-                <Route path="/audit" component={AuditPage} />
-                <Route path="/c/:conn/:section">
-                  {(params) => <SectionPage connId={params.conn} sectionId={params.section} />}
-                </Route>
-                <Route>
-                  <Redirect to="/" />
-                </Route>
-              </Switch>
-            </Shell>
+            <TopologyFeedProvider>
+              <Shell railExtra={(rail) => <TopologyExplorer rail={rail} />}>
+                <Switch>
+                  <Route path="/" component={Home} />
+                  <Route path="/connections" component={ConnectionsPage} />
+                  <Route path="/audit" component={AuditPage} />
+                  <Route path="/c/:conn/:section">
+                    {(params) => <SectionPage connId={params.conn} sectionId={params.section} />}
+                  </Route>
+                  <Route>
+                    <Redirect to="/" />
+                  </Route>
+                </Switch>
+              </Shell>
+            </TopologyFeedProvider>
           </AuthGate>
         </SettingsProvider>
       </LucideProvider>

@@ -1,0 +1,175 @@
+/* The topology explorer in the navigation rail (docs/topology.md#explorer). */
+
+.rail__nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.explorer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.explorer__filter {
+  margin: 0 0 var(--space-1);
+}
+
+.explorer__filter > .input {
+  height: var(--control-h-sm);
+  font-size: var(--fs-12);
+}
+
+.explorer__note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+
+.explorer__list {
+  flex: 1;
+  min-height: calc(var(--explorer-row-h) * 4);
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+}
+
+.explorer__list:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: -2px;
+}
+
+.explorer__canvas {
+  position: relative;
+}
+
+.explorer__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--explorer-row-h);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-2) 0 calc(var(--space-1) + (var(--explorer-level) - 1) * 12px);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.explorer__row > svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.explorer__row--action {
+  cursor: pointer;
+}
+
+.explorer__row--action:hover {
+  background: var(--surface-hover);
+  color: var(--text-1);
+}
+
+.explorer__row[aria-selected='true'] {
+  background: var(--surface-active);
+  color: var(--text-1);
+}
+
+.explorer__list:focus-visible .explorer__row[aria-selected='true'] {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.explorer__row--section {
+  font-weight: 500;
+}
+
+.explorer__chevron {
+  color: var(--text-3);
+  transition: transform var(--dur) var(--ease);
+}
+
+.explorer__row[aria-expanded='true'] > .explorer__chevron {
+  transform: rotate(90deg);
+}
+
+.explorer__row--neighbour {
+  padding-left: calc(var(--space-1) + (var(--explorer-level) - 1) * 12px + 8px);
+}
+
+.explorer__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.explorer__row--item .explorer__name,
+.explorer__row--neighbour .explorer__name {
+  font-family: var(--font-mono);
+}
+
+.explorer__meta {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-11);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.explorer__meta--key {
+  max-width: 38%;
+  font-family: var(--font-mono);
+}
+
+.explorer__relation {
+  font-size: var(--fs-11);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.explorer__facts {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-11);
+  color: var(--text-2);
+}
+
+.explorer__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: var(--fs-11);
+  color: var(--accent);
+}
+
+.explorer__action > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.explorer__empty {
+  font-size: var(--fs-11);
+  color: var(--text-2);
+}
+
+.explorer__rail-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.explorer__rail-button:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: -2px;
+}

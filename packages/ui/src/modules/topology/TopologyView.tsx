@@ -21,6 +21,7 @@ import { SimulatorPanel } from './simulator/SimulatorPanel';
 import { TopologyToolbar } from './TopologyToolbar';
 import { useGraphLayout } from './useGraphLayout';
 import { useHighlight } from './useHighlight';
+import { FOCUS_NEIGHBOURS_DEPTH, useFocusParam } from './useFocusParam';
 import { useReveal, useSelection } from './useSelection';
 import { useTopologyKeys } from './useTopologyKeys';
 import { useViewGraph, type FocusState } from './useViewGraph';
@@ -135,6 +136,18 @@ export function TopologyView({
   useTopologyKeys(
     searchRef,
     useCallback(() => (panel ? closePanel() : setFocus(null)), [panel, closePanel]),
+  );
+
+  useFocusParam(
+    topology,
+    useCallback(
+      (nodeId: string) => {
+        setSearch('');
+        setFocus({ nodeId, depth: FOCUS_NEIGHBOURS_DEPTH, direction: 'both' });
+        select({ nodeId });
+      },
+      [select],
+    ),
   );
 
   const warnings = topology?.warnings ?? [];
