@@ -11,7 +11,12 @@ export type GraphNode = Node<{ node: TopologyNode }, 'exchange' | 'queue' | 'rem
 
 export type QueueHealth = 'ok' | 'warn' | 'err';
 
-const HEALTHY_QUEUE_STATES: ReadonlySet<string | undefined> = new Set(['running', 'idle', 'minority', undefined]);
+const HEALTHY_QUEUE_STATES: ReadonlySet<string | undefined> = new Set([
+  'running',
+  'idle',
+  'minority',
+  undefined,
+]);
 
 /** Health of a queue at a glance – drives the colour of the node's edge. */
 export function queueHealth(stats: NodeStats | undefined): QueueHealth {
@@ -50,7 +55,11 @@ export function nodeFlags(node: TopologyNode): NodeFlag[] {
       flags.push({ label: 'Excl', title: 'Exclusive to one connection' });
     }
     if (!node.durable) {
-      flags.push({ label: 'Transient', tone: 'warn', title: 'Not durable – lost on broker restart' });
+      flags.push({
+        label: 'Transient',
+        tone: 'warn',
+        title: 'Not durable – lost on broker restart',
+      });
     }
   } else if (node.kind === 'exchange') {
     if (node.internal) {

@@ -69,7 +69,9 @@ export function RemoteEndpoint({ node }: { node: TopologyNode }) {
           </tr>
         </tbody>
       </table>
-      {remote.note && <p className="text-2 small">Does not exist yet; the shovel declares it when it starts.</p>}
+      {remote.note && (
+        <p className="text-2 small">Does not exist yet; the shovel declares it when it starts.</p>
+      )}
     </PanelSection>
   );
 }

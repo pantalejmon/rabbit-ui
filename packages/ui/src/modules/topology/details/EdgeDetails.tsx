@@ -7,9 +7,16 @@ import { ArgumentsTable } from './ArgumentsTable';
 import { PanelSection } from './SidePanel';
 
 /** Plain-language meaning of an edge, when it is not obvious. */
-function explain(edge: TopologyEdge, source: TopologyNode, target: TopologyNode): string | undefined {
+function explain(
+  edge: TopologyEdge,
+  source: TopologyNode,
+  target: TopologyNode,
+): string | undefined {
   if (edge.kind === 'dead-letter') {
-    const key = edge.routingKey !== undefined ? `with routing key "${edge.routingKey}"` : 'with their original routing key';
+    const key =
+      edge.routingKey !== undefined
+        ? `with routing key "${edge.routingKey}"`
+        : 'with their original routing key';
     return `Messages rejected, expired or dropped by a length limit in ${source.name} are republished to this exchange ${key}.`;
   }
   if (edge.kind === 'alternate') {
@@ -60,11 +67,19 @@ export function EdgeDetails({
           title="Shovel"
           meta={
             <>
-              <StatusDot tone={shovel.state === 'running' ? 'ok' : shovel.state === 'terminated' ? 'err' : 'warn'} /> {shovel.state}
+              <StatusDot
+                tone={
+                  shovel.state === 'running' ? 'ok' : shovel.state === 'terminated' ? 'err' : 'warn'
+                }
+              />{' '}
+              {shovel.state}
             </>
           }
         >
-          <Link className="btn btn--sm" href={`${sectionHref(connId, 'shovels')}?shovel=${encodeURIComponent(`${shovel.vhost}/${shovel.name}`)}`}>
+          <Link
+            className="btn btn--sm"
+            href={`${sectionHref(connId, 'shovels')}?shovel=${encodeURIComponent(`${shovel.vhost}/${shovel.name}`)}`}
+          >
             Open in Shovels <ArrowUpRight />
           </Link>
         </PanelSection>

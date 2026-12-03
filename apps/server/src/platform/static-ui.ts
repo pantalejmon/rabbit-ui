@@ -5,7 +5,10 @@ import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
 import type { FastifyInstance } from 'fastify';
 
 /** Serves the built UI with an SPA fallback. Returns false when no build was found. */
-export async function serveUi(app: FastifyInstance, configuredDir: string | undefined): Promise<boolean> {
+export async function serveUi(
+  app: FastifyInstance,
+  configuredDir: string | undefined,
+): Promise<boolean> {
   const dir = resolveUiDir(configuredDir);
   if (!dir) {
     return false;

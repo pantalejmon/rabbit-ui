@@ -52,7 +52,9 @@ export function Drawer({
             <X />
           </button>
         </header>
-        <div className={flush ? 'drawer__body drawer__body--flush' : 'drawer__body'}>{children}</div>
+        <div className={flush ? 'drawer__body drawer__body--flush' : 'drawer__body'}>
+          {children}
+        </div>
         {footer && <footer className="drawer__footer">{footer}</footer>}
       </aside>
     </>

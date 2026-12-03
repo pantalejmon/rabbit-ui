@@ -123,7 +123,9 @@ export function parseNodeId(id: string): {
   name: string;
 } {
   const m = /^([xq]):([^/]*)\/(.*)$/.exec(id);
-  if (!m) throw new Error(`Invalid node id ${id}`);
+  if (!m) {
+    throw new Error(`Invalid node id ${id}`);
+  }
   return {
     kind: m[1] === 'x' ? 'exchange' : 'queue',
     vhost: decodeURIComponent(m[2]!),
@@ -133,7 +135,8 @@ export function parseNodeId(id: string): {
 
 /** Display name; the default exchange has an empty name. */
 export function displayName(node: Pick<TopologyNode, 'kind' | 'name'>): string {
-  if (node.name === '' && node.kind !== 'queue')
+  if (node.name === '' && node.kind !== 'queue') {
     return node.kind === 'remote' ? '(original exchange)' : '(AMQP default)';
+  }
   return node.name;
 }

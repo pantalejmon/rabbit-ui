@@ -3,7 +3,13 @@ import type { Overview } from '@rabbit-ui/core/management/resources';
 import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
 
-export function BrokerPanel({ caps, overview }: { caps: Capabilities; overview: Overview | undefined }) {
+export function BrokerPanel({
+  caps,
+  overview,
+}: {
+  caps: Capabilities;
+  overview: Overview | undefined;
+}) {
   return (
     <Panel title="Broker">
       <dl className="kv">
@@ -17,7 +23,8 @@ export function BrokerPanel({ caps, overview }: { caps: Capabilities; overview: 
         <dd>{overview?.rates_mode ?? '—'}</dd>
         <dt>User</dt>
         <dd>
-          {caps.user.name} <span className="text-2">({caps.user.tags.join(', ') || 'no tags'})</span>
+          {caps.user.name}{' '}
+          <span className="text-2">({caps.user.tags.join(', ') || 'no tags'})</span>
         </dd>
         <dt>Exchange types</dt>
         <dd>{caps.exchangeTypes.join(', ')}</dd>

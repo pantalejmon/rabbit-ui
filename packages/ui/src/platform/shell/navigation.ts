@@ -1,4 +1,12 @@
-import { Boxes, FileJson, Gauge, Network, ScrollText, Waypoints, type LucideIcon } from 'lucide-react';
+import {
+  Boxes,
+  FileJson,
+  Gauge,
+  Network,
+  ScrollText,
+  Waypoints,
+  type LucideIcon,
+} from 'lucide-react';
 
 export interface Section {
   id: string;
@@ -15,7 +23,11 @@ export const BROKER_SECTIONS: readonly Section[] = [
   { id: 'definitions', label: 'Definitions', icon: FileJson },
 ];
 
-export const CONNECTIONS_SECTION: Section = { id: 'connections', label: 'Connections', icon: Boxes };
+export const CONNECTIONS_SECTION: Section = {
+  id: 'connections',
+  label: 'Connections',
+  icon: Boxes,
+};
 
 export const DEFAULT_SECTION = 'overview';
 

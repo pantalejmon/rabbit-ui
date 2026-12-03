@@ -311,7 +311,9 @@ select.input {
 .segmented button[aria-pressed='true'] {
   background: var(--surface-1);
   color: var(--text-1);
-  box-shadow: var(--shadow-sm), 0 0 0 1px var(--line);
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 1px var(--line);
 }
 
 .segmented button:disabled {

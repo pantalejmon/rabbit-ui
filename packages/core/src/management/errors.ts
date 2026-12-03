@@ -96,8 +96,12 @@ export function classifyHttpError(
     }
     return { kind: 'unauthorized', message: 'Authentication failed – check username and password' };
   }
-  if (status === 404) return { kind: 'not_found', message: reason || 'Object not found' };
-  if (status === 400) return { kind: 'bad_request', message: reason || err || 'Bad request' };
+  if (status === 404) {
+    return { kind: 'not_found', message: reason || 'Object not found' };
+  }
+  if (status === 400) {
+    return { kind: 'bad_request', message: reason || err || 'Bad request' };
+  }
   if (status === 405 || status === 406 || status === 409 || status === 412) {
     return { kind: 'conflict', message: reason || err || `Request rejected (${status})` };
   }
@@ -120,9 +124,13 @@ const TLS_CODES = new Set([
 
 /** Walks `cause` chains (undici wraps socket errors) to find a Node error code. */
 function findErrorCode(e: unknown, depth = 0): string | undefined {
-  if (!e || typeof e !== 'object' || depth > 5) return undefined;
+  if (!e || typeof e !== 'object' || depth > 5) {
+    return undefined;
+  }
   const code = (e as { code?: unknown }).code;
-  if (typeof code === 'string') return code;
+  if (typeof code === 'string') {
+    return code;
+  }
   return findErrorCode((e as { cause?: unknown }).cause, depth + 1);
 }
 

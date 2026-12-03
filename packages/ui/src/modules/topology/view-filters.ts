@@ -28,12 +28,22 @@ export const EDGE_LABEL: Record<EdgeKind, string> = {
 
 export function toggleEdgeKind(filters: ViewFilters, kind: EdgeKind): ViewFilters {
   const hidden = filters.hiddenEdgeKinds.includes(kind);
-  return { ...filters, hiddenEdgeKinds: hidden ? filters.hiddenEdgeKinds.filter((k) => k !== kind) : [...filters.hiddenEdgeKinds, kind] };
+  return {
+    ...filters,
+    hiddenEdgeKinds: hidden
+      ? filters.hiddenEdgeKinds.filter((k) => k !== kind)
+      : [...filters.hiddenEdgeKinds, kind],
+  };
 }
 
 /** Explicit edges per kind – implicit default-exchange bindings are not counted. */
 export function edgeCounts(topology: Topology | undefined): Record<EdgeKind, number> {
-  const counts: Record<EdgeKind, number> = { binding: 0, 'dead-letter': 0, alternate: 0, shovel: 0 };
+  const counts: Record<EdgeKind, number> = {
+    binding: 0,
+    'dead-letter': 0,
+    alternate: 0,
+    shovel: 0,
+  };
   for (const edge of topology?.edges ?? []) {
     if (!edge.implicit) {
       counts[edge.kind]++;

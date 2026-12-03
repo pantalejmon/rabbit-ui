@@ -17,10 +17,17 @@ export function Shell({ children }: { children: ReactNode }) {
   const connections = useConnections();
   const current = connections.data?.find((c) => c.id === connId);
   // a coloured band along the top marks connections where a mistake hurts
-  const band = current && isGuardedEnvironment(current.environment) ? envColor(current.environment, current.color) : undefined;
+  const band =
+    current && isGuardedEnvironment(current.environment)
+      ? envColor(current.environment, current.color)
+      : undefined;
 
   return (
-    <div className="shell" data-rail={railCollapsed || narrow ? 'collapsed' : 'expanded'} style={{ '--env-band': band } as CSSProperties}>
+    <div
+      className="shell"
+      data-rail={railCollapsed || narrow ? 'collapsed' : 'expanded'}
+      style={{ '--env-band': band } as CSSProperties}
+    >
       <Sidebar connId={connId} canCollapse={!narrow} />
       <Topbar current={current} />
       <main className="main">{children}</main>

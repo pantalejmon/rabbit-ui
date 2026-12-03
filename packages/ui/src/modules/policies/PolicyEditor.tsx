@@ -10,7 +10,15 @@ import { Field } from '@platform/ui/Field';
 import { DefinitionEditor } from './DefinitionEditor';
 import { MatchPreview } from './MatchPreview';
 import { policiesApi } from './policies.api';
-import { APPLY_TO, APPLY_TO_LABEL, definitionFromRows, definitionRows, keysFor, patternError, type DefinitionRow } from './policy-definition';
+import {
+  APPLY_TO,
+  APPLY_TO_LABEL,
+  definitionFromRows,
+  definitionRows,
+  keysFor,
+  patternError,
+  type DefinitionRow,
+} from './policy-definition';
 
 export const TOPOLOGY_SNAPSHOT_STALE_MS = 15_000;
 
@@ -48,11 +56,25 @@ export function PolicyEditor({
 
   const definition = useMemo(() => definitionFromRows(rows), [rows]);
   const regexError = patternError(pattern);
-  const draft: Policy = { name: name || ' ', vhost, pattern, 'apply-to': applyTo, priority: Number(priority) || 0, definition };
+  const draft: Policy = {
+    name: name || ' ',
+    vhost,
+    pattern,
+    'apply-to': applyTo,
+    priority: Number(priority) || 0,
+    definition,
+  };
   const matches = !regexError && topology.data ? policyMatches(draft, others, topology.data) : [];
 
   const save = useMutation({
-    mutationFn: () => policiesApi.save(connId, vhost, name, { pattern, 'apply-to': applyTo, priority: draft.priority, definition }, operator),
+    mutationFn: () =>
+      policiesApi.save(
+        connId,
+        vhost,
+        name,
+        { pattern, 'apply-to': applyTo, priority: draft.priority, definition },
+        operator,
+      ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['policies', connId] });
       onClose();
@@ -72,7 +94,11 @@ export function PolicyEditor({
           <button className="btn btn--ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn btn--primary" disabled={readOnly || !name || !!regexError || save.isPending} onClick={() => save.mutate()}>
+          <button
+            className="btn btn--primary"
+            disabled={readOnly || !name || !!regexError || save.isPending}
+            onClick={() => save.mutate()}
+          >
             {existing ? 'Save changes' : `Create ${kindLabel}`}
           </button>
         </>
@@ -82,10 +108,21 @@ export function PolicyEditor({
         <section className="form-section">
           <div className="form-grid">
             <Field label="Name">
-              <input className="input input--mono" value={name} onChange={(e) => setName(e.target.value)} disabled={!!existing} autoFocus={!existing} />
+              <input
+                className="input input--mono"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={!!existing}
+                autoFocus={!existing}
+              />
             </Field>
             <Field label="Virtual host">
-              <select className="input input--mono" value={vhost} onChange={(e) => setVhost(e.target.value)} disabled={!!existing}>
+              <select
+                className="input input--mono"
+                value={vhost}
+                onChange={(e) => setVhost(e.target.value)}
+                disabled={!!existing}
+              >
                 {(vhosts.data ?? [{ name: vhost }]).map((v) => (
                   <option key={v.name}>{v.name}</option>
                 ))}
@@ -95,21 +132,44 @@ export function PolicyEditor({
               label="Pattern"
               className="span-2"
               error={regexError}
-              hint={!regexError && (pattern.startsWith('^') ? 'Regular expression on the object name.' : 'Without ^ the pattern matches anywhere in the name.')}
+              hint={
+                !regexError &&
+                (pattern.startsWith('^')
+                  ? 'Regular expression on the object name.'
+                  : 'Without ^ the pattern matches anywhere in the name.')
+              }
             >
-              <input className="input input--mono" value={pattern} onChange={(e) => setPattern(e.target.value)} aria-invalid={!!regexError} />
+              <input
+                className="input input--mono"
+                value={pattern}
+                onChange={(e) => setPattern(e.target.value)}
+                aria-invalid={!!regexError}
+              />
             </Field>
             <Field label="Applies to" className="span-2">
               <div className="segmented" role="group" aria-label="Applies to">
                 {APPLY_TO.map((target) => (
-                  <button type="button" key={target} aria-pressed={applyTo === target} onClick={() => setApplyTo(target)}>
+                  <button
+                    type="button"
+                    key={target}
+                    aria-pressed={applyTo === target}
+                    onClick={() => setApplyTo(target)}
+                  >
                     {APPLY_TO_LABEL[target]}
                   </button>
                 ))}
               </div>
             </Field>
-            <Field label="Priority" hint="Only the matching policy with the highest priority applies.">
-              <input className="input input--mono" value={priority} onChange={(e) => setPriority(e.target.value)} inputMode="numeric" />
+            <Field
+              label="Priority"
+              hint="Only the matching policy with the highest priority applies."
+            >
+              <input
+                className="input input--mono"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+                inputMode="numeric"
+              />
             </Field>
           </div>
         </section>

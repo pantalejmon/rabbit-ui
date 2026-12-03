@@ -50,10 +50,16 @@ export function ConfirmDialog({
             <label className="field">
               <span className="field__label">
                 <span>
-                  This is a production connection. Type <b className="mono">{options.typeToConfirm}</b> to confirm.
+                  This is a production connection. Type{' '}
+                  <b className="mono">{options.typeToConfirm}</b> to confirm.
                 </span>
               </span>
-              <input className="input input--mono" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus />
+              <input
+                className="input input--mono"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                autoFocus
+              />
             </label>
           )}
           {error && <span className="field__error">{error}</span>}

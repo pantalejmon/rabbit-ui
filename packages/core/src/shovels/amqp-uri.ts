@@ -61,7 +61,9 @@ function decode(s: string, what: string): string {
 
 export function parseAmqpUri(uri: string): AmqpUriParts {
   const m = /^(amqps?):\/\/(?:([^@/?#]*)@)?([^/?#]*)(\/[^?#]*)?(?:\?([^#]*))?$/i.exec(uri.trim());
-  if (!m) throw new AmqpUriError('Not an AMQP URI – expected amqp://host[:port][/vhost]');
+  if (!m) {
+    throw new AmqpUriError('Not an AMQP URI – expected amqp://host[:port][/vhost]');
+  }
   const [, scheme, userinfo, hostport, path, query] = m;
 
   let username: string | undefined;
@@ -75,12 +77,15 @@ export function parseAmqpUri(uri: string): AmqpUriParts {
   let host = hostport ?? '';
   let port: number | undefined;
   const hp = /^(\[[^\]]+\]|[^:]*)(?::(\d*))?$/.exec(host);
-  if (!hp) throw new AmqpUriError('Invalid host');
+  if (!hp) {
+    throw new AmqpUriError('Invalid host');
+  }
   host = decode(hp[1]!, 'host');
   if (hp[2]) {
     port = Number(hp[2]);
-    if (!Number.isInteger(port) || port < 1 || port > 65535)
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new AmqpUriError('Port must be 1–65535');
+    }
   }
 
   let vhost: string | undefined;
@@ -95,7 +100,9 @@ export function parseAmqpUri(uri: string): AmqpUriParts {
   const params: Array<[string, string]> = [];
   if (query) {
     for (const pair of query.split('&')) {
-      if (!pair) continue;
+      if (!pair) {
+        continue;
+      }
       const i = pair.indexOf('=');
       params.push([
         decode(i < 0 ? pair : pair.slice(0, i), 'parameter'),
@@ -122,17 +129,25 @@ export function buildAmqpUri(p: AmqpUriParts): string {
   let out = `${p.scheme}://`;
   if (p.username !== undefined && p.username !== '') {
     out += enc(p.username);
-    if (p.password !== undefined) out += `:${enc(p.password)}`;
+    if (p.password !== undefined) {
+      out += `:${enc(p.password)}`;
+    }
     out += '@';
   }
   out += p.host.includes(':') && !p.host.startsWith('[') ? `[${p.host}]` : p.host;
-  if (p.port !== undefined) out += `:${p.port}`;
-  if (p.vhost !== undefined) out += `/${enc(p.vhost)}`;
+  if (p.port !== undefined) {
+    out += `:${p.port}`;
+  }
+  if (p.vhost !== undefined) {
+    out += `/${enc(p.vhost)}`;
+  }
   const query = p.params
     .filter(([k]) => k)
     .map(([k, v]) => `${enc(k)}=${enc(v)}`)
     .join('&');
-  if (query) out += `?${query}`;
+  if (query) {
+    out += `?${query}`;
+  }
   return out;
 }
 
@@ -179,16 +194,18 @@ export function checkAmqpUri(uri: string): UriWarning[] {
     });
   }
   if (isLocalUri(p)) {
-    if (p.username || p.password)
+    if (p.username || p.password) {
       out.push({
         severity: 'info',
         message: 'Credentials are ignored for direct (local) connections.',
       });
-    if (p.scheme === 'amqps')
+    }
+    if (p.scheme === 'amqps') {
       out.push({
         severity: 'warning',
         message: 'amqps:// without a host – direct local connections do not use TLS.',
       });
+    }
   } else {
     if (!p.username) {
       out.push({
@@ -197,16 +214,18 @@ export function checkAmqpUri(uri: string): UriWarning[] {
           'No credentials – the broker will try guest/guest, which only works from localhost by default.',
       });
     }
-    if (p.scheme === 'amqp' && p.port === 5671)
+    if (p.scheme === 'amqp' && p.port === 5671) {
       out.push({
         severity: 'warning',
         message: 'Port 5671 is the usual TLS port – did you mean amqps://?',
       });
-    if (p.scheme === 'amqps' && p.port === 5672)
+    }
+    if (p.scheme === 'amqps' && p.port === 5672) {
       out.push({
         severity: 'warning',
         message: 'Port 5672 is the usual plain AMQP port – amqps:// will fail the TLS handshake.',
       });
+    }
   }
   const tlsParams = p.params.filter(([k]) =>
     ['cacertfile', 'certfile', 'keyfile', 'verify', 'server_name_indication'].includes(k),
@@ -231,8 +250,9 @@ export function checkAmqpUri(uri: string): UriWarning[] {
     });
   }
   for (const [k] of p.params) {
-    if (!(k in KNOWN_URI_PARAMS))
+    if (!(k in KNOWN_URI_PARAMS)) {
       out.push({ severity: 'warning', message: `Unknown URI parameter "${k}"` });
+    }
   }
   return out;
 }

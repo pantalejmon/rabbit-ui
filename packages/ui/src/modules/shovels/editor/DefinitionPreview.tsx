@@ -32,11 +32,20 @@ export function DefinitionPreview({
       </header>
       <div className="code-wrap">
         <pre className="code-block">{text}</pre>
-        <button className="btn btn--ghost btn--icon btn--sm code-copy" onClick={() => void navigator.clipboard?.writeText(text)} aria-label="Copy to clipboard" title="Copy">
+        <button
+          className="btn btn--ghost btn--icon btn--sm code-copy"
+          onClick={() => void navigator.clipboard?.writeText(text)}
+          aria-label="Copy to clipboard"
+          title="Copy"
+        >
           <Copy />
         </button>
       </div>
-      {text.includes('***') && <p className="field__hint">Passwords are shown as ***; rabbit-ui never sends them to the browser.</p>}
+      {text.includes('***') && (
+        <p className="field__hint">
+          Passwords are shown as ***; rabbit-ui never sends them to the browser.
+        </p>
+      )}
     </section>
   );
 }

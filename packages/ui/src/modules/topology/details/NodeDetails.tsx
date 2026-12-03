@@ -35,13 +35,18 @@ export function NodeDetails({
   onSimulate: (exchangeId: string) => void;
 }) {
   const group = isCollapsed(node) ? node.group : undefined;
-  const hasPolicy = node.policy || node.operatorPolicy || Object.keys(node.effectivePolicy).length > 0;
-  const policyNames = [node.policy, node.operatorPolicy && `operator ${node.operatorPolicy}`].filter(Boolean).join(', ');
+  const hasPolicy =
+    node.policy || node.operatorPolicy || Object.keys(node.effectivePolicy).length > 0;
+  const policyNames = [node.policy, node.operatorPolicy && `operator ${node.operatorPolicy}`]
+    .filter(Boolean)
+    .join(', ');
   return (
     <>
       <FocusControls node={node} focus={focus} onFocus={onFocus} onSimulate={onSimulate} />
       {node.kind === 'queue' && !group && <QueueStats node={node} store={store} />}
-      {node.kind === 'exchange' && !node.missing && !group && <ExchangeStats node={node} store={store} />}
+      {node.kind === 'exchange' && !node.missing && !group && (
+        <ExchangeStats node={node} store={store} />
+      )}
       {group && (
         <PanelSection title="Group members" meta={group.memberIds.length}>
           <ul className="edge-list">
@@ -55,12 +60,31 @@ export function NodeDetails({
           </ul>
         </PanelSection>
       )}
-      <ConnectedEdges title="Incoming" edges={topology.edges.filter((e) => e.target === node.id)} byId={byId} otherEnd={(e) => e.source} onSelectNode={onSelectNode} />
-      <ConnectedEdges title="Outgoing" edges={topology.edges.filter((e) => e.source === node.id)} byId={byId} otherEnd={(e) => e.target} onSelectNode={onSelectNode} />
+      <ConnectedEdges
+        title="Incoming"
+        edges={topology.edges.filter((e) => e.target === node.id)}
+        byId={byId}
+        otherEnd={(e) => e.source}
+        onSelectNode={onSelectNode}
+      />
+      <ConnectedEdges
+        title="Outgoing"
+        edges={topology.edges.filter((e) => e.source === node.id)}
+        byId={byId}
+        otherEnd={(e) => e.target}
+        onSelectNode={onSelectNode}
+      />
       <RemoteEndpoint node={node} />
       {!group && !node.missing && !node.remote && <NodeProperties node={node} />}
       <ArgumentsTable title="Arguments" args={node.arguments} />
-      {hasPolicy && <ArgumentsTable title="Effective policy" meta={policyNames} args={node.effectivePolicy} shadowedBy={node.arguments} />}
+      {hasPolicy && (
+        <ArgumentsTable
+          title="Effective policy"
+          meta={policyNames}
+          args={node.effectivePolicy}
+          shadowedBy={node.arguments}
+        />
+      )}
       {node.kind === 'queue' && !group && <ConsumersSection connId={connId} node={node} />}
     </>
   );

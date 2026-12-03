@@ -17,7 +17,9 @@ export function Badge({
   style?: CSSProperties;
   className?: string;
 }) {
-  const classes = ['badge', tone && tone !== 'off' && `badge--${tone}`, className].filter(Boolean).join(' ');
+  const classes = ['badge', tone && tone !== 'off' && `badge--${tone}`, className]
+    .filter(Boolean)
+    .join(' ');
   return (
     <span className={classes} style={style} title={title}>
       {children}

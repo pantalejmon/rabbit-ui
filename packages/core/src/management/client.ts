@@ -1,6 +1,29 @@
 import { apiPath, normaliseManagementUrl, queryString } from './encoding.js';
-import { ManagementApiError, classifyHttpError, classifyTransportError, isManagementApiError } from './errors.js';
-import type { Arguments, Binding, Channel, Connection, Consumer, Definitions, Exchange, Node, Overview, Page, Permission, Policy, Queue, RuntimeParameter, ShovelStatus, Vhost, WhoAmI } from './resources.js';
+import {
+  ManagementApiError,
+  classifyHttpError,
+  classifyTransportError,
+  isManagementApiError,
+} from './errors.js';
+import type {
+  Arguments,
+  Binding,
+  Channel,
+  Connection,
+  Consumer,
+  Definitions,
+  Exchange,
+  Node,
+  Overview,
+  Page,
+  Permission,
+  Policy,
+  Queue,
+  RuntimeParameter,
+  ShovelStatus,
+  Vhost,
+  WhoAmI,
+} from './resources.js';
 
 export type ManagementAuth =
   | { type: 'basic'; username: string; password: string }
@@ -83,11 +106,15 @@ export class ManagementClient {
     const attempts = IDEMPOTENT.has(method) ? this.retries + 1 : 1;
     let lastError: ManagementApiError | undefined;
     for (let attempt = 0; attempt < attempts; attempt++) {
-      if (attempt > 0) await delay(200 * 2 ** (attempt - 1), options.signal);
+      if (attempt > 0) {
+        await delay(200 * 2 ** (attempt - 1), options.signal);
+      }
       try {
         return await this.requestOnce<T>(method, path, options);
       } catch (e) {
-        if (!isManagementApiError(e) || !e.retryable || options.signal?.aborted) throw e;
+        if (!isManagementApiError(e) || !e.retryable || options.signal?.aborted) {
+          throw e;
+        }
         lastError = e;
       }
     }
@@ -123,7 +150,9 @@ export class ManagementClient {
           cause: e,
         });
       }
-      if (options.signal?.aborted) throw e;
+      if (options.signal?.aborted) {
+        throw e;
+      }
       throw classifyTransportError(e, { method, path, baseUrl: this.baseUrl });
     }
 
@@ -141,7 +170,9 @@ export class ManagementClient {
         path,
       });
     }
-    if (res.status === 204 || text.length === 0) return undefined as T;
+    if (res.status === 204 || text.length === 0) {
+      return undefined as T;
+    }
     const json = tryParseJson(text);
     if (json === undefined) {
       throw new ManagementApiError({
@@ -429,14 +460,18 @@ export class ManagementClient {
     for (let page = 1; page <= maxPages; page++) {
       const res = await fetchPage(page);
       items.push(...res.items);
-      if (page >= res.page_count) break;
+      if (page >= res.page_count) {
+        break;
+      }
     }
     return items;
   }
 }
 
 function tryParseJson(text: string): unknown {
-  if (!text) return undefined;
+  if (!text) {
+    return undefined;
+  }
   try {
     return JSON.parse(text);
   } catch {
@@ -447,7 +482,9 @@ function tryParseJson(text: string): unknown {
 function base64(s: string): string {
   const bytes = new TextEncoder().encode(s);
   let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
+  for (const b of bytes) {
+    bin += String.fromCharCode(b);
+  }
   return btoa(bin);
 }
 

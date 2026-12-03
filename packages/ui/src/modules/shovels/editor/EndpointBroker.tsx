@@ -14,11 +14,15 @@ import {
   safeParse,
   uriForConnection,
   type BrokerMode,
-} from './endpoint-uri';
+} from '../endpoint-uri';
 import { FieldIssues } from './FieldIssues';
 import { UriBuilder } from './UriBuilder';
 
-const MODE_LABEL: Record<BrokerMode, string> = { local: 'This broker', connection: 'Saved connection', custom: 'Custom URI' };
+const MODE_LABEL: Record<BrokerMode, string> = {
+  local: 'This broker',
+  connection: 'Saved connection',
+  custom: 'Custom URI',
+};
 
 /**
  * Where an endpoint lives: this broker, a saved connection (credentials stay on the server)
@@ -73,7 +77,11 @@ export function EndpointBroker({
               aria-pressed={mode === m}
               onClick={() => switchMode(m)}
               disabled={m === 'connection' && amqpConnections.length === 0}
-              title={m === 'connection' && amqpConnections.length === 0 ? 'No saved connection has an AMQP URL' : undefined}
+              title={
+                m === 'connection' && amqpConnections.length === 0
+                  ? 'No saved connection has an AMQP URL'
+                  : undefined
+              }
             >
               {MODE_LABEL[m]}
             </button>
@@ -82,7 +90,10 @@ export function EndpointBroker({
       </Field>
 
       {mode === 'connection' && (
-        <Field label="Connection" hint="Credentials are taken from the saved connection on the server.">
+        <Field
+          label="Connection"
+          hint="Credentials are taken from the saved connection on the server."
+        >
           <select
             className="input"
             value={linked?.id ?? ''}
@@ -108,9 +119,17 @@ export function EndpointBroker({
           <select
             className="input input--mono"
             value={vhost}
-            onChange={(e) => setUri(mode === 'connection' && linked ? uriForConnection(linked, e.target.value) : localUri(e.target.value))}
+            onChange={(e) =>
+              setUri(
+                mode === 'connection' && linked
+                  ? uriForConnection(linked, e.target.value)
+                  : localUri(e.target.value),
+              )
+            }
           >
-            {!(vhosts.data ?? []).some((v) => v.name === vhost) && <option value={vhost}>{vhost}</option>}
+            {!(vhosts.data ?? []).some((v) => v.name === vhost) && (
+              <option value={vhost}>{vhost}</option>
+            )}
             {(vhosts.data ?? []).map((v) => (
               <option key={v.name} value={v.name}>
                 {v.name}
@@ -122,7 +141,11 @@ export function EndpointBroker({
 
       {mode === 'custom' && <UriBuilder uri={uri} onChange={setUri} />}
 
-      <Field label="URI" className="span-2" hint={uris.length > 1 ? `${uris.length} URIs, tried in order` : undefined}>
+      <Field
+        label="URI"
+        className="span-2"
+        hint={uris.length > 1 ? `${uris.length} URIs, tried in order` : undefined}
+      >
         <input
           className="input input--mono"
           value={uri}
@@ -162,7 +185,11 @@ export function EndpointBroker({
       ))}
       {mode !== 'local' && (
         <div className="span-2">
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => onUrisChange([...uris, ''])}>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => onUrisChange([...uris, ''])}
+          >
             <Plus /> Add failover URI
           </button>
         </div>
@@ -172,7 +199,11 @@ export function EndpointBroker({
 }
 
 /** Connection whose management API lists the endpoint's queues and exchanges, if known. */
-export function pickerConnection(uri: string, connId: string, connections: readonly ConnectionSummary[]): string | undefined {
+export function pickerConnection(
+  uri: string,
+  connId: string,
+  connections: readonly ConnectionSummary[],
+): string | undefined {
   const parts = safeParse(uri);
   if (parts && isLocalUri(parts)) {
     return connId;

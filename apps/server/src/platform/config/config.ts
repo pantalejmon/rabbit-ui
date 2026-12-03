@@ -80,13 +80,19 @@ export function interpolateEnv(value: unknown, env: NodeJS.ProcessEnv): unknown 
       /\$\{([A-Z0-9_]+)(?::-([^}]*))?\}/gi,
       (_m, name: string, fallback?: string) => {
         const v = env[name];
-        if (v !== undefined) return v;
-        if (fallback !== undefined) return fallback;
+        if (v !== undefined) {
+          return v;
+        }
+        if (fallback !== undefined) {
+          return fallback;
+        }
         throw new ConfigError(`Environment variable ${name} referenced in config is not set`);
       },
     );
   }
-  if (Array.isArray(value)) return value.map((v) => interpolateEnv(v, env));
+  if (Array.isArray(value)) {
+    return value.map((v) => interpolateEnv(v, env));
+  }
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, interpolateEnv(v, env)]));
   }
@@ -105,7 +111,9 @@ export function slugify(name: string): string {
 }
 
 function bool(v: string | undefined): boolean | undefined {
-  if (v === undefined || v === '') return undefined;
+  if (v === undefined || v === '') {
+    return undefined;
+  }
   return /^(1|true|yes|on)$/i.test(v);
 }
 
@@ -139,7 +147,9 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
 
   const server = { ...((raw.server as Record<string, unknown>) ?? {}) };
   const setIf = (key: string, v: unknown) => {
-    if (v !== undefined) server[key] = v;
+    if (v !== undefined) {
+      server[key] = v;
+    }
   };
   setIf('host', env.RABBIT_UI_HOST);
   setIf('port', env.RABBIT_UI_PORT ? Number(env.RABBIT_UI_PORT) : undefined);
@@ -177,7 +187,9 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   const seen = new Set<string>();
   const resolved: ConnectionConfig[] = parsed.data.connections.map((c) => {
     const id = c.id ?? slugify(c.name);
-    if (seen.has(id)) throw new ConfigError(`Duplicate connection id "${id}"`);
+    if (seen.has(id)) {
+      throw new ConfigError(`Duplicate connection id "${id}"`);
+    }
     seen.add(id);
     return {
       ...c,
@@ -205,7 +217,9 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
 }
 
 function readSecret(file: string | undefined, baseDir: string): string | undefined {
-  if (!file) return undefined;
+  if (!file) {
+    return undefined;
+  }
   try {
     return readFileSync(resolve(baseDir, file), 'utf8').trim();
   } catch (e) {

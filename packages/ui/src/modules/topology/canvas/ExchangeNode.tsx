@@ -12,7 +12,12 @@ export const ExchangeNode = memo(function ExchangeNode({ data }: NodeProps<Graph
   const node = data.node;
   const { store, ratesAvailable } = useCanvas();
   const stats = useNodeStats(store, node.id);
-  const className = ['tnode--exchange', node.builtin && 'tnode--builtin', node.missing && 'tnode--missing', isCollapsed(node) && 'tnode--group']
+  const className = [
+    'tnode--exchange',
+    node.builtin && 'tnode--builtin',
+    node.missing && 'tnode--missing',
+    isCollapsed(node) && 'tnode--group',
+  ]
     .filter(Boolean)
     .join(' ');
   return (

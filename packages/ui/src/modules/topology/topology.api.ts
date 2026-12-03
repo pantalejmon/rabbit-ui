@@ -31,15 +31,28 @@ export const topologyApi = {
   createExchange: (connId: string, vhost: string, name: string, draft: ExchangeDraft) =>
     request<{ ok: true }>('PUT', object(connId, 'exchanges', vhost, name), draft),
   deleteExchange: (connId: string, vhost: string, name: string, ifUnused: boolean) =>
-    request<void>('DELETE', `${object(connId, 'exchanges', vhost, name)}${query({ ifUnused: ifUnused ? '1' : undefined })}`),
+    request<void>(
+      'DELETE',
+      `${object(connId, 'exchanges', vhost, name)}${query({ ifUnused: ifUnused ? '1' : undefined })}`,
+    ),
   createQueue: (connId: string, vhost: string, name: string, draft: QueueDraft) =>
     request<{ ok: true }>('PUT', object(connId, 'queues', vhost, name), draft),
   deleteQueue: (connId: string, vhost: string, name: string, ifEmpty: boolean) =>
-    request<void>('DELETE', `${object(connId, 'queues', vhost, name)}${query({ ifEmpty: ifEmpty ? '1' : undefined })}`),
+    request<void>(
+      'DELETE',
+      `${object(connId, 'queues', vhost, name)}${query({ ifEmpty: ifEmpty ? '1' : undefined })}`,
+    ),
   purgeQueue: (connId: string, vhost: string, name: string) =>
     request<void>('DELETE', `${object(connId, 'queues', vhost, name)}/contents`),
   createBinding: (connId: string, ref: BindingRef, routingKey: string, args: Arguments) =>
-    request<{ ok: true }>('POST', `${connectionPath(connId)}/bindings`, { ...ref, routingKey, arguments: args }),
+    request<{ ok: true }>('POST', `${connectionPath(connId)}/bindings`, {
+      ...ref,
+      routingKey,
+      arguments: args,
+    }),
   deleteBinding: (connId: string, ref: BindingRef, propertiesKey: string) =>
-    request<void>('DELETE', `${connectionPath(connId)}/bindings${query({ ...ref, propertiesKey })}`),
+    request<void>(
+      'DELETE',
+      `${connectionPath(connId)}/bindings${query({ ...ref, propertiesKey })}`,
+    ),
 };

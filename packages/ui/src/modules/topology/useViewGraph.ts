@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { applyViewFilter, filterNodes, neighborhood, type Direction } from '@rabbit-ui/core/topology/graph';
+import {
+  applyViewFilter,
+  filterNodes,
+  neighborhood,
+  type Direction,
+} from '@rabbit-ui/core/topology/graph';
 import { collapseGroups, suggestGroups } from '@rabbit-ui/core/topology/grouping';
 import type { Topology } from '@rabbit-ui/core/topology/model';
 import { EDGE_KINDS, type ViewFilters } from './view-filters';
@@ -41,7 +46,9 @@ export function useViewGraph({
       view = filterNodes(view, (n) => keep.has(n.id));
     }
     if (grouping) {
-      const groups = suggestGroups(view).filter((g) => !expanded.has(g.id) && !(focus && g.memberIds.includes(focus.nodeId)));
+      const groups = suggestGroups(view).filter(
+        (g) => !expanded.has(g.id) && !(focus && g.memberIds.includes(focus.nodeId)),
+      );
       view = collapseGroups(view, groups);
     }
     return view;

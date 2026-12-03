@@ -16,7 +16,10 @@ export function ShovelStatus({ row }: { row: ShovelRow }) {
         <div className="stats stats--compact">
           <Stat label="Forwarded" value={count(status.forwarded)} />
           <Stat label="Pending" value={count(status.pending)} />
-          <Stat label="Remaining" value={status.remaining === 'unlimited' ? 'Unlimited' : count(status.remaining)} />
+          <Stat
+            label="Remaining"
+            value={status.remaining === 'unlimited' ? 'Unlimited' : count(status.remaining)}
+          />
           <Stat label="Node" value={<span className="mono small">{status.node ?? '—'}</span>} />
         </div>
       )}
@@ -31,7 +34,11 @@ export function ShovelStatus({ row }: { row: ShovelRow }) {
           <code className="notice__code">{status?.reason}</code>
         </Notice>
       )}
-      {row.type === 'static' && <Notice tone="info" title="Static shovel">Defined in the broker configuration file and can only be changed there.</Notice>}
+      {row.type === 'static' && (
+        <Notice tone="info" title="Static shovel">
+          Defined in the broker configuration file and can only be changed there.
+        </Notice>
+      )}
       {row.type === 'dynamic' && !row.definition && (
         <Notice tone="warn" title="The definition cannot be read">
           Reading shovel definitions needs the policymaker tag.

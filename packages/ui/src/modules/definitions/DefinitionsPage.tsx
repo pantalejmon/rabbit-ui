@@ -44,15 +44,23 @@ export function DefinitionsPage({ connId }: { connId: string }) {
     mutationFn: (definitions: Definitions) => definitionsApi.preview(connId, definitions, vhost),
     onSuccess: (result) => {
       setItems(result.items);
-      setSelected(new Set(result.items.filter((i) => i.status === 'create' || i.status === 'update').map(itemKey)));
+      setSelected(
+        new Set(
+          result.items.filter((i) => i.status === 'create' || i.status === 'update').map(itemKey),
+        ),
+      );
     },
   });
 
   const importDefinitions = useMutation({
-    mutationFn: (uploaded: UploadedFile) => definitionsApi.import(connId, uploaded.definitions, [...selected], vhost),
+    mutationFn: (uploaded: UploadedFile) =>
+      definitionsApi.import(connId, uploaded.definitions, [...selected], vhost),
     onSuccess: (result, uploaded) => {
       setConfirming(false);
-      setOutcome({ tone: 'ok', message: `Imported ${result.imported} ${result.imported === 1 ? 'item' : 'items'}.` });
+      setOutcome({
+        tone: 'ok',
+        message: `Imported ${result.imported} ${result.imported === 1 ? 'item' : 'items'}.`,
+      });
       preview.mutate(uploaded.definitions);
     },
   });
@@ -66,7 +74,10 @@ export function DefinitionsPage({ connId }: { connId: string }) {
     } catch (e) {
       setFile(null);
       setItems(null);
-      setOutcome({ tone: 'err', message: `${picked.name} is not valid JSON: ${(e as Error).message}` });
+      setOutcome({
+        tone: 'err',
+        message: `${picked.name} is not valid JSON: ${(e as Error).message}`,
+      });
     }
   };
 
@@ -90,7 +101,11 @@ export function DefinitionsPage({ connId }: { connId: string }) {
         description={`Exchanges, queues, bindings, policies and parameters of ${scope}. Messages are not included.`}
         actions={
           <>
-            <button className="btn" onClick={() => exportDefinitions.mutate()} disabled={exportDefinitions.isPending}>
+            <button
+              className="btn"
+              onClick={() => exportDefinitions.mutate()}
+              disabled={exportDefinitions.isPending}
+            >
               <Download /> Export
             </button>
             <input
@@ -106,15 +121,27 @@ export function DefinitionsPage({ connId }: { connId: string }) {
                 e.target.value = '';
               }}
             />
-            <button className="btn btn--primary" onClick={() => fileInput.current?.click()} disabled={!access.writable} title={access.reason}>
+            <button
+              className="btn btn--primary"
+              onClick={() => fileInput.current?.click()}
+              disabled={!access.writable}
+              title={access.reason}
+            >
               <Upload /> Import
             </button>
           </>
         }
       />
 
-      {exportDefinitions.isError && <ProblemNotice title="Export failed" problem={problemOf(exportDefinitions.error)} />}
-      {preview.isError && <ProblemNotice title="Cannot compare the file with the broker" problem={problemOf(preview.error)} />}
+      {exportDefinitions.isError && (
+        <ProblemNotice title="Export failed" problem={problemOf(exportDefinitions.error)} />
+      )}
+      {preview.isError && (
+        <ProblemNotice
+          title="Cannot compare the file with the broker"
+          problem={problemOf(preview.error)}
+        />
+      )}
       {outcome && <Notice tone={outcome.tone} title={outcome.message} />}
 
       {items && file ? (
@@ -131,7 +158,8 @@ export function DefinitionsPage({ connId }: { connId: string }) {
           <div className="empty">
             <h2>Compare before you import</h2>
             <p>
-              Choose a definitions file to see what is new, what changes and what conflicts with {scope}. Nothing is written until you confirm.
+              Choose a definitions file to see what is new, what changes and what conflicts with{' '}
+              {scope}. Nothing is written until you confirm.
             </p>
           </div>
         </div>
@@ -141,7 +169,11 @@ export function DefinitionsPage({ connId }: { connId: string }) {
         <ConfirmDialog
           options={{
             title: `Import ${selected.size} ${selected.size === 1 ? 'item' : 'items'}?`,
-            body: <p>Into {scope}. Existing policies and parameters with the same name are overwritten.</p>,
+            body: (
+              <p>
+                Into {scope}. Existing policies and parameters with the same name are overwritten.
+              </p>
+            ),
             confirmLabel: 'Import',
             typeToConfirm: requiresTypedConfirmation(access.environment) ? connId : undefined,
           }}

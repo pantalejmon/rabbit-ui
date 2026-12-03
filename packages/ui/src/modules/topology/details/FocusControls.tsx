@@ -26,11 +26,26 @@ export function FocusControls({
 }) {
   const focused = focus?.nodeId === node.id;
   return (
-    <PanelSection title="Focus" meta={focused ? <button className="btn btn--ghost btn--sm" onClick={() => onFocus(null)}>Show all</button> : undefined}>
+    <PanelSection
+      title="Focus"
+      meta={
+        focused ? (
+          <button className="btn btn--ghost btn--sm" onClick={() => onFocus(null)}>
+            Show all
+          </button>
+        ) : undefined
+      }
+    >
       <div className="focus-row">
         <div className="segmented" role="group" aria-label="Hops">
           {DEPTHS.map((depth) => (
-            <button key={depth} aria-pressed={focused && focus.depth === depth} onClick={() => onFocus({ nodeId: node.id, depth, direction: focus?.direction ?? 'both' })}>
+            <button
+              key={depth}
+              aria-pressed={focused && focus.depth === depth}
+              onClick={() =>
+                onFocus({ nodeId: node.id, depth, direction: focus?.direction ?? 'both' })
+              }
+            >
               {depth} {depth === 1 ? 'hop' : 'hops'}
             </button>
           ))}
@@ -42,7 +57,9 @@ export function FocusControls({
               aria-pressed={focused && focus.direction === value}
               aria-label={label}
               title={label}
-              onClick={() => onFocus({ nodeId: node.id, depth: focus?.depth ?? DEFAULT_DEPTH, direction: value })}
+              onClick={() =>
+                onFocus({ nodeId: node.id, depth: focus?.depth ?? DEFAULT_DEPTH, direction: value })
+              }
             >
               <Icon size={14} />
             </button>

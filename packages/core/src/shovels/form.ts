@@ -1,4 +1,3 @@
-
 /** Raw value of a dynamic shovel runtime parameter (`/api/parameters/shovel/{vhost}/{name}`). */
 export type ShovelValue = Record<string, unknown>;
 
@@ -89,9 +88,15 @@ const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const uris = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : []);
 
 function parseDeleteAfter(v: unknown): DeleteAfter {
-  if (typeof v === 'number') return v;
-  if (v === 'queue-length') return 'queue-length';
-  if (typeof v === 'string' && /^\d+$/.test(v)) return Number(v);
+  if (typeof v === 'number') {
+    return v;
+  }
+  if (v === 'queue-length') {
+    return 'queue-length';
+  }
+  if (typeof v === 'string' && /^\d+$/.test(v)) {
+    return Number(v);
+  }
   return 'never';
 }
 
@@ -171,27 +176,51 @@ export function shovelValueFromForm(f: ShovelForm): ShovelValue {
 
   v['src-protocol'] = f.src.protocol;
   v['src-uri'] = uriValue(f.src.uris);
-  if (f.src.protocol === 'amqp10') v['src-address'] = f.src.name;
-  else if (f.src.target === 'exchange') {
+  if (f.src.protocol === 'amqp10') {
+    v['src-address'] = f.src.name;
+  } else if (f.src.target === 'exchange') {
     v['src-exchange'] = f.src.name;
-    if (f.src.routingKey) v['src-exchange-key'] = f.src.routingKey;
-  } else v['src-queue'] = f.src.name;
-  if (f.src.prefetchCount !== undefined) v['src-prefetch-count'] = f.src.prefetchCount;
-  if (f.src.deleteAfter !== 'never') v['src-delete-after'] = f.src.deleteAfter;
-  if (f.src.predeclared && f.src.protocol === 'amqp091') v['src-predeclared'] = true;
+    if (f.src.routingKey) {
+      v['src-exchange-key'] = f.src.routingKey;
+    }
+  } else {
+    v['src-queue'] = f.src.name;
+  }
+  if (f.src.prefetchCount !== undefined) {
+    v['src-prefetch-count'] = f.src.prefetchCount;
+  }
+  if (f.src.deleteAfter !== 'never') {
+    v['src-delete-after'] = f.src.deleteAfter;
+  }
+  if (f.src.predeclared && f.src.protocol === 'amqp091') {
+    v['src-predeclared'] = true;
+  }
 
   v['dest-protocol'] = f.dest.protocol;
   v['dest-uri'] = uriValue(f.dest.uris);
-  if (f.dest.protocol === 'amqp10') v['dest-address'] = f.dest.name;
-  else if (f.dest.target === 'exchange') {
+  if (f.dest.protocol === 'amqp10') {
+    v['dest-address'] = f.dest.name;
+  } else if (f.dest.target === 'exchange') {
     v['dest-exchange'] = f.dest.name;
-    if (f.dest.routingKey) v['dest-exchange-key'] = f.dest.routingKey;
-  } else if (f.dest.target === 'queue') v['dest-queue'] = f.dest.name;
-  if (f.dest.predeclared && f.dest.protocol === 'amqp091') v['dest-predeclared'] = true;
-  if (f.dest.addForwardHeaders) v['dest-add-forward-headers'] = true;
-  if (f.dest.addTimestampHeader) v['dest-add-timestamp-header'] = true;
+    if (f.dest.routingKey) {
+      v['dest-exchange-key'] = f.dest.routingKey;
+    }
+  } else if (f.dest.target === 'queue') {
+    v['dest-queue'] = f.dest.name;
+  }
+  if (f.dest.predeclared && f.dest.protocol === 'amqp091') {
+    v['dest-predeclared'] = true;
+  }
+  if (f.dest.addForwardHeaders) {
+    v['dest-add-forward-headers'] = true;
+  }
+  if (f.dest.addTimestampHeader) {
+    v['dest-add-timestamp-header'] = true;
+  }
 
   v['ack-mode'] = f.ackMode;
-  if (f.reconnectDelay !== undefined) v['reconnect-delay'] = f.reconnectDelay;
+  if (f.reconnectDelay !== undefined) {
+    v['reconnect-delay'] = f.reconnectDelay;
+  }
   return v;
 }

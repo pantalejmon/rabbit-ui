@@ -18,7 +18,9 @@ export function ConnectionsPage() {
   const queryClient = useQueryClient();
   const connections = useConnections();
   const meta = useMeta();
-  const [editing, setEditing] = useState<ConnectionSummary | 'new' | null>(search.get('new') ? 'new' : null);
+  const [editing, setEditing] = useState<ConnectionSummary | 'new' | null>(
+    search.get('new') ? 'new' : null,
+  );
   const [removing, setRemoving] = useState<ConnectionSummary | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => connectionsApi.remove(id),
@@ -38,18 +40,28 @@ export function ConnectionsPage() {
   const canEdit = meta.data?.allowConnectionEdit ?? false;
   const list = connections.data ?? [];
   const newButton = (
-    <button className="btn btn--primary" disabled={!canEdit} onClick={() => setEditing('new')} title={canEdit ? undefined : 'Adding connections is disabled on this server'}>
+    <button
+      className="btn btn--primary"
+      disabled={!canEdit}
+      onClick={() => setEditing('new')}
+      title={canEdit ? undefined : 'Adding connections is disabled on this server'}
+    >
       <Plus /> New connection
     </button>
   );
 
   return (
     <div className="page">
-      <PageHeader title="Connections" description="RabbitMQ brokers this rabbit-ui server can reach." actions={newButton} />
+      <PageHeader
+        title="Connections"
+        description="RabbitMQ brokers this rabbit-ui server can reach."
+        actions={newButton}
+      />
 
       {meta.data && !meta.data.persistentConnections && canEdit && (
         <Notice tone="warn" title="Connections added here are kept in memory only">
-          Set <code>server.dataDir</code> to keep them across restarts, or define them in the config file.
+          Set <code>server.dataDir</code> to keep them across restarts, or define them in the config
+          file.
         </Notice>
       )}
 
@@ -57,16 +69,28 @@ export function ConnectionsPage() {
         <EmptyState canEdit={canEdit} action={newButton} />
       ) : (
         <Panel title="Brokers" meta={list.length} flush>
-          <ConnectionsTable connections={list} canEdit={canEdit} onEdit={setEditing} onRemove={setRemoving} />
+          <ConnectionsTable
+            connections={list}
+            canEdit={canEdit}
+            onEdit={setEditing}
+            onRemove={setRemoving}
+          />
         </Panel>
       )}
 
-      {editing && <ConnectionDrawer existing={editing === 'new' ? undefined : editing} onClose={closeDrawer} />}
+      {editing && (
+        <ConnectionDrawer
+          existing={editing === 'new' ? undefined : editing}
+          onClose={closeDrawer}
+        />
+      )}
       {removing && (
         <ConfirmDialog
           options={{
             title: `Remove ${removing.name}?`,
-            body: <p>The connection is removed from rabbit-ui only. Nothing changes on the broker.</p>,
+            body: (
+              <p>The connection is removed from rabbit-ui only. Nothing changes on the broker.</p>
+            ),
             confirmLabel: 'Remove connection',
             danger: true,
           }}
@@ -93,7 +117,8 @@ function EmptyState({ canEdit, action }: { canEdit: boolean; action: React.React
       <div className="empty">
         <h2>Connect to a RabbitMQ broker</h2>
         <p>
-          {canEdit ? 'Add a connection here, or define' : 'Define'} it in the config file so everyone using this server can reach it.
+          {canEdit ? 'Add a connection here, or define' : 'Define'} it in the config file so
+          everyone using this server can reach it.
         </p>
         <pre className="code-block">{CONFIG_EXAMPLE}</pre>
         {canEdit && action}

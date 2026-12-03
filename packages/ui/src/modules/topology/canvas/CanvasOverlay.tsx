@@ -28,7 +28,8 @@ export function CanvasOverlay({
     return (
       <div className="topo__overlay">
         <p className="topo__overlay-status">
-          <StatusDot tone="info" pulse /> {stream.topology ? 'Arranging the graph…' : 'Loading the topology…'}
+          <StatusDot tone="info" pulse />{' '}
+          {stream.topology ? 'Arranging the graph…' : 'Loading the topology…'}
         </p>
       </div>
     );

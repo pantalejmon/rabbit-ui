@@ -21,7 +21,11 @@ function initialKey(source: TopologyNode, target: TopologyNode): string {
 }
 
 /** Whether a sample routing key would pass the binding; undefined when the type cannot tell. */
-function sampleMatches(exchangeType: string, bindingKey: string, sample: string): boolean | undefined {
+function sampleMatches(
+  exchangeType: string,
+  bindingKey: string,
+  sample: string,
+): boolean | undefined {
   if (sample === '') {
     return undefined;
   }
@@ -37,7 +41,17 @@ function sampleMatches(exchangeType: string, bindingKey: string, sample: string)
   }
 }
 
-export function BindingDrawer({ connId, source, target, onClose }: { connId: string; source: TopologyNode; target: TopologyNode; onClose: () => void }) {
+export function BindingDrawer({
+  connId,
+  source,
+  target,
+  onClose,
+}: {
+  connId: string;
+  source: TopologyNode;
+  target: TopologyNode;
+  onClose: () => void;
+}) {
   const isHeaders = source.type === 'headers';
   const [key, setKey] = useState(() => initialKey(source, target));
   const [match, setMatch] = useState<HeadersMatch>('all');
@@ -48,7 +62,12 @@ export function BindingDrawer({ connId, source, target, onClose }: { connId: str
     mutationFn: () =>
       topologyApi.createBinding(
         connId,
-        { vhost: source.vhost, source: source.name, destinationType: target.kind === 'queue' ? 'queue' : 'exchange', destination: target.name },
+        {
+          vhost: source.vhost,
+          source: source.name,
+          destinationType: target.kind === 'queue' ? 'queue' : 'exchange',
+          destination: target.name,
+        },
         isHeaders ? '' : key,
         args,
       ),
@@ -68,42 +87,81 @@ export function BindingDrawer({ connId, source, target, onClose }: { connId: str
           <button className="btn btn--ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn btn--primary" onClick={() => create.mutate()} disabled={create.isPending}>
+          <button
+            className="btn btn--primary"
+            onClick={() => create.mutate()}
+            disabled={create.isPending}
+          >
             Create binding
           </button>
         </>
       }
     >
       <section className="form-section">
-        {source.type === 'fanout' && <p className="text-2">Fanout exchanges ignore the routing key: every message is copied to this {target.kind}.</p>}
+        {source.type === 'fanout' && (
+          <p className="text-2">
+            Fanout exchanges ignore the routing key: every message is copied to this {target.kind}.
+          </p>
+        )}
         {isHeaders && (
           <>
-            <Field label="Match" hint={`A message matches when ${match === 'all' ? 'every' : 'at least one'} header below is present with the same value. Keys starting with x- are ignored.`}>
+            <Field
+              label="Match"
+              hint={`A message matches when ${match === 'all' ? 'every' : 'at least one'} header below is present with the same value. Keys starting with x- are ignored.`}
+            >
               <div className="segmented" role="group" aria-label="Match">
-                <button type="button" aria-pressed={match === 'all'} onClick={() => setMatch('all')}>
+                <button
+                  type="button"
+                  aria-pressed={match === 'all'}
+                  onClick={() => setMatch('all')}
+                >
                   All headers
                 </button>
-                <button type="button" aria-pressed={match === 'any'} onClick={() => setMatch('any')}>
+                <button
+                  type="button"
+                  aria-pressed={match === 'any'}
+                  onClick={() => setMatch('any')}
+                >
                   Any header
                 </button>
               </div>
             </Field>
-            <RawArguments rows={headers} onChange={setHeaders} keyPlaceholder="Header" addLabel="Add header" />
+            <RawArguments
+              rows={headers}
+              onChange={setHeaders}
+              keyPlaceholder="Header"
+              addLabel="Add header"
+            />
           </>
         )}
         {!isHeaders && source.type !== 'fanout' && (
           <>
             <Field
               label={source.type === 'topic' ? 'Binding pattern' : 'Routing key'}
-              hint={source.type === 'topic' ? '* matches exactly one word, # matches zero or more words.' : undefined}
+              hint={
+                source.type === 'topic'
+                  ? '* matches exactly one word, # matches zero or more words.'
+                  : undefined
+              }
             >
-              <input className="input input--mono" value={key} onChange={(e) => setKey(e.target.value)} autoFocus />
+              <input
+                className="input input--mono"
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                autoFocus
+              />
             </Field>
             <Field label="Try a routing key" optional>
-              <input className="input input--mono" value={sample} onChange={(e) => setSample(e.target.value)} placeholder="order.eu.created" />
+              <input
+                className="input input--mono"
+                value={sample}
+                onChange={(e) => setSample(e.target.value)}
+                placeholder="order.eu.created"
+              />
               {matches !== undefined && (
                 <span className={matches ? 'field__hint text-ok' : 'field__hint'}>
-                  <StatusDot tone={matches ? 'ok' : 'off'} /> {matches ? 'Matches this binding' : 'Does not match'}
+                  <StatusDot tone={matches ? 'ok' : 'off'} />{' '}
+                  {matches ? 'Matches this binding' : 'Does not match'}
                 </span>
               )}
             </Field>

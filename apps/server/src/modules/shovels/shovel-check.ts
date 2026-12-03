@@ -1,7 +1,16 @@
 import { connect, type ChannelModel } from 'amqplib';
-import { effectiveVhost, isLocalUri, parseAmqpUri, redactAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
+import {
+  effectiveVhost,
+  isLocalUri,
+  parseAmqpUri,
+  redactAmqpUri,
+} from '@rabbit-ui/core/shovels/amqp-uri';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import { shovelFormFromValue, type ShovelEndpointForm, type ShovelValue } from '@rabbit-ui/core/shovels/form';
+import {
+  shovelFormFromValue,
+  type ShovelEndpointForm,
+  type ShovelValue,
+} from '@rabbit-ui/core/shovels/form';
 import type { ManagementClient } from '@rabbit-ui/core/management/client';
 import type { ShovelCheckResult, ShovelCheckStep } from '@rabbit-ui/core/shovels/contract';
 
@@ -134,8 +143,9 @@ async function checkEndpoint(
         await (objectCheck === 'queue' ? client.queue(vh, e.name) : client.exchange(vh, e.name));
         steps.push(step({ check: objectCheck, status: 'ok', message: `${label} exists` }));
       } catch (err) {
-        if (isManagementApiError(err) && err.kind === 'not_found') steps.push(missing(label));
-        else
+        if (isManagementApiError(err) && err.kind === 'not_found') {
+          steps.push(missing(label));
+        } else {
           steps.push(
             step({
               check: objectCheck,
@@ -143,6 +153,7 @@ async function checkEndpoint(
               message: `Cannot verify ${label}: ${(err as Error).message}`,
             }),
           );
+        }
       }
     }
     return steps.map((s) => (s.hint === undefined ? omitHint(s) : s));
@@ -181,7 +192,9 @@ async function checkEndpoint(
             hint: 'The broker node validates against the cacertfile in the URI, which rabbit-ui cannot read. Remaining checks ran without verification.',
           }),
         );
-        if (!model) return steps;
+        if (!model) {
+          return steps;
+        }
       } else {
         steps.push(step({ check: 'connect', status: 'fail', message: r.message, hint: r.hint }));
         return steps;
@@ -199,8 +212,9 @@ async function checkEndpoint(
         await ch.close().catch(() => undefined);
       } catch (err) {
         const msg = (err as Error).message;
-        if (/NOT_FOUND|404/.test(msg)) steps.push(missing(label));
-        else if (/ACCESS_REFUSED|403/.test(msg)) {
+        if (/NOT_FOUND|404/.test(msg)) {
+          steps.push(missing(label));
+        } else if (/ACCESS_REFUSED|403/.test(msg)) {
           steps.push(
             step({
               check: objectCheck,
@@ -209,7 +223,7 @@ async function checkEndpoint(
               hint: "Check the user's vhost permissions (configure / write / read).",
             }),
           );
-        } else
+        } else {
           steps.push(
             step({
               check: objectCheck,
@@ -217,6 +231,7 @@ async function checkEndpoint(
               message: `Could not check ${label}: ${msg}`,
             }),
           );
+        }
       }
     }
     return steps;
@@ -264,16 +279,18 @@ export function classifyConnectError(
       hint: 'If the broker node can resolve it (e.g. a cluster-internal name), the shovel may still work.',
     };
   }
-  if (code === 'ECONNREFUSED')
+  if (code === 'ECONNREFUSED') {
     return {
       message: `Connection refused by ${target}`,
       hint: 'Nothing listens on that port. AMQP is 5672, AMQPS 5671.',
     };
-  if (code === 'ETIMEDOUT' || /timeout/i.test(m))
+  }
+  if (code === 'ETIMEDOUT' || /timeout/i.test(m)) {
     return {
       message: `Timed out connecting to ${target}`,
       hint: 'Firewall or network policy – or the host is not reachable from rabbit-ui.',
     };
+  }
   if (/self[- ]signed|unable to verify|certificate|CERT_/i.test(m) || /CERT/.test(code)) {
     return { message: `TLS certificate not trusted: ${m}`, tlsTrust: true };
   }

@@ -1,6 +1,5 @@
 import type { Topology, TopologyEdge, TopologyNode } from './model.js';
 
-
 export interface NodeGroup {
   id: string;
   /** Members share this name prefix, e.g. `orders.` */
@@ -16,9 +15,13 @@ export interface NodeGroup {
 export function suggestGroups(t: Topology, separators = /[.:_/-]/, minSize = 3): NodeGroup[] {
   const buckets = new Map<string, TopologyNode[]>();
   for (const n of t.nodes) {
-    if (n.builtin || n.missing) continue;
+    if (n.builtin || n.missing) {
+      continue;
+    }
     const m = separators.exec(n.name);
-    if (!m || m.index === 0) continue;
+    if (!m || m.index === 0) {
+      continue;
+    }
     const prefix = n.name.slice(0, m.index + 1);
     const key = `${n.kind}\0${n.vhost}\0${prefix}`;
     (buckets.get(key) ?? buckets.set(key, []).get(key)!).push(n);
@@ -46,9 +49,15 @@ export interface CollapsedNode extends TopologyNode {
  * and de-duplicated; stats are summed.
  */
 export function collapseGroups(t: Topology, groups: readonly NodeGroup[]): Topology {
-  if (groups.length === 0) return t;
+  if (groups.length === 0) {
+    return t;
+  }
   const owner = new Map<string, NodeGroup>();
-  for (const g of groups) for (const id of g.memberIds) owner.set(id, g);
+  for (const g of groups) {
+    for (const id of g.memberIds) {
+      owner.set(id, g);
+    }
+  }
 
   const nodes: TopologyNode[] = [];
   const aggregates = new Map<string, CollapsedNode>();
@@ -73,11 +82,14 @@ export function collapseGroups(t: Topology, groups: readonly NodeGroup[]): Topol
       aggregates.set(g.id, agg);
       nodes.push(agg);
     }
-    if (agg.type !== n.type) agg.type = 'mixed';
+    if (agg.type !== n.type) {
+      agg.type = 'mixed';
+    }
     const s = agg.stats!;
     for (const [k, v] of Object.entries(n.stats ?? {})) {
-      if (typeof v === 'number')
+      if (typeof v === 'number') {
         (s as Record<string, number>)[k] = ((s as Record<string, number>)[k] ?? 0) + v;
+      }
     }
   }
 
@@ -86,10 +98,14 @@ export function collapseGroups(t: Topology, groups: readonly NodeGroup[]): Topol
   for (const e of t.edges) {
     const source = owner.get(e.source)?.id ?? e.source;
     const target = owner.get(e.target)?.id ?? e.target;
-    if (source === target) continue;
+    if (source === target) {
+      continue;
+    }
     const grouped = source !== e.source || target !== e.target;
     const key = grouped ? `${e.kind}:${source}>${target}` : e.id;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     edges.push(
       grouped ? ({ ...e, id: key, source, target, routingKey: undefined } as TopologyEdge) : e,

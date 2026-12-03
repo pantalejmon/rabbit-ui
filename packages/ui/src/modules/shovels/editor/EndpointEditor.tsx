@@ -7,7 +7,7 @@ import type { ShovelIssue } from '@rabbit-ui/core/shovels/validation';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { EndpointBroker, pickerConnection } from './EndpointBroker';
-import { safeParse } from './endpoint-uri';
+import { safeParse } from '../endpoint-uri';
 import { FieldIssues } from './FieldIssues';
 
 const OBJECTS_STALE_MS = 15_000;
@@ -42,18 +42,37 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
   const pickerConn = pickerConnection(uri, connId, connections);
   const objects = useEndpointObjects(pickerConn, vhost, value.target);
   const listId = useId();
-  const targets = side === 'src' ? (['queue', 'exchange'] as const) : (['queue', 'exchange', 'original'] as const);
+  const targets =
+    side === 'src'
+      ? (['queue', 'exchange'] as const)
+      : (['queue', 'exchange', 'original'] as const);
 
   return (
     <section className="form-section">
       <h3 className="form-section__title">{side === 'src' ? 'Source' : 'Destination'}</h3>
       <div className="form-grid">
-        <EndpointBroker side={side} uris={value.uris} onUrisChange={(uris) => set({ uris })} connId={connId} connections={connections} issues={issues} />
+        <EndpointBroker
+          side={side}
+          uris={value.uris}
+          onUrisChange={(uris) => set({ uris })}
+          connId={connId}
+          connections={connections}
+          issues={issues}
+        />
 
         <Field label={side === 'src' ? 'Consume from' : 'Publish to'} className="span-2">
-          <div className="segmented" role="group" aria-label={side === 'src' ? 'Consume from' : 'Publish to'}>
+          <div
+            className="segmented"
+            role="group"
+            aria-label={side === 'src' ? 'Consume from' : 'Publish to'}
+          >
             {targets.map((target) => (
-              <button type="button" key={target} aria-pressed={value.target === target} onClick={() => set({ target })}>
+              <button
+                type="button"
+                key={target}
+                aria-pressed={value.target === target}
+                onClick={() => set({ target })}
+              >
                 {TARGET_LABEL[target]}
               </button>
             ))}
@@ -62,7 +81,10 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
         </Field>
 
         {value.target !== 'original' && (
-          <Field label={TARGET_LABEL[value.target]} hint={objects.data ? `${objects.data.length} found on the broker` : undefined}>
+          <Field
+            label={TARGET_LABEL[value.target]}
+            hint={objects.data ? `${objects.data.length} found on the broker` : undefined}
+          >
             <input
               className="input input--mono"
               value={value.name}
@@ -81,7 +103,10 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
         )}
 
         {value.target === 'exchange' && (
-          <Field label={side === 'src' ? 'Binding key' : 'Routing key'} hint={side === 'dest' ? 'Empty keeps the original routing key.' : undefined}>
+          <Field
+            label={side === 'src' ? 'Binding key' : 'Routing key'}
+            hint={side === 'dest' ? 'Empty keeps the original routing key.' : undefined}
+          >
             <input
               className="input input--mono"
               value={value.routingKey}
@@ -95,7 +120,11 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
 
         {value.target !== 'original' && (
           <label className="check span-2">
-            <input type="checkbox" checked={value.predeclared} onChange={(e) => set({ predeclared: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={value.predeclared}
+              onChange={(e) => set({ predeclared: e.target.checked })}
+            />
             Predeclared: use the existing {value.target} and never declare it
           </label>
         )}
@@ -105,7 +134,11 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
 }
 
 /** Queue or exchange names for the picker; built-in exchanges are left out. */
-function useEndpointObjects(connId: string | undefined, vhost: string, target: ShovelEndpointForm['target']) {
+function useEndpointObjects(
+  connId: string | undefined,
+  vhost: string,
+  target: ShovelEndpointForm['target'],
+) {
   return useQuery({
     queryKey: ['shovel-objects', connId, vhost, target],
     queryFn: async () => {

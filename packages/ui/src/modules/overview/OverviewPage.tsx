@@ -53,13 +53,25 @@ export function OverviewPage({ connId }: { connId: string }) {
         }
       />
 
-      {overview.isError && <ProblemNotice title="Cannot load the broker overview" problem={problemOf(overview.error)} />}
+      {overview.isError && (
+        <ProblemNotice
+          title="Cannot load the broker overview"
+          problem={problemOf(overview.error)}
+        />
+      )}
 
-      <TotalsRow overview={overview.data} ratesAvailable={c?.features.messageRates.status === 'available'} />
+      <TotalsRow
+        overview={overview.data}
+        ratesAvailable={c?.features.messageRates.status === 'available'}
+      />
 
       <div className="grid grid--main-side">
         <div className="grid">
-          <Panel title="Nodes" meta={nodes.data && `${runningNodes} of ${nodes.data.length} running`} flush>
+          <Panel
+            title="Nodes"
+            meta={nodes.data && `${runningNodes} of ${nodes.data.length} running`}
+            flush
+          >
             {!nodesAvailable && c ? (
               <p className="panel__empty">{c.features.nodes.note}</p>
             ) : nodes.isError ? (

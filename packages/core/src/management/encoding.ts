@@ -6,7 +6,9 @@
  * as a parent directory by URL normalisation.
  */
 export function encodeSegment(value: string): string {
-  if (value === '.' || value === '..') return value.replace(/\./g, '%2E');
+  if (value === '.' || value === '..') {
+    return value.replace(/\./g, '%2E');
+  }
   return encodeURIComponent(value);
 }
 
@@ -27,7 +29,9 @@ export function queryString(
 ): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     search.set(key, Array.isArray(value) ? value.join(',') : String(value));
   }
   const s = search.toString();
@@ -44,6 +48,8 @@ export function normaliseManagementUrl(input: string): string {
   }
   // Management UI is often served behind a path prefix (management.path_prefix).
   let path = url.pathname.replace(/\/+$/, '');
-  if (!path.endsWith('/api')) path += '/api';
+  if (!path.endsWith('/api')) {
+    path += '/api';
+  }
   return `${url.protocol}//${url.host}${path}`;
 }

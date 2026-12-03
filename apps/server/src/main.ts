@@ -31,8 +31,12 @@ async function main() {
       help: { type: 'boolean', short: 'h' },
     },
   });
-  if (values.help) return void process.stdout.write(HELP);
-  if (values.version) return void process.stdout.write(`${VERSION}\n`);
+  if (values.help) {
+    return void process.stdout.write(HELP);
+  }
+  if (values.version) {
+    return void process.stdout.write(`${VERSION}\n`);
+  }
 
   const config = loadConfig({
     configPath: values.config,

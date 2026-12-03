@@ -57,16 +57,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async () => ({ status: 'ok', connections: registry.list().length }));
-  app.get(
-    '/api/meta',
-    async (): Promise<AppMeta> => ({
-      name: 'rabbit-ui',
-      version: VERSION,
-      readOnly: config.server.readOnly,
-      allowConnectionEdit: config.server.allowConnectionEdit,
-      persistentConnections: registry.persistent,
-    }),
-  );
+  app.get('/api/meta', async (): Promise<AppMeta> => ({
+    name: 'rabbit-ui',
+    version: VERSION,
+    readOnly: config.server.readOnly,
+    allowConnectionEdit: config.server.allowConnectionEdit,
+    persistentConnections: registry.persistent,
+  }));
 
   registerConnectionRoutes(app, registry);
   registerOverviewRoutes(app, registry);
@@ -77,11 +74,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerDefinitionsRoutes(app, new DefinitionsService(registry, guard));
 
   app.all('/api/*', async (_req, reply) => {
-    reply.code(404).send({ error: 'not_found', message: 'Unknown API endpoint' } satisfies ApiProblem);
+    reply
+      .code(404)
+      .send({ error: 'not_found', message: 'Unknown API endpoint' } satisfies ApiProblem);
   });
 
   if (!(await serveUi(app, config.server.uiDir))) {
-    app.log.warn('UI build not found – serving API only (run `pnpm build` or use the Vite dev server)');
+    app.log.warn(
+      'UI build not found – serving API only (run `pnpm build` or use the Vite dev server)',
+    );
   }
   return app;
 }

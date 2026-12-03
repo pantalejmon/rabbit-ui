@@ -2,7 +2,14 @@ import type { Arguments } from '@rabbit-ui/core/management/resources';
 import { POLICY_KEYS, type PolicyKeySpec } from '@rabbit-ui/core/policies/policy-keys';
 import { coerceArg } from '@rabbit-ui/core/topology/queue-arguments';
 
-export const APPLY_TO = ['queues', 'exchanges', 'all', 'classic_queues', 'quorum_queues', 'streams'] as const;
+export const APPLY_TO = [
+  'queues',
+  'exchanges',
+  'all',
+  'classic_queues',
+  'quorum_queues',
+  'streams',
+] as const;
 
 export const APPLY_TO_LABEL: Record<string, string> = {
   queues: 'Queues',
@@ -35,7 +42,11 @@ export function definitionFromRows(rows: readonly DefinitionRow[]): Arguments {
       continue;
     }
     const spec = specOf(key);
-    definition[key] = spec ? coerceArg(spec, value) : value !== '' && !Number.isNaN(Number(value)) ? Number(value) : value;
+    definition[key] = spec
+      ? coerceArg(spec, value)
+      : value !== '' && !Number.isNaN(Number(value))
+        ? Number(value)
+        : value;
   }
   return definition;
 }
@@ -49,7 +60,9 @@ export function keysFor(applyTo: string, operator: boolean): PolicyKeySpec[] {
   return POLICY_KEYS.filter(
     (spec) =>
       (!operator || spec.operator) &&
-      (spec.appliesTo === 'all' || applyTo === 'all' || (spec.appliesTo === 'exchanges') === (applyTo === 'exchanges')),
+      (spec.appliesTo === 'all' ||
+        applyTo === 'all' ||
+        (spec.appliesTo === 'exchanges') === (applyTo === 'exchanges')),
   );
 }
 

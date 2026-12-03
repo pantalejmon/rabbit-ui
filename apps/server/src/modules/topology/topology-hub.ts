@@ -24,7 +24,6 @@ const DEFAULTS: HubOptions = {
   eventDebounceMs: 300,
 };
 
-
 /**
  * Keeps one poller per (connection, vhost) no matter how many browsers watch
  * it, and pushes structure / stats updates to all of them.
@@ -69,8 +68,9 @@ export class TopologyHub {
       if (feed.empty) {
         feed.stop();
         this.feeds.delete(key);
-        if (![...this.feeds.values()].some((f) => f.connId === connId))
+        if (![...this.feeds.values()].some((f) => f.connId === connId)) {
           void this.dropWatcher(connId);
+        }
       }
     };
   }
@@ -78,7 +78,9 @@ export class TopologyHub {
   sourceFor(connId: string, intervalMs: number): UpdateSource {
     const conn = this.registry.get(connId);
     const w = this.watchers.get(connId);
-    if (w?.state.status === 'active') return { mode: 'events', intervalMs };
+    if (w?.state.status === 'active') {
+      return { mode: 'events', intervalMs };
+    }
     const note = !conn.amqpUrl
       ? 'No AMQP URL configured for this connection – structure changes are polled'
       : w?.state.status === 'failed'
@@ -95,9 +97,13 @@ export class TopologyHub {
   }
 
   private ensureWatcher(connId: string) {
-    if (this.watchers.has(connId)) return;
+    if (this.watchers.has(connId)) {
+      return;
+    }
     const url = this.registry.eventsUrl(connId);
-    if (!url) return;
+    if (!url) {
+      return;
+    }
     void this.registry
       .capabilities(connId)
       .then((caps) => {
@@ -106,8 +112,12 @@ export class TopologyHub {
           this.forFeeds(connId, (f) => f.announceSource());
           return;
         }
-        if (this.watchers.has(connId)) return;
-        if (![...this.feeds.values()].some((f) => f.connId === connId)) return; // nobody left
+        if (this.watchers.has(connId)) {
+          return;
+        }
+        if (![...this.feeds.values()].some((f) => f.connId === connId)) {
+          return;
+        } // nobody left
         const entry: { watcher: EventWatcher; state: EventWatcherState } = {
           state: { status: 'connecting' },
           watcher: new EventWatcher(
@@ -140,11 +150,17 @@ export class TopologyHub {
   }
 
   private forFeeds(connId: string, fn: (f: TopologyFeed) => unknown) {
-    for (const f of this.feeds.values()) if (f.connId === connId) fn(f);
+    for (const f of this.feeds.values()) {
+      if (f.connId === connId) {
+        fn(f);
+      }
+    }
   }
 
   async close() {
-    for (const f of this.feeds.values()) f.stop();
+    for (const f of this.feeds.values()) {
+      f.stop();
+    }
     this.feeds.clear();
     await Promise.all([...this.watchers.keys()].map((id) => this.dropWatcher(id)));
   }

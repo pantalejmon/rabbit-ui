@@ -17,4 +17,5 @@ export const STATE_LABEL: Record<ShovelState, string> = {
   unknown: 'Unknown',
 };
 
-export const isStarting = (state: ShovelState): boolean => state === 'starting' || state === 'pending';
+export const isStarting = (state: ShovelState): boolean =>
+  state === 'starting' || state === 'pending';

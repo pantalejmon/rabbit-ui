@@ -2,10 +2,22 @@ import { Link, useLocation } from 'wouter';
 import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useMeta } from '@platform/connections/queries';
 import { Logo } from '@platform/ui/Logo';
-import { BROKER_SECTIONS, CONNECTIONS_SECTION, REPOSITORY_URL, sectionHref, type Section } from './navigation';
+import {
+  BROKER_SECTIONS,
+  CONNECTIONS_SECTION,
+  REPOSITORY_URL,
+  sectionHref,
+  type Section,
+} from './navigation';
 import { useSettings } from './settings';
 
-export function Sidebar({ connId, canCollapse }: { connId: string | undefined; canCollapse: boolean }) {
+export function Sidebar({
+  connId,
+  canCollapse,
+}: {
+  connId: string | undefined;
+  canCollapse: boolean;
+}) {
   const { railCollapsed, setRailCollapsed } = useSettings();
   const meta = useMeta();
   const [location] = useLocation();
@@ -33,7 +45,11 @@ export function Sidebar({ connId, canCollapse }: { connId: string | undefined; c
         </div>
         <div className="rail__group">
           <div className="rail__group-label">Settings</div>
-          <RailItem section={CONNECTIONS_SECTION} href="/connections" active={location.startsWith('/connections')} />
+          <RailItem
+            section={CONNECTIONS_SECTION}
+            href="/connections"
+            active={location.startsWith('/connections')}
+          />
         </div>
       </div>
       <div className="rail__footer">
@@ -63,7 +79,17 @@ export function Sidebar({ connId, canCollapse }: { connId: string | undefined; c
   );
 }
 
-function RailItem({ section, href, active, disabled }: { section: Section; href: string; active: boolean; disabled?: boolean }) {
+function RailItem({
+  section,
+  href,
+  active,
+  disabled,
+}: {
+  section: Section;
+  href: string;
+  active: boolean;
+  disabled?: boolean;
+}) {
   const Icon = section.icon;
   return (
     <Link

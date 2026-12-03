@@ -8,8 +8,18 @@ import { EdgeDetails } from './EdgeDetails';
 import { NodeDetails } from './NodeDetails';
 import { SidePanel } from './SidePanel';
 
-const EDGE_TONE: Record<TopologyEdge['kind'], BadgeTone | undefined> = { binding: undefined, 'dead-letter': 'err', alternate: 'warn', shovel: 'info' };
-const EDGE_LABEL: Record<TopologyEdge['kind'], string> = { binding: 'Binding', 'dead-letter': 'Dead-letter', alternate: 'Alternate exchange', shovel: 'Shovel' };
+const EDGE_TONE: Record<TopologyEdge['kind'], BadgeTone | undefined> = {
+  binding: undefined,
+  'dead-letter': 'err',
+  alternate: 'warn',
+  shovel: 'info',
+};
+const EDGE_LABEL: Record<TopologyEdge['kind'], string> = {
+  binding: 'Binding',
+  'dead-letter': 'Dead-letter',
+  alternate: 'Alternate exchange',
+  shovel: 'Shovel',
+};
 const KIND_LABEL = { exchange: 'Exchange', queue: 'Queue', remote: 'Remote' } as const;
 
 export function DetailsPanel({
@@ -46,7 +56,9 @@ export function DetailsPanel({
   const header = node ? (
     <>
       <span className="badge-row">
-        <Badge tone={node.kind === 'exchange' ? 'accent' : undefined}>{KIND_LABEL[node.kind]}</Badge>
+        <Badge tone={node.kind === 'exchange' ? 'accent' : undefined}>
+          {KIND_LABEL[node.kind]}
+        </Badge>
         <Badge>{node.type}</Badge>
         {node.missing && <Badge tone="err">Missing</Badge>}
       </span>
@@ -59,7 +71,8 @@ export function DetailsPanel({
         <Badge tone={EDGE_TONE[edge.kind]}>{EDGE_LABEL[edge.kind]}</Badge>
       </span>
       <h2 className="topo__panel-route">
-        <span className="mono">{displayName(source)}</span> to <span className="mono">{displayName(target)}</span>
+        <span className="mono">{displayName(source)}</span> to{' '}
+        <span className="mono">{displayName(target)}</span>
       </h2>
     </>
   ) : (
@@ -69,10 +82,37 @@ export function DetailsPanel({
   return (
     <SidePanel label="Details" header={header} onClose={onClose}>
       {node && (
-        <NodeDetails connId={connId} node={node} topology={topology} byId={byId} store={store} focus={focus} onFocus={onFocus} onSelectNode={onSelectNode} onSimulate={onSimulate} />
+        <NodeDetails
+          connId={connId}
+          node={node}
+          topology={topology}
+          byId={byId}
+          store={store}
+          focus={focus}
+          onFocus={onFocus}
+          onSelectNode={onSelectNode}
+          onSimulate={onSimulate}
+        />
       )}
-      {edge && source && target && <EdgeDetails connId={connId} edge={edge} source={source} target={target} onSelectNode={onSelectNode} />}
-      {access.writable && <DangerZone connId={connId} environment={access.environment} node={node} edge={edge} byId={byId} onDone={onClose} />}
+      {edge && source && target && (
+        <EdgeDetails
+          connId={connId}
+          edge={edge}
+          source={source}
+          target={target}
+          onSelectNode={onSelectNode}
+        />
+      )}
+      {access.writable && (
+        <DangerZone
+          connId={connId}
+          environment={access.environment}
+          node={node}
+          edge={edge}
+          byId={byId}
+          onDone={onClose}
+        />
+      )}
     </SidePanel>
   );
 }

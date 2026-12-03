@@ -25,7 +25,14 @@ export function Topbar({ current }: { current: ConnectionSummary | undefined }) 
       )}
       <div className="topbar__spacer" />
       {readOnly && (
-        <Badge tone="warn" title={meta.data?.readOnly ? 'This rabbit-ui server is read-only' : 'This connection is read-only'}>
+        <Badge
+          tone="warn"
+          title={
+            meta.data?.readOnly
+              ? 'This rabbit-ui server is read-only'
+              : 'This connection is read-only'
+          }
+        >
           <Lock size={12} /> Read-only
         </Badge>
       )}
@@ -72,7 +79,13 @@ function ConnectionSwitcher({ current }: { current: ConnectionSummary | undefine
 }
 
 function EnvDot({ connection }: { connection: ConnectionSummary }) {
-  return <span className="env-dot" style={{ background: envColor(connection.environment, connection.color) }} aria-hidden />;
+  return (
+    <span
+      className="env-dot"
+      style={{ background: envColor(connection.environment, connection.color) }}
+      aria-hidden
+    />
+  );
 }
 
 function VhostSwitcher({ connId }: { connId: string }) {
@@ -111,7 +124,12 @@ function ThemeToggle() {
   const { theme, setTheme } = useSettings();
   const next = theme === 'dark' ? 'light' : 'dark';
   return (
-    <button className="btn btn--ghost btn--icon" onClick={() => setTheme(next)} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
+    <button
+      className="btn btn--ghost btn--icon"
+      onClick={() => setTheme(next)}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+    >
       {theme === 'dark' ? <Sun /> : <Moon />}
     </button>
   );

@@ -14,7 +14,10 @@ export const RemoteNode = memo(function RemoteNode({ data }: NodeProps<GraphNode
         <span className="tnode__kind">Remote {remote?.object}</span>
         {remote?.note && (
           <span className="tnode__flags">
-            <span className="tnode__flag tnode__flag--warn" title="The shovel declares it when it starts">
+            <span
+              className="tnode__flag tnode__flag--warn"
+              title="The shovel declares it when it starts"
+            >
               {remote.note}
             </span>
           </span>

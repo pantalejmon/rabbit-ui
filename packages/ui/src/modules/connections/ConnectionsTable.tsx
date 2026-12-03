@@ -6,7 +6,10 @@ import { envColor } from '@platform/connections/environment';
 import { DEFAULT_SECTION, sectionHref } from '@platform/shell/navigation';
 import { Badge } from '@platform/ui/Badge';
 
-const SOURCE_LABEL: Record<ConnectionSummary['source'], string> = { config: 'Config file', user: 'Added here' };
+const SOURCE_LABEL: Record<ConnectionSummary['source'], string> = {
+  config: 'Config file',
+  user: 'Added here',
+};
 
 export function ConnectionsTable({
   connections,
@@ -39,7 +42,11 @@ export function ConnectionsTable({
             <tr key={c.id}>
               <td>
                 <Link href={sectionHref(c.id, DEFAULT_SECTION)} className="cell-primary">
-                  <span className="env-dot" style={{ background: envColor(c.environment, c.color) }} aria-hidden />
+                  <span
+                    className="env-dot"
+                    style={{ background: envColor(c.environment, c.color) }}
+                    aria-hidden
+                  />
                   {c.name}
                 </Link>
               </td>
@@ -54,15 +61,31 @@ export function ConnectionsTable({
                 </span>
               </td>
               <td className="mono text-2">{c.managementUrl}</td>
-              <td className="mono text-2">{c.auth.type === 'basic' ? c.auth.username : c.auth.type === 'bearer' ? 'OAuth 2 token' : '—'}</td>
+              <td className="mono text-2">
+                {c.auth.type === 'basic'
+                  ? c.auth.username
+                  : c.auth.type === 'bearer'
+                    ? 'OAuth 2 token'
+                    : '—'}
+              </td>
               <td className="text-2">{SOURCE_LABEL[c.source]}</td>
               <td className="r nowrap">
                 {c.source === 'user' && canEdit && (
                   <>
-                    <button className="btn btn--ghost btn--icon btn--sm" aria-label={`Edit ${c.name}`} title="Edit" onClick={() => onEdit(c)}>
+                    <button
+                      className="btn btn--ghost btn--icon btn--sm"
+                      aria-label={`Edit ${c.name}`}
+                      title="Edit"
+                      onClick={() => onEdit(c)}
+                    >
                       <Pencil />
                     </button>
-                    <button className="btn btn--ghost btn--icon btn--sm" aria-label={`Remove ${c.name}`} title="Remove" onClick={() => onRemove(c)}>
+                    <button
+                      className="btn btn--ghost btn--icon btn--sm"
+                      aria-label={`Remove ${c.name}`}
+                      title="Remove"
+                      onClick={() => onRemove(c)}
+                    >
                       <Trash2 />
                     </button>
                   </>

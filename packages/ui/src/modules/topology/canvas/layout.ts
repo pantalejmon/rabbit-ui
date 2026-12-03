@@ -40,9 +40,14 @@ function getWorker(): Worker {
     worker.onmessage = (e: MessageEvent<{ id: number; result?: ElkNode; error?: string }>) => {
       const p = pending.get(e.data.id);
       pending.delete(e.data.id);
-      if (!p) return;
-      if (e.data.result) p.resolve(e.data.result);
-      else p.reject(new Error(e.data.error ?? 'layout failed'));
+      if (!p) {
+        return;
+      }
+      if (e.data.result) {
+        p.resolve(e.data.result);
+      } else {
+        p.reject(new Error(e.data.error ?? 'layout failed'));
+      }
     };
   }
   return worker;
@@ -66,7 +71,9 @@ export function computeLayout(input: LayoutInput): Promise<Positions> {
     getWorker().postMessage({ id, graph });
   }).then((result) => {
     const positions: Positions = new Map();
-    for (const c of result.children ?? []) positions.set(c.id, { x: c.x ?? 0, y: c.y ?? 0 });
+    for (const c of result.children ?? []) {
+      positions.set(c.id, { x: c.x ?? 0, y: c.y ?? 0 });
+    }
     return positions;
   });
 }

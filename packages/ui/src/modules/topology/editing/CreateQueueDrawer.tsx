@@ -15,7 +15,11 @@ import { parseArguments, type ArgumentRow } from './raw-arguments';
 
 const QUEUE_KINDS: readonly QueueKind[] = ['classic', 'quorum', 'stream'];
 
-const KIND_LABEL: Record<QueueKind, string> = { classic: 'Classic', quorum: 'Quorum', stream: 'Stream' };
+const KIND_LABEL: Record<QueueKind, string> = {
+  classic: 'Classic',
+  quorum: 'Quorum',
+  stream: 'Stream',
+};
 
 const KIND_HINT: Record<QueueKind, string> = {
   quorum: 'Replicated and durable. The default choice for messages that matter.',
@@ -59,14 +63,25 @@ export function CreateQueueDrawer({
     return a;
   }, [raw, values, specs]);
   // only classic queues may be transient or auto-delete
-  const draft = { name, type: kind, durable: kind === 'classic' ? durable : true, autoDelete: kind === 'classic' ? autoDelete : false, arguments: args };
+  const draft = {
+    name,
+    type: kind,
+    durable: kind === 'classic' ? durable : true,
+    autoDelete: kind === 'classic' ? autoDelete : false,
+    arguments: args,
+  };
   const issues = validateQueue(draft);
 
   const create = useMutation({
     mutationFn: async () => {
       await topologyApi.createQueue(connId, vhost, name, draft);
       if (bindTo) {
-        await topologyApi.createBinding(connId, { vhost, source: bindTo, destinationType: 'queue', destination: name }, bindKey, {});
+        await topologyApi.createBinding(
+          connId,
+          { vhost, source: bindTo, destinationType: 'queue', destination: name },
+          bindKey,
+          {},
+        );
       }
     },
     onSuccess: () => onCreated(name),
@@ -84,7 +99,11 @@ export function CreateQueueDrawer({
           <button className="btn btn--ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn btn--primary" disabled={issues.some((i) => i.severity === 'error') || create.isPending} onClick={() => create.mutate()}>
+          <button
+            className="btn btn--primary"
+            disabled={issues.some((i) => i.severity === 'error') || create.isPending}
+            onClick={() => create.mutate()}
+          >
             Create queue
           </button>
         </>
@@ -92,7 +111,13 @@ export function CreateQueueDrawer({
     >
       <section className="form-section">
         <Field label="Name">
-          <input className="input input--mono" value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="orders.created" />
+          <input
+            className="input input--mono"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+            placeholder="orders.created"
+          />
           <EditIssues issues={issues} field="name" />
         </Field>
         <Field label="Type" hint={KIND_HINT[kind]}>
@@ -107,10 +132,20 @@ export function CreateQueueDrawer({
         {kind === 'classic' && (
           <div className="check-row">
             <label className="check">
-              <input type="checkbox" checked={durable} onChange={(e) => setDurable(e.target.checked)} /> Durable
+              <input
+                type="checkbox"
+                checked={durable}
+                onChange={(e) => setDurable(e.target.checked)}
+              />{' '}
+              Durable
             </label>
             <label className="check">
-              <input type="checkbox" checked={autoDelete} onChange={(e) => setAutoDelete(e.target.checked)} /> Auto-delete
+              <input
+                type="checkbox"
+                checked={autoDelete}
+                onChange={(e) => setAutoDelete(e.target.checked)}
+              />{' '}
+              Auto-delete
             </label>
           </div>
         )}
@@ -140,7 +175,11 @@ export function CreateQueueDrawer({
         <h3 className="form-section__title">Bind right away</h3>
         <div className="form-grid">
           <Field label="Exchange" optional>
-            <select className="input input--mono" value={bindTo} onChange={(e) => setBindTo(e.target.value)}>
+            <select
+              className="input input--mono"
+              value={bindTo}
+              onChange={(e) => setBindTo(e.target.value)}
+            >
               <option value="">Do not bind</option>
               {exchanges
                 .filter((x) => x.name && !x.missing && !x.builtin)
@@ -152,7 +191,13 @@ export function CreateQueueDrawer({
             </select>
           </Field>
           <Field label="Routing key">
-            <input className="input input--mono" value={bindKey} onChange={(e) => setBindKey(e.target.value)} disabled={!bindTo} placeholder="order.#" />
+            <input
+              className="input input--mono"
+              value={bindKey}
+              onChange={(e) => setBindKey(e.target.value)}
+              disabled={!bindTo}
+              placeholder="order.#"
+            />
           </Field>
         </div>
         {issues

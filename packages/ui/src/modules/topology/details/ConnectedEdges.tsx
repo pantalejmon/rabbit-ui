@@ -2,7 +2,12 @@ import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/co
 import { EdgeSwatch } from '../canvas/EdgeSwatch';
 import { PanelSection } from './SidePanel';
 
-const KIND_LABEL: Record<TopologyEdge['kind'], string> = { binding: 'Binding', 'dead-letter': 'Dead-letter', alternate: 'Alternate', shovel: 'Shovel' };
+const KIND_LABEL: Record<TopologyEdge['kind'], string> = {
+  binding: 'Binding',
+  'dead-letter': 'Dead-letter',
+  alternate: 'Alternate',
+  shovel: 'Shovel',
+};
 
 function edgeNote(edge: TopologyEdge): string {
   if (edge.kind !== 'binding') {

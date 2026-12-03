@@ -33,18 +33,20 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <LucideProvider size={ICON_SIZE_PX} strokeWidth={ICON_STROKE}>
-      <SettingsProvider>
-        <Shell>
-          <Switch>
-            <Route path="/" component={Home} />
-            <Route path="/connections" component={ConnectionsPage} />
-            <Route path="/c/:conn/:section">{(params) => <SectionPage connId={params.conn} sectionId={params.section} />}</Route>
-            <Route>
-              <Redirect to="/" />
-            </Route>
-          </Switch>
-        </Shell>
-      </SettingsProvider>
+        <SettingsProvider>
+          <Shell>
+            <Switch>
+              <Route path="/" component={Home} />
+              <Route path="/connections" component={ConnectionsPage} />
+              <Route path="/c/:conn/:section">
+                {(params) => <SectionPage connId={params.conn} sectionId={params.section} />}
+              </Route>
+              <Route>
+                <Redirect to="/" />
+              </Route>
+            </Switch>
+          </Shell>
+        </SettingsProvider>
       </LucideProvider>
     </QueryClientProvider>
   );

@@ -15,7 +15,9 @@ export interface ImportOutcome {
 }
 
 export function exportShovels(rows: readonly ShovelRow[]): ExportedShovel[] {
-  return rows.flatMap((r) => (r.definition ? [{ vhost: r.vhost, name: r.name, value: r.definition }] : []));
+  return rows.flatMap((r) =>
+    r.definition ? [{ vhost: r.vhost, name: r.name, value: r.definition }] : [],
+  );
 }
 
 /** Saves each shovel of an export file; one failure does not stop the others. */
@@ -30,7 +32,9 @@ export async function importShovels(
     return [{ label: 'File', error: `Not valid JSON: ${(e as Error).message}` }];
   }
   if (!Array.isArray(data)) {
-    return [{ label: 'File', error: 'Expected a list of { vhost, name, value }, as written by Export.' }];
+    return [
+      { label: 'File', error: 'Expected a list of { vhost, name, value }, as written by Export.' },
+    ];
   }
   const outcomes: ImportOutcome[] = [];
   for (const item of data as ExportedShovel[]) {

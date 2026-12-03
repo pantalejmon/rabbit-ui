@@ -6,7 +6,11 @@ import { detectCapabilities, type Capabilities } from '@rabbit-ui/core/capabilit
 import type { ConnectionInput, ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
-import { connectionConfigSchema, slugify, type ConnectionConfig } from '../../platform/config/config.js';
+import {
+  connectionConfigSchema,
+  slugify,
+  type ConnectionConfig,
+} from '../../platform/config/config.js';
 import { AppError } from '../../platform/http/app-error.js';
 import { amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
 import { createClient } from './management-client-factory.js';
@@ -33,10 +37,14 @@ export class ConnectionRegistry {
     configConnections: ConnectionConfig[],
     private readonly options: { dataDir?: string | undefined; allowEdit: boolean },
   ) {
-    for (const c of configConnections) this.entries.set(c.id, { config: c, source: 'config' });
+    for (const c of configConnections) {
+      this.entries.set(c.id, { config: c, source: 'config' });
+    }
     this.file = options.dataDir ? join(options.dataDir, 'connections.json') : undefined;
     for (const c of this.loadUserConnections()) {
-      if (!this.entries.has(c.id)) this.entries.set(c.id, { config: c, source: 'user' });
+      if (!this.entries.has(c.id)) {
+        this.entries.set(c.id, { config: c, source: 'user' });
+      }
     }
   }
 
@@ -70,13 +78,16 @@ export class ConnectionRegistry {
   knownCredentials(): KnownCredential[] {
     const out: KnownCredential[] = [];
     for (const { config: c } of this.entries.values()) {
-      if (!c.amqpUrl) continue;
+      if (!c.amqpUrl) {
+        continue;
+      }
       try {
         const p = parseAmqpUri(c.amqpUrl);
         const username = p.username ?? c.username;
         const password = p.password ?? c.password;
-        if (p.host && username && password !== undefined)
+        if (p.host && username && password !== undefined) {
           out.push({ host: p.host, port: p.port, username, password });
+        }
       } catch {
         /* invalid amqpUrl – ignore */
       }
@@ -87,7 +98,9 @@ export class ConnectionRegistry {
   /** AMQP URL with credentials for the event watcher, when the connection has one. */
   eventsUrl(id: string): string | undefined {
     const c = this.entry(id).config;
-    if (!c.amqpUrl) return undefined;
+    if (!c.amqpUrl) {
+      return undefined;
+    }
     return amqpUrlWithCredentials(c.amqpUrl, c.username, c.password);
   }
 
@@ -144,8 +157,9 @@ export class ConnectionRegistry {
       ...input,
       id: input.id ?? this.uniqueId(slugify(input.name)),
     });
-    if (this.entries.has(config.id))
+    if (this.entries.has(config.id)) {
       throw new AppError('conflict', `Connection "${config.id}" already exists`);
+    }
     this.entries.set(config.id, { config, source: 'user' });
     await this.save();
     return this.get(config.id);
@@ -180,7 +194,9 @@ export class ConnectionRegistry {
 
   private entry(id: string): Entry {
     const e = this.entries.get(id);
-    if (!e) throw new AppError('not_found', `Unknown connection "${id}"`);
+    if (!e) {
+      throw new AppError('not_found', `Unknown connection "${id}"`);
+    }
     return e;
   }
 
@@ -192,12 +208,16 @@ export class ConnectionRegistry {
 
   private uniqueId(base: string): string {
     let id = base;
-    for (let i = 2; this.entries.has(id); i++) id = `${base}-${i}`;
+    for (let i = 2; this.entries.has(id); i++) {
+      id = `${base}-${i}`;
+    }
     return id;
   }
 
   private loadUserConnections(): ConnectionConfig[] {
-    if (!this.file) return [];
+    if (!this.file) {
+      return [];
+    }
     let text: string;
     try {
       text = readFileSync(this.file, 'utf8');
@@ -212,7 +232,9 @@ export class ConnectionRegistry {
   }
 
   private async save() {
-    if (!this.file || !this.options.dataDir) return;
+    if (!this.file || !this.options.dataDir) {
+      return;
+    }
     const users = [...this.entries.values()]
       .filter((e) => e.source === 'user')
       .map((e) => e.config);

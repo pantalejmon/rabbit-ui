@@ -1,7 +1,6 @@
 import { MASK, buildAmqpUri, parseAmqpUri, type AmqpUriParts } from './amqp-uri.js';
 import type { ShovelValue } from './form.js';
 
-
 export interface KnownCredential {
   host: string;
   port?: number | undefined;
@@ -52,7 +51,9 @@ export function restoreMaskedPasswords(
     } catch {
       return uri;
     }
-    if (p.password !== MASK) return uri;
+    if (p.password !== MASK) {
+      return uri;
+    }
     const fromPrev = prevUris.find((q) => q.password !== undefined && samePlace(p, q));
     const fromKnown = known.find((k) => samePlace(p, k));
     const password = fromPrev?.password ?? fromKnown?.password;
@@ -65,8 +66,11 @@ export function restoreMaskedPasswords(
   const value: ShovelValue = { ...next };
   for (const key of ['src-uri', 'dest-uri']) {
     const u = next[key];
-    if (typeof u === 'string') value[key] = fix(u);
-    else if (Array.isArray(u)) value[key] = u.map((x) => fix(String(x)));
+    if (typeof u === 'string') {
+      value[key] = fix(u);
+    } else if (Array.isArray(u)) {
+      value[key] = u.map((x) => fix(String(x)));
+    }
   }
   return { value, unresolved };
 }

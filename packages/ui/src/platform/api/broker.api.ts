@@ -13,9 +13,12 @@ export type QueueDetail = Queue & { consumer_details?: ConsumerDetail[] };
 
 /** Read-only broker objects used by several modules (pickers, previews). */
 export const brokerApi = {
-  queues: (connId: string, vhost: string) => request<Queue[]>('GET', `${connectionPath(connId)}/queues${query({ vhost })}`),
-  exchanges: (connId: string, vhost: string) => request<Exchange[]>('GET', `${connectionPath(connId)}/exchanges${query({ vhost })}`),
+  queues: (connId: string, vhost: string) =>
+    request<Queue[]>('GET', `${connectionPath(connId)}/queues${query({ vhost })}`),
+  exchanges: (connId: string, vhost: string) =>
+    request<Exchange[]>('GET', `${connectionPath(connId)}/exchanges${query({ vhost })}`),
   queue: (connId: string, vhost: string, name: string) =>
     request<QueueDetail>('GET', `${connectionPath(connId)}/queue${query({ vhost, name })}`),
-  topology: (connId: string, vhost: string) => request<Topology>('GET', `${connectionPath(connId)}/topology${query({ vhost })}`),
+  topology: (connId: string, vhost: string) =>
+    request<Topology>('GET', `${connectionPath(connId)}/topology${query({ vhost })}`),
 };

@@ -26,7 +26,11 @@ const bindingRef = {
   destinationType: z.enum(['queue', 'exchange']),
   destination: z.string().min(1),
 };
-const bindingBody = z.object({ ...bindingRef, routingKey: z.string().default(''), arguments: args });
+const bindingBody = z.object({
+  ...bindingRef,
+  routingKey: z.string().default(''),
+  arguments: args,
+});
 const bindingDeleteQuery = z.object({ ...bindingRef, propertiesKey: z.string() });
 
 type ObjectParams = { id: string; vhost: string; name: string };
@@ -35,37 +39,55 @@ type Flags = { ifUnused?: string; ifEmpty?: string };
 const flag = (v: string | undefined) => v === '1' || v === 'true';
 
 export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEditService): void {
-  app.put<{ Params: ObjectParams }>('/api/connections/:id/exchanges/:vhost/:name', async (req, reply) => {
-    const { id, vhost, name } = req.params;
-    await objects.createExchange(id, vhost, name, parse(exchangeBody, req.body));
-    reply.code(201);
-    return { ok: true };
-  });
+  app.put<{ Params: ObjectParams }>(
+    '/api/connections/:id/exchanges/:vhost/:name',
+    async (req, reply) => {
+      const { id, vhost, name } = req.params;
+      await objects.createExchange(id, vhost, name, parse(exchangeBody, req.body));
+      reply.code(201);
+      return { ok: true };
+    },
+  );
 
-  app.delete<{ Params: ObjectParams; Querystring: Flags }>('/api/connections/:id/exchanges/:vhost/:name', async (req, reply) => {
-    const { id, vhost, name } = req.params;
-    await objects.deleteExchange(id, vhost, name, flag(req.query.ifUnused));
-    reply.code(204);
-  });
+  app.delete<{ Params: ObjectParams; Querystring: Flags }>(
+    '/api/connections/:id/exchanges/:vhost/:name',
+    async (req, reply) => {
+      const { id, vhost, name } = req.params;
+      await objects.deleteExchange(id, vhost, name, flag(req.query.ifUnused));
+      reply.code(204);
+    },
+  );
 
-  app.put<{ Params: ObjectParams }>('/api/connections/:id/queues/:vhost/:name', async (req, reply) => {
-    const { id, vhost, name } = req.params;
-    await objects.createQueue(id, vhost, name, parse(queueBody, req.body));
-    reply.code(201);
-    return { ok: true };
-  });
+  app.put<{ Params: ObjectParams }>(
+    '/api/connections/:id/queues/:vhost/:name',
+    async (req, reply) => {
+      const { id, vhost, name } = req.params;
+      await objects.createQueue(id, vhost, name, parse(queueBody, req.body));
+      reply.code(201);
+      return { ok: true };
+    },
+  );
 
-  app.delete<{ Params: ObjectParams; Querystring: Flags }>('/api/connections/:id/queues/:vhost/:name', async (req, reply) => {
-    const { id, vhost, name } = req.params;
-    await objects.deleteQueue(id, vhost, name, { ifEmpty: flag(req.query.ifEmpty), ifUnused: flag(req.query.ifUnused) });
-    reply.code(204);
-  });
+  app.delete<{ Params: ObjectParams; Querystring: Flags }>(
+    '/api/connections/:id/queues/:vhost/:name',
+    async (req, reply) => {
+      const { id, vhost, name } = req.params;
+      await objects.deleteQueue(id, vhost, name, {
+        ifEmpty: flag(req.query.ifEmpty),
+        ifUnused: flag(req.query.ifUnused),
+      });
+      reply.code(204);
+    },
+  );
 
-  app.delete<{ Params: ObjectParams }>('/api/connections/:id/queues/:vhost/:name/contents', async (req, reply) => {
-    const { id, vhost, name } = req.params;
-    await objects.purgeQueue(id, vhost, name);
-    reply.code(204);
-  });
+  app.delete<{ Params: ObjectParams }>(
+    '/api/connections/:id/queues/:vhost/:name/contents',
+    async (req, reply) => {
+      const { id, vhost, name } = req.params;
+      await objects.purgeQueue(id, vhost, name);
+      reply.code(204);
+    },
+  );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/bindings', async (req, reply) => {
     const { routingKey, arguments: bindingArgs, ...ref } = parse(bindingBody, req.body);

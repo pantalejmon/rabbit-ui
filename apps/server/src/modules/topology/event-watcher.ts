@@ -75,11 +75,15 @@ export class EventWatcher {
       autoDelete: true,
       durable: false,
     });
-    for (const key of TOPOLOGY_KEYS) await ch.bindQueue(queue, EVENT_EXCHANGE, key);
+    for (const key of TOPOLOGY_KEYS) {
+      await ch.bindQueue(queue, EVENT_EXCHANGE, key);
+    }
     await ch.consume(
       queue,
       (msg) => {
-        if (!msg) return;
+        if (!msg) {
+          return;
+        }
         const headers = msg.properties.headers ?? {};
         const vhost = headers.vhost;
         this.handlers.onEvent({
@@ -97,7 +101,9 @@ export class EventWatcher {
   }
 
   private fail(err: Error) {
-    if (this.closed || this.state.status === 'failed') return;
+    if (this.closed || this.state.status === 'failed') {
+      return;
+    }
     const reason = /NOT_FOUND/.test(err.message)
       ? `Exchange ${EVENT_EXCHANGE} not found in the AMQP URL's vhost (rabbitmq_event_exchange disabled or configured for another vhost)`
       : /ACCESS_REFUSED|403/.test(err.message)

@@ -9,7 +9,12 @@ import { POLL_INTERVALS, useSettings, type PollInterval } from './settings';
 
 type ConnectionState = 'none' | 'connecting' | 'connected' | 'unreachable';
 
-const STATE_TONE: Record<ConnectionState, Tone> = { none: 'off', connecting: 'warn', connected: 'ok', unreachable: 'err' };
+const STATE_TONE: Record<ConnectionState, Tone> = {
+  none: 'off',
+  connecting: 'warn',
+  connected: 'ok',
+  unreachable: 'err',
+};
 const STATE_LABEL: Record<ConnectionState, string> = {
   none: 'No connection',
   connecting: 'Connecting',
@@ -19,7 +24,13 @@ const STATE_LABEL: Record<ConnectionState, string> = {
 
 export function StatusBar({ connection }: { connection: ConnectionSummary | undefined }) {
   const caps = useCapabilities(connection?.id);
-  const state: ConnectionState = !connection ? 'none' : caps.isError ? 'unreachable' : caps.isSuccess ? 'connected' : 'connecting';
+  const state: ConnectionState = !connection
+    ? 'none'
+    : caps.isError
+      ? 'unreachable'
+      : caps.isSuccess
+        ? 'connected'
+        : 'connecting';
   const broker = caps.data?.broker;
   const user = caps.data?.user;
 
@@ -35,9 +46,14 @@ export function StatusBar({ connection }: { connection: ConnectionSummary | unde
           {broker.erlangVersion && <span className="text-3">Erlang {broker.erlangVersion}</span>}
         </span>
       )}
-      {broker?.clusterName && <span className="statusbar__item statusbar__optional">{broker.clusterName}</span>}
+      {broker?.clusterName && (
+        <span className="statusbar__item statusbar__optional">{broker.clusterName}</span>
+      )}
       {user && (
-        <span className="statusbar__item statusbar__optional" title={`Tags: ${user.tags.join(', ') || 'none'}`}>
+        <span
+          className="statusbar__item statusbar__optional"
+          title={`Tags: ${user.tags.join(', ') || 'none'}`}
+        >
           {user.name}
         </span>
       )}
@@ -53,7 +69,11 @@ function RefreshControl() {
   return (
     <label className="statusbar__item">
       Refresh
-      <select value={pollMs} onChange={(e) => setPollMs(Number(e.target.value) as PollInterval)} aria-label="Refresh interval">
+      <select
+        value={pollMs}
+        onChange={(e) => setPollMs(Number(e.target.value) as PollInterval)}
+        aria-label="Refresh interval"
+      >
         {POLL_INTERVALS.map((ms) => (
           <option key={ms} value={ms}>
             {ms === 0 ? 'Paused' : `${ms / 1000} s`}

@@ -42,5 +42,14 @@ export function CreateObject({
       />
     );
   }
-  return <CreateQueueDrawer connId={connId} vhost={vhost} defaultKind={defaultKind} exchanges={exchanges} onClose={onClose} onCreated={(name) => onCreated(queueId(vhost, name))} />;
+  return (
+    <CreateQueueDrawer
+      connId={connId}
+      vhost={vhost}
+      defaultKind={defaultKind}
+      exchanges={exchanges}
+      onClose={onClose}
+      onCreated={(name) => onCreated(queueId(vhost, name))}
+    />
+  );
 }

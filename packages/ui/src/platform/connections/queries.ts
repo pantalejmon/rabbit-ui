@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { connectionsApi } from './connections.api';
 
 /** Shared query hooks – one cache key per resource so every component reads the same data. */
-export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: connectionsApi.meta, staleTime: Infinity });
+export const useMeta = () =>
+  useQuery({ queryKey: ['meta'], queryFn: connectionsApi.meta, staleTime: Infinity });
 
-export const useConnections = () => useQuery({ queryKey: ['connections'], queryFn: connectionsApi.list });
+export const useConnections = () =>
+  useQuery({ queryKey: ['connections'], queryFn: connectionsApi.list });
 
 export const useCapabilities = (connId: string | undefined) =>
   useQuery({

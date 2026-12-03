@@ -2,14 +2,24 @@ import type { Topology } from '@rabbit-ui/core/topology/model';
 import { StatusDot } from '@platform/ui/StatusDot';
 
 /** Problems found in the topology (missing targets, cycles …); clicking one selects the object. */
-export function FindingsPanel({ warnings, onSelectNode }: { warnings: Topology['warnings']; onSelectNode: (id: string) => void }) {
+export function FindingsPanel({
+  warnings,
+  onSelectNode,
+}: {
+  warnings: Topology['warnings'];
+  onSelectNode: (id: string) => void;
+}) {
   return (
     <ul className="topo__findings" aria-label="Findings">
       {warnings.map((warning, i) => {
         const target = warning.nodeIds[0];
         return (
           <li key={i}>
-            <button className="topo__finding" onClick={() => target && onSelectNode(target)} disabled={!target}>
+            <button
+              className="topo__finding"
+              onClick={() => target && onSelectNode(target)}
+              disabled={!target}
+            >
               <StatusDot tone={warning.code === 'missing-target' ? 'err' : 'warn'} />
               <span>{warning.message}</span>
             </button>

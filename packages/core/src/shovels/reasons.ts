@@ -1,4 +1,3 @@
-
 export interface ReasonExplanation {
   /** Short, human headline. */
   title: string;
@@ -120,7 +119,9 @@ const RULES: Rule[] = [
 ];
 
 export function explainShovelReason(reason: string | undefined): ReasonExplanation | undefined {
-  if (!reason) return undefined;
+  if (!reason) {
+    return undefined;
+  }
   const side = /source|src/i.test(reason)
     ? 'source'
     : /destination|dest/i.test(reason)

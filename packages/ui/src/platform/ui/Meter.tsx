@@ -14,9 +14,21 @@ export function Meter({
 }) {
   return (
     <div className="meter" data-level={level}>
-      <div className="meter__track" role="meter" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+      <div
+        className="meter__track"
+        role="meter"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div className="meter__fill" style={{ width: `${percent ?? 0}%` }} />
-        {limitPercent !== undefined && <div className="meter__limit" style={{ left: `${limitPercent}%` }} title="Alarm threshold" />}
+        {limitPercent !== undefined && (
+          <div
+            className="meter__limit"
+            style={{ left: `${limitPercent}%` }}
+            title="Alarm threshold"
+          />
+        )}
       </div>
       <span className="meter__value">{label}</span>
     </div>

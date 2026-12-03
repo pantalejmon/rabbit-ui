@@ -2,7 +2,11 @@ import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 
 export type CommandFormat = 'json' | 'rabbitmqctl' | 'curl';
 
-export const COMMAND_FORMAT_LABEL: Record<CommandFormat, string> = { json: 'JSON', rabbitmqctl: 'rabbitmqctl', curl: 'curl' };
+export const COMMAND_FORMAT_LABEL: Record<CommandFormat, string> = {
+  json: 'JSON',
+  rabbitmqctl: 'rabbitmqctl',
+  curl: 'curl',
+};
 
 const DEFAULT_MANAGEMENT_URL = 'http://localhost:15672';
 

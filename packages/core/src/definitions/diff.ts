@@ -84,7 +84,9 @@ function shape(kind: DefinitionKind, o: AnyRecord): unknown {
 }
 
 function canonical(v: unknown): string {
-  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (Array.isArray(v)) {
+    return `[${v.map(canonical).join(',')}]`;
+  }
   if (v && typeof v === 'object') {
     return `{${Object.keys(v as AnyRecord)
       .sort()
@@ -108,16 +110,18 @@ export function diffDefinitions(incoming: Definitions, current: Definitions): Di
   const out: DiffItem[] = [];
   for (const [list, kind] of LISTS) {
     const now = new Map<string, AnyRecord>();
-    for (const o of (current[list] as AnyRecord[] | undefined) ?? [])
+    for (const o of (current[list] as AnyRecord[] | undefined) ?? []) {
       now.set(definitionKey(kind, o), o);
+    }
     for (const o of (incoming[list] as AnyRecord[] | undefined) ?? []) {
       const key = definitionKey(kind, o);
       const existing = now.get(key);
       let status: DiffStatus = 'create';
       let detail: string | undefined;
       if (existing) {
-        if (canonical(shape(kind, o)) === canonical(shape(kind, existing))) status = 'same';
-        else if (kind === 'queue' || kind === 'exchange') {
+        if (canonical(shape(kind, o)) === canonical(shape(kind, existing))) {
+          status = 'same';
+        } else if (kind === 'queue' || kind === 'exchange') {
           status = 'conflict';
           detail = `Exists with different properties. RabbitMQ keeps the existing one and silently skips it on import (reports success). Delete and recreate to apply.`;
         } else {
@@ -153,7 +157,9 @@ export function selectDefinitions(defs: Definitions, selected: ReadonlySet<strin
     const items = (defs[list] as AnyRecord[] | undefined)?.filter((o) =>
       selected.has(`${kind}:${definitionKey(kind, o)}`),
     );
-    if (items?.length) (out as AnyRecord)[list] = items;
+    if (items?.length) {
+      (out as AnyRecord)[list] = items;
+    }
   }
   return out;
 }

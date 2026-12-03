@@ -1,5 +1,12 @@
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { Binding, Exchange, Policy, Queue, RuntimeParameter, ShovelStatus } from '@rabbit-ui/core/management/resources';
+import type {
+  Binding,
+  Exchange,
+  Policy,
+  Queue,
+  RuntimeParameter,
+  ShovelStatus,
+} from '@rabbit-ui/core/management/resources';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
 import { mergeShovels } from '@rabbit-ui/core/shovels/list';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
@@ -73,8 +80,9 @@ export async function fetchRaw(
       if (
         isManagementApiError(e) &&
         (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
-      )
+      ) {
         return [] as T[];
+      }
       throw e;
     });
   const maybe = <T>(p: Promise<T[]>) =>
@@ -82,8 +90,9 @@ export async function fetchRaw(
       if (
         isManagementApiError(e) &&
         (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
-      )
+      ) {
         return undefined;
+      }
       throw e;
     });
   const needStructure = structure || !previous;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildAmqpUri, checkAmqpUri, parseAmqpUri, redactAmqpUri } from '../src/shovels/amqp-uri.js';
+import {
+  buildAmqpUri,
+  checkAmqpUri,
+  parseAmqpUri,
+  redactAmqpUri,
+} from '../src/shovels/amqp-uri.js';
 import { emptyShovelForm, shovelFormFromValue, shovelValueFromForm } from '../src/shovels/form.js';
 import { explainShovelReason } from '../src/shovels/reasons.js';
 import { hasErrors, validateShovel } from '../src/shovels/validation.js';

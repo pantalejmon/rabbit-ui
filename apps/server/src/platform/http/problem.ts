@@ -15,8 +15,12 @@ export function toProblem(e: unknown): { status: number; body: ApiProblem } {
             ? 409
             : 502;
     const body: ApiProblem = { error: e.kind, message: e.message };
-    if (e.status !== undefined) body.upstreamStatus = e.status;
-    if (e.brokerReason !== undefined) body.brokerReason = e.brokerReason;
+    if (e.status !== undefined) {
+      body.upstreamStatus = e.status;
+    }
+    if (e.brokerReason !== undefined) {
+      body.brokerReason = e.brokerReason;
+    }
     return { status, body };
   }
   if (e instanceof AppError) {

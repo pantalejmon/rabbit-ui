@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { Background, BackgroundVariant, MiniMap, Panel, ReactFlow, type OnNodesChange } from '@xyflow/react';
+import {
+  Background,
+  BackgroundVariant,
+  MiniMap,
+  Panel,
+  ReactFlow,
+  type OnNodesChange,
+} from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
@@ -85,7 +92,12 @@ export function TopologyCanvas({
       maxZoom={MAX_ZOOM}
       onlyRenderVisibleElements={nodes.length > LARGE_GRAPH_NODES}
     >
-      <Background variant={BackgroundVariant.Dots} gap={DOT_GAP_PX} size={1.2} color="var(--canvas-dot)" />
+      <Background
+        variant={BackgroundVariant.Dots}
+        gap={DOT_GAP_PX}
+        size={1.2}
+        color="var(--canvas-dot)"
+      />
       <Panel position="top-left">
         <ZoomControls onFit={handlers.onFit} />
       </Panel>

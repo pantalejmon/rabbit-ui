@@ -7,11 +7,28 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
     return <p className="text-3 small">Collecting samples…</p>;
   }
   const max = Math.max(...values, 1);
-  const points = values.map((v, i) => [(i / (values.length - 1)) * VIEW_WIDTH, VIEW_HEIGHT - (v / max) * (VIEW_HEIGHT - 2) - 1] as const);
-  const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join('');
+  const points = values.map(
+    (v, i) =>
+      [
+        (i / (values.length - 1)) * VIEW_WIDTH,
+        VIEW_HEIGHT - (v / max) * (VIEW_HEIGHT - 2) - 1,
+      ] as const,
+  );
+  const line = points
+    .map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`)
+    .join('');
   return (
-    <svg className="sparkline" viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={label}>
-      <path className="sparkline__area" d={`${line}L${VIEW_WIDTH},${VIEW_HEIGHT}L0,${VIEW_HEIGHT}Z`} />
+    <svg
+      className="sparkline"
+      viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={label}
+    >
+      <path
+        className="sparkline__area"
+        d={`${line}L${VIEW_WIDTH},${VIEW_HEIGHT}L0,${VIEW_HEIGHT}Z`}
+      />
       <path className="sparkline__line" d={line} />
     </svg>
   );

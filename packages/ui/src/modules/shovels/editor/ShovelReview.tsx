@@ -6,10 +6,19 @@ import { problemOf } from '@platform/api/http';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone';
-import { shovelsApi } from './shovels.api';
+import { shovelsApi } from '../shovels.api';
 
-const SEVERITY_TONE: Record<ShovelIssue['severity'], Tone> = { error: 'err', warning: 'warn', info: 'info' };
-const STEP_TONE: Record<ShovelCheckResult['steps'][number]['status'], Tone> = { ok: 'ok', fail: 'err', warn: 'warn', skip: 'off' };
+const SEVERITY_TONE: Record<ShovelIssue['severity'], Tone> = {
+  error: 'err',
+  warning: 'warn',
+  info: 'info',
+};
+const STEP_TONE: Record<ShovelCheckResult['steps'][number]['status'], Tone> = {
+  ok: 'ok',
+  fail: 'err',
+  warn: 'warn',
+  skip: 'off',
+};
 
 /** Validation of the form – everything except URI problems, which show under the field. */
 export function ShovelReview({ issues }: { issues: readonly ShovelIssue[] }) {
@@ -38,17 +47,28 @@ export function ShovelReview({ issues }: { issues: readonly ShovelIssue[] }) {
 }
 
 /** Connects to both ends from the rabbit-ui server and looks for the queue or exchange. */
-export function ConnectivityCheck({ connId, request }: { connId: string; request: ShovelCheckRequest }) {
+export function ConnectivityCheck({
+  connId,
+  request,
+}: {
+  connId: string;
+  request: ShovelCheckRequest;
+}) {
   const check = useMutation({ mutationFn: () => shovelsApi.check(connId, request) });
   return (
     <section className="side-section">
       <header className="side-section__header">
         <h3>Connectivity</h3>
         <button className="btn btn--sm" onClick={() => check.mutate()} disabled={check.isPending}>
-          <Plug className={check.isPending ? 'spin' : undefined} /> {check.isPending ? 'Checking…' : 'Check'}
+          <Plug className={check.isPending ? 'spin' : undefined} />{' '}
+          {check.isPending ? 'Checking…' : 'Check'}
         </button>
       </header>
-      {check.isIdle && <p className="text-2 small">Connects to both ends and looks for the queue or exchange. Nothing is created.</p>}
+      {check.isIdle && (
+        <p className="text-2 small">
+          Connects to both ends and looks for the queue or exchange. Nothing is created.
+        </p>
+      )}
       {check.isError && <ProblemNotice problem={problemOf(check.error)} />}
       {check.data && (
         <>
@@ -57,7 +77,9 @@ export function ConnectivityCheck({ connId, request }: { connId: string; request
               <li key={n}>
                 <StatusDot tone={STEP_TONE[step.status]} />
                 <span>
-                  <span className="text-2">{step.endpoint === 'source' ? 'Source: ' : 'Destination: '}</span>
+                  <span className="text-2">
+                    {step.endpoint === 'source' ? 'Source: ' : 'Destination: '}
+                  </span>
                   {step.message}
                   {step.hint && <span className="check-list__hint">{step.hint}</span>}
                 </span>

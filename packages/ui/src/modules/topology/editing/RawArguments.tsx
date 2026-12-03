@@ -13,19 +13,42 @@ export function RawArguments({
   keyPlaceholder?: string;
   addLabel?: string;
 }) {
-  const set = (index: number, patch: Partial<ArgumentRow>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const set = (index: number, patch: Partial<ArgumentRow>) =>
+    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   return (
     <div className="raw-args">
       {rows.map((row, index) => (
         <div key={index} className="raw-args__row">
-          <input className="input input--mono" value={row.key} placeholder={keyPlaceholder} aria-label="Key" onChange={(e) => set(index, { key: e.target.value })} />
-          <input className="input input--mono" value={row.value} placeholder="Value" aria-label={`Value of ${row.key || 'key'}`} onChange={(e) => set(index, { value: e.target.value })} />
-          <button type="button" className="btn btn--ghost btn--icon btn--sm" aria-label="Remove" title="Remove" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+          <input
+            className="input input--mono"
+            value={row.key}
+            placeholder={keyPlaceholder}
+            aria-label="Key"
+            onChange={(e) => set(index, { key: e.target.value })}
+          />
+          <input
+            className="input input--mono"
+            value={row.value}
+            placeholder="Value"
+            aria-label={`Value of ${row.key || 'key'}`}
+            onChange={(e) => set(index, { value: e.target.value })}
+          />
+          <button
+            type="button"
+            className="btn btn--ghost btn--icon btn--sm"
+            aria-label="Remove"
+            title="Remove"
+            onClick={() => onChange(rows.filter((_, i) => i !== index))}
+          >
             <Trash2 />
           </button>
         </div>
       ))}
-      <button type="button" className="btn btn--ghost btn--sm raw-args__add" onClick={() => onChange([...rows, { key: '', value: '' }])}>
+      <button
+        type="button"
+        className="btn btn--ghost btn--sm raw-args__add"
+        onClick={() => onChange([...rows, { key: '', value: '' }])}
+      >
         <Plus /> {addLabel}
       </button>
     </div>

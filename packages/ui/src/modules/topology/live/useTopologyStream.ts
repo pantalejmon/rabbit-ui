@@ -40,7 +40,9 @@ export function useTopologyStream(
   }
 
   useEffect(() => {
-    if (!vhost || intervalMs === 0) return;
+    if (!vhost || intervalMs === 0) {
+      return;
+    }
     const url = `${connectionPath(connId)}/topology/stream${query({ vhost, interval: String(intervalMs) })}`;
     const es = new EventSource(url);
     const on = <T extends TopologyStreamEvent['type']>(

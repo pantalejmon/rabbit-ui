@@ -6,9 +6,10 @@ import { fmtInt } from '@platform/format/format';
 import { Badge } from '@platform/ui/Badge';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { summarize, type EndpointSummary } from './describe';
-import { isStarting, STATE_LABEL, STATE_TONE } from './shovel-state';
+import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state';
 
-export const shovelKey = (row: Pick<ShovelRow, 'vhost' | 'name'>): string => `${row.vhost}/${row.name}`;
+export const shovelKey = (row: Pick<ShovelRow, 'vhost' | 'name'>): string =>
+  `${row.vhost}/${row.name}`;
 
 export function ShovelsTable({
   rows,
@@ -46,7 +47,14 @@ export function ShovelsTable({
         <thead>
           <tr>
             <th className="cell-check">
-              <input type="checkbox" checked={allSelected} onChange={() => onSelectedChange(allSelected ? new Set() : new Set(rows.map(shovelKey)))} aria-label="Select all shovels" />
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={() =>
+                  onSelectedChange(allSelected ? new Set() : new Set(rows.map(shovelKey)))
+                }
+                aria-label="Select all shovels"
+              />
             </th>
             <th>Name</th>
             <th>State</th>
@@ -62,11 +70,17 @@ export function ShovelsTable({
         <tbody>
           {rows.map((row) => {
             const summary = summarize(row, connections);
-            const explanation = row.state === 'terminated' ? explainShovelReason(row.status?.reason) : undefined;
+            const explanation =
+              row.state === 'terminated' ? explainShovelReason(row.status?.reason) : undefined;
             return (
               <tr key={shovelKey(row)} className="is-clickable" onClick={() => onOpen(row)}>
                 <td className="cell-check" onClick={(e) => e.stopPropagation()}>
-                  <input type="checkbox" checked={selected.has(shovelKey(row))} onChange={() => toggle(shovelKey(row))} aria-label={`Select ${row.name}`} />
+                  <input
+                    type="checkbox"
+                    checked={selected.has(shovelKey(row))}
+                    onChange={() => toggle(shovelKey(row))}
+                    aria-label={`Select ${row.name}`}
+                  />
                 </td>
                 <td>
                   <button className="link-button cell-primary" onClick={() => onOpen(row)}>
@@ -77,20 +91,43 @@ export function ShovelsTable({
                 </td>
                 <td>
                   <span className="cell-primary nowrap">
-                    <StatusDot tone={STATE_TONE[row.state]} pulse={isStarting(row.state)} /> {STATE_LABEL[row.state]}
+                    <StatusDot tone={STATE_TONE[row.state]} pulse={isStarting(row.state)} />{' '}
+                    {STATE_LABEL[row.state]}
                   </span>
-                  {explanation && <div className="cell-secondary text-err">{explanation.title}</div>}
+                  {explanation && (
+                    <div className="cell-secondary text-err">{explanation.title}</div>
+                  )}
                 </td>
-                <td>{summary ? <Endpoint endpoint={summary.src} /> : <span className="text-3">—</span>}</td>
+                <td>
+                  {summary ? (
+                    <Endpoint endpoint={summary.src} />
+                  ) : (
+                    <span className="text-3">—</span>
+                  )}
+                </td>
                 <td className="text-3" aria-hidden>
                   <ArrowRight />
                 </td>
-                <td>{summary ? <Endpoint endpoint={summary.dest} /> : <span className="text-3">—</span>}</td>
-                <td className="r num">{row.status?.forwarded !== undefined ? fmtInt(row.status.forwarded) : '—'}</td>
+                <td>
+                  {summary ? (
+                    <Endpoint endpoint={summary.dest} />
+                  ) : (
+                    <span className="text-3">—</span>
+                  )}
+                </td>
+                <td className="r num">
+                  {row.status?.forwarded !== undefined ? fmtInt(row.status.forwarded) : '—'}
+                </td>
                 <td className="r nowrap" onClick={(e) => e.stopPropagation()}>
                   {row.type === 'dynamic' && (
                     <>
-                      <button className="btn btn--ghost btn--icon btn--sm" title="Restart" aria-label={`Restart ${row.name}`} disabled={readOnly} onClick={() => onRestart(row)}>
+                      <button
+                        className="btn btn--ghost btn--icon btn--sm"
+                        title="Restart"
+                        aria-label={`Restart ${row.name}`}
+                        disabled={readOnly}
+                        onClick={() => onRestart(row)}
+                      >
                         <RotateCcw />
                       </button>
                       <button
@@ -118,7 +155,8 @@ function Endpoint({ endpoint }: { endpoint: EndpointSummary }) {
   return (
     <div>
       <div>
-        <span className="text-2">{endpoint.object}</span> <span className="mono">{endpoint.name || 'server-named'}</span>
+        <span className="text-2">{endpoint.object}</span>{' '}
+        <span className="mono">{endpoint.name || 'server-named'}</span>
       </div>
       <div className="cell-secondary">
         {endpoint.broker}, virtual host {endpoint.vhost}

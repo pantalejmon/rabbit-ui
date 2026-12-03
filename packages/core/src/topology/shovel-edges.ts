@@ -22,7 +22,9 @@ function endpoints(row: ShovelRow): { src: Endpoint; dest: Endpoint } | undefine
     return { src: ep(f.src), dest: ep(f.dest) };
   }
   const s: ShovelStatus | undefined = row.status;
-  if (!s) return undefined;
+  if (!s) {
+    return undefined;
+  }
   const pick = (side: 'src' | 'dest'): Endpoint => {
     const q = s[`${side}_queue`];
     const x = s[`${side}_exchange`];
@@ -55,7 +57,9 @@ export function addShovels(
 ): void {
   for (const row of rows) {
     const ep = endpoints(row);
-    if (!ep) continue;
+    if (!ep) {
+      continue;
+    }
     const resolve = (e: Endpoint): { id: string; local: boolean } | undefined => {
       let host = '?';
       let vh = '?';
@@ -68,7 +72,9 @@ export function addShovels(
       }
       if (host === '' && vh === vhost && (e.object === 'queue' || e.object === 'exchange')) {
         const id = e.object === 'queue' ? queueId(vhost, e.name) : exchangeId(vhost, e.name);
-        if (nodes.has(id)) return { id, local: true };
+        if (nodes.has(id)) {
+          return { id, local: true };
+        }
         // Not declared yet – the shovel will create it.
         return { id: addRemote('this broker', vh, e, 'not declared yet'), local: true };
       }
@@ -103,11 +109,15 @@ export function addShovels(
         return false;
       }
     };
-    if (!touches(ep.src) && !touches(ep.dest)) continue;
+    if (!touches(ep.src) && !touches(ep.dest)) {
+      continue;
+    }
 
     const s = resolve(ep.src);
     const d = resolve(ep.dest);
-    if (!s || !d) continue;
+    if (!s || !d) {
+      continue;
+    }
     edges.push({
       id: `s:${encodeURIComponent(row.vhost)}/${encodeURIComponent(row.name)}`,
       kind: 'shovel',

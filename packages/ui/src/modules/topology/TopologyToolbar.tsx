@@ -43,8 +43,17 @@ export function TopologyToolbar({
   searchRef: RefObject<HTMLInputElement | null>;
 }) {
   const { filters } = state;
-  const filterToggle = (key: 'hideDefaultExchange' | 'hideUnusedBuiltins' | 'hideExclusive', label: string, title: string) => (
-    <button className="chip-toggle" aria-pressed={!filters[key]} onClick={() => actions.setFilters({ ...filters, [key]: !filters[key] })} title={title}>
+  const filterToggle = (
+    key: 'hideDefaultExchange' | 'hideUnusedBuiltins' | 'hideExclusive',
+    label: string,
+    title: string,
+  ) => (
+    <button
+      className="chip-toggle"
+      aria-pressed={!filters[key]}
+      onClick={() => actions.setFilters({ ...filters, [key]: !filters[key] })}
+      title={title}
+    >
       {label}
     </button>
   );
@@ -65,7 +74,12 @@ export function TopologyToolbar({
       </div>
       <div className="topo__group" role="group" aria-label="Edges">
         {EDGE_KINDS.filter((k) => k !== 'shovel' || edgeCounts.shovel > 0).map((kind) => (
-          <button key={kind} className="chip-toggle" aria-pressed={!filters.hiddenEdgeKinds.includes(kind)} onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}>
+          <button
+            key={kind}
+            className="chip-toggle"
+            aria-pressed={!filters.hiddenEdgeKinds.includes(kind)}
+            onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}
+          >
             <EdgeSwatch kind={kind} />
             {EDGE_LABEL[kind]}
             <span className="chip-toggle__count">{edgeCounts[kind]}</span>
@@ -73,19 +87,38 @@ export function TopologyToolbar({
         ))}
       </div>
       <div className="topo__group" role="group" aria-label="Objects">
-        {filterToggle('hideDefaultExchange', 'Default exchange', 'Show the default exchange and its implicit binding to every queue')}
+        {filterToggle(
+          'hideDefaultExchange',
+          'Default exchange',
+          'Show the default exchange and its implicit binding to every queue',
+        )}
         {filterToggle('hideUnusedBuiltins', 'amq.*', 'Show amq.* exchanges without bindings')}
         {filterToggle('hideExclusive', 'Exclusive', 'Show exclusive (connection-owned) queues')}
       </div>
       <div className="topo__group">
-        <button className="chip-toggle" aria-pressed={state.grouping} onClick={actions.toggleGrouping} title="Collapse objects that share a name prefix, like orders.*">
+        <button
+          className="chip-toggle"
+          aria-pressed={state.grouping}
+          onClick={actions.toggleGrouping}
+          title="Collapse objects that share a name prefix, like orders.*"
+        >
           <Group /> Group
         </button>
-        <button className="chip-toggle" aria-pressed={state.simulating} onClick={actions.toggleSimulator} title="Trace where a message would be routed">
+        <button
+          className="chip-toggle"
+          aria-pressed={state.simulating}
+          onClick={actions.toggleSimulator}
+          title="Trace where a message would be routed"
+        >
           <FlaskConical /> Simulate
         </button>
         {state.canEdit && (
-          <button className="chip-toggle chip-toggle--edit" aria-pressed={state.editing} onClick={actions.toggleEditing} title="Add exchanges and queues; drag from an exchange to bind">
+          <button
+            className="chip-toggle chip-toggle--edit"
+            aria-pressed={state.editing}
+            onClick={actions.toggleEditing}
+            title="Add exchanges and queues; drag from an exchange to bind"
+          >
             <Pencil /> Edit
           </button>
         )}
@@ -102,11 +135,20 @@ export function TopologyToolbar({
       </div>
       <span className="topo__spacer" />
       {state.findings > 0 && (
-        <button className="chip-toggle chip-toggle--warn" aria-pressed={state.showFindings} onClick={actions.toggleFindings}>
+        <button
+          className="chip-toggle chip-toggle--warn"
+          aria-pressed={state.showFindings}
+          onClick={actions.toggleFindings}
+        >
           <TriangleAlert /> {state.findings} {state.findings === 1 ? 'finding' : 'findings'}
         </button>
       )}
-      <button className="btn btn--ghost btn--icon btn--sm" onClick={actions.resetLayout} aria-label="Reset layout" title="Reset positions you dragged">
+      <button
+        className="btn btn--ghost btn--icon btn--sm"
+        onClick={actions.resetLayout}
+        aria-label="Reset layout"
+        title="Reset positions you dragged"
+      >
         <LayoutGrid />
       </button>
       <SourceIndicator stream={stream} />

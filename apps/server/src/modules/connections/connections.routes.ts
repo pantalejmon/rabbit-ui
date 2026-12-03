@@ -15,7 +15,11 @@ const connectionInput = z.object({
   color: z.string().max(32).optional(),
   readOnly: z.boolean().optional(),
   auth: z.discriminatedUnion('type', [
-    z.object({ type: z.literal('basic'), username: z.string().min(1), password: z.string().optional() }),
+    z.object({
+      type: z.literal('basic'),
+      username: z.string().min(1),
+      password: z.string().optional(),
+    }),
     z.object({ type: z.literal('bearer'), token: z.string().optional() }),
     z.object({ type: z.literal('none') }),
   ]),
@@ -40,7 +44,9 @@ export function registerConnectionRoutes(app: FastifyInstance, registry: Connect
     return created;
   });
 
-  app.put<{ Params: { id: string } }>('/api/connections/:id', async (req) => registry.update(req.params.id, parseInput(req.body)));
+  app.put<{ Params: { id: string } }>('/api/connections/:id', async (req) =>
+    registry.update(req.params.id, parseInput(req.body)),
+  );
 
   app.delete<{ Params: { id: string } }>('/api/connections/:id', async (req, reply) => {
     await registry.remove(req.params.id);
@@ -60,7 +66,8 @@ export function registerConnectionRoutes(app: FastifyInstance, registry: Connect
     }
   });
 
-  app.get<{ Params: { id: string }; Querystring: { refresh?: string } }>('/api/connections/:id/capabilities', async (req) =>
-    registry.capabilities(req.params.id, req.query.refresh === '1'),
+  app.get<{ Params: { id: string }; Querystring: { refresh?: string } }>(
+    '/api/connections/:id/capabilities',
+    async (req) => registry.capabilities(req.params.id, req.query.refresh === '1'),
   );
 }

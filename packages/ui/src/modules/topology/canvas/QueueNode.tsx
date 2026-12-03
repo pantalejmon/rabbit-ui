@@ -20,7 +20,13 @@ export const QueueNode = memo(function QueueNode({ data }: NodeProps<GraphNode>)
   const total = stats?.messages ?? 0;
   const readyPct = total ? ((stats?.ready ?? 0) / total) * 100 : 0;
   const unackedPct = total ? ((stats?.unacked ?? 0) / total) * 100 : 0;
-  const className = ['tnode--queue', health !== 'ok' && `tnode--${health}`, isCollapsed(node) && 'tnode--group'].filter(Boolean).join(' ');
+  const className = [
+    'tnode--queue',
+    health !== 'ok' && `tnode--${health}`,
+    isCollapsed(node) && 'tnode--group',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <NodeFrame node={node} className={className} size={NODE_SIZE.queue}>
       <NodeHead node={node} kind={node.type} />
@@ -42,7 +48,10 @@ export const QueueNode = memo(function QueueNode({ data }: NodeProps<GraphNode>)
       </div>
       <div className="tnode__fill" title="Ready and unacknowledged share of the messages">
         <span className="tnode__fill-ready" style={{ width: `${readyPct}%` }} />
-        <span className="tnode__fill-unacked" style={{ left: `${readyPct}%`, width: `${unackedPct}%` }} />
+        <span
+          className="tnode__fill-unacked"
+          style={{ left: `${readyPct}%`, width: `${unackedPct}%` }}
+        />
       </div>
     </NodeFrame>
   );

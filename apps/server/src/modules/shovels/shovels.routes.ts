@@ -10,7 +10,9 @@ const saveBody = z.object({ value: shovelValue });
 const checkBody = z.object({ vhost: z.string(), name: z.string().optional(), value: shovelValue });
 
 export function registerShovelRoutes(app: FastifyInstance, shovels: ShovelService): void {
-  app.get<{ Params: { id: string } }>('/api/connections/:id/shovels', async (req) => shovels.list(req.params.id));
+  app.get<{ Params: { id: string } }>('/api/connections/:id/shovels', async (req) =>
+    shovels.list(req.params.id),
+  );
 
   app.put<{ Params: ShovelParams }>('/api/connections/:id/shovels/:vhost/:name', async (req) => {
     const { id, vhost, name } = req.params;
@@ -18,17 +20,23 @@ export function registerShovelRoutes(app: FastifyInstance, shovels: ShovelServic
     return { ok: true, created };
   });
 
-  app.delete<{ Params: ShovelParams }>('/api/connections/:id/shovels/:vhost/:name', async (req, reply) => {
-    const { id, vhost, name } = req.params;
-    await shovels.remove(id, vhost, name);
-    reply.code(204);
-  });
+  app.delete<{ Params: ShovelParams }>(
+    '/api/connections/:id/shovels/:vhost/:name',
+    async (req, reply) => {
+      const { id, vhost, name } = req.params;
+      await shovels.remove(id, vhost, name);
+      reply.code(204);
+    },
+  );
 
-  app.post<{ Params: ShovelParams }>('/api/connections/:id/shovels/:vhost/:name/restart', async (req, reply) => {
-    const { id, vhost, name } = req.params;
-    await shovels.restart(id, vhost, name);
-    reply.code(204);
-  });
+  app.post<{ Params: ShovelParams }>(
+    '/api/connections/:id/shovels/:vhost/:name/restart',
+    async (req, reply) => {
+      const { id, vhost, name } = req.params;
+      await shovels.restart(id, vhost, name);
+      reply.code(204);
+    },
+  );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/shovels/check', async (req) => {
     const b = parse(checkBody, req.body);

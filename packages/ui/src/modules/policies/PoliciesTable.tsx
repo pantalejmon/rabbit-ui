@@ -24,7 +24,9 @@ export function PoliciesTable({
   if (policies.length === 0) {
     return <p className="panel__empty">{emptyLabel}</p>;
   }
-  const sorted = [...policies].sort((a, b) => a.vhost.localeCompare(b.vhost) || b.priority - a.priority);
+  const sorted = [...policies].sort(
+    (a, b) => a.vhost.localeCompare(b.vhost) || b.priority - a.priority,
+  );
   return (
     <div className="table-wrap">
       <table className="table">

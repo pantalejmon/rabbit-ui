@@ -27,7 +27,10 @@ export function PoliciesPage({ connId }: { connId: string }) {
   const [deleting, setDeleting] = useState<Policy | null>(null);
   const operator = kind === 'operator';
 
-  const list = useQuery({ queryKey: ['policies', connId, vhost], queryFn: () => policiesApi.list(connId, vhost) });
+  const list = useQuery({
+    queryKey: ['policies', connId, vhost],
+    queryFn: () => policiesApi.list(connId, vhost),
+  });
   const policies = (operator ? list.data?.operatorPolicies : list.data?.policies) ?? [];
   const topologyOf = useVhostTopologies(connId, policies);
 
@@ -55,12 +58,21 @@ export function PoliciesPage({ connId }: { connId: string }) {
                 aria-pressed={operator}
                 onClick={() => setKind('operator')}
                 disabled={list.data && !list.data.operatorAvailable}
-                title={list.data && !list.data.operatorAvailable ? 'Operator policies need an administrator user' : undefined}
+                title={
+                  list.data && !list.data.operatorAvailable
+                    ? 'Operator policies need an administrator user'
+                    : undefined
+                }
               >
                 Operator policies
               </button>
             </div>
-            <button className="btn btn--primary" disabled={!access.writable} title={access.reason} onClick={() => setEditing('new')}>
+            <button
+              className="btn btn--primary"
+              disabled={!access.writable}
+              title={access.reason}
+              onClick={() => setEditing('new')}
+            >
               <Plus /> New {kindLabel}
             </button>
           </>
@@ -79,7 +91,11 @@ export function PoliciesPage({ connId }: { connId: string }) {
           canWrite={access.writable}
           onEdit={setEditing}
           onDelete={setDeleting}
-          emptyLabel={list.isSuccess ? `No ${operator ? 'operator policies' : 'policies'} ${vhost ? 'in this virtual host' : 'yet'}.` : 'Loading…'}
+          emptyLabel={
+            list.isSuccess
+              ? `No ${operator ? 'operator policies' : 'policies'} ${vhost ? 'in this virtual host' : 'yet'}.`
+              : 'Loading…'
+          }
         />
       </Panel>
 
@@ -101,7 +117,9 @@ export function PoliciesPage({ connId }: { connId: string }) {
             title: `Delete ${kindLabel} ${deleting.name}?`,
             body: <p>Objects it applied to fall back to the next matching policy, or to none.</p>,
             confirmLabel: `Delete ${kindLabel}`,
-            typeToConfirm: requiresTypedConfirmation(access.environment) ? deleting.name : undefined,
+            typeToConfirm: requiresTypedConfirmation(access.environment)
+              ? deleting.name
+              : undefined,
             danger: true,
           }}
           busy={remove.isPending}

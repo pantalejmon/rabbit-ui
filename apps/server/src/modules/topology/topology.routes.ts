@@ -14,7 +14,11 @@ const topologyQuery = z.object({
 
 type ByConnection = { Params: { id: string }; Querystring: Record<string, string | undefined> };
 
-export function registerTopologyRoutes(app: FastifyInstance, registry: ConnectionRegistry, hub: TopologyHub): void {
+export function registerTopologyRoutes(
+  app: FastifyInstance,
+  registry: ConnectionRegistry,
+  hub: TopologyHub,
+): void {
   app.get<ByConnection>('/api/connections/:id/topology', async (req) => {
     const q = parse(topologyQuery, req.query);
     return hub.fetch(req.params.id, q.vhost);

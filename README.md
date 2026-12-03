@@ -69,7 +69,9 @@ pnpm broker:up        # two RabbitMQ brokers with a fixture topology (Docker)
 pnpm dev              # server on :15680 + Vite on http://localhost:5173
 ```
 
-More in [CONTRIBUTING.md](CONTRIBUTING.md).
+More in [CONTRIBUTING.md](CONTRIBUTING.md). How the features work: [topology](docs/topology.md),
+[shovels](docs/shovels.md), [editing](docs/editing.md); changes per version in
+[CHANGELOG.md](CHANGELOG.md).
 
 | Package         | What                                                                |
 | --------------- | ------------------------------------------------------------------- |

@@ -1,5 +1,13 @@
 import type { Arguments, Binding, Exchange, Policy, Queue } from '../management/resources.js';
-import { exchangeId, queueId, type SettingOrigin, type Topology, type TopologyEdge, type TopologyNode, type TopologyWarning } from './model.js';
+import {
+  exchangeId,
+  queueId,
+  type SettingOrigin,
+  type Topology,
+  type TopologyEdge,
+  type TopologyNode,
+  type TopologyWarning,
+} from './model.js';
 import { matchPolicy, mergePolicyDefinitions } from '../policies/matching.js';
 import { addShovels } from './shovel-edges.js';
 import type { ShovelRow } from '../shovels/list.js';
@@ -192,7 +200,9 @@ export function buildTopology(input: TopologyInput): Topology {
       b.destination_type === 'queue'
         ? queueId(b.vhost, b.destination)
         : exchangeId(b.vhost, b.destination);
-    if (!nodes.has(source) || !nodes.has(target)) continue; // object deleted between requests
+    if (!nodes.has(source) || !nodes.has(target)) {
+      continue;
+    } // object deleted between requests
     edges.push({
       id: `b:${source}>${target}:${b.properties_key ?? b.routing_key}`,
       kind: 'binding',
@@ -207,8 +217,9 @@ export function buildTopology(input: TopologyInput): Topology {
 
   /** Argument wins over policy for both DLX and alternate exchange. */
   const setting = (node: TopologyNode, argKey: string, policyKey: string) => {
-    if (argKey in node.arguments)
+    if (argKey in node.arguments) {
       return { value: str(node.arguments[argKey]), origin: 'argument' as SettingOrigin };
+    }
     if (policyKey in node.effectivePolicy) {
       const origin: SettingOrigin = node.policy ? 'policy' : 'operator-policy';
       return { value: str(node.effectivePolicy[policyKey]), origin };
@@ -217,7 +228,9 @@ export function buildTopology(input: TopologyInput): Topology {
   };
 
   for (const node of [...nodes.values()]) {
-    if (node.missing) continue;
+    if (node.missing) {
+      continue;
+    }
     if (node.kind === 'queue') {
       const dlx = setting(node, 'x-dead-letter-exchange', 'dead-letter-exchange');
       if (dlx && dlx.value !== undefined) {
@@ -247,8 +260,9 @@ export function buildTopology(input: TopologyInput): Topology {
     }
   }
 
-  if (input.shovels && input.vhost !== undefined)
+  if (input.shovels && input.vhost !== undefined) {
     addShovels(input.vhost, input.shovels, nodes, edges);
+  }
 
   return {
     vhost: input.vhost ?? null,
@@ -267,6 +281,10 @@ export function structureKey(t: Topology): string {
 
 export function extractStats(t: Topology): Record<string, NonNullable<TopologyNode['stats']>> {
   const out: Record<string, NonNullable<TopologyNode['stats']>> = {};
-  for (const n of t.nodes) if (n.stats) out[n.id] = n.stats;
+  for (const n of t.nodes) {
+    if (n.stats) {
+      out[n.id] = n.stats;
+    }
+  }
   return out;
 }

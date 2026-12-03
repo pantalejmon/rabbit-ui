@@ -27,40 +27,44 @@ export interface ExchangeInput {
 const RESERVED = /^amq\./;
 
 function checkName(name: string, what: string, out: EditIssue[]) {
-  if (!name.trim())
+  if (!name.trim()) {
     out.push({ field: 'name', severity: 'error', message: `${what} name is required` });
-  else if (RESERVED.test(name))
+  } else if (RESERVED.test(name)) {
     out.push({
       field: 'name',
       severity: 'error',
       message: 'Names starting with "amq." are reserved by RabbitMQ',
     });
-  else if (name !== name.trim())
+  } else if (name !== name.trim()) {
     out.push({
       field: 'name',
       severity: 'warning',
       message: 'The name has leading or trailing spaces',
     });
-  if (new TextEncoder().encode(name).length > 255)
+  }
+  if (new TextEncoder().encode(name).length > 255) {
     out.push({ field: 'name', severity: 'error', message: 'Names are limited to 255 bytes' });
+  }
 }
 
 export function validateQueue(q: QueueInput): EditIssue[] {
   const out: EditIssue[] = [];
   checkName(q.name, 'Queue', out);
   if (q.type !== 'classic') {
-    if (!q.durable)
+    if (!q.durable) {
       out.push({
         field: 'durable',
         severity: 'error',
         message: `${q.type} queues are always durable`,
       });
-    if (q.autoDelete)
+    }
+    if (q.autoDelete) {
       out.push({
         field: 'autoDelete',
         severity: 'error',
         message: `${q.type} queues cannot be auto-delete`,
       });
+    }
   } else if (!q.durable) {
     out.push({
       field: 'durable',
@@ -70,9 +74,13 @@ export function validateQueue(q: QueueInput): EditIssue[] {
     });
   }
   for (const [key, value] of Object.entries(q.arguments)) {
-    if (key === 'x-queue-type') continue;
+    if (key === 'x-queue-type') {
+      continue;
+    }
     const spec = QUEUE_ARGS.find((a) => a.key === key);
-    if (!spec) continue;
+    if (!spec) {
+      continue;
+    }
     if (!spec.appliesTo.includes(q.type)) {
       out.push({
         field: `arguments.${key}`,
@@ -157,18 +165,20 @@ export function validateExchange(x: ExchangeInput): EditIssue[] {
       message: 'Delayed-message exchanges need x-delayed-type (e.g. direct)',
     });
   }
-  if (x.internal)
+  if (x.internal) {
     out.push({
       field: 'internal',
       severity: 'info',
       message: 'Internal exchanges only receive messages from other exchanges.',
     });
-  if (!x.durable)
+  }
+  if (!x.durable) {
     out.push({
       field: 'durable',
       severity: 'warning',
       message: 'Transient exchanges disappear when the broker restarts.',
     });
+  }
   return out;
 }
 

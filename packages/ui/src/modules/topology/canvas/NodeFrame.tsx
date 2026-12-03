@@ -21,11 +21,26 @@ export function NodeFrame({
   const dim = highlight ? !highlight.nodes.has(node.id) : false;
   const hit = highlight ? highlight.nodes.has(node.id) && highlight.edges.size > 0 : false;
   return (
-    <div className={`tnode ${className}`} style={{ '--w': `${size.width}px`, '--h': `${size.height}px` } as CSSProperties} data-dim={dim} data-hit={hit}>
+    <div
+      className={`tnode ${className}`}
+      style={{ '--w': `${size.width}px`, '--h': `${size.height}px` } as CSSProperties}
+      data-dim={dim}
+      data-hit={hit}
+    >
       {/* connectable only in edit mode (nodesConnectable); bindings start at exchanges */}
-      <Handle type="target" position={Position.Left} isConnectable={node.kind !== 'remote' && !node.missing ? undefined : false} />
+      <Handle
+        type="target"
+        position={Position.Left}
+        isConnectable={node.kind !== 'remote' && !node.missing ? undefined : false}
+      />
       <div className="tnode__body">{children}</div>
-      <Handle type="source" position={Position.Right} isConnectable={node.kind === 'exchange' && node.name !== '' && !node.missing ? undefined : false} />
+      <Handle
+        type="source"
+        position={Position.Right}
+        isConnectable={
+          node.kind === 'exchange' && node.name !== '' && !node.missing ? undefined : false
+        }
+      />
     </div>
   );
 }
@@ -39,7 +54,11 @@ export function NodeHead({ node, kind }: { node: TopologyNode; kind: string }) {
       {members > 0 && <span className="tnode__count">{members} objects</span>}
       <span className="tnode__flags">
         {nodeFlags(node).map((flag) => (
-          <span key={flag.label} className={flag.tone ? `tnode__flag tnode__flag--${flag.tone}` : 'tnode__flag'} title={flag.title}>
+          <span
+            key={flag.label}
+            className={flag.tone ? `tnode__flag tnode__flag--${flag.tone}` : 'tnode__flag'}
+            title={flag.title}
+          >
             {flag.label}
           </span>
         ))}

@@ -14,20 +14,31 @@ export function validateShovel(f: ShovelForm): ShovelIssue[] {
   const add = (field: string, severity: ShovelIssue['severity'], message: string) =>
     out.push({ field, severity, message });
 
-  if (!f.name.trim()) add('name', 'error', 'Name is required');
-  if (!f.vhost) add('vhost', 'error', 'Vhost is required');
+  if (!f.name.trim()) {
+    add('name', 'error', 'Name is required');
+  }
+  if (!f.vhost) {
+    add('vhost', 'error', 'Vhost is required');
+  }
 
   for (const side of ['src', 'dest'] as const) {
     const e = f[side];
     const label = side === 'src' ? 'Source' : 'Destination';
     const list = e.uris.map((u) => u.trim()).filter(Boolean);
-    if (list.length === 0) add(`${side}.uris`, 'error', `${label} URI is required`);
+    if (list.length === 0) {
+      add(`${side}.uris`, 'error', `${label} URI is required`);
+    }
     e.uris.forEach((u, i) => {
-      if (!u.trim()) return;
-      for (const w of checkAmqpUri(u)) add(`${side}.uris.${i}`, w.severity, w.message);
+      if (!u.trim()) {
+        return;
+      }
+      for (const w of checkAmqpUri(u)) {
+        add(`${side}.uris.${i}`, w.severity, w.message);
+      }
     });
-    if (e.protocol === 'amqp10' && !e.name)
+    if (e.protocol === 'amqp10' && !e.name) {
       add(`${side}.name`, 'error', `${label} address is required for AMQP 1.0`);
+    }
     if (e.protocol === 'amqp091' && e.target === 'exchange' && side === 'src' && !e.name) {
       add('src.name', 'error', 'Source exchange is required');
     }
@@ -46,14 +57,16 @@ export function validateShovel(f: ShovelForm): ShovelIssue[] {
       'info',
       'Consuming from an exchange: the shovel declares a temporary queue bound with the routing key. Messages published while the shovel is down are lost.',
     );
-    if (!f.src.routingKey && f.src.protocol === 'amqp091')
+    if (!f.src.routingKey && f.src.protocol === 'amqp091') {
       add(
         'src.routingKey',
         'info',
         'Empty binding key – on a topic exchange use "#" to receive everything',
       );
-    if (f.src.deleteAfter === 'queue-length')
+    }
+    if (f.src.deleteAfter === 'queue-length') {
       add('src.deleteAfter', 'error', '"After current queue length" needs a source queue');
+    }
   }
   if (f.dest.target === 'original') {
     add(
@@ -77,8 +90,9 @@ export function validateShovel(f: ShovelForm): ShovelIssue[] {
   ) {
     add('src.deleteAfter', 'error', 'Message count must be a positive integer');
   }
-  if (f.reconnectDelay !== undefined && !(f.reconnectDelay >= 0))
+  if (f.reconnectDelay !== undefined && !(f.reconnectDelay >= 0)) {
     add('reconnectDelay', 'error', 'Reconnect delay must be ≥ 0');
+  }
   if (f.ackMode === 'no-ack') {
     add(
       'ackMode',

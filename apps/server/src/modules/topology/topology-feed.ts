@@ -41,7 +41,9 @@ export class TopologyFeed {
     if (this.topology) {
       send({ type: 'topology', topology: this.topology });
     }
-    if (!this.running && !this.timer) this.schedule(0);
+    if (!this.running && !this.timer) {
+      this.schedule(0);
+    }
     return () => this.subs.delete(send);
   }
 
@@ -61,18 +63,24 @@ export class TopologyFeed {
   }
 
   private schedule(ms: number) {
-    if (this.stopped) return;
+    if (this.stopped) {
+      return;
+    }
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.tick(), ms);
   }
 
   private broadcast(e: TopologyStreamEvent) {
-    for (const send of this.subs.keys()) send(e);
+    for (const send of this.subs.keys()) {
+      send(e);
+    }
   }
 
   private async tick() {
     this.timer = undefined;
-    if (this.running || this.stopped) return;
+    if (this.running || this.stopped) {
+      return;
+    }
     this.running = true;
     try {
       const now = Date.now();
@@ -82,7 +90,9 @@ export class TopologyFeed {
         now - this.lastStructureAt > this.opts.structureResyncMs;
       this.structureDirty = false;
       this.raw = await fetchRaw(this.hub.registry, this.connId, this.vhost, structure, this.raw);
-      if (structure) this.lastStructureAt = now;
+      if (structure) {
+        this.lastStructureAt = now;
+      }
       const topology = buildTopology({ vhost: this.vhost, ...toBuildInput(this.raw) });
       const key = structureKey(topology);
       if (key !== this.key) {
@@ -100,9 +110,13 @@ export class TopologyFeed {
     } finally {
       this.running = false;
       if (!this.stopped && this.subs.size > 0) {
-        if (this.structureDirty && this.failures === 0) this.schedule(this.opts.eventDebounceMs);
+        if (this.structureDirty && this.failures === 0) {
+          this.schedule(this.opts.eventDebounceMs);
+        }
         // Back off while the broker is failing.
-        else this.schedule(Math.min(this.interval * 2 ** Math.min(this.failures, 3), 60_000));
+        else {
+          this.schedule(Math.min(this.interval * 2 ** Math.min(this.failures, 3), 60_000));
+        }
       }
     }
   }

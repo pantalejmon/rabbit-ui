@@ -1,5 +1,10 @@
 import type { Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
-import type { AppMeta, ConnectionInput, ConnectionSummary, TestConnectionResult } from '@rabbit-ui/core/connections/contract';
+import type {
+  AppMeta,
+  ConnectionInput,
+  ConnectionSummary,
+  TestConnectionResult,
+} from '@rabbit-ui/core/connections/contract';
 import type { Vhost } from '@rabbit-ui/core/management/resources';
 import { connectionPath, request } from '../api/http';
 
@@ -7,10 +12,15 @@ export const connectionsApi = {
   meta: () => request<AppMeta>('GET', '/api/meta'),
   list: () => request<ConnectionSummary[]>('GET', '/api/connections'),
   create: (input: ConnectionInput) => request<ConnectionSummary>('POST', '/api/connections', input),
-  update: (id: string, input: ConnectionInput) => request<ConnectionSummary>('PUT', connectionPath(id), input),
+  update: (id: string, input: ConnectionInput) =>
+    request<ConnectionSummary>('PUT', connectionPath(id), input),
   remove: (id: string) => request<void>('DELETE', connectionPath(id)),
-  test: (input: ConnectionInput) => request<TestConnectionResult>('POST', '/api/connections/test', input),
+  test: (input: ConnectionInput) =>
+    request<TestConnectionResult>('POST', '/api/connections/test', input),
   capabilities: (id: string, refresh = false) =>
-    request<Capabilities>('GET', `${connectionPath(id)}/capabilities${refresh ? '?refresh=1' : ''}`),
+    request<Capabilities>(
+      'GET',
+      `${connectionPath(id)}/capabilities${refresh ? '?refresh=1' : ''}`,
+    ),
   vhosts: (id: string) => request<Vhost[]>('GET', `${connectionPath(id)}/vhosts`),
 };

@@ -7,12 +7,14 @@ export function redactShovelValue(v: ShovelValue): ShovelValue {
   const out: ShovelValue = { ...v };
   for (const key of ['src-uri', 'dest-uri']) {
     const u = v[key];
-    if (typeof u === 'string') out[key] = redactAmqpUri(u);
-    else if (Array.isArray(u)) out[key] = u.map((x) => redactAmqpUri(String(x)));
+    if (typeof u === 'string') {
+      out[key] = redactAmqpUri(u);
+    } else if (Array.isArray(u)) {
+      out[key] = u.map((x) => redactAmqpUri(String(x)));
+    }
   }
   return out;
 }
-
 
 export type ShovelState = 'running' | 'starting' | 'terminated' | 'pending' | 'unknown';
 

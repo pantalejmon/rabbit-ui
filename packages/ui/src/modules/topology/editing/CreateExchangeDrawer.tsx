@@ -58,7 +58,14 @@ export function CreateExchangeDrawer({
   }, [raw, alternate, type, delayedType]);
   const issues = validateExchange({ name, type, durable, autoDelete, internal, arguments: args });
   const create = useMutation({
-    mutationFn: () => topologyApi.createExchange(connId, vhost, name, { type, durable, autoDelete, internal, arguments: args }),
+    mutationFn: () =>
+      topologyApi.createExchange(connId, vhost, name, {
+        type,
+        durable,
+        autoDelete,
+        internal,
+        arguments: args,
+      }),
     onSuccess: () => onCreated(name),
   });
   const types = [...new Set([...CORE_TYPES, ...exchangeTypes])].filter((t) => !HIDDEN_TYPES.has(t));
@@ -75,7 +82,11 @@ export function CreateExchangeDrawer({
           <button className="btn btn--ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn btn--primary" disabled={issues.some((i) => i.severity === 'error') || create.isPending} onClick={() => create.mutate()}>
+          <button
+            className="btn btn--primary"
+            disabled={issues.some((i) => i.severity === 'error') || create.isPending}
+            onClick={() => create.mutate()}
+          >
             Create exchange
           </button>
         </>
@@ -83,7 +94,13 @@ export function CreateExchangeDrawer({
     >
       <section className="form-section">
         <Field label="Name">
-          <input className="input input--mono" value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="orders.events" />
+          <input
+            className="input input--mono"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+            placeholder="orders.events"
+          />
           <EditIssues issues={issues} field="name" />
         </Field>
         <Field label="Type" hint={TYPE_HINT[type] ?? 'Exchange type from a plugin.'}>
@@ -97,7 +114,11 @@ export function CreateExchangeDrawer({
         </Field>
         {type === 'x-delayed-message' && (
           <Field label="Routing after the delay">
-            <select className="input" value={delayedType} onChange={(e) => setDelayedType(e.target.value)}>
+            <select
+              className="input"
+              value={delayedType}
+              onChange={(e) => setDelayedType(e.target.value)}
+            >
               {CORE_TYPES.map((t) => (
                 <option key={t}>{t}</option>
               ))}
@@ -105,7 +126,11 @@ export function CreateExchangeDrawer({
           </Field>
         )}
         <Field label="Alternate exchange" hint="Receives messages no binding matches.">
-          <select className="input input--mono" value={alternate} onChange={(e) => setAlternate(e.target.value)}>
+          <select
+            className="input input--mono"
+            value={alternate}
+            onChange={(e) => setAlternate(e.target.value)}
+          >
             <option value="">None: unroutable messages are dropped</option>
             {exchanges
               .filter((x) => x.name && !x.missing)
@@ -118,13 +143,28 @@ export function CreateExchangeDrawer({
         </Field>
         <div className="check-row">
           <label className="check">
-            <input type="checkbox" checked={durable} onChange={(e) => setDurable(e.target.checked)} /> Durable
+            <input
+              type="checkbox"
+              checked={durable}
+              onChange={(e) => setDurable(e.target.checked)}
+            />{' '}
+            Durable
           </label>
           <label className="check">
-            <input type="checkbox" checked={autoDelete} onChange={(e) => setAutoDelete(e.target.checked)} /> Auto-delete
+            <input
+              type="checkbox"
+              checked={autoDelete}
+              onChange={(e) => setAutoDelete(e.target.checked)}
+            />{' '}
+            Auto-delete
           </label>
           <label className="check">
-            <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal
+            <input
+              type="checkbox"
+              checked={internal}
+              onChange={(e) => setInternal(e.target.checked)}
+            />{' '}
+            Internal
           </label>
         </div>
         <EditIssues issues={issues} field="durable" />

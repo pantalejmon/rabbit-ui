@@ -114,13 +114,17 @@ async function readEvents(
     let buf = '';
     while (!until(events)) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       buf += dec.decode(value);
       let i;
       while ((i = buf.indexOf('\n\n')) >= 0) {
         const data = /^data: (.*)$/m.exec(buf.slice(0, i))?.[1];
         buf = buf.slice(i + 2);
-        if (data) events.push(JSON.parse(data));
+        if (data) {
+          events.push(JSON.parse(data));
+        }
       }
     }
   } finally {

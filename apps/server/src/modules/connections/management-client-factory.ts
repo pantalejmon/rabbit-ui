@@ -1,11 +1,19 @@
 import { readFileSync } from 'node:fs';
-import { ManagementClient, type FetchLike, type ManagementAuth } from '@rabbit-ui/core/management/client';
+import {
+  ManagementClient,
+  type FetchLike,
+  type ManagementAuth,
+} from '@rabbit-ui/core/management/client';
 import { Agent, fetch as undiciFetch } from 'undici';
 import type { ConnectionConfig } from '../../platform/config/config.js';
 
 function authOf(c: ConnectionConfig): ManagementAuth {
-  if (c.token) return { type: 'bearer', token: c.token };
-  if (c.username) return { type: 'basic', username: c.username, password: c.password ?? '' };
+  if (c.token) {
+    return { type: 'bearer', token: c.token };
+  }
+  if (c.username) {
+    return { type: 'basic', username: c.username, password: c.password ?? '' };
+  }
   return { type: 'none' };
 }
 
@@ -24,7 +32,9 @@ export function createClient(
 
 function tlsFetch(c: ConnectionConfig): FetchLike | undefined {
   const t = c.tls;
-  if (!t || (!t.caFile && !t.certFile && !t.insecureSkipVerify)) return undefined;
+  if (!t || (!t.caFile && !t.certFile && !t.insecureSkipVerify)) {
+    return undefined;
+  }
   const read = (f?: string) => (f ? readFileSync(f) : undefined);
   const dispatcher = new Agent({
     connect: stripUndefined({

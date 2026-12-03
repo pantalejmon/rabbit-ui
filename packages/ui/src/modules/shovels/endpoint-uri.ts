@@ -1,5 +1,10 @@
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import { buildAmqpUri, isLocalUri, parseAmqpUri, type AmqpUriParts } from '@rabbit-ui/core/shovels/amqp-uri';
+import {
+  buildAmqpUri,
+  isLocalUri,
+  parseAmqpUri,
+  type AmqpUriParts,
+} from '@rabbit-ui/core/shovels/amqp-uri';
 
 /** How an endpoint's broker is chosen in the editor. */
 export type BrokerMode = 'local' | 'connection' | 'custom';
@@ -7,7 +12,8 @@ export type BrokerMode = 'local' | 'connection' | 'custom';
 const AMQP_PORT = 5672;
 const AMQPS_PORT = 5671;
 
-export const defaultPort = (scheme: AmqpUriParts['scheme']): number => (scheme === 'amqps' ? AMQPS_PORT : AMQP_PORT);
+export const defaultPort = (scheme: AmqpUriParts['scheme']): number =>
+  scheme === 'amqps' ? AMQPS_PORT : AMQP_PORT;
 
 export const CUSTOM_URI_TEMPLATE = 'amqp://user:password@host:5672/%2F';
 
@@ -32,7 +38,10 @@ export function brokerModeOf(uri: string, connections: readonly ConnectionSummar
 }
 
 /** Saved connection whose AMQP URL points at the same host and port. */
-export function connectionForUri(uri: string, connections: readonly ConnectionSummary[]): ConnectionSummary | undefined {
+export function connectionForUri(
+  uri: string,
+  connections: readonly ConnectionSummary[],
+): ConnectionSummary | undefined {
   const parts = safeParse(uri);
   if (!parts || isLocalUri(parts)) {
     return undefined;
@@ -40,14 +49,19 @@ export function connectionForUri(uri: string, connections: readonly ConnectionSu
   const port = parts.port ?? defaultPort(parts.scheme);
   return connections.find((c) => {
     const saved = c.amqpUrl ? safeParse(c.amqpUrl) : undefined;
-    return !!saved && saved.host.toLowerCase() === parts.host.toLowerCase() && (saved.port ?? defaultPort(saved.scheme)) === port;
+    return (
+      !!saved &&
+      saved.host.toLowerCase() === parts.host.toLowerCase() &&
+      (saved.port ?? defaultPort(saved.scheme)) === port
+    );
   });
 }
 
 /** URI pointing at a saved connection – the password stays `***` and the server fills it in. */
 export function uriForConnection(connection: ConnectionSummary, vhost: string): string {
   const base = parseAmqpUri(connection.amqpUrl ?? '');
-  const username = base.username ?? (connection.auth.type === 'basic' ? connection.auth.username : undefined);
+  const username =
+    base.username ?? (connection.auth.type === 'basic' ? connection.auth.username : undefined);
   return buildAmqpUri({
     ...base,
     username,
@@ -58,5 +72,10 @@ export function uriForConnection(connection: ConnectionSummary, vhost: string): 
 
 /** `amqp:///vhost` – the broker the shovel runs on. */
 export function localUri(vhost: string): string {
-  return buildAmqpUri({ scheme: 'amqp', host: '', vhost: vhost === '/' ? undefined : vhost, params: [] });
+  return buildAmqpUri({
+    scheme: 'amqp',
+    host: '',
+    vhost: vhost === '/' ? undefined : vhost,
+    params: [],
+  });
 }

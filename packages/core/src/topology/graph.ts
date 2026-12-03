@@ -16,7 +16,9 @@ export function neighborhood(
   const out = new Map<string, TopologyEdge[]>();
   const inc = new Map<string, TopologyEdge[]>();
   for (const e of t.edges) {
-    if (!edgeFilter(e)) continue;
+    if (!edgeFilter(e)) {
+      continue;
+    }
     (out.get(e.source) ?? out.set(e.source, []).get(e.source)!).push(e);
     (inc.get(e.target) ?? inc.set(e.target, []).get(e.target)!).push(e);
   }
@@ -25,8 +27,16 @@ export function neighborhood(
   for (let d = 0; d < depth && frontier.length; d++) {
     const next: string[] = [];
     for (const id of frontier) {
-      if (direction !== 'upstream') for (const e of out.get(id) ?? []) visit(e.target);
-      if (direction !== 'downstream') for (const e of inc.get(id) ?? []) visit(e.source);
+      if (direction !== 'upstream') {
+        for (const e of out.get(id) ?? []) {
+          visit(e.target);
+        }
+      }
+      if (direction !== 'downstream') {
+        for (const e of inc.get(id) ?? []) {
+          visit(e.source);
+        }
+      }
     }
     frontier = next;
     function visit(id: string) {
@@ -60,7 +70,9 @@ export interface ViewFilter {
 
 export function compileSearch(search: string | undefined): ((s: string) => boolean) | undefined {
   const q = search?.trim();
-  if (!q) return undefined;
+  if (!q) {
+    return undefined;
+  }
   const re = /^\/(.+)\/([a-z]*)$/.exec(q);
   if (re) {
     try {
@@ -84,10 +96,18 @@ export function applyViewFilter(t: Topology, f: ViewFilter): Topology {
   const used = new Set(edges.flatMap((e) => [e.source, e.target]));
 
   let view = filterNodes({ ...t, edges }, (n) => {
-    if (n.kind === 'exchange' && n.name === '' && hideDefault && !used.has(n.id)) return false;
-    if (n.builtin && n.name !== '' && hideBuiltins && !used.has(n.id)) return false;
-    if (f.hideExclusive && n.exclusive) return false;
-    if (f.hideAutoDelete && n.autoDelete) return false;
+    if (n.kind === 'exchange' && n.name === '' && hideDefault && !used.has(n.id)) {
+      return false;
+    }
+    if (n.builtin && n.name !== '' && hideBuiltins && !used.has(n.id)) {
+      return false;
+    }
+    if (f.hideExclusive && n.exclusive) {
+      return false;
+    }
+    if (f.hideAutoDelete && n.autoDelete) {
+      return false;
+    }
     return true;
   });
 

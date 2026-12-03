@@ -5,8 +5,18 @@ import { Panel } from '@platform/ui/Panel';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone';
 
-const STATUS_TONE: Record<DiffStatus, Tone> = { create: 'ok', update: 'warn', conflict: 'err', same: 'off' };
-const STATUS_LABEL: Record<DiffStatus, string> = { create: 'New', update: 'Update', conflict: 'Conflict', same: 'Unchanged' };
+const STATUS_TONE: Record<DiffStatus, Tone> = {
+  create: 'ok',
+  update: 'warn',
+  conflict: 'err',
+  same: 'off',
+};
+const STATUS_LABEL: Record<DiffStatus, string> = {
+  create: 'New',
+  update: 'Update',
+  conflict: 'Conflict',
+  same: 'Unchanged',
+};
 
 export const itemKey = (item: DiffItem): string => `${item.kind}:${item.key}`;
 
@@ -88,7 +98,11 @@ export function ImportPreview({
       <div className="panel__footer">
         <span className="text-2">{selected.size} selected</span>
         <span style={{ flex: 1 }} />
-        <button className="btn btn--primary" disabled={selected.size === 0 || !canImport} onClick={onImport}>
+        <button
+          className="btn btn--primary"
+          disabled={selected.size === 0 || !canImport}
+          onClick={onImport}
+        >
           Import selected
         </button>
       </div>

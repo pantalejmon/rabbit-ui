@@ -19,7 +19,11 @@ export function useWriteAccess(connId: string | undefined): WriteAccess {
     return { writable: false, reason: 'Loading…' };
   }
   if (conn.readOnly) {
-    return { writable: false, reason: 'This connection is read-only', environment: conn.environment };
+    return {
+      writable: false,
+      reason: 'This connection is read-only',
+      environment: conn.environment,
+    };
   }
   return { writable: true, environment: conn.environment };
 }

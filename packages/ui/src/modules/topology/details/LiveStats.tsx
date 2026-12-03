@@ -37,10 +37,14 @@ export function QueueStats({ node, store }: { node: TopologyNode; store: StatsSt
         </div>
         <div>
           <dt>Consumers</dt>
-          <dd className={health === 'warn' ? 'text-warn' : undefined}>{fmtInt(stats?.consumers)}</dd>
+          <dd className={health === 'warn' ? 'text-warn' : undefined}>
+            {fmtInt(stats?.consumers)}
+          </dd>
         </div>
       </dl>
-      {health === 'warn' && <p className="text-warn small">Messages are waiting but no consumer is attached.</p>}
+      {health === 'warn' && (
+        <p className="text-warn small">Messages are waiting but no consumer is attached.</p>
+      )}
       <Sparkline values={history?.messages ?? []} label="Messages over time" />
       <p className="mini-rates">
         <span>In {fmtRate(stats?.publishIn)}</span>
@@ -58,8 +62,14 @@ export function ExchangeStats({ node, store }: { node: TopologyNode; store: Stat
     return null;
   }
   return (
-    <PanelSection title="Publish rate" meta={`In ${fmtRate(stats.publishIn)}, out ${fmtRate(stats.publishOut)}`}>
-      <Sparkline values={store.historyOf(node.id)?.publishIn ?? []} label="Publish rate over time" />
+    <PanelSection
+      title="Publish rate"
+      meta={`In ${fmtRate(stats.publishIn)}, out ${fmtRate(stats.publishOut)}`}
+    >
+      <Sparkline
+        values={store.historyOf(node.id)?.publishIn ?? []}
+        label="Publish rate over time"
+      />
     </PanelSection>
   );
 }

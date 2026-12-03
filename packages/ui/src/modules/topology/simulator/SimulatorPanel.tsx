@@ -44,7 +44,13 @@ export function SimulatorPanel({
   onSelectNode: (id: string) => void;
   onClose: () => void;
 }) {
-  const exchanges = useMemo(() => topology.nodes.filter((n) => n.kind === 'exchange' && !n.missing).sort((a, b) => a.name.localeCompare(b.name)), [topology]);
+  const exchanges = useMemo(
+    () =>
+      topology.nodes
+        .filter((n) => n.kind === 'exchange' && !n.missing)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [topology],
+  );
   const byId = useMemo(() => new Map(topology.nodes.map((n) => [n.id, n])), [topology]);
   const selected = byId.get(input.exchangeId);
   const set = (patch: Partial<SimulationInput>) => onChange({ ...input, ...patch });
@@ -55,14 +61,20 @@ export function SimulatorPanel({
       header={
         <>
           <h2>Where does this message go?</h2>
-          <span className="text-3 small">Simulated from the current topology. Nothing is published.</span>
+          <span className="text-3 small">
+            Simulated from the current topology. Nothing is published.
+          </span>
         </>
       }
       onClose={onClose}
     >
       <section className="topo__section topo__section--form">
         <Field label="Exchange">
-          <select className="input input--mono" value={input.exchangeId} onChange={(e) => set({ exchangeId: e.target.value })}>
+          <select
+            className="input input--mono"
+            value={input.exchangeId}
+            onChange={(e) => set({ exchangeId: e.target.value })}
+          >
             <option value="">Choose an exchange</option>
             {exchanges.map((x) => (
               <option key={x.id} value={x.id}>
@@ -72,13 +84,38 @@ export function SimulatorPanel({
           </select>
         </Field>
         <Field label="Routing key">
-          <input className="input input--mono" value={input.routingKey} onChange={(e) => set({ routingKey: e.target.value })} placeholder={routingKeyPlaceholder(selected?.type)} autoFocus />
+          <input
+            className="input input--mono"
+            value={input.routingKey}
+            onChange={(e) => set({ routingKey: e.target.value })}
+            placeholder={routingKeyPlaceholder(selected?.type)}
+            autoFocus
+          />
         </Field>
-        <Field label="Headers" hint={selected?.type === 'headers' ? 'Used by this exchange. One key=value per line.' : 'One key=value per line.'} optional>
-          <textarea className="textarea input--mono" value={input.headers} onChange={(e) => set({ headers: e.target.value })} placeholder={'region=eu\npriority=5'} rows={3} />
+        <Field
+          label="Headers"
+          hint={
+            selected?.type === 'headers'
+              ? 'Used by this exchange. One key=value per line.'
+              : 'One key=value per line.'
+          }
+          optional
+        >
+          <textarea
+            className="textarea input--mono"
+            value={input.headers}
+            onChange={(e) => set({ headers: e.target.value })}
+            placeholder={'region=eu\npriority=5'}
+            rows={3}
+          />
         </Field>
         <Field label="CC and BCC keys" optional>
-          <input className="input input--mono" value={input.cc} onChange={(e) => set({ cc: e.target.value })} placeholder="key.one, key.two" />
+          <input
+            className="input input--mono"
+            value={input.cc}
+            onChange={(e) => set({ cc: e.target.value })}
+            placeholder="key.one, key.two"
+          />
         </Field>
       </section>
 

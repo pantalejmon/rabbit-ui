@@ -18,7 +18,10 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   }
   const json = (await res.json().catch(() => undefined)) as unknown;
   if (!res.ok) {
-    throw new ApiError(res.status, (json as ApiProblem | undefined) ?? { error: 'internal', message: `HTTP ${res.status}` });
+    throw new ApiError(
+      res.status,
+      (json as ApiProblem | undefined) ?? { error: 'internal', message: `HTTP ${res.status}` },
+    );
   }
   return json as T;
 }

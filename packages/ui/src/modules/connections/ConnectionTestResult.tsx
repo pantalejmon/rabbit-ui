@@ -6,13 +6,19 @@ import { ProblemNotice } from '@platform/ui/ProblemNotice';
 
 export function ConnectionTestResult({ result }: { result: TestConnectionResult }) {
   if (!result.ok) {
-    return <ProblemNotice title={`Connection failed after ${result.latencyMs} ms`} problem={result.problem} />;
+    return (
+      <ProblemNotice
+        title={`Connection failed after ${result.latencyMs} ms`}
+        problem={result.problem}
+      />
+    );
   }
   const { broker, user } = result.capabilities;
   return (
     <>
       <Notice tone="ok" title={`Connected in ${result.latencyMs} ms`}>
-        {broker.product} {broker.version} on {broker.clusterName}, signed in as {user.name} ({user.tags.join(', ') || 'no tags'})
+        {broker.product} {broker.version} on {broker.clusterName}, signed in as {user.name} (
+        {user.tags.join(', ') || 'no tags'})
       </Notice>
       <Panel title="What this user can do" flush>
         <CapabilityList caps={result.capabilities} />

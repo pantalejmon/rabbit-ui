@@ -107,12 +107,14 @@ Topology, Shovels, Policies, Definitions, Connections) and the platform that ser
 packages/core/src/                  apps/server/src/                 packages/ui/src/
 ├── management/  client, errors,    ├── main.ts, app.ts               ├── main.tsx, App.tsx
 │                resources, …       ├── modules/                      ├── modules/
-├── capabilities/                   │   connections/ overview/        │   overview/ topology/ shovels/
+├── capabilities/                   │   connections/ overview/        │   overview/ connections/
 ├── connections/                    │   topology/ shovels/            │   policies/ definitions/
-├── topology/                       │   policies/ definitions/        │   connections/
-├── shovels/                        └── platform/                     └── platform/
-├── policies/                           config/ http/ write-guard         shell/ ui/ api/ connections/
-└── definitions/                                                          format/ storage/ styles/
+├── topology/                       │   policies/ definitions/        │   shovels/   list/ editor/
+├── shovels/                        └── platform/                     │   topology/  canvas/ details/
+├── policies/                           config/ http/ write-guard     │              editing/ live/ simulator/
+├── definitions/                        static-ui, version            └── platform/
+└── platform/    api-problem                                              shell/ ui/ api/ connections/
+                                                                          files/ format/ storage/ styles/
 ```
 
 - **Group by module, not by file kind.** A change to shovels belongs in one directory per package.

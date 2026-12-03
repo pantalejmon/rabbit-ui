@@ -61,7 +61,9 @@ export function matchPolicy(
   const matching = policies.filter(
     (p) => appliesTo(p['apply-to'], target) && compile(p.pattern)?.test(target.name),
   );
-  if (matching.length === 0) return undefined;
+  if (matching.length === 0) {
+    return undefined;
+  }
   const top = Math.max(...matching.map((p) => p.priority));
   const best = matching
     .filter((p) => p.priority === top)

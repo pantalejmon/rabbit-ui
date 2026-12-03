@@ -1,4 +1,8 @@
-import type { ConnectionInput, ConnectionSummary, EnvironmentTag } from '@rabbit-ui/core/connections/contract';
+import type {
+  ConnectionInput,
+  ConnectionSummary,
+  EnvironmentTag,
+} from '@rabbit-ui/core/connections/contract';
 
 export type AuthType = 'basic' | 'bearer' | 'none';
 
@@ -39,9 +43,17 @@ export function connectionForm(existing: ConnectionSummary | undefined): Connect
   };
 }
 
-export function connectionInput(form: ConnectionForm, existingId: string | undefined): ConnectionInput {
+export function connectionInput(
+  form: ConnectionForm,
+  existingId: string | undefined,
+): ConnectionInput {
   const tls =
-    form.insecureSkipVerify || form.caFile ? { insecureSkipVerify: form.insecureSkipVerify, ...(form.caFile ? { caFile: form.caFile } : {}) } : undefined;
+    form.insecureSkipVerify || form.caFile
+      ? {
+          insecureSkipVerify: form.insecureSkipVerify,
+          ...(form.caFile ? { caFile: form.caFile } : {}),
+        }
+      : undefined;
   return {
     ...(existingId ? { id: existingId } : {}),
     name: form.name,
@@ -56,7 +68,11 @@ export function connectionInput(form: ConnectionForm, existingId: string | undef
 
 function authOf(form: ConnectionForm): ConnectionInput['auth'] {
   if (form.authType === 'basic') {
-    return { type: 'basic', username: form.username, ...(form.secret ? { password: form.secret } : {}) };
+    return {
+      type: 'basic',
+      username: form.username,
+      ...(form.secret ? { password: form.secret } : {}),
+    };
   }
   if (form.authType === 'bearer') {
     return { type: 'bearer', ...(form.secret ? { token: form.secret } : {}) };

@@ -164,7 +164,11 @@ export function queueKindOf(args: Arguments): QueueKind {
 
 /** Parses a form string into the argument's JSON type. */
 export function coerceArg(spec: Pick<ArgSpec, 'type'>, raw: string): unknown {
-  if (spec.type === 'int') return Number(raw);
-  if (spec.type === 'bool') return raw === 'true';
+  if (spec.type === 'int') {
+    return Number(raw);
+  }
+  if (spec.type === 'bool') {
+    return raw === 'true';
+  }
   return raw;
 }

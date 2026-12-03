@@ -14,22 +14,28 @@ import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Notice } from '@platform/ui/Notice';
 import { PageHeader } from '@platform/ui/PageHeader';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
-import { ImportSummary } from './ImportSummary';
-import { countStates, filterRows, type StateFilter } from './shovel-filter';
-import { exportShovels, importShovels, type ImportOutcome } from './shovel-transfer';
-import { ShovelEditor } from './ShovelEditor';
+import { ImportSummary } from './list/ImportSummary';
+import { countStates, filterRows, type StateFilter } from './list/shovel-filter';
+import { exportShovels, importShovels, type ImportOutcome } from './list/shovel-transfer';
+import { ShovelEditor } from './editor/ShovelEditor';
 import { shovelsApi } from './shovels.api';
-import { shovelKey, ShovelsTable } from './ShovelsTable';
+import { shovelKey, ShovelsTable } from './list/ShovelsTable';
 import './shovels.css';
 
-type EditorState = { mode: 'edit'; row: ShovelRow } | { mode: 'new' } | { mode: 'clone'; row: ShovelRow } | null;
+type EditorState =
+  { mode: 'edit'; row: ShovelRow } | { mode: 'new' } | { mode: 'clone'; row: ShovelRow } | null;
 
 export function ShovelsPage({ connId }: { connId: string }) {
   const poll = usePoll();
   const { vhost } = useCurrent();
   const [search, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const list = useQuery({ queryKey: ['shovels', connId], queryFn: () => shovelsApi.list(connId), refetchInterval: poll, retry: false });
+  const list = useQuery({
+    queryKey: ['shovels', connId],
+    queryFn: () => shovelsApi.list(connId),
+    refetchInterval: poll,
+    retry: false,
+  });
   const connections = useConnections();
   const caps = useCapabilities(connId);
   const access = useWriteAccess(connId);
@@ -59,7 +65,10 @@ export function ShovelsPage({ connId }: { connId: string }) {
     }
   };
 
-  const rows = useMemo(() => filterRows(list.data?.rows ?? [], text, stateFilter, vhost), [list.data, text, stateFilter, vhost]);
+  const rows = useMemo(
+    () => filterRows(list.data?.rows ?? [], text, stateFilter, vhost),
+    [list.data, text, stateFilter, vhost],
+  );
   const counts = useMemo(() => countStates(list.data?.rows ?? []), [list.data]);
   const notRunning = counts.terminated + counts.starting + counts.pending;
   const selectedRows = rows.filter((r) => selected.has(shovelKey(r)));
@@ -69,7 +78,9 @@ export function ShovelsPage({ connId }: { connId: string }) {
   const bulk = useMutation({
     mutationFn: async (action: 'restart' | 'delete') => {
       for (const r of selectedDynamic) {
-        await (action === 'restart' ? shovelsApi.restart(connId, r.vhost, r.name) : shovelsApi.remove(connId, r.vhost, r.name));
+        await (action === 'restart'
+          ? shovelsApi.restart(connId, r.vhost, r.name)
+          : shovelsApi.remove(connId, r.vhost, r.name));
       }
     },
     onSuccess: async () => {
@@ -78,14 +89,24 @@ export function ShovelsPage({ connId }: { connId: string }) {
       await invalidate();
     },
   });
-  const restartOne = useMutation({ mutationFn: (r: ShovelRow) => shovelsApi.restart(connId, r.vhost, r.name), onSuccess: invalidate });
+  const restartOne = useMutation({
+    mutationFn: (r: ShovelRow) => shovelsApi.restart(connId, r.vhost, r.name),
+    onSuccess: invalidate,
+  });
 
   const exportFile = () => {
     const date = new Date().toISOString().slice(0, 10);
-    downloadJson(`shovels-${connId}-${date}.json`, exportShovels(selected.size ? selectedRows : rows));
+    downloadJson(
+      `shovels-${connId}-${date}.json`,
+      exportShovels(selected.size ? selectedRows : rows),
+    );
   };
   const importFile = async (file: File) => {
-    setImported(await importShovels(await file.text(), (v, name, value) => shovelsApi.save(connId, v, name, value)));
+    setImported(
+      await importShovels(await file.text(), (v, name, value) =>
+        shovelsApi.save(connId, v, name, value),
+      ),
+    );
     await invalidate();
   };
 
@@ -109,38 +130,72 @@ export function ShovelsPage({ connId }: { connId: string }) {
                 e.target.value = '';
               }}
             />
-            <button className="btn" onClick={() => fileInput.current?.click()} disabled={readOnly || !canManage} title={access.reason}>
+            <button
+              className="btn"
+              onClick={() => fileInput.current?.click()}
+              disabled={readOnly || !canManage}
+              title={access.reason}
+            >
               <Upload /> Import
             </button>
-            <button className="btn" onClick={exportFile} disabled={!list.data?.definitionsAvailable}>
+            <button
+              className="btn"
+              onClick={exportFile}
+              disabled={!list.data?.definitionsAvailable}
+            >
               <Download /> {selected.size ? `Export ${selected.size}` : 'Export'}
             </button>
-            <button className="btn btn--primary" onClick={() => setEditor({ mode: 'new' })} disabled={readOnly || !canManage} title={access.reason}>
+            <button
+              className="btn btn--primary"
+              onClick={() => setEditor({ mode: 'new' })}
+              disabled={readOnly || !canManage}
+              title={access.reason}
+            >
               <Plus /> New shovel
             </button>
           </>
         }
       />
 
-      {caps.data && !canManage && <Notice tone="warn" title="Shovels cannot be managed with this connection">{caps.data.features['shovels.manage'].note}</Notice>}
-      {list.data?.notes.map((note) => <Notice key={note} tone="warn" title={note} />)}
-      {list.isError && <ProblemNotice title="Cannot load shovels" problem={problemOf(list.error)} />}
+      {caps.data && !canManage && (
+        <Notice tone="warn" title="Shovels cannot be managed with this connection">
+          {caps.data.features['shovels.manage'].note}
+        </Notice>
+      )}
+      {list.data?.notes.map((note) => (
+        <Notice key={note} tone="warn" title={note} />
+      ))}
+      {list.isError && (
+        <ProblemNotice title="Cannot load shovels" problem={problemOf(list.error)} />
+      )}
       {imported && <ImportSummary outcomes={imported} onDismiss={() => setImported(null)} />}
 
       <div className="panel">
         <div className="table-toolbar">
           <div className="input-with-icon table-toolbar__search">
             <Search />
-            <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Filter by name, queue or host" aria-label="Filter shovels" />
+            <input
+              className="input"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Filter by name, queue or host"
+              aria-label="Filter shovels"
+            />
           </div>
           <div className="segmented" role="group" aria-label="State">
             <button aria-pressed={stateFilter === 'all'} onClick={() => setStateFilter('all')}>
               All
             </button>
-            <button aria-pressed={stateFilter === 'running'} onClick={() => setStateFilter('running')}>
+            <button
+              aria-pressed={stateFilter === 'running'}
+              onClick={() => setStateFilter('running')}
+            >
               Running
             </button>
-            <button aria-pressed={stateFilter === 'problem'} onClick={() => setStateFilter('problem')}>
+            <button
+              aria-pressed={stateFilter === 'problem'}
+              onClick={() => setStateFilter('problem')}
+            >
               Not running{notRunning ? ` (${notRunning})` : ''}
             </button>
           </div>
@@ -148,17 +203,27 @@ export function ShovelsPage({ connId }: { connId: string }) {
           {selectedDynamic.length > 0 && (
             <>
               <span className="text-2">{selectedDynamic.length} selected</span>
-              <button className="btn btn--sm" disabled={readOnly || bulk.isPending} onClick={() => bulk.mutate('restart')}>
+              <button
+                className="btn btn--sm"
+                disabled={readOnly || bulk.isPending}
+                onClick={() => bulk.mutate('restart')}
+              >
                 <RotateCcw /> Restart
               </button>
-              <button className="btn btn--sm btn--danger-outline" disabled={readOnly || bulk.isPending} onClick={() => setConfirmingDelete(true)}>
+              <button
+                className="btn btn--sm btn--danger-outline"
+                disabled={readOnly || bulk.isPending}
+                onClick={() => setConfirmingDelete(true)}
+              >
                 <Trash2 /> Delete
               </button>
             </>
           )}
         </div>
         {list.isSuccess && rows.length === 0 ? (
-          <p className="panel__empty">{list.data.rows.length ? 'No shovel matches the filter.' : 'No shovels yet.'}</p>
+          <p className="panel__empty">
+            {list.data.rows.length ? 'No shovel matches the filter.' : 'No shovels yet.'}
+          </p>
         ) : (
           <ShovelsTable
             rows={rows}
@@ -179,7 +244,11 @@ export function ShovelsPage({ connId }: { connId: string }) {
           connId={connId}
           connection={connection}
           connections={connections.data ?? []}
-          row={editor.mode === 'edit' ? (list.data?.rows.find((r) => shovelKey(r) === shovelKey(editor.row)) ?? editor.row) : undefined}
+          row={
+            editor.mode === 'edit'
+              ? (list.data?.rows.find((r) => shovelKey(r) === shovelKey(editor.row)) ?? editor.row)
+              : undefined
+          }
           cloneOf={editor.mode === 'clone' ? editor.row : undefined}
           defaultVhost={vhost ?? '/'}
           readOnly={readOnly || !canManage}

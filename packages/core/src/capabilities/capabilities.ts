@@ -52,8 +52,12 @@ export function normaliseTags(tags: WhoAmI['tags']): string[] {
 /** Tags implied by the RabbitMQ tag hierarchy. */
 export function effectiveTags(tags: string[]): Set<string> {
   const set = new Set(tags);
-  if (set.has('administrator')) USER_TAGS.forEach((t) => set.add(t));
-  if (set.has('monitoring') || set.has('policymaker')) set.add('management');
+  if (set.has('administrator')) {
+    USER_TAGS.forEach((t) => set.add(t));
+  }
+  if (set.has('monitoring') || set.has('policymaker')) {
+    set.add('management');
+  }
   return set;
 }
 
@@ -87,10 +91,15 @@ export function evaluateCapabilities(input: DetectInput): Capabilities {
     tag: string,
     pluginName: string,
   ): [FeatureStatus, string?] => {
-    if (!has.has(tag)) return ['unavailable', needTag(tag)];
-    if (pluginStatus === 'unavailable') return ['unavailable', needPlugin(pluginName)];
-    if (pluginStatus === 'unknown')
+    if (!has.has(tag)) {
+      return ['unavailable', needTag(tag)];
+    }
+    if (pluginStatus === 'unavailable') {
+      return ['unavailable', needPlugin(pluginName)];
+    }
+    if (pluginStatus === 'unknown') {
       return ['unknown', `Cannot verify that ${pluginName} is enabled`];
+    }
     return ['available'];
   };
 
@@ -214,9 +223,13 @@ export async function detectCapabilities(
     const lists = nodes
       .map((n) => n.enabled_plugins)
       .filter((p): p is string[] => Array.isArray(p));
-    if (lists.length > 0) plugins = [...new Set(lists.flat())].sort();
+    if (lists.length > 0) {
+      plugins = [...new Set(lists.flat())].sort();
+    }
   } catch (e) {
-    if (!isManagementApiError(e) || (e.kind !== 'forbidden' && e.kind !== 'unauthorized')) throw e;
+    if (!isManagementApiError(e) || (e.kind !== 'forbidden' && e.kind !== 'unauthorized')) {
+      throw e;
+    }
   }
 
   let shovelProbe: FeatureStatus | undefined;
@@ -237,9 +250,12 @@ async function probe(fn: () => Promise<unknown>): Promise<FeatureStatus> {
     await fn();
     return 'available';
   } catch (e) {
-    if (isManagementApiError(e) && e.kind === 'not_found') return 'unavailable';
-    if (isManagementApiError(e) && (e.kind === 'forbidden' || e.kind === 'unauthorized'))
+    if (isManagementApiError(e) && e.kind === 'not_found') {
+      return 'unavailable';
+    }
+    if (isManagementApiError(e) && (e.kind === 'forbidden' || e.kind === 'unauthorized')) {
       return 'unknown';
+    }
     throw e;
   }
 }

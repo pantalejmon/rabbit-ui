@@ -1,5 +1,9 @@
 import type { Topology } from '@rabbit-ui/core/topology/model';
-import { simulateRoute, type HeaderValue, type RouteResult } from '@rabbit-ui/core/topology/routing';
+import {
+  simulateRoute,
+  type HeaderValue,
+  type RouteResult,
+} from '@rabbit-ui/core/topology/routing';
 
 export interface SimulationInput {
   exchangeId: string;
@@ -42,5 +46,10 @@ export function runSimulation(topology: Topology, input: SimulationInput): Route
     .split(/[,\s]+/)
     .map((key) => key.trim())
     .filter(Boolean);
-  return simulateRoute(topology, { exchangeId: input.exchangeId, routingKey: input.routingKey, headers: parseHeaders(input.headers), cc });
+  return simulateRoute(topology, {
+    exchangeId: input.exchangeId,
+    routingKey: input.routingKey,
+    headers: parseHeaders(input.headers),
+    cc,
+  });
 }

@@ -14,7 +14,9 @@ export type GraphEdge = Edge<{ edge: TopologyEdge }, 'topology'>;
 
 function labelOf(e: TopologyEdge): string | undefined {
   if (e.kind === 'dead-letter') {
-    return e.routingKey !== undefined ? `dead-letter, key ${e.routingKey || '(empty)'}` : 'dead-letter';
+    return e.routingKey !== undefined
+      ? `dead-letter, key ${e.routingKey || '(empty)'}`
+      : 'dead-letter';
   }
   if (e.kind === 'alternate') {
     return 'unroutable';

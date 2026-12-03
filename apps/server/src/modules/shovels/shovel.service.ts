@@ -33,7 +33,9 @@ export class ShovelService {
         if (!isUnavailable(e)) {
           throw e;
         }
-        notes.push('Definitions are hidden – reading runtime parameters requires the "policymaker" tag.');
+        notes.push(
+          'Definitions are hidden – reading runtime parameters requires the "policymaker" tag.',
+        );
         return undefined;
       }),
       client.shovels().catch((e: unknown): ShovelStatus[] | undefined => {
@@ -57,17 +59,29 @@ export class ShovelService {
   }
 
   /** Creates or replaces a shovel. Returns whether it is new. */
-  async save(connId: string, vhost: string, name: string, submitted: ShovelValue): Promise<boolean> {
+  async save(
+    connId: string,
+    vhost: string,
+    name: string,
+    submitted: ShovelValue,
+  ): Promise<boolean> {
     this.guard.assertWritable(connId);
     const issues = validateShovel(shovelFormFromValue(name, vhost, submitted));
     if (hasErrors(issues)) {
       throw new ValidationError(issues.filter((i) => i.severity === 'error'));
     }
     const previous = await this.stored(connId, vhost, name);
-    const { value, unresolved } = restoreMaskedPasswords(submitted, previous, this.registry.knownCredentials());
+    const { value, unresolved } = restoreMaskedPasswords(
+      submitted,
+      previous,
+      this.registry.knownCredentials(),
+    );
     if (unresolved.length > 0) {
       throw new ValidationError(
-        unresolved.map((uri) => ({ path: 'uri', message: `Password for ${uri} is unknown – enter it in the URI` })),
+        unresolved.map((uri) => ({
+          path: 'uri',
+          message: `Password for ${uri} is unknown – enter it in the URI`,
+        })),
       );
     }
     await this.guard.write(connId, 'shovel.save', { vhost, name }, () =>
@@ -89,15 +103,31 @@ export class ShovelService {
   }
 
   /** Connectivity check of an unsaved definition. Never writes anything. */
-  async check(connId: string, vhost: string, name: string | undefined, submitted: ShovelValue): Promise<ShovelCheckResult> {
-    const previous = name ? await this.stored(connId, vhost, name).catch(() => undefined) : undefined;
-    const { value, unresolved } = restoreMaskedPasswords(submitted, previous, this.registry.knownCredentials());
+  async check(
+    connId: string,
+    vhost: string,
+    name: string | undefined,
+    submitted: ShovelValue,
+  ): Promise<ShovelCheckResult> {
+    const previous = name
+      ? await this.stored(connId, vhost, name).catch(() => undefined)
+      : undefined;
+    const { value, unresolved } = restoreMaskedPasswords(
+      submitted,
+      previous,
+      this.registry.knownCredentials(),
+    );
     return checkShovel(this.registry.client(connId), vhost, value, unresolved);
   }
 
-  private async stored(connId: string, vhost: string, name: string): Promise<ShovelValue | undefined> {
+  private async stored(
+    connId: string,
+    vhost: string,
+    name: string,
+  ): Promise<ShovelValue | undefined> {
     try {
-      return (await this.registry.client(connId).parameter<ShovelValue>('shovel', vhost, name)).value;
+      return (await this.registry.client(connId).parameter<ShovelValue>('shovel', vhost, name))
+        .value;
     } catch (e) {
       if (isManagementApiError(e) && e.kind === 'not_found') {
         return undefined;

@@ -18,7 +18,12 @@ const DASH: Record<EdgeKind, string | undefined> = {
 export function EdgeSwatch({ kind }: { kind: EdgeKind }) {
   return (
     <svg width="16" height="8" aria-hidden className="edge-swatch">
-      <path d="M0 4 H16" stroke={STROKE[kind]} strokeWidth={kind === 'shovel' ? 2 : 1.5} strokeDasharray={DASH[kind]} />
+      <path
+        d="M0 4 H16"
+        stroke={STROKE[kind]}
+        strokeWidth={kind === 'shovel' ? 2 : 1.5}
+        strokeDasharray={DASH[kind]}
+      />
     </svg>
   );
 }

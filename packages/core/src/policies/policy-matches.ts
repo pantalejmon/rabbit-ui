@@ -19,14 +19,20 @@ export interface PolicyMatchRow {
  * policies of any vhost; only those of the policy's vhost compete.
  * An invalid pattern matches nothing.
  */
-export function policyMatches(policy: Policy, others: readonly Policy[], topology: Topology): PolicyMatchRow[] {
+export function policyMatches(
+  policy: Policy,
+  others: readonly Policy[],
+  topology: Topology,
+): PolicyMatchRow[] {
   let pattern: RegExp;
   try {
     pattern = new RegExp(policy.pattern);
   } catch {
     return [];
   }
-  const competing = others.filter((p) => p.vhost === policy.vhost && p.name !== policy.name).concat(policy);
+  const competing = others
+    .filter((p) => p.vhost === policy.vhost && p.name !== policy.name)
+    .concat(policy);
   const rows: PolicyMatchRow[] = [];
   for (const node of topology.nodes) {
     if (node.kind === 'remote' || node.missing || node.builtin || node.vhost !== policy.vhost) {

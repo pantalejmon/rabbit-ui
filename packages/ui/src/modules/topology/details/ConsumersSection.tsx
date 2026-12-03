@@ -14,14 +14,18 @@ export function ConsumersSection({ connId, node }: { connId: string; node: Topol
   const consumers = queue.data?.consumer_details ?? [];
   return (
     <PanelSection title="Consumers" meta={queue.data ? consumers.length : undefined}>
-      {queue.data && consumers.length === 0 && <p className="text-2 small">No consumers attached.</p>}
+      {queue.data && consumers.length === 0 && (
+        <p className="text-2 small">No consumers attached.</p>
+      )}
       {consumers.length > 0 && (
         <table className="kv-table">
           <tbody>
             {consumers.map((c) => (
               <tr key={c.consumer_tag}>
                 <th scope="row" title={c.consumer_tag}>
-                  {c.channel_details?.connection_name ?? c.channel_details?.peer_host ?? c.consumer_tag}
+                  {c.channel_details?.connection_name ??
+                    c.channel_details?.peer_host ??
+                    c.consumer_tag}
                 </th>
                 <td>
                   Prefetch {c.prefetch_count}, {c.ack_required ? 'manual ack' : 'auto ack'}

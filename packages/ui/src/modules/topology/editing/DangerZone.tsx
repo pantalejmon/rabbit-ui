@@ -20,9 +20,15 @@ interface Action {
 }
 
 /** Quorum queues and streams reject if-empty / if-unused deletes. */
-const supportsConditionalDelete = (node: TopologyNode) => !(node.kind === 'queue' && (node.type === 'quorum' || node.type === 'stream'));
+const supportsConditionalDelete = (node: TopologyNode) =>
+  !(node.kind === 'queue' && (node.type === 'quorum' || node.type === 'stream'));
 
-function nodeActions(connId: string, node: TopologyNode, typed: string | undefined, setOnlyIfUnused: (v: boolean) => void): Action[] {
+function nodeActions(
+  connId: string,
+  node: TopologyNode,
+  typed: string | undefined,
+  setOnlyIfUnused: (v: boolean) => void,
+): Action[] {
   if (node.missing || node.remote || node.builtin || isCollapsed(node)) {
     return [];
   }
@@ -35,7 +41,12 @@ function nodeActions(connId: string, node: TopologyNode, typed: string | undefin
       removes: false,
       options: {
         title: `Purge ${node.name}?`,
-        body: <p>All ready messages in the queue are deleted. Unacknowledged messages stay with their consumers. This cannot be undone.</p>,
+        body: (
+          <p>
+            All ready messages in the queue are deleted. Unacknowledged messages stay with their
+            consumers. This cannot be undone.
+          </p>
+        ),
         confirmLabel: 'Purge messages',
         typeToConfirm: typed,
         danger: true,
@@ -58,8 +69,14 @@ function nodeActions(connId: string, node: TopologyNode, typed: string | undefin
           </p>
           {conditional ? (
             <label className="check">
-              <input type="checkbox" defaultChecked onChange={(e) => setOnlyIfUnused(e.target.checked)} />
-              {node.kind === 'queue' ? 'Only if the queue is empty' : 'Only if the exchange has no bindings'}
+              <input
+                type="checkbox"
+                defaultChecked
+                onChange={(e) => setOnlyIfUnused(e.target.checked)}
+              />
+              {node.kind === 'queue'
+                ? 'Only if the queue is empty'
+                : 'Only if the exchange has no bindings'}
             </label>
           ) : (
             <p className="text-2">{node.type} queues do not support a conditional delete.</p>
@@ -78,11 +95,23 @@ function nodeActions(connId: string, node: TopologyNode, typed: string | undefin
   return actions;
 }
 
-function bindingAction(connId: string, edge: TopologyEdge, byId: ReadonlyMap<string, TopologyNode>, typed: (name: string) => string | undefined): Action | undefined {
+function bindingAction(
+  connId: string,
+  edge: TopologyEdge,
+  byId: ReadonlyMap<string, TopologyNode>,
+  typed: (name: string) => string | undefined,
+): Action | undefined {
   const source = byId.get(edge.source);
   const target = byId.get(edge.target);
   const propertiesKey = edge.propertiesKey;
-  if (edge.kind !== 'binding' || edge.implicit || propertiesKey === undefined || !source || !target || target.kind === 'remote') {
+  if (
+    edge.kind !== 'binding' ||
+    edge.implicit ||
+    propertiesKey === undefined ||
+    !source ||
+    !target ||
+    target.kind === 'remote'
+  ) {
     return undefined;
   }
   return {
@@ -94,7 +123,8 @@ function bindingAction(connId: string, edge: TopologyEdge, byId: ReadonlyMap<str
       body: (
         <p>
           Messages from <b>{displayName(source)}</b>
-          {edge.routingKey ? ` with key ${edge.routingKey}` : ''} no longer reach <b>{displayName(target)}</b>.
+          {edge.routingKey ? ` with key ${edge.routingKey}` : ''} no longer reach{' '}
+          <b>{displayName(target)}</b>.
         </p>
       ),
       confirmLabel: 'Delete binding',
@@ -104,7 +134,12 @@ function bindingAction(connId: string, edge: TopologyEdge, byId: ReadonlyMap<str
     run: () =>
       topologyApi.deleteBinding(
         connId,
-        { vhost: source.vhost, source: source.name, destinationType: target.kind === 'queue' ? 'queue' : 'exchange', destination: target.name },
+        {
+          vhost: source.vhost,
+          source: source.name,
+          destinationType: target.kind === 'queue' ? 'queue' : 'exchange',
+          destination: target.name,
+        },
         propertiesKey,
       ),
   };
@@ -130,7 +165,8 @@ export function DangerZone({
   const [action, setAction] = useState<Action | null>(null);
   const [onlyIfUnused, setOnlyIfUnused] = useState(true);
   const mutation = useMutation({
-    mutationFn: ({ act, conditional }: { act: Action; conditional: boolean }) => act.run(conditional),
+    mutationFn: ({ act, conditional }: { act: Action; conditional: boolean }) =>
+      act.run(conditional),
     onSuccess: (_result, { act }) => {
       setAction(null);
       if (act.removes) {
@@ -140,18 +176,35 @@ export function DangerZone({
   });
   const typed = (name: string) => (requiresTypedConfirmation(environment) ? name : undefined);
   const binding = edge && bindingAction(connId, edge, byId, typed);
-  const actions = [...(node ? nodeActions(connId, node, typed(node.name), setOnlyIfUnused) : []), ...(binding ? [binding] : [])];
+  const actions = [
+    ...(node ? nodeActions(connId, node, typed(node.name), setOnlyIfUnused) : []),
+    ...(binding ? [binding] : []),
+  ];
   if (actions.length === 0) {
     return null;
   }
   const problem = mutation.isError ? problemOf(mutation.error) : undefined;
-  const brokerDetail = problem?.brokerReason && problem.brokerReason !== problem.message ? ` (${problem.brokerReason})` : '';
+  const brokerDetail =
+    problem?.brokerReason && problem.brokerReason !== problem.message
+      ? ` (${problem.brokerReason})`
+      : '';
 
   return (
-    <PanelSection title="Danger zone" meta={requiresTypedConfirmation(environment) ? <span className="text-err">Production</span> : undefined}>
+    <PanelSection
+      title="Danger zone"
+      meta={
+        requiresTypedConfirmation(environment) ? (
+          <span className="text-err">Production</span>
+        ) : undefined
+      }
+    >
       <div className="badge-row">
         {actions.map((a) => (
-          <button key={a.label} className="btn btn--sm btn--danger-outline" onClick={() => setAction(a)}>
+          <button
+            key={a.label}
+            className="btn btn--sm btn--danger-outline"
+            onClick={() => setAction(a)}
+          >
             {a.icon} {a.label}
           </button>
         ))}

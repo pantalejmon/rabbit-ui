@@ -41,7 +41,12 @@ export class ObjectEditService {
     private readonly guard: WriteGuard,
   ) {}
 
-  async createExchange(connId: string, vhost: string, name: string, draft: ExchangeDraft): Promise<void> {
+  async createExchange(
+    connId: string,
+    vhost: string,
+    name: string,
+    draft: ExchangeDraft,
+  ): Promise<void> {
     rejectIssues(validateExchange({ name, ...draft }));
     this.guard.assertWritable(connId);
     const client = this.registry.client(connId);
@@ -57,7 +62,12 @@ export class ObjectEditService {
     );
   }
 
-  async deleteExchange(connId: string, vhost: string, name: string, ifUnused: boolean): Promise<void> {
+  async deleteExchange(
+    connId: string,
+    vhost: string,
+    name: string,
+    ifUnused: boolean,
+  ): Promise<void> {
     await this.guard.write(connId, 'exchange.delete', { vhost, name }, () =>
       this.registry.client(connId).deleteExchange(vhost, name, { ifUnused }),
     );
@@ -78,7 +88,12 @@ export class ObjectEditService {
     );
   }
 
-  async deleteQueue(connId: string, vhost: string, name: string, opts: { ifEmpty: boolean; ifUnused: boolean }): Promise<void> {
+  async deleteQueue(
+    connId: string,
+    vhost: string,
+    name: string,
+    opts: { ifEmpty: boolean; ifUnused: boolean },
+  ): Promise<void> {
     await this.guard.write(connId, 'queue.delete', { vhost, name }, () =>
       this.registry.client(connId).deleteQueue(vhost, name, opts),
     );
@@ -90,23 +105,37 @@ export class ObjectEditService {
     );
   }
 
-  async createBinding(connId: string, ref: BindingRef, routingKey: string, args: Arguments): Promise<void> {
+  async createBinding(
+    connId: string,
+    ref: BindingRef,
+    routingKey: string,
+    args: Arguments,
+  ): Promise<void> {
     if (ref.source === '') {
-      throw new ValidationError([{ path: 'source', message: 'The default exchange cannot be bound explicitly' }]);
+      throw new ValidationError([
+        { path: 'source', message: 'The default exchange cannot be bound explicitly' },
+      ]);
     }
     if (ref.destinationType === 'exchange' && ref.destination === ref.source) {
-      throw new ValidationError([{ path: 'destination', message: 'An exchange cannot be bound to itself' }]);
+      throw new ValidationError([
+        { path: 'destination', message: 'An exchange cannot be bound to itself' },
+      ]);
     }
     await this.guard.write(connId, 'binding.create', { ...ref, routingKey }, () =>
       this.registry
         .client(connId)
-        .createBinding(ref.vhost, ref.source, ref.destinationType, ref.destination, { routing_key: routingKey, arguments: args }),
+        .createBinding(ref.vhost, ref.source, ref.destinationType, ref.destination, {
+          routing_key: routingKey,
+          arguments: args,
+        }),
     );
   }
 
   async deleteBinding(connId: string, ref: BindingRef, propertiesKey: string): Promise<void> {
     await this.guard.write(connId, 'binding.delete', { ...ref, propertiesKey }, () =>
-      this.registry.client(connId).deleteBinding(ref.vhost, ref.source, ref.destinationType, ref.destination, propertiesKey),
+      this.registry
+        .client(connId)
+        .deleteBinding(ref.vhost, ref.source, ref.destinationType, ref.destination, propertiesKey),
     );
   }
 }

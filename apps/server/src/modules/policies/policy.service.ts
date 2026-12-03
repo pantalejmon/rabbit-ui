@@ -30,23 +30,41 @@ export class PolicyService {
         throw e;
       }),
     ]);
-    return { policies, operatorPolicies: operatorPolicies ?? [], operatorAvailable: operatorPolicies !== undefined };
+    return {
+      policies,
+      operatorPolicies: operatorPolicies ?? [],
+      operatorAvailable: operatorPolicies !== undefined,
+    };
   }
 
-  async save(connId: string, vhost: string, name: string, draft: PolicyDraft, operator: boolean): Promise<void> {
+  async save(
+    connId: string,
+    vhost: string,
+    name: string,
+    draft: PolicyDraft,
+    operator: boolean,
+  ): Promise<void> {
     try {
       new RegExp(draft.pattern);
     } catch (e) {
-      throw new ValidationError([{ path: 'pattern', message: `Invalid regular expression: ${(e as Error).message}` }]);
+      throw new ValidationError([
+        { path: 'pattern', message: `Invalid regular expression: ${(e as Error).message}` },
+      ]);
     }
-    await this.guard.write(connId, operator ? 'operator-policy.set' : 'policy.set', { vhost, name, pattern: draft.pattern }, () =>
-      this.registry.client(connId).setPolicy(vhost, name, draft, operator),
+    await this.guard.write(
+      connId,
+      operator ? 'operator-policy.set' : 'policy.set',
+      { vhost, name, pattern: draft.pattern },
+      () => this.registry.client(connId).setPolicy(vhost, name, draft, operator),
     );
   }
 
   async remove(connId: string, vhost: string, name: string, operator: boolean): Promise<void> {
-    await this.guard.write(connId, operator ? 'operator-policy.delete' : 'policy.delete', { vhost, name }, () =>
-      this.registry.client(connId).deletePolicy(vhost, name, operator),
+    await this.guard.write(
+      connId,
+      operator ? 'operator-policy.delete' : 'policy.delete',
+      { vhost, name },
+      () => this.registry.client(connId).deletePolicy(vhost, name, operator),
     );
   }
 }
