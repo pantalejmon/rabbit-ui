@@ -71,6 +71,36 @@ Without a config file, one connection can be defined entirely from the environme
 | `RABBIT_UI_ENVIRONMENT`            | `dev`, `prod`, …          |
 | `RABBIT_UI_CONNECTION_READ_ONLY`   | `true` / `false`          |
 
+## Docker
+
+The image is published to GHCR for `linux/amd64` and `linux/arm64`: `edge` follows `main`, and a
+release tag `v1.2.3` publishes `1.2.3`, `1.2` and `latest`. Images are signed with cosign
+(keyless, GitHub OIDC) and carry an SBOM and provenance.
+
+```sh
+docker run --rm -p 15680:15680 \
+  -e RABBIT_UI_MANAGEMENT_URL=https://rabbitmq.example.com \
+  -e RABBIT_UI_AUTH_MODE=rabbitmq \
+  ghcr.io/pantalejmon/rabbit-ui:edge
+# → http://localhost:15680, sign in with a RabbitMQ user
+```
+
+- The image listens on `0.0.0.0` (`RABBIT_UI_HOST`), so it **needs authentication** and refuses to
+  start without it. `RABBIT_UI_AUTH_MODE=rabbitmq` is the shortest way; for `basic` or `oidc`
+  mount a config file and point `RABBIT_UI_CONFIG` at it.
+- It runs as the unprivileged `node` user (uid 1000); the application files are read-only to it.
+  Mount a writable volume for `dataDir` or `auditFile` if you use them.
+- `GET /healthz` answers while the process runs (also the image's `HEALTHCHECK`), `GET /readyz`
+  once the configuration is loaded. Neither needs a session nor is logged per request.
+
+Verify a signature:
+
+```sh
+cosign verify ghcr.io/pantalejmon/rabbit-ui:edge \
+  --certificate-identity-regexp 'https://github.com/pantalejmon/rabbit-ui/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 ## Authentication
 
 ```yaml

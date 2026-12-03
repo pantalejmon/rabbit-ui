@@ -39,7 +39,19 @@ It runs as a small server you start locally or deploy to Kubernetes (M5), or as 
 
 ## Quick start
 
-Requires Node.js 22+ and pnpm. From a checkout:
+With Docker – you sign in with a user of that broker (not `guest`, which RabbitMQ only accepts
+from localhost):
+
+```sh
+docker run --rm -p 15680:15680 --add-host=host.docker.internal:host-gateway \
+  -e RABBIT_UI_MANAGEMENT_URL=http://host.docker.internal:15672 \
+  -e RABBIT_UI_AUTH_MODE=rabbitmq \
+  ghcr.io/pantalejmon/rabbit-ui:edge
+# → http://localhost:15680
+```
+
+More in [docs/configuration.md#docker](docs/configuration.md#docker). From a checkout, with
+Node.js 22+ and pnpm:
 
 ```sh
 pnpm install

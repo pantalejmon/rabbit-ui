@@ -2,6 +2,14 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.10.0 – 2026-12-03
+
+- Container image (#51): multi-stage `Dockerfile` (Node 22 Alpine, non-root, about 50 MB on top
+  of the base), published to `ghcr.io/pantalejmon/rabbit-ui` for amd64 and arm64 – `edge` from
+  `main`, semver from `v*` tags – signed with cosign, with SBOM and provenance. Pull requests
+  build it and check that it starts and refuses to run without authentication.
+- `/healthz` and `/readyz` requests are no longer logged one by one.
+
 ## 0.9.0 – 2026-12-03
 
 - Audit log (#50): every write is recorded with user, connection, vhost, action, target, result

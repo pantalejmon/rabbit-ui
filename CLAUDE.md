@@ -91,6 +91,8 @@ pnpm build                # core → ui → server (the server serves packages/u
 
 CI (`.github/workflows/ci.yml`) runs format, lint, build, typecheck, unit tests and the integration tests against
 RabbitMQ 3.13 and every 4.x line.
+`.github/workflows/image.yml` builds the `Dockerfile` on pull requests and publishes it to GHCR from `main` and
+`v*` tags (docs/configuration.md#docker).
 
 ## Tech Stack
 

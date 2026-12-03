@@ -74,8 +74,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   // First: its hook guards every route registered below.
   registerAuth(app, config.auth, { access: config.access, brokerPasswords });
 
-  app.get('/healthz', async () => ({ status: 'ok' }));
-  app.get('/readyz', async () => ({ status: 'ok', connections: registry.list().length }));
+  // Probes run every few seconds; logging each one would bury everything else.
+  app.get('/healthz', { logLevel: 'warn' }, async () => ({ status: 'ok' }));
+  app.get('/readyz', { logLevel: 'warn' }, async () => ({
+    status: 'ok',
+    connections: registry.list().length,
+  }));
   app.get('/api/meta', { config: { public: true } }, async (): Promise<AppMeta> => ({
     name: 'rabbit-ui',
     version: VERSION,
