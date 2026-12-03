@@ -17,13 +17,14 @@ export function registerDefinitionsRoutes(
 ): void {
   app.get<{ Params: { id: string }; Querystring: { vhost?: string } }>(
     '/api/connections/:id/definitions',
-    async (req) => definitions.export(req.params.id, req.query.vhost || undefined),
+    async (req) => definitions.export(req.caller, req.params.id, req.query.vhost || undefined),
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/definitions/preview', async (req) => {
     const b = parse(importBody, req.body);
     return {
       items: await definitions.preview(
+        req.caller,
         req.params.id,
         b.definitions as Definitions,
         b.vhost || undefined,
@@ -34,6 +35,7 @@ export function registerDefinitionsRoutes(
   app.post<{ Params: { id: string } }>('/api/connections/:id/definitions/import', async (req) => {
     const b = parse(importBody, req.body);
     const imported = await definitions.import(
+      req.caller,
       req.params.id,
       b.definitions as Definitions,
       b.vhost || undefined,

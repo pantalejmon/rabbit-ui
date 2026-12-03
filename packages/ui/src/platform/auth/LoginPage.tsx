@@ -9,7 +9,7 @@ export function LoginPage({ session }: { session: SessionInfo }) {
       {session.mode === 'oidc' ? (
         <OidcSignIn providerName={session.providerName ?? 'single sign-on'} />
       ) : (
-        <PasswordSignIn />
+        <PasswordSignIn brokerAccount={session.mode === 'rabbitmq'} />
       )}
     </main>
   );

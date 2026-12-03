@@ -3,7 +3,12 @@ import { dirname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import { parsePasswordHash } from '../auth/password-hash.js';
-import { authConfigSchema, isLoopback, type AuthConfig } from './auth-config.js';
+import {
+  authConfigSchema,
+  isLoopback,
+  type AuthConfig,
+  type RabbitmqAuthConfig,
+} from './auth-config.js';
 import { ConfigError } from './config-error.js';
 
 const environment = z.enum(['dev', 'test', 'staging', 'prod', 'other']);
@@ -183,7 +188,10 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
     });
   }
 
-  const parsed = configSchema.safeParse({ ...raw, server, connections });
+  const rawAuth = env.RABBIT_UI_AUTH_MODE
+    ? { ...((raw.auth as Record<string, unknown>) ?? {}), mode: env.RABBIT_UI_AUTH_MODE }
+    : raw.auth;
+  const parsed = configSchema.safeParse({ ...raw, server, auth: rawAuth, connections });
   if (!parsed.success) {
     const issues = parsed.error.issues.map(
       (i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`,
@@ -213,21 +221,57 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   });
 
   const s = parsed.data.server;
+  const auth = resolveAuth(parsed.data.auth, s.host, baseDir, resolved);
   return {
     server: {
       ...s,
       dataDir: s.dataDir && resolve(baseDir, s.dataDir),
       uiDir: s.uiDir && resolve(baseDir, s.uiDir),
+      // Connections added in the UI would bring stored credentials into a mode that has none.
+      allowConnectionEdit: s.allowConnectionEdit && auth.mode !== 'rabbitmq',
     },
-    auth: resolveAuth(parsed.data.auth, s.host, baseDir),
+    auth,
     connections: resolved,
   };
+}
+
+/**
+ * `auth.mode: rabbitmq`: every broker call uses the signed-in user's credentials, so connections
+ * must not bring their own – they would be ignored, and an operator would think they apply.
+ */
+function brokerLoginAuth(
+  auth: Extract<z.infer<typeof authConfigSchema>, { mode: 'rabbitmq' }>,
+  connections: readonly ConnectionConfig[],
+): RabbitmqAuthConfig {
+  const withCredentials = connections.filter(
+    (c) =>
+      c.username !== undefined ||
+      c.password !== undefined ||
+      c.token !== undefined ||
+      (c.amqpUrl !== undefined && /:\/\/[^/]*@/.test(c.amqpUrl)),
+  );
+  if (withCredentials.length > 0) {
+    throw new ConfigError(
+      `auth.mode rabbitmq signs in with each user's RabbitMQ credentials; remove the credentials ` +
+        `of connection(s) ${withCredentials.map((c) => `"${c.id}"`).join(', ')}`,
+    );
+  }
+  const connection = auth.connection ?? connections[0]?.id;
+  if (connection === undefined || !connections.some((c) => c.id === connection)) {
+    throw new ConfigError(
+      connection === undefined
+        ? 'auth.mode rabbitmq needs at least one connection to check passwords against'
+        : `auth.connection: no connection "${connection}"`,
+    );
+  }
+  return { ...auth, connection };
 }
 
 function resolveAuth(
   auth: z.infer<typeof authConfigSchema>,
   host: string,
   baseDir: string,
+  connections: readonly ConnectionConfig[],
 ): AuthConfig {
   if (auth.mode === 'none') {
     if (!auth.allowRemote && !isLoopback(host)) {
@@ -246,6 +290,9 @@ function resolveAuth(
       clientSecret: oidc.clientSecret ?? readSecret(clientSecretFile, baseDir),
       publicUrl: oidc.publicUrl.replace(/\/+$/, ''),
     };
+  }
+  if (auth.mode === 'rabbitmq') {
+    return brokerLoginAuth(auth, connections);
   }
   const names = auth.users.map((u) => u.username);
   const duplicate = names.find((name, i) => names.indexOf(name) !== i);

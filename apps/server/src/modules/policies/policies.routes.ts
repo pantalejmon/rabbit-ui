@@ -20,14 +20,21 @@ const isOperator = (q: OperatorQuery) => q.operator === '1' || q.operator === 't
 export function registerPolicyRoutes(app: FastifyInstance, policies: PolicyService): void {
   app.get<{ Params: { id: string }; Querystring: { vhost?: string } }>(
     '/api/connections/:id/policies',
-    async (req) => policies.list(req.params.id, req.query.vhost || undefined),
+    async (req) => policies.list(req.caller, req.params.id, req.query.vhost || undefined),
   );
 
   app.put<{ Params: PolicyParams; Querystring: OperatorQuery }>(
     '/api/connections/:id/policies/:vhost/:name',
     async (req) => {
       const { id, vhost, name } = req.params;
-      await policies.save(id, vhost, name, parse(policyBody, req.body), isOperator(req.query));
+      await policies.save(
+        req.caller,
+        id,
+        vhost,
+        name,
+        parse(policyBody, req.body),
+        isOperator(req.query),
+      );
       return { ok: true };
     },
   );
@@ -36,7 +43,7 @@ export function registerPolicyRoutes(app: FastifyInstance, policies: PolicyServi
     '/api/connections/:id/policies/:vhost/:name',
     async (req, reply) => {
       const { id, vhost, name } = req.params;
-      await policies.remove(id, vhost, name, isOperator(req.query));
+      await policies.remove(req.caller, id, vhost, name, isOperator(req.query));
       reply.code(204);
     },
   );

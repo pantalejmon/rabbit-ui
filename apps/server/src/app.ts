@@ -1,6 +1,7 @@
 import type { AppMeta } from '@rabbit-ui/core/connections/contract';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { BrokerPasswordCheck } from './modules/connections/broker-password-check.js';
 import { ConnectionRegistry } from './modules/connections/connection-registry.js';
 import { registerConnectionRoutes } from './modules/connections/connections.routes.js';
 import { DefinitionsService } from './modules/definitions/definitions.service.js';
@@ -50,7 +51,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.setErrorHandler((error, request, reply) => sendError(reply, error, request.log));
 
   const registry = new ConnectionRegistry(config.connections, {
-    dataDir: config.server.dataDir,
+    // Connections saved in the UI hold passwords; with broker sign-in nobody may borrow them.
+    dataDir: config.auth.mode === 'rabbitmq' ? undefined : config.server.dataDir,
     allowEdit: config.server.allowConnectionEdit,
   });
   const guard = new WriteGuard({
@@ -61,7 +63,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const hub = new TopologyHub(registry, app.log, options.hub);
   app.addHook('onClose', async () => hub.close());
 
-  registerAuth(app, config.auth); // first: its hook guards every route registered below
+  const brokerPasswords =
+    config.auth.mode === 'rabbitmq'
+      ? new BrokerPasswordCheck(registry, config.auth.connection)
+      : undefined;
+  registerAuth(app, config.auth, brokerPasswords); // first: its hook guards every route below
 
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async () => ({ status: 'ok', connections: registry.list().length }));

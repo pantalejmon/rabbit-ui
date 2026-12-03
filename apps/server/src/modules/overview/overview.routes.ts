@@ -21,32 +21,33 @@ type ByConnection = { Params: { id: string }; Querystring: Record<string, string
 
 /** Read-only pass-through of broker resources used by the overview and the editors' pickers. */
 export function registerOverviewRoutes(app: FastifyInstance, registry: ConnectionRegistry): void {
-  const client = (id: string) => registry.client(id);
   const vhostOf = (query: unknown) => parse(vhostQuery, query).vhost || undefined;
 
   app.get<ByConnection>('/api/connections/:id/overview', async (req) =>
-    client(req.params.id).overview(),
+    registry.client(req.params.id, req.caller).overview(),
   );
-  app.get<ByConnection>('/api/connections/:id/nodes', async (req) => client(req.params.id).nodes());
+  app.get<ByConnection>('/api/connections/:id/nodes', async (req) =>
+    registry.client(req.params.id, req.caller).nodes(),
+  );
   app.get<ByConnection>('/api/connections/:id/vhosts', async (req) =>
-    client(req.params.id).vhosts({ columns: VHOST_COLUMNS }),
+    registry.client(req.params.id, req.caller).vhosts({ columns: VHOST_COLUMNS }),
   );
   app.get<ByConnection>('/api/connections/:id/exchanges', async (req) =>
-    client(req.params.id).exchanges(vhostOf(req.query)),
+    registry.client(req.params.id, req.caller).exchanges(vhostOf(req.query)),
   );
   app.get<ByConnection>('/api/connections/:id/queues', async (req) =>
-    client(req.params.id).queues(vhostOf(req.query)),
+    registry.client(req.params.id, req.caller).queues(vhostOf(req.query)),
   );
   app.get<ByConnection>('/api/connections/:id/bindings', async (req) =>
-    client(req.params.id).bindings(vhostOf(req.query)),
+    registry.client(req.params.id, req.caller).bindings(vhostOf(req.query)),
   );
 
   app.get<ByConnection>('/api/connections/:id/queue', async (req) => {
     const q = parse(objectQuery, req.query);
-    return client(req.params.id).queue(q.vhost, q.name);
+    return registry.client(req.params.id, req.caller).queue(q.vhost, q.name);
   });
   app.get<ByConnection>('/api/connections/:id/exchange', async (req) => {
     const q = parse(objectQuery, req.query);
-    return client(req.params.id).exchange(q.vhost, q.name);
+    return registry.client(req.params.id, req.caller).exchange(q.vhost, q.name);
   });
 }

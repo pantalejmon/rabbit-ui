@@ -1,5 +1,5 @@
 /** How users sign in to rabbit-ui. `none` is only allowed on a loopback address. */
-export type AuthMode = 'none' | 'basic' | 'oidc';
+export type AuthMode = 'none' | 'basic' | 'oidc' | 'rabbitmq';
 
 /** Who is signed in, as the UI shows it. */
 export interface SessionUser {

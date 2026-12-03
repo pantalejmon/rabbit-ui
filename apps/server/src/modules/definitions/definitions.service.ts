@@ -7,6 +7,7 @@ import {
 import type { Definitions } from '@rabbit-ui/core/management/resources';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
+import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 
 export class DefinitionsService {
@@ -15,23 +16,25 @@ export class DefinitionsService {
     private readonly guard: WriteGuard,
   ) {}
 
-  export(connId: string, vhost: string | undefined): Promise<Definitions> {
-    return this.registry.client(connId).definitions(vhost);
+  export(caller: Caller, connId: string, vhost: string | undefined): Promise<Definitions> {
+    return this.registry.client(connId, caller).definitions(vhost);
   }
 
   /** Per-vhost exports omit the `vhost` field – fill it in on both sides so they compare. */
   async preview(
+    caller: Caller,
     connId: string,
     incoming: Definitions,
     vhost: string | undefined,
   ): Promise<DiffItem[]> {
-    const current = await this.registry.client(connId).definitions(vhost);
+    const current = await this.registry.client(connId, caller).definitions(vhost);
     const fill = (d: Definitions) => (vhost ? withVhost(d, vhost) : d);
     return diffDefinitions(fill(incoming), fill(current));
   }
 
   /** Imports the selected items (`kind:key`), or everything when `selected` is undefined. */
   async import(
+    caller: Caller,
     connId: string,
     incoming: Definitions,
     vhost: string | undefined,
@@ -47,10 +50,11 @@ export class DefinitionsService {
       throw new ValidationError([{ path: 'selected', message: 'Nothing selected to import' }]);
     }
     await this.guard.write(
+      caller,
       connId,
       'definitions.import',
       { vhost: vhost ?? '(cluster)', items: count },
-      () => this.registry.client(connId).importDefinitions(defs, vhost),
+      () => this.registry.client(connId, caller).importDefinitions(defs, vhost),
     );
     return count;
   }

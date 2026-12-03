@@ -43,7 +43,7 @@ export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEd
     '/api/connections/:id/exchanges/:vhost/:name',
     async (req, reply) => {
       const { id, vhost, name } = req.params;
-      await objects.createExchange(id, vhost, name, parse(exchangeBody, req.body));
+      await objects.createExchange(req.caller, id, vhost, name, parse(exchangeBody, req.body));
       reply.code(201);
       return { ok: true };
     },
@@ -53,7 +53,7 @@ export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEd
     '/api/connections/:id/exchanges/:vhost/:name',
     async (req, reply) => {
       const { id, vhost, name } = req.params;
-      await objects.deleteExchange(id, vhost, name, flag(req.query.ifUnused));
+      await objects.deleteExchange(req.caller, id, vhost, name, flag(req.query.ifUnused));
       reply.code(204);
     },
   );
@@ -62,7 +62,7 @@ export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEd
     '/api/connections/:id/queues/:vhost/:name',
     async (req, reply) => {
       const { id, vhost, name } = req.params;
-      await objects.createQueue(id, vhost, name, parse(queueBody, req.body));
+      await objects.createQueue(req.caller, id, vhost, name, parse(queueBody, req.body));
       reply.code(201);
       return { ok: true };
     },
@@ -72,7 +72,7 @@ export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEd
     '/api/connections/:id/queues/:vhost/:name',
     async (req, reply) => {
       const { id, vhost, name } = req.params;
-      await objects.deleteQueue(id, vhost, name, {
+      await objects.deleteQueue(req.caller, id, vhost, name, {
         ifEmpty: flag(req.query.ifEmpty),
         ifUnused: flag(req.query.ifUnused),
       });
@@ -84,21 +84,21 @@ export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEd
     '/api/connections/:id/queues/:vhost/:name/contents',
     async (req, reply) => {
       const { id, vhost, name } = req.params;
-      await objects.purgeQueue(id, vhost, name);
+      await objects.purgeQueue(req.caller, id, vhost, name);
       reply.code(204);
     },
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/bindings', async (req, reply) => {
     const { routingKey, arguments: bindingArgs, ...ref } = parse(bindingBody, req.body);
-    await objects.createBinding(req.params.id, ref, routingKey, bindingArgs);
+    await objects.createBinding(req.caller, req.params.id, ref, routingKey, bindingArgs);
     reply.code(201);
     return { ok: true };
   });
 
   app.delete<{ Params: { id: string } }>('/api/connections/:id/bindings', async (req, reply) => {
     const { propertiesKey, ...ref } = parse(bindingDeleteQuery, req.query);
-    await objects.deleteBinding(req.params.id, ref, propertiesKey);
+    await objects.deleteBinding(req.caller, req.params.id, ref, propertiesKey);
     reply.code(204);
   });
 }

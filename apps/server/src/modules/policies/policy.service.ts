@@ -2,6 +2,7 @@ import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Policy } from '@rabbit-ui/core/management/resources';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
+import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 
 export type PolicyDraft = Omit<Policy, 'name' | 'vhost'>;
@@ -19,8 +20,8 @@ export class PolicyService {
     private readonly guard: WriteGuard,
   ) {}
 
-  async list(connId: string, vhost: string | undefined): Promise<PolicyList> {
-    const client = this.registry.client(connId);
+  async list(caller: Caller, connId: string, vhost: string | undefined): Promise<PolicyList> {
+    const client = this.registry.client(connId, caller);
     const [policies, operatorPolicies] = await Promise.all([
       client.policies(vhost),
       client.operatorPolicies(vhost).catch((e: unknown) => {
@@ -38,6 +39,7 @@ export class PolicyService {
   }
 
   async save(
+    caller: Caller,
     connId: string,
     vhost: string,
     name: string,
@@ -52,19 +54,27 @@ export class PolicyService {
       ]);
     }
     await this.guard.write(
+      caller,
       connId,
       operator ? 'operator-policy.set' : 'policy.set',
       { vhost, name, pattern: draft.pattern },
-      () => this.registry.client(connId).setPolicy(vhost, name, draft, operator),
+      () => this.registry.client(connId, caller).setPolicy(vhost, name, draft, operator),
     );
   }
 
-  async remove(connId: string, vhost: string, name: string, operator: boolean): Promise<void> {
+  async remove(
+    caller: Caller,
+    connId: string,
+    vhost: string,
+    name: string,
+    operator: boolean,
+  ): Promise<void> {
     await this.guard.write(
+      caller,
       connId,
       operator ? 'operator-policy.delete' : 'policy.delete',
       { vhost, name },
-      () => this.registry.client(connId).deletePolicy(vhost, name, operator),
+      () => this.registry.client(connId, caller).deletePolicy(vhost, name, operator),
     );
   }
 }

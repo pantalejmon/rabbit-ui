@@ -99,18 +99,18 @@ export function registerMessageRoutes(
   amqp: AmqpMessageService,
 ): void {
   app.post<{ Params: { id: string } }>('/api/connections/:id/messages/publish', async (req) =>
-    messages.publish(req.params.id, parse(publishBody, req.body)),
+    messages.publish(req.caller, req.params.id, parse(publishBody, req.body)),
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/messages/peek', async (req) =>
-    messages.peek(req.params.id, parse(peekBody, req.body)),
+    messages.peek(req.caller, req.params.id, parse(peekBody, req.body)),
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/messages/stream', async (req) =>
-    amqp.readStream(req.params.id, parse(streamBody, req.body)),
+    amqp.readStream(req.caller, req.params.id, parse(streamBody, req.body)),
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/messages/move', async (req) =>
-    messages.move(req.params.id, parse(moveBody, req.body)),
+    messages.move(req.caller, req.params.id, parse(moveBody, req.body)),
   );
 }

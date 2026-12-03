@@ -53,6 +53,7 @@ Relative paths are resolved against the config file's directory.
 | `RABBIT_UI_STATIC_DIR`             | Built UI directory                 |
 | `RABBIT_UI_LOG_LEVEL`              | `info`, `debug`, …                 |
 | `RABBIT_UI_TRUST_PROXY`            | `true` / `false`                   |
+| `RABBIT_UI_AUTH_MODE`              | Overrides `auth.mode`              |
 
 ### Quick-start connection
 
@@ -72,7 +73,7 @@ Without a config file, one connection can be defined entirely from the environme
 
 ```yaml
 auth:
-  mode: basic # none (default) | basic | oidc
+  mode: basic # none (default) | basic | oidc | rabbitmq
   users:
     - username: alice
       passwordHash: scrypt$32768$8$1$… # from `rabbit-ui hash-password`
@@ -123,6 +124,30 @@ auth:
   so rabbit-ui starts while the provider is down. A provider with a private CA needs
   `NODE_EXTRA_CA_CERTS`. `allowHttp: true` allows an `http://` issuer, for a local test provider
   only.
+
+- **`rabbitmq`** – users sign in with their RabbitMQ username and password, and rabbit-ui then
+  acts as that broker user on every connection: what they may see and change is what RabbitMQ
+  allows them, tags and vhost permissions included.
+
+  ```yaml
+  auth:
+    mode: rabbitmq
+    connection: prod-eu # whose broker checks the password; the first connection when unset
+    # session: { … }    # as above
+  connections:
+    - id: prod-eu
+      name: Production EU
+      managementUrl: https://rabbit-eu.example.com:15671
+      amqpUrl: amqps://rabbit-eu.example.com # no credentials – the user's are added
+  ```
+
+  The password is checked with `GET /api/whoami` on that connection; the user needs the
+  `management`, `monitoring` or `administrator` tag. Connections must not carry credentials of
+  their own (`username`, `password`, `token`, or credentials in `amqpUrl`) – the server refuses to
+  start with them, since they would never be used. Adding connections in the UI is turned off, and
+  connections saved in `dataDir` are ignored, so nobody borrows their stored passwords. The
+  quick-start connection works too: `RABBIT_UI_AUTH_MODE=rabbitmq` with
+  `RABBIT_UI_MANAGEMENT_URL` and no username.
 
 Sessions are kept in memory and identified by an `HttpOnly`, `SameSite=Lax` cookie with a fresh
 random id on every sign-in. `secureCookie: auto` adds `Secure` when the request came over HTTPS –
