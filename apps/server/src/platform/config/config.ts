@@ -239,6 +239,14 @@ function resolveAuth(
     }
     return auth;
   }
+  if (auth.mode === 'oidc') {
+    const { clientSecretFile, ...oidc } = auth;
+    return {
+      ...oidc,
+      clientSecret: oidc.clientSecret ?? readSecret(clientSecretFile, baseDir),
+      publicUrl: oidc.publicUrl.replace(/\/+$/, ''),
+    };
+  }
   const names = auth.users.map((u) => u.username);
   const duplicate = names.find((name, i) => names.indexOf(name) !== i);
   if (duplicate !== undefined) {

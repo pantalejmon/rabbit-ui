@@ -166,7 +166,10 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   but loopback, unless `auth.allowRemote` says a proxy in front authenticates.
 - Sessions live in the server's memory: a restart signs everyone out, and several replicas need
   sticky sessions. In exchange, signing out revokes a session at once.
-- Signing in with OIDC or with RabbitMQ credentials is not there yet (#48 continues).
+- Signing in with RabbitMQ credentials is not there yet (#48 continues).
+- OIDC: signing out ends the rabbit-ui session only, not the session at the provider – the next
+  sign-in may go through without a password prompt. Groups are read from the ID token, not from
+  the userinfo endpoint.
 - Connections added in the UI are stored in `<dataDir>/connections.json` with file mode `0600`,
   in plain text. Prefer config-file connections with secrets from environment variables or files
   for shared deployments.

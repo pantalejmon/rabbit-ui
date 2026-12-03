@@ -23,7 +23,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
   if (session.data.mode !== 'none' && !session.data.user) {
-    return <LoginPage />;
+    return <LoginPage session={session.data} />;
   }
   return children;
 }

@@ -29,6 +29,36 @@ const staticUserSchema = z
     message: 'set exactly one of passwordHash and passwordHashFile',
   });
 
+const oidcSchema = z
+  .object({
+    mode: z.literal('oidc'),
+    /** Issuer URL; `/.well-known/openid-configuration` is read from it. */
+    issuer: z.url(),
+    clientId: z.string().min(1),
+    clientSecret: z.string().optional(),
+    clientSecretFile: z.string().optional(),
+    /** Where users reach rabbit-ui; the redirect URI is `<publicUrl>/api/auth/oidc/callback`. */
+    publicUrl: z.url(),
+    scopes: z.array(z.string().min(1)).default(['openid', 'profile', 'email']),
+    /** Claim shown as the user name; falls back to `email`, then `sub`. */
+    usernameClaim: z.string().min(1).default('preferred_username'),
+    groupsClaim: z.string().min(1).default('groups'),
+    /** When set, only members of at least one of these groups may sign in. */
+    allowedGroups: z.array(z.string().min(1)).default([]),
+    /** Shown on the sign-in button. */
+    providerName: z.string().min(1).max(64).default('single sign-on'),
+    /** Allows an `http://` issuer – for a local test provider only. */
+    allowHttp: z.boolean().default(false),
+    session: sessionSchema,
+  })
+  .strict()
+  .refine((o) => o.clientSecret === undefined || o.clientSecretFile === undefined, {
+    message: 'set at most one of clientSecret and clientSecretFile',
+  })
+  .refine((o) => o.allowHttp || !o.issuer.startsWith('http:'), {
+    message: 'the issuer must use https (allowHttp: true for a local test provider)',
+  });
+
 export const authConfigSchema = z
   .discriminatedUnion('mode', [
     z
@@ -48,6 +78,7 @@ export const authConfigSchema = z
         session: sessionSchema,
       })
       .strict(),
+    oidcSchema,
   ])
   .prefault({ mode: 'none' });
 
@@ -58,10 +89,19 @@ export interface StaticUser {
   passwordHash: string;
 }
 
+export type OidcConfig = Omit<
+  Extract<ParsedAuthConfig, { mode: 'oidc' }>,
+  'clientSecretFile' | 'publicUrl'
+> & {
+  /** Without a trailing slash. */
+  publicUrl: string;
+};
+
 /** Auth config after secret files are read. */
 export type AuthConfig =
   | Extract<ParsedAuthConfig, { mode: 'none' }>
-  | (Omit<Extract<ParsedAuthConfig, { mode: 'basic' }>, 'users'> & { users: StaticUser[] });
+  | (Omit<Extract<ParsedAuthConfig, { mode: 'basic' }>, 'users'> & { users: StaticUser[] })
+  | OidcConfig;
 
 const LOOPBACK_HOSTS = new Set(['localhost', '::1', '[::1]']);
 

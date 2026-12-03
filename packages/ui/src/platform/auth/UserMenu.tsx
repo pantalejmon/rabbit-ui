@@ -9,7 +9,7 @@ export function UserMenu() {
   const session = useSession();
   const logout = useMutation({
     mutationFn: authApi.logout,
-    onSuccess: () => replaceSession(queryClient, { mode: session.data?.mode ?? 'none' }),
+    onSuccess: (signedOut) => replaceSession(queryClient, signedOut),
   });
   const user = session.data?.user;
   if (!user) {
