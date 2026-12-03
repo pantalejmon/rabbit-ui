@@ -1,13 +1,28 @@
+import { CSRF_HEADER } from '@rabbit-ui/core/platform/auth-contract';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
 import { ApiError } from './api-error';
 
+/** The signed-in session's CSRF token, sent with every request that is not a GET. */
+let csrfToken: string | undefined;
+
+export function setCsrfToken(token: string | undefined): void {
+  csrfToken = token;
+}
+
 /** JSON request to the rabbit-ui server. Throws `ApiError` for anything but 2xx. */
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers['content-type'] = 'application/json';
+  }
+  if (method !== 'GET' && csrfToken) {
+    headers[CSRF_HEADER] = csrfToken;
+  }
   let res: Response;
   try {
     res = await fetch(path, {
       method,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

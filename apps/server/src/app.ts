@@ -18,6 +18,7 @@ import { ObjectEditService } from './modules/topology/object-edit.service.js';
 import { registerObjectEditRoutes } from './modules/topology/object-edit.routes.js';
 import { TopologyHub, type HubOptions } from './modules/topology/topology-hub.js';
 import { registerTopologyRoutes } from './modules/topology/topology.routes.js';
+import { registerAuth } from './platform/auth/auth.js';
 import type { AppConfig } from './platform/config/config.js';
 import { sendError } from './platform/http/problem.js';
 import { serveUi } from './platform/static-ui.js';
@@ -44,6 +45,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     },
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     bodyLimit: BODY_LIMIT_BYTES,
+    trustProxy: config.server.trustProxy,
   });
   app.setErrorHandler((error, request, reply) => sendError(reply, error, request.log));
 
@@ -59,9 +61,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const hub = new TopologyHub(registry, app.log, options.hub);
   app.addHook('onClose', async () => hub.close());
 
+  registerAuth(app, config.auth); // first: its hook guards every route registered below
+
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async () => ({ status: 'ok', connections: registry.list().length }));
-  app.get('/api/meta', async (): Promise<AppMeta> => ({
+  app.get('/api/meta', { config: { public: true } }, async (): Promise<AppMeta> => ({
     name: 'rabbit-ui',
     version: VERSION,
     readOnly: config.server.readOnly,

@@ -9,6 +9,9 @@ export interface ApiProblem {
     | 'conflict'
     | 'not_found'
     | 'upstream'
+    | 'unauthenticated'
+    | 'csrf'
+    | 'rate_limited'
     | 'internal';
   message: string;
   /** HTTP status the broker answered with, when the error came from the broker. */

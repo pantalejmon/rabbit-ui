@@ -7,12 +7,15 @@ import { readFile } from 'node:fs/promises';
 
 const base = process.env.RABBIT_A_URL ?? 'http://localhost:15672';
 const auth = 'Basic ' + Buffer.from('admin:admin').toString('base64');
+// A broker that accepts connections but never answers must not stall the seed (and CI) for hours.
+const REQUEST_TIMEOUT_MS = 10_000;
 
 async function call(method, path, body) {
   const res = await fetch(base + path, {
     method,
     headers: { authorization: auth, 'content-type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) {
     throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);

@@ -2,6 +2,17 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.5.0 – 2026-12-03
+
+- Authentication (M5, part 1): `auth.mode: basic` with users and scrypt password hashes from the
+  config file, a sign-in page, sign-out, in-memory sessions with idle and absolute timeouts, an
+  `HttpOnly`/`SameSite=Lax` cookie, CSRF tokens on every write and a limit on failed sign-ins.
+  `rabbit-ui hash-password` prints a hash.
+- **Breaking:** without authentication the server no longer starts on an address other than
+  loopback (before, it only warned). Configure `auth`, or set `auth.allowRemote: true` when an
+  authenticating proxy sits in front.
+- `server.trustProxy` / `RABBIT_UI_TRUST_PROXY` for running behind a reverse proxy.
+
 ## 0.4.0 – 2026-12-03
 
 - Messages, part 2 (M4 complete):

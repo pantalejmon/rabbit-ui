@@ -16,6 +16,7 @@ jobs:
   check:
     name: Lint · typecheck · unit tests · build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -33,6 +34,8 @@ jobs:
   integration:
     name: Integration · RabbitMQ ${{ matrix.rabbitmq }}
     runs-on: ubuntu-latest
+    # a broker that never gets ready must fail the job, not hold it for the 6-hour default
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +52,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm broker:up
+        timeout-minutes: 6
       - run: pnpm test:integration
       - name: Broker logs
-        if: failure()
+        if: failure() || cancelled()
         run: docker compose -f dev/docker-compose.yml logs --tail 200

@@ -1,0 +1,20 @@
+import type { StaticUser } from '../config/auth-config.js';
+import { verifyPassword } from './password-hash.js';
+import type { Principal } from './session-store.js';
+
+/** The users of `auth.mode: basic`, from the config file. */
+export class StaticUsers {
+  private readonly byName: Map<string, StaticUser>;
+
+  constructor(private readonly users: readonly StaticUser[]) {
+    this.byName = new Map(users.map((u) => [u.username, u]));
+  }
+
+  async verify(username: string, password: string): Promise<Principal | undefined> {
+    const user = this.byName.get(username);
+    // An unknown name still costs one hash, so response times do not tell which names exist.
+    const hash = user?.passwordHash ?? this.users[0]?.passwordHash ?? '';
+    const ok = await verifyPassword(password, hash);
+    return user && ok ? { name: user.username } : undefined;
+  }
+}

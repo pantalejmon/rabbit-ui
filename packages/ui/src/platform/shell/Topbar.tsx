@@ -1,6 +1,7 @@
 import { useLocation, useSearchParams } from 'wouter';
 import { Lock, Moon, Plus, Sun } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import { UserMenu } from '@platform/auth/UserMenu';
 import { EnvironmentBadge } from '@platform/connections/EnvironmentBadge';
 import { envColor } from '@platform/connections/environment';
 import { useConnections, useMeta, useVhosts } from '@platform/connections/queries';
@@ -36,6 +37,7 @@ export function Topbar({ current }: { current: ConnectionSummary | undefined }) 
           <Lock size={12} /> Read-only
         </Badge>
       )}
+      <UserMenu />
       <ThemeToggle />
     </header>
   );
