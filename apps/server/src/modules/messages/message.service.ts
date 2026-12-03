@@ -82,7 +82,8 @@ export class MessageService {
    * shovel that deletes itself when done. Both ends must exist; nothing is declared.
    */
   async move(connId: string, req: MoveRequest): Promise<MoveResult> {
-    const shovels = (await this.registry.capabilities(connId)).features['shovels.manage'];
+    const capabilities = await this.registry.capabilities(connId);
+    const shovels = capabilities.features['shovels.manage'];
     if (shovels.status === 'unavailable') {
       throw new AppError('validation', `Moving uses a shovel. ${shovels.note ?? ''}`.trim());
     }
@@ -104,7 +105,7 @@ export class MessageService {
     }
     await this.assertDestinationExists(connId, req);
     const shovel = moveShovelName(req.queue, new Date());
-    const value = moveShovelValue(req.vhost, req.queue, destination);
+    const value = moveShovelValue(req.vhost, req.queue, destination, capabilities.broker.version);
     await this.guard.write(
       connId,
       'message.move',

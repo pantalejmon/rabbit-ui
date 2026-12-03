@@ -1,9 +1,13 @@
+import { versionAtLeast } from '../management/version.js';
 import { buildAmqpUri } from '../shovels/amqp-uri.js';
 import type { ShovelValue } from '../shovels/form.js';
 import { queueId, type Topology } from '../topology/model.js';
 
 /** Temporary move shovels are named with this prefix, so they are recognisable in the shovel list. */
 export const MOVE_SHOVEL_PREFIX = 'rabbit-ui-move-';
+
+/** 3.13 rejects `src-predeclared` / `dest-predeclared` as unrecognised terms (checked on 3.13.7). */
+const PREDECLARED_SINCE = '4.0.0';
 
 export type MoveDestination =
   | { kind: 'queue'; queue: string }
@@ -23,26 +27,31 @@ export function moveShovelName(sourceQueue: string, now: Date): string {
 
 /**
  * A dynamic shovel that moves the messages present in `sourceQueue` when it starts and
- * then deletes itself (`src-delete-after: queue-length`). Both ends must already exist
- * (`predeclared`), so a typo never creates a queue. See docs/messages.md#move-and-replay.
+ * then deletes itself (`src-delete-after: queue-length`). Where the broker supports it, both
+ * ends are `predeclared`, so the shovel never declares a queue; on 3.13 it redeclares the
+ * existing ones, which is harmless. See docs/messages.md#move-and-replay.
  */
 export function moveShovelValue(
   vhost: string,
   sourceQueue: string,
   destination: MoveDestination,
+  brokerVersion: string,
 ): ShovelValue {
+  const predeclared = versionAtLeast(brokerVersion, PREDECLARED_SINCE);
   const uri = localUri(vhost);
   const value: ShovelValue = {
     'src-protocol': 'amqp091',
     'src-uri': uri,
     'src-queue': sourceQueue,
-    'src-predeclared': true,
     'src-delete-after': 'queue-length',
     'dest-protocol': 'amqp091',
     'dest-uri': uri,
-    'dest-predeclared': true,
     'ack-mode': 'on-confirm',
   };
+  if (predeclared) {
+    value['src-predeclared'] = true;
+    value['dest-predeclared'] = true;
+  }
   if (destination.kind === 'queue') {
     value['dest-queue'] = destination.queue;
   } else {

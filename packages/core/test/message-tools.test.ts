@@ -127,27 +127,42 @@ describe('move shovel', () => {
   });
 
   it('moves what is there now, between existing queues, and deletes itself', () => {
-    expect(moveShovelValue('/', 'orders.dlq', { kind: 'queue', queue: 'orders' })).toEqual({
-      'src-protocol': 'amqp091',
-      'src-uri': 'amqp:///%2F',
-      'src-queue': 'orders.dlq',
-      'src-predeclared': true,
-      'src-delete-after': 'queue-length',
-      'dest-protocol': 'amqp091',
-      'dest-uri': 'amqp:///%2F',
-      'dest-predeclared': true,
-      'dest-queue': 'orders',
-      'ack-mode': 'on-confirm',
-    });
+    expect(moveShovelValue('/', 'orders.dlq', { kind: 'queue', queue: 'orders' }, '4.0.0')).toEqual(
+      {
+        'src-protocol': 'amqp091',
+        'src-uri': 'amqp:///%2F',
+        'src-queue': 'orders.dlq',
+        'src-predeclared': true,
+        'src-delete-after': 'queue-length',
+        'dest-protocol': 'amqp091',
+        'dest-uri': 'amqp:///%2F',
+        'dest-predeclared': true,
+        'dest-queue': 'orders',
+        'ack-mode': 'on-confirm',
+      },
+    );
   });
 
   it('publishes to an exchange, keeping routing keys unless one is given', () => {
-    const keep = moveShovelValue('shop', 'q', { kind: 'exchange', exchange: 'x', routingKey: '' });
+    const keep = moveShovelValue(
+      'shop',
+      'q',
+      { kind: 'exchange', exchange: 'x', routingKey: '' },
+      '4.4.1',
+    );
     expect(keep).toMatchObject({ 'dest-uri': 'amqp:///shop', 'dest-exchange': 'x' });
     expect(keep).not.toHaveProperty('dest-exchange-key');
     expect(
-      moveShovelValue('shop', 'q', { kind: 'exchange', exchange: 'x', routingKey: 'k' }),
+      moveShovelValue('shop', 'q', { kind: 'exchange', exchange: 'x', routingKey: 'k' }, '4.4.1'),
     ).toMatchObject({ 'dest-exchange-key': 'k' });
+  });
+
+  // regression: 3.13 answers 400 "Unrecognised terms" to the predeclared keys
+  it('leaves out the predeclared keys for RabbitMQ 3.13, which rejects them', () => {
+    const value = moveShovelValue('/', 'a', { kind: 'queue', queue: 'b' }, '3.13.7');
+    expect(value).not.toHaveProperty('src-predeclared');
+    expect(value).not.toHaveProperty('dest-predeclared');
+    expect(value).toMatchObject({ 'src-queue': 'a', 'dest-queue': 'b' });
   });
 });
 

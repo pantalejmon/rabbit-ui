@@ -81,7 +81,9 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   quorum would otherwise refuse an exclusive queue.
 - **Moving uses a dynamic shovel** with `src-delete-after: queue-length`: it moves the ready
   messages counted when the shovel starts, then deletes itself – often within a second, so the UI
-  treats "shovel gone" as "done". Both ends are `predeclared`, so a typo never creates a queue.
+  treats "shovel gone" as "done". From 4.0 both ends are `predeclared`, so the shovel never
+  declares a queue. RabbitMQ 3.13 rejects those keys ("Unrecognised terms"), so there the shovel
+  redeclares the existing queues – harmless, and rabbit-ui checks that the destination exists first.
 - **Management statistics lag** by up to the stats interval (5 s by default): a queue that just
   received dead-lettered messages may still show 0. The server therefore does not refuse moving
   out of an "empty" queue; a really empty one makes the shovel finish at once.

@@ -138,7 +138,8 @@ or to an exchange (with an optional routing key; empty keeps each message's own)
 
 - It creates a dynamic shovel `rabbit-ui-move-<queue>-<time>` (`moveShovelValue`,
   `messages/move.ts`): local `amqp:///<vhost>` URIs (the shovel runs as the user who created it),
-  `src-delete-after: queue-length`, `ack-mode: on-confirm`, both ends `predeclared`.
+  `src-delete-after: queue-length`, `ack-mode: on-confirm`, both ends `predeclared` (from 4.0;
+  3.13 does not know the keys).
 - The server checks first that the shovel plugin is available, the source is not a stream, the
   destination exists and differs from the source. One guarded write (`message.move`).
 - Progress: the UI polls the shovel list. Gone means done (the shovel deleted itself); terminated
