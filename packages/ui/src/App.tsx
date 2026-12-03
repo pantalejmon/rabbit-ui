@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LucideProvider } from 'lucide-react';
 import { Redirect, Route, Switch } from 'wouter';
+import { AuditPage } from '@modules/audit/AuditPage';
 import { ConnectionsPage } from '@modules/connections/ConnectionsPage';
 import { DefinitionsPage } from '@modules/definitions/DefinitionsPage';
 import { MessagesPage } from '@modules/messages/MessagesPage';
@@ -35,10 +36,14 @@ const queryClient: QueryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: STALE_MS,
-      retry: (failures, e) => !(e instanceof ApiError && e.status === 401) && failures < 1,
+      retry: (failures, e) =>
+        !(e instanceof ApiError && NOT_RETRIED_STATUS.has(e.status)) && failures < 1,
     },
   },
 });
+
+/** Signed out or not allowed: asking again gives the same answer. */
+const NOT_RETRIED_STATUS = new Set([401, 403]);
 
 const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
   overview: OverviewPage,
@@ -59,6 +64,7 @@ export function App() {
               <Switch>
                 <Route path="/" component={Home} />
                 <Route path="/connections" component={ConnectionsPage} />
+                <Route path="/audit" component={AuditPage} />
                 <Route path="/c/:conn/:section">
                   {(params) => <SectionPage connId={params.conn} sectionId={params.section} />}
                 </Route>

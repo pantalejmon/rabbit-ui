@@ -104,7 +104,7 @@ RabbitMQ 3.13 and every 4.x line.
 ## Source Tree Layout
 
 Opening any `src/` must answer **what is this app about?** — the app's modules (mirroring the menu: Overview,
-Topology, Messages, Shovels, Policies, Definitions, Connections) and the platform that serves them.
+Topology, Messages, Shovels, Policies, Definitions, Connections, Audit log) and the platform that serves them.
 
 ```
 packages/core/src/                  apps/server/src/                 packages/ui/src/
@@ -112,13 +112,14 @@ packages/core/src/                  apps/server/src/                 packages/ui
 │                resources, …       ├── modules/                      ├── modules/
 ├── capabilities/                   │   connections/ overview/        │   overview/ connections/
 ├── connections/                    │   topology/ shovels/ messages/  │   policies/ definitions/
-├── topology/                       │   policies/ definitions/        │   shovels/   list/ editor/
+├── topology/                       │   policies/ definitions/ audit/ │   shovels/   list/ editor/
 ├── shovels/                        └── platform/                     │   topology/  canvas/ details/
 ├── policies/                           auth/ config/ http/           │              editing/ live/ simulator/
-├── definitions/                        write-guard, …                │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
-├── messages/                                                         └── platform/
-└── platform/    api-problem                                              shell/ ui/ api/ auth/
-                 auth-contract                                            connections/ files/
+├── definitions/                        write-guard, audit-log, …     │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
+├── messages/                                                         │   audit/
+│                                                                     └── platform/
+└── platform/    api-problem, access                                      shell/ ui/ api/ auth/
+                 auth-contract, audit-contract                            connections/ files/
                                                                           format/ storage/ styles/
 ```
 

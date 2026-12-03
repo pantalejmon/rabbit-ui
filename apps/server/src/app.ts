@@ -1,6 +1,7 @@
 import type { AppMeta } from '@rabbit-ui/core/connections/contract';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { registerAuditRoutes } from './modules/audit/audit.routes.js';
 import { BrokerPasswordCheck } from './modules/connections/broker-password-check.js';
 import { ConnectionRegistry } from './modules/connections/connection-registry.js';
 import { registerConnectionRoutes } from './modules/connections/connections.routes.js';
@@ -19,6 +20,7 @@ import { ObjectEditService } from './modules/topology/object-edit.service.js';
 import { registerObjectEditRoutes } from './modules/topology/object-edit.routes.js';
 import { TopologyHub, type HubOptions } from './modules/topology/topology-hub.js';
 import { registerTopologyRoutes } from './modules/topology/topology.routes.js';
+import { AuditLog } from './platform/audit-log.js';
 import { registerAuth } from './platform/auth/auth.js';
 import type { AppConfig } from './platform/config/config.js';
 import { sendError } from './platform/http/problem.js';
@@ -55,11 +57,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     dataDir: config.auth.mode === 'rabbitmq' ? undefined : config.server.dataDir,
     allowEdit: config.server.allowConnectionEdit,
   });
+  const audit = new AuditLog({ log: app.log, file: config.server.auditFile });
   const guard = new WriteGuard({
     serverReadOnly: config.server.readOnly,
     isConnectionReadOnly: (id) => registry.isReadOnly(id),
     access: config.access,
-    log: app.log,
+    audit,
   });
   const hub = new TopologyHub(registry, app.log, options.hub);
   app.addHook('onClose', async () => hub.close());
@@ -92,6 +95,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.addHook('onClose', async () => amqpMessages.close());
   registerMessageRoutes(app, new MessageService(registry, guard), amqpMessages);
   registerTailRoutes(app, registry, guard, amqpMessages);
+  registerAuditRoutes(app, audit, guard);
 
   app.all('/api/*', async (_req, reply) => {
     reply

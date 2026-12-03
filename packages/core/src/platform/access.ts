@@ -8,7 +8,8 @@ export type Role = (typeof ROLES)[number];
 /**
  * The least role each guarded action needs. Everything not listed is a read and open to every
  * role. Operators work with messages and shovels, editors change the topology and its policies,
- * admins manage connections and definitions (which hold every user's password hash).
+ * admins manage connections and definitions (which hold every user's password hash) and read
+ * the audit log.
  */
 export const ACTION_ROLE = {
   'message.publish': 'operator',
@@ -34,6 +35,7 @@ export const ACTION_ROLE = {
   'definitions.export': 'admin',
   'definitions.import': 'admin',
   'connection.edit': 'admin',
+  'audit.read': 'admin',
 } as const satisfies Record<string, Role>;
 
 export type GuardedAction = keyof typeof ACTION_ROLE;

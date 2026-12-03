@@ -53,12 +53,14 @@ export class PolicyService {
         { path: 'pattern', message: `Invalid regular expression: ${(e as Error).message}` },
       ]);
     }
+    const before = await this.current(caller, connId, vhost, name, operator);
     await this.guard.write(
       caller,
       connId,
       operator ? 'operator-policy.set' : 'policy.set',
       { vhost, name, pattern: draft.pattern },
       () => this.registry.client(connId, caller).setPolicy(vhost, name, draft, operator),
+      { before, after: draft },
     );
   }
 
@@ -69,12 +71,30 @@ export class PolicyService {
     name: string,
     operator: boolean,
   ): Promise<void> {
+    const before = await this.current(caller, connId, vhost, name, operator);
     await this.guard.write(
       caller,
       connId,
       operator ? 'operator-policy.delete' : 'policy.delete',
       { vhost, name },
       () => this.registry.client(connId, caller).deletePolicy(vhost, name, operator),
+      { before },
     );
+  }
+
+  /** The stored policy for the audit log; `undefined` when new or not readable. */
+  private async current(
+    caller: Caller,
+    connId: string,
+    vhost: string,
+    name: string,
+    operator: boolean,
+  ): Promise<unknown> {
+    const client = this.registry.client(connId, caller);
+    // Missing only from the audit entry when unreadable – the write itself decides what fails.
+    const list = await (operator ? client.operatorPolicies(vhost) : client.policies(vhost)).catch(
+      () => [],
+    );
+    return list.find((p) => p.name === name);
   }
 }

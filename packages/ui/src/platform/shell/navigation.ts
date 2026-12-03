@@ -1,6 +1,7 @@
 import {
   Boxes,
   FileJson,
+  History,
   Gauge,
   Mail,
   Network,
@@ -29,6 +30,12 @@ export const CONNECTIONS_SECTION: Section = {
   id: 'connections',
   label: 'Connections',
   icon: Boxes,
+};
+
+export const AUDIT_SECTION: Section = {
+  id: 'audit',
+  label: 'Audit log',
+  icon: History,
 };
 
 export const DEFAULT_SECTION = 'overview';

@@ -1,0 +1,110 @@
+import { Fragment, useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
+import { fmtDateTime, fmtInt } from '@platform/format/format';
+import { Badge } from '@platform/ui/Badge';
+
+const keyOf = (e: AuditEntry, i: number) => `${e.at}-${i}`;
+
+/** The object an entry names: vhost and name, or whatever identifies it. */
+function targetText(e: AuditEntry): string {
+  const { vhost: _vhost, ...rest } = e.target;
+  const name = rest.name ?? rest.queue ?? rest.destination ?? rest.exchange;
+  return typeof name === 'string' ? name : JSON.stringify(rest);
+}
+
+const hasDetail = (e: AuditEntry) =>
+  e.before !== undefined || e.after !== undefined || e.error !== undefined;
+
+const COLUMNS = 7;
+
+export function AuditTable({ entries }: { entries: AuditEntry[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="table-wrap">
+      <table className="table audit-table">
+        <thead>
+          <tr>
+            <th>
+              <span className="sr-only">Details</span>
+            </th>
+            <th>Time</th>
+            <th>User</th>
+            <th>Connection</th>
+            <th>Action</th>
+            <th>Object</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((e, i) => {
+            const key = keyOf(e, i);
+            const expanded = open === key;
+            return (
+              <Fragment key={key}>
+                <tr>
+                  <td className="audit-table__toggle">
+                    {hasDetail(e) && (
+                      <button
+                        className="btn btn--ghost btn--icon btn--sm"
+                        aria-expanded={expanded}
+                        aria-label={expanded ? 'Hide details' : 'Show details'}
+                        onClick={() => setOpen(expanded ? null : key)}
+                      >
+                        {expanded ? <ChevronDown /> : <ChevronRight />}
+                      </button>
+                    )}
+                  </td>
+                  <td className="nowrap">{fmtDateTime(e.at)}</td>
+                  <td>{e.user}</td>
+                  <td>{e.connection}</td>
+                  <td className="mono">{e.action}</td>
+                  <td>
+                    {e.vhost !== undefined && <span className="text-2">{e.vhost} · </span>}
+                    <span className="mono">{targetText(e)}</span>
+                  </td>
+                  <td className="nowrap">
+                    {e.ok ? <Badge tone="ok">Done</Badge> : <Badge tone="err">Failed</Badge>}{' '}
+                    <span className="text-2">{fmtInt(e.ms)} ms</span>
+                  </td>
+                </tr>
+                {expanded && (
+                  <tr className="audit-table__detail">
+                    <td colSpan={COLUMNS}>
+                      <AuditDetail entry={e} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function AuditDetail({ entry }: { entry: AuditEntry }) {
+  return (
+    <div className="audit-detail">
+      {entry.error !== undefined && <p className="field__error">{entry.error}</p>}
+      {(entry.before !== undefined || entry.after !== undefined) && (
+        <div className="audit-detail__change">
+          <Snapshot label="Before" value={entry.before} />
+          <Snapshot label="After" value={entry.after} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Snapshot({ label, value }: { label: string; value: unknown }) {
+  return (
+    <div>
+      <div className="audit-detail__label">{label}</div>
+      <pre className="code-block">
+        {value === undefined ? '(nothing)' : JSON.stringify(value, null, 2)}
+      </pre>
+    </div>
+  );
+}

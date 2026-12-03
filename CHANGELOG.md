@@ -2,6 +2,14 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.9.0 – 2026-12-03
+
+- Audit log (#50): every write is recorded with user, connection, vhost, action, target, result
+  and duration – policies and shovels with the object before and after, passwords masked. One
+  JSON line on stdout as before, optionally appended to `server.auditFile` (mode 0600), and the
+  last 1000 on a new Audit log page for admins.
+- Requests refused with 401 or 403 are no longer retried by the UI.
+
 ## 0.8.0 – 2026-12-03
 
 - Roles (#49): viewer, operator, editor and admin, from an `access` section with rules by user,

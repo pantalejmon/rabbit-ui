@@ -1,0 +1,27 @@
+.audit-table__toggle {
+  width: 1px;
+  padding-right: 0;
+}
+
+.audit-table__detail > td {
+  background: var(--surface-2);
+}
+
+.audit-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.audit-detail__change {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+
+.audit-detail__label {
+  margin-bottom: var(--space-1);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
