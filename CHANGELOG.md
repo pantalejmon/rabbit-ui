@@ -9,6 +9,9 @@ One version for the whole app (`apps/server/package.json`). Newest first.
   files or passed as environment variables. Non-root, read-only root filesystem, no service
   account token. Pull requests lint it and install it into kind; release tags publish it to
   `oci://ghcr.io/pantalejmon/charts`. Its version is the app's version.
+- Configuration reference (#53): every key and environment variable with its default in
+  `docs/configuration.md`, and recipes for a local run, Docker Compose, Kubernetes with OIDC and a
+  read-only view for developers.
 
 ## 0.10.0 – 2026-12-03
 

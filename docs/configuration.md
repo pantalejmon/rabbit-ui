@@ -231,3 +231,156 @@ Every API request needs a session, except `/api/meta`, `/api/auth/session`, the 
 (`/api/auth/login`, `/api/auth/oidc/*`) and the health checks. Every request that is not a GET also needs the session's CSRF token in the
 `x-csrf-token` header, which the UI sends by itself. After ten failed sign-ins from one address
 that address must wait 15 minutes; at most four sign-ins are checked at the same time.
+
+## Reference
+
+Every key, its default and the environment variable that overrides it. Paths are resolved against
+the config file's directory; `${VAR}` and `${VAR:-default}` work in every string.
+
+### `server`
+
+| Key                   | Default                             | Env                               | Meaning                                                               |
+| --------------------- | ----------------------------------- | --------------------------------- | --------------------------------------------------------------------- |
+| `host`                | `127.0.0.1` (image: `0.0.0.0`)      | `RABBIT_UI_HOST`, `--host`        | Bind address; anything but loopback needs `auth`                      |
+| `port`                | `15680`                             | `RABBIT_UI_PORT`, `--port`        | Port                                                                  |
+| `readOnly`            | `false`                             | `RABBIT_UI_READ_ONLY`             | Refuse every write against every broker                               |
+| `allowConnectionEdit` | `true` (`false` in `rabbitmq` mode) | `RABBIT_UI_ALLOW_CONNECTION_EDIT` | Add, edit and delete connections in the UI                            |
+| `dataDir`             | unset – memory only                 | `RABBIT_UI_DATA_DIR`              | Where UI-added connections are stored (`connections.json`, mode 0600) |
+| `uiDir`               | auto-detected                       | `RABBIT_UI_STATIC_DIR`            | Built UI                                                              |
+| `logLevel`            | `info`                              | `RABBIT_UI_LOG_LEVEL`             | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`          |
+| `trustProxy`          | `false`                             | `RABBIT_UI_TRUST_PROXY`           | Trust `X-Forwarded-*` (client address, HTTPS for `Secure` cookies)    |
+| `auditFile`           | unset                               | `RABBIT_UI_AUDIT_FILE`            | Also append audit entries here ([editing.md](editing.md#audit-log))   |
+
+Booleans from the environment accept `1`, `true`, `yes`, `on`; anything else is `false`.
+
+### `connections[]`
+
+| Key                                 | Default             | Meaning                                                                                               |
+| ----------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `id`                                | derived from `name` | Letters, digits, `-`, `_`; used in URLs and `access` rules                                            |
+| `name`                              | required            | Shown in the UI                                                                                       |
+| `managementUrl`                     | required            | `/api` is appended; a path prefix is kept                                                             |
+| `amqpUrl`                           | unset               | Live events, shovel checks, stream reader, live tail                                                  |
+| `username`, `password`              | unset               | Management API credentials (`passwordFile` reads the password)                                        |
+| `token`, `tokenFile`                | unset               | OAuth 2 bearer token instead of username and password                                                 |
+| `environment`                       | `other`             | `dev`, `test`, `staging`, `prod`, `other` – colours the UI; `prod` asks to type names before deleting |
+| `color`                             | by `environment`    | `#rgb` … `#rrggbbaa`                                                                                  |
+| `readOnly`                          | `false`             | Refuse writes on this connection                                                                      |
+| `timeoutMs`                         | `15000`             | Management API request timeout                                                                        |
+| `tls.caFile`, `certFile`, `keyFile` | unset               | CA bundle and client certificate (PEM)                                                                |
+| `tls.insecureSkipVerify`            | `false`             | Development only                                                                                      |
+
+The [quick-start connection](#quick-start-connection) is added with the id `default`.
+
+### `auth`
+
+| Key                                | Default                    | Modes          | Meaning                                                        |
+| ---------------------------------- | -------------------------- | -------------- | -------------------------------------------------------------- |
+| `mode`                             | `none`                     | –              | `none`, `basic`, `oidc`, `rabbitmq`; env `RABBIT_UI_AUTH_MODE` |
+| `allowRemote`                      | `false`                    | `none`         | Listen beyond loopback; a proxy authenticates                  |
+| `users[]`                          | required                   | `basic`        | `username`, `passwordHash` or `passwordHashFile`, `groups`     |
+| `issuer`, `clientId`, `publicUrl`  | required                   | `oidc`         | See [Authentication](#authentication)                          |
+| `clientSecret`, `clientSecretFile` | unset (public client)      | `oidc`         |                                                                |
+| `scopes`                           | `[openid, profile, email]` | `oidc`         |                                                                |
+| `usernameClaim`                    | `preferred_username`       | `oidc`         | Falls back to `email`, then `sub`                              |
+| `groupsClaim`                      | `groups`                   | `oidc`         | Read from the ID token                                         |
+| `allowedGroups`                    | `[]` – everyone            | `oidc`         | Only members of one of these may sign in                       |
+| `providerName`                     | `single sign-on`           | `oidc`         | On the sign-in button                                          |
+| `allowHttp`                        | `false`                    | `oidc`         | `http://` issuer, for a local test provider                    |
+| `connection`                       | the first connection       | `rabbitmq`     | Whose broker checks passwords                                  |
+| `session.idleTimeoutMinutes`       | `60`                       | all but `none` | Signed out after this long without a request                   |
+| `session.maxAgeHours`              | `12`                       | all but `none` | Signed out this long after signing in                          |
+| `session.secureCookie`             | `auto`                     | all but `none` | `auto`, `always`, `never`                                      |
+
+### `access`
+
+| Key                               | Default  | Meaning                                     |
+| --------------------------------- | -------- | ------------------------------------------- |
+| (section absent)                  | –        | Everyone who may sign in is `admin`         |
+| `defaultRole`                     | `viewer` | Role of anyone no rule names                |
+| `rules[].role`                    | required | `viewer`, `operator`, `editor`, `admin`     |
+| `rules[].users`, `rules[].groups` | –        | At least one of them; up to 1000 names each |
+| `rules[].connections`             | all      | Connection ids the rule applies to          |
+
+### Other environment variables
+
+| Variable              | Meaning                                                              |
+| --------------------- | -------------------------------------------------------------------- |
+| `RABBIT_UI_CONFIG`    | Config file path (`--config`)                                        |
+| `NODE_EXTRA_CA_CERTS` | Extra CA bundle for HTTPS to brokers and the OIDC provider (Node.js) |
+
+## Recipes
+
+### Locally, against a broker on this machine
+
+```sh
+pnpm install && pnpm build
+RABBIT_UI_MANAGEMENT_URL=http://localhost:15672 \
+RABBIT_UI_USERNAME=guest RABBIT_UI_PASSWORD=guest \
+node apps/server/dist/main.js
+```
+
+Loopback only, no sign-in. rabbit-ui is not on npm yet; `npx rabbit-ui` comes with the first
+release.
+
+### Docker Compose, next to RabbitMQ
+
+```yaml
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+  rabbit-ui:
+    image: ghcr.io/pantalejmon/rabbit-ui:edge
+    ports: ['15680:15680']
+    environment:
+      RABBIT_UI_MANAGEMENT_URL: http://rabbitmq:15672
+      RABBIT_UI_AMQP_URL: amqp://rabbitmq:5672
+      RABBIT_UI_AUTH_MODE: rabbitmq # sign in with a RabbitMQ user (not guest – loopback only)
+    depends_on: [rabbitmq]
+```
+
+With several brokers or `basic` / `oidc` sign-in, mount a config file instead:
+
+```yaml
+rabbit-ui:
+  image: ghcr.io/pantalejmon/rabbit-ui:edge
+  ports: ['15680:15680']
+  environment:
+    RABBIT_UI_CONFIG: /etc/rabbit-ui/config.yaml
+    PROD_PASSWORD: ${PROD_PASSWORD} # referenced as ${PROD_PASSWORD} in config.yaml
+  volumes:
+    - ./config.yaml:/etc/rabbit-ui/config.yaml:ro
+    - audit:/data # server.auditFile: /data/audit.jsonl
+```
+
+### Kubernetes with OIDC
+
+The Helm chart with an example for OIDC, roles, secrets and an ingress:
+[kubernetes.md](kubernetes.md#example-oidc-and-roles).
+
+### A read-only view for developers
+
+Everyone signs in, nobody can change anything – on top of a broker user that has read-only
+permissions anyway:
+
+```yaml
+server:
+  host: 0.0.0.0
+  readOnly: true # refuses every write on every connection, whatever the role
+  allowConnectionEdit: false
+auth:
+  mode: oidc
+  issuer: https://login.example.com/realms/main
+  clientId: rabbit-ui
+  publicUrl: https://rabbit-ui.example.com
+  allowedGroups: [developers]
+connections:
+  - name: Production
+    managementUrl: https://rabbitmq.example.com
+    username: rabbit-ui-readonly # `monitoring` tag, read permission only
+    passwordFile: /var/run/secrets/rabbitmq/password
+    environment: prod
+```
+
+To let some people work with messages while others only look, drop `readOnly` and use roles
+instead: `access: { defaultRole: viewer, rules: [{ role: operator, groups: [support] }] }`.
