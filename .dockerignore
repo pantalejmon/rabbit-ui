@@ -1,0 +1,16 @@
+# Only what the image build needs: manifests, sources and build configs.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.data
+dev
+docs
+screenshots
+**/test
+**/*.test.ts
+.env
+.env.*
+rabbit-ui.config.yaml
