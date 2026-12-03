@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { bytesToBase64, hexDump, payloadViews } from '@rabbit-ui/core/messages/payload';
-import type { PeekedMessage } from '@rabbit-ui/core/messages/peek';
+import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
 import { fmtBytes } from '@platform/format/format';
 
 type View = 'json' | 'text' | 'hex' | 'base64';
@@ -13,7 +13,7 @@ const VIEW_LABEL: Record<View, string> = {
 };
 
 /** The payload as pretty JSON, text, hex dump or base64 – whichever forms it has. */
-export function PayloadView({ message }: { message: PeekedMessage }) {
+export function PayloadView({ message }: { message: ViewedMessage }) {
   const views = useMemo(
     () => payloadViews(message.payload, message.payload_encoding),
     [message.payload, message.payload_encoding],

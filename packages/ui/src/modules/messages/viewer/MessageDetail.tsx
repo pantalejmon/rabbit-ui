@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import type { MessageProperties } from '@rabbit-ui/core/management/resources';
-import type { PeekedMessage } from '@rabbit-ui/core/messages/peek';
+import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
 import { DeathHistory } from './DeathHistory';
 import { PayloadView } from './PayloadView';
 
@@ -32,7 +32,7 @@ function propertyText(key: keyof typeof PROPERTY_LABEL, value: unknown): string 
 const headerText = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
 
 /** Payload, properties, headers and the dead-letter history of one message. */
-export function MessageDetail({ message }: { message: PeekedMessage }) {
+export function MessageDetail({ message }: { message: ViewedMessage }) {
   const props = message.properties;
   const keys = (Object.keys(PROPERTY_LABEL) as Array<keyof typeof PROPERTY_LABEL>).filter(
     (k) => props[k] !== undefined,

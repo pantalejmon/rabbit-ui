@@ -5,8 +5,10 @@ import { ConnectionRegistry } from './modules/connections/connection-registry.js
 import { registerConnectionRoutes } from './modules/connections/connections.routes.js';
 import { DefinitionsService } from './modules/definitions/definitions.service.js';
 import { registerDefinitionsRoutes } from './modules/definitions/definitions.routes.js';
+import { AmqpMessageService } from './modules/messages/amqp-message.service.js';
 import { MessageService } from './modules/messages/message.service.js';
 import { registerMessageRoutes } from './modules/messages/messages.routes.js';
+import { registerTailRoutes } from './modules/messages/tail.routes.js';
 import { registerOverviewRoutes } from './modules/overview/overview.routes.js';
 import { PolicyService } from './modules/policies/policy.service.js';
 import { registerPolicyRoutes } from './modules/policies/policies.routes.js';
@@ -74,7 +76,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerShovelRoutes(app, new ShovelService(registry, guard));
   registerPolicyRoutes(app, new PolicyService(registry, guard));
   registerDefinitionsRoutes(app, new DefinitionsService(registry, guard));
-  registerMessageRoutes(app, new MessageService(registry, guard));
+  const amqpMessages = new AmqpMessageService(registry, guard);
+  app.addHook('onClose', async () => amqpMessages.close());
+  registerMessageRoutes(app, new MessageService(registry, guard), amqpMessages);
+  registerTailRoutes(app, registry, guard, amqpMessages);
 
   app.all('/api/*', async (_req, reply) => {
     reply

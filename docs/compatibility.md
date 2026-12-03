@@ -17,6 +17,9 @@ explains the same thing where the feature is disabled.
 | Definitions export / import   | user tag `administrator`                                               |
 | Publishing messages           | `write` permission on the exchange                                     |
 | Peeking / consuming messages  | `read` permission on the queue; a writable rabbit-ui connection        |
+| Reading streams               | AMQP URL on the connection + `read` permission on the stream           |
+| Live tail                     | AMQP URL + `read` on the exchange, `configure`/`write` on `amq.gen-.*` |
+| Moving messages               | `rabbitmq_shovel` + user tag `policymaker`; a writable connection      |
 
 User tags follow RabbitMQ's hierarchy: `administrator` ⊃ `monitoring`, `policymaker` ⊃
 `management`. rabbit-ui detects tags, plugins and metric settings per connection; open
@@ -63,7 +66,30 @@ access object`).
   message. Since 4.3 a requeue only raises `x-acquired-count` and does not count (verified by the
   integration tests on 3.13 and every 4.x line).
 - **Streams cannot be peeked**: `basic.get` is answered with `540 not supported by stream
-queues`. Reading them needs an AMQP consumer with an offset (stream reader, planned).
+queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead; it needs the
+  AMQP port reachable from the rabbit-ui server.
+- **Stream offsets are chunk-based.** `last` starts at the last chunk the broker wrote (a few
+  messages, not one), and a timestamp starts at the chunk that contains it, so a read from a time
+  may show slightly older messages. There is no "next" option: the live tail covers new messages.
+- **The stream reader cannot tell "end of stream" from "slow broker"**: it stops after 1.5 s
+  without a delivery, and after 15 s in total.
+- **The live tail adds load.** Its queue receives a copy of every matching message. Direct
+  exchanges can only be tailed one routing key at a time (no wildcard); the default exchange cannot
+  be tailed at all. The full firehose (`rabbitmq_tracing` / `amq.rabbitmq.trace`) sees everything
+  but costs far more and is left to the stock tooling.
+- **The tail queue is declared as classic explicitly**: a vhost whose default queue type is
+  quorum would otherwise refuse an exclusive queue.
+- **Moving uses a dynamic shovel** with `src-delete-after: queue-length`: it moves the ready
+  messages counted when the shovel starts, then deletes itself – often within a second, so the UI
+  treats "shovel gone" as "done". From 4.0 both ends are `predeclared`, so the shovel never
+  declares a queue. RabbitMQ 3.13 rejects those keys ("Unrecognised terms"), so there the shovel
+  redeclares the existing queues – harmless, and rabbit-ui checks that the destination exists first.
+- **Management statistics lag** by up to the stats interval (5 s by default): a queue that just
+  received dead-lettered messages may still show 0. The server therefore does not refuse moving
+  out of an "empty" queue; a really empty one makes the shovel finish at once.
+- **"Replay to original" is offered only when unambiguous**: exactly one queue's dead-letter
+  exchange can reach the queue (binding keys ignored, so the check errs towards "ambiguous").
+  `x-death` of individual messages is not consulted – one DLQ often collects several queues.
 - The default exchange has no name in the API path; RabbitMQ addresses it as `amq.default`.
 - Publishing through the management API has no publisher confirms: `routed: true` only means a
   queue accepted the message. There is no batch endpoint, so many copies are published one

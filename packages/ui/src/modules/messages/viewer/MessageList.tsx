@@ -1,44 +1,54 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { PeekedMessage } from '@rabbit-ui/core/messages/peek';
+import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
 import { fmtBytes } from '@platform/format/format';
 import { Badge } from '@platform/ui/Badge';
 import { MessageDetail } from './MessageDetail';
 
-/** Fetched messages, oldest first; one expands at a time. */
-export function MessageList({
+/**
+ * Messages in a list; one expands at a time. Peek, stream reader and tail differ only in
+ * what the leading column shows (position, offset, time) and how a message is keyed.
+ */
+export function MessageList<T extends ViewedMessage>({
   messages,
-  removed,
+  emptyText,
+  notice,
+  label = (_, i) => String(i + 1),
+  keyOf = (_, i) => i,
+  openFirst = true,
 }: {
-  messages: readonly PeekedMessage[];
-  /** True when they were consumed – then this list is the only copy. */
-  removed: boolean;
+  messages: readonly T[];
+  emptyText: string;
+  /** Shown above the list, e.g. that consumed messages exist nowhere else. */
+  notice?: ReactNode;
+  label?: (message: T, index: number) => string;
+  /** Stable key – needed when messages are added at the top. */
+  keyOf?: (message: T, index: number) => string | number;
+  openFirst?: boolean;
 }) {
-  const [open, setOpen] = useState<number | null>(messages.length > 0 ? 0 : null);
+  const [open, setOpen] = useState<string | number | null>(
+    openFirst && messages.length > 0 ? keyOf(messages[0]!, 0) : null,
+  );
   if (messages.length === 0) {
-    return <p className="panel__empty">The queue has no ready messages.</p>;
+    return <p className="panel__empty">{emptyText}</p>;
   }
   return (
     <>
-      {removed && (
-        <p className="message-list__removed">
-          These messages were removed from the queue. This page holds the only copy until you leave
-          it.
-        </p>
-      )}
+      {notice}
       <ol className="message-list">
         {messages.map((m, i) => {
-          const expanded = open === i;
+          const key = keyOf(m, i);
+          const expanded = open === key;
           const deaths = Array.isArray(m.properties.headers?.['x-death']);
           return (
-            <li key={i} className="message-list__item">
+            <li key={key} className="message-list__item">
               <button
                 className="message-list__summary"
                 aria-expanded={expanded}
-                onClick={() => setOpen(expanded ? null : i)}
+                onClick={() => setOpen(expanded ? null : key)}
               >
                 {expanded ? <ChevronDown /> : <ChevronRight />}
-                <span className="message-list__index">{i + 1}</span>
+                <span className="message-list__index">{label(m, i)}</span>
                 <span className="mono message-list__key">{m.routing_key || '(empty key)'}</span>
                 <span className="message-list__via">
                   via <span className="mono">{m.exchange || '(default exchange)'}</span>

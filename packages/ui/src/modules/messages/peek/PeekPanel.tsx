@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Inbox } from 'lucide-react';
+import { useSearchParams } from 'wouter';
+import { Inbox, ScrollText } from 'lucide-react';
 import { MAX_PEEK_COUNT } from '@rabbit-ui/core/messages/contract';
 import {
   deliveryLimitOf,
@@ -18,8 +19,8 @@ import { Field } from '@platform/ui/Field';
 import { Notice } from '@platform/ui/Notice';
 import { Panel } from '@platform/ui/Panel';
 import { messagesApi } from '../messages.api';
-import { MessageList } from './MessageList';
-import { QueuePicker } from './QueuePicker';
+import { MessageList } from '../viewer/MessageList';
+import { QueuePicker } from '../viewer/QueuePicker';
 import { SideEffects } from './SideEffects';
 
 const DEFAULT_COUNT = 10;
@@ -38,6 +39,7 @@ export function PeekPanel({
   initialQueue: string | undefined;
 }) {
   const queryClient = useQueryClient();
+  const [, setSearch] = useSearchParams();
   const access = useWriteAccess(connId);
   const caps = useCapabilities(connId);
   const [queueName, setQueueName] = useState(initialQueue ?? '');
@@ -77,6 +79,12 @@ export function PeekPanel({
     },
   });
   const start = () => (mode === 'consume' ? setConfirming(true) : fetch.mutate());
+  const openStreamReader = () =>
+    setSearch((params) => {
+      params.set('tab', 'stream');
+      params.set('queue', queueName);
+      return params;
+    });
   const canFetch = access.writable && !!queue && !unsupported && countValid && !fetch.isPending;
 
   return (
@@ -93,7 +101,18 @@ export function PeekPanel({
             </div>
           )}
           {fetch.data ? (
-            <MessageList messages={fetch.data.messages} removed={fetch.data.mode === 'consume'} />
+            <MessageList
+              messages={fetch.data.messages}
+              emptyText="The queue has no ready messages."
+              notice={
+                fetch.data.mode === 'consume' && (
+                  <p className="message-list__removed">
+                    These messages were removed from the queue. This page holds the only copy until
+                    you leave it.
+                  </p>
+                )
+              }
+            />
           ) : (
             <p className="panel__empty messages-empty">
               <Inbox /> Pick a queue and fetch messages to see them here.
@@ -131,6 +150,9 @@ export function PeekPanel({
           {unsupported ? (
             <Notice tone="info" title="Not available for streams">
               <p>{unsupported}</p>
+              <button className="btn btn--sm" onClick={openStreamReader}>
+                <ScrollText /> Open in the stream reader
+              </button>
             </Notice>
           ) : (
             <SideEffects effects={effects} />

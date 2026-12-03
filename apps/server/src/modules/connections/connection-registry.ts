@@ -12,7 +12,7 @@ import {
   type ConnectionConfig,
 } from '../../platform/config/config.js';
 import { AppError } from '../../platform/http/app-error.js';
-import { amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
+import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
 import { createClient } from './management-client-factory.js';
 
 interface Entry {
@@ -102,6 +102,12 @@ export class ConnectionRegistry {
       return undefined;
     }
     return amqpUrlWithCredentials(c.amqpUrl, c.username, c.password);
+  }
+
+  /** AMQP URL with credentials for `vhost` – stream reader and live tail. */
+  amqpUrl(id: string, vhost: string): string | undefined {
+    const url = this.eventsUrl(id);
+    return url === undefined ? undefined : amqpUrlForVhost(url, vhost);
   }
 
   async capabilities(id: string, refresh = false): Promise<Capabilities> {

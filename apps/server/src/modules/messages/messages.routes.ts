@@ -4,9 +4,11 @@ import {
   DEFAULT_PEEK_TRUNCATE_BYTES,
   MAX_PEEK_COUNT,
   MAX_PUBLISH_BATCH,
+  MAX_STREAM_READ_COUNT,
 } from '@rabbit-ui/core/messages/contract';
 import { MAX_PRIORITY } from '@rabbit-ui/core/messages/draft';
 import { parse } from '../../platform/http/validation.js';
+import type { AmqpMessageService } from './amqp-message.service.js';
 import type { MessageService } from './message.service.js';
 
 /** Short AMQP strings (shortstr) are limited to 255 bytes. */
@@ -55,12 +57,60 @@ const peekBody = z.object({
   truncateBytes: z.number().int().min(1).max(DEFAULT_PEEK_TRUNCATE_BYTES).optional(),
 });
 
-export function registerMessageRoutes(app: FastifyInstance, messages: MessageService): void {
+const streamBody = z.object({
+  vhost: z.string().min(1),
+  queue: z.string().min(1),
+  offset: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('first') }),
+    z.object({ kind: z.literal('last') }),
+    z.object({ kind: z.literal('offset'), value: z.number().int().nonnegative() }),
+    z.object({ kind: z.literal('timestamp'), value: z.iso.datetime({ offset: true }) }),
+  ]),
+  count: z.number().int().min(1).max(MAX_STREAM_READ_COUNT),
+  filter: z
+    .object({
+      text: z.string().max(SHORT_STRING_MAX).optional(),
+      header: z
+        .object({
+          key: z.string().max(SHORT_STRING_MAX),
+          value: z.string().max(SHORT_STRING_MAX).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+const moveBody = z.object({
+  vhost: z.string().min(1),
+  queue: z.string().min(1),
+  destination: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('queue'), queue: z.string().min(1) }),
+    z.object({
+      kind: z.literal('exchange'),
+      exchange: z.string().min(1, 'The default exchange needs a queue as destination'),
+      routingKey: z.string().max(SHORT_STRING_MAX),
+    }),
+  ]),
+});
+
+export function registerMessageRoutes(
+  app: FastifyInstance,
+  messages: MessageService,
+  amqp: AmqpMessageService,
+): void {
   app.post<{ Params: { id: string } }>('/api/connections/:id/messages/publish', async (req) =>
     messages.publish(req.params.id, parse(publishBody, req.body)),
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/messages/peek', async (req) =>
     messages.peek(req.params.id, parse(peekBody, req.body)),
+  );
+
+  app.post<{ Params: { id: string } }>('/api/connections/:id/messages/stream', async (req) =>
+    amqp.readStream(req.params.id, parse(streamBody, req.body)),
+  );
+
+  app.post<{ Params: { id: string } }>('/api/connections/:id/messages/move', async (req) =>
+    messages.move(req.params.id, parse(moveBody, req.body)),
   );
 }

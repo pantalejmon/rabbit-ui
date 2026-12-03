@@ -25,3 +25,10 @@ export function amqpUrlWithCredentials(
   }
   return u.toString();
 }
+
+/** The AMQP URL pointed at another vhost (the path of an AMQP URL is the vhost). */
+export function amqpUrlForVhost(amqpUrl: string, vhost: string): string {
+  const u = new URL(amqpUrl);
+  u.pathname = `/${encodeURIComponent(vhost)}`;
+  return u.toString();
+}

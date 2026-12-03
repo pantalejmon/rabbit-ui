@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Play, Radio, Square } from 'lucide-react';
+import { tailBinding, tailPatternHint } from '@rabbit-ui/core/messages/tail';
+import { brokerApi } from '@platform/api/broker.api';
+import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { fmtTime } from '@platform/format/format';
+import { Field } from '@platform/ui/Field';
+import { Panel } from '@platform/ui/Panel';
+import { useAmqpAccess } from '../useAmqpAccess';
+import { MessageList } from '../viewer/MessageList';
+import { TailControls } from './TailControls';
+import { TAIL_BUFFER, useTail, type ShownMessage } from './useTail';
+
+function matches(m: ShownMessage, text: string): boolean {
+  const needle = text.toLowerCase();
+  return (
+    m.routing_key.toLowerCase().includes(needle) ||
+    (m.payload_encoding === 'string' && m.payload.toLowerCase().includes(needle))
+  );
+}
+
+/** Watches the messages an exchange routes, through a temporary queue bound to it. */
+export function TailPanel({
+  connId,
+  vhost,
+  initialExchange,
+}: {
+  connId: string;
+  vhost: string;
+  initialExchange: string | undefined;
+}) {
+  const access = useWriteAccess(connId);
+  const amqp = useAmqpAccess(connId);
+  const tail = useTail(connId);
+  const [exchangeName, setExchangeName] = useState(initialExchange ?? '');
+  const [pattern, setPattern] = useState('');
+  const [filter, setFilter] = useState('');
+
+  const exchanges = useQuery({
+    queryKey: ['exchanges', connId, vhost],
+    queryFn: () => brokerApi.exchanges(connId, vhost),
+  });
+  const choices = (exchanges.data ?? []).filter((x) => x.name !== '' && !x.internal);
+  const exchange = choices.find((x) => x.name === exchangeName);
+  const binding = exchange ? tailBinding(exchange.name, exchange.type, pattern) : undefined;
+  const bindingError = binding && 'error' in binding ? binding.error : undefined;
+  const running = tail.state.status === 'starting' || tail.state.status === 'live';
+  const blocked = access.writable ? amqp.reason : access.reason;
+  const canStart = !running && !!exchange && !bindingError && !blocked;
+  const shown = filter ? tail.messages.filter((m) => matches(m, filter)) : tail.messages;
+
+  return (
+    <div className="messages-layout">
+      <div className="messages-layout__main">
+        <Panel
+          title="Messages"
+          meta={`${shown.length} of the last ${TAIL_BUFFER}, newest first`}
+          flush
+        >
+          <TailControls
+            state={tail.state}
+            paused={tail.paused}
+            held={tail.held}
+            filter={filter}
+            onFilter={setFilter}
+            onPause={tail.setPaused}
+            onClear={tail.clear}
+          />
+          {tail.state.status === 'idle' && tail.messages.length === 0 ? (
+            <p className="panel__empty messages-empty">
+              <Radio /> Pick an exchange and start the tail to watch messages as they pass.
+            </p>
+          ) : (
+            <MessageList
+              messages={shown}
+              emptyText={filter ? 'No message matches the filter.' : 'Waiting for messages…'}
+              label={(m) => fmtTime(new Date(m.receivedAt))}
+              keyOf={(m) => m.seq}
+              openFirst={false}
+            />
+          )}
+        </Panel>
+      </div>
+
+      <aside className="messages-layout__side">
+        <Panel title="Tail">
+          <Field label="Exchange">
+            <select
+              className="input input--mono"
+              value={exchangeName}
+              disabled={running}
+              onChange={(e) => setExchangeName(e.target.value)}
+            >
+              <option value="">Choose an exchange</option>
+              {choices.map((x) => (
+                <option key={x.name} value={x.name}>
+                  {x.name} ({x.type})
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field
+            label="Routing key"
+            hint={exchange ? tailPatternHint(exchange.type) : undefined}
+            error={pattern || exchange?.type === 'direct' ? bindingError : undefined}
+          >
+            <input
+              className="input input--mono"
+              value={pattern}
+              disabled={running}
+              placeholder={exchange?.type === 'topic' ? '#' : ''}
+              onChange={(e) => setPattern(e.target.value)}
+            />
+          </Field>
+          <ul className="side-effects" aria-label="Side effects">
+            <li className="side-effects__item side-effects__item--warn">
+              Creates a temporary queue bound to the exchange. Every matching message is copied into
+              it, so the broker routes one more copy per message while the tail runs.
+            </li>
+            <li className="side-effects__item">
+              The queue is exclusive and disappears when the tail stops or this page closes.
+            </li>
+          </ul>
+          {running ? (
+            <button className="btn publish-button" onClick={tail.stop}>
+              <Square /> Stop tail
+            </button>
+          ) : (
+            <button
+              className="btn btn--primary publish-button"
+              disabled={!canStart}
+              title={blocked}
+              onClick={() => tail.start({ vhost, exchange: exchangeName, pattern })}
+            >
+              <Play /> Start tail
+            </button>
+          )}
+          {blocked && <p className="field__hint">{blocked}</p>}
+        </Panel>
+      </aside>
+    </div>
+  );
+}

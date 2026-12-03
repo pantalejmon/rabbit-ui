@@ -1,11 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { headersFromRows, type MessageDraft } from '@rabbit-ui/core/messages/draft';
 import { displayName, exchangeId } from '@rabbit-ui/core/topology/model';
 import { simulateRoute, type HeaderValue } from '@rabbit-ui/core/topology/routing';
-import { brokerApi } from '@platform/api/broker.api';
-
-/** The topology changes rarely while composing a message; a short-lived snapshot is enough. */
-const TOPOLOGY_SNAPSHOT_STALE_MS = 15_000;
+import { useTopologySnapshot } from '../useTopologySnapshot';
 
 /**
  * "This will land in: …" – the routing simulator run on the vhost's current
@@ -20,11 +16,7 @@ export function RoutePreview({
   vhost: string;
   draft: MessageDraft;
 }) {
-  const topology = useQuery({
-    queryKey: ['topology-snapshot', connId, vhost],
-    queryFn: () => brokerApi.topology(connId, vhost),
-    staleTime: TOPOLOGY_SNAPSHOT_STALE_MS,
-  });
+  const topology = useTopologySnapshot(connId, vhost);
   if (!topology.data) {
     return (
       <p className="route-preview route-preview--muted">

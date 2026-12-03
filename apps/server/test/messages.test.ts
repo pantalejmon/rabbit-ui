@@ -2,7 +2,11 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { MAX_PEEK_COUNT, MAX_PUBLISH_BATCH } from '@rabbit-ui/core/messages/contract';
+import {
+  MAX_PEEK_COUNT,
+  MAX_PUBLISH_BATCH,
+  MAX_STREAM_READ_COUNT,
+} from '@rabbit-ui/core/messages/contract';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.js';
 
@@ -13,9 +17,17 @@ let broker: Server;
 let brokerUrl: string;
 let app: FastifyInstance | undefined;
 
-const QUEUES: Record<string, object> = {
-  '/api/queues/v/orders': { name: 'orders', type: 'quorum' },
-  '/api/queues/v/audit': { name: 'audit', type: 'stream' },
+/** Plugins the fake broker reports; tests switch the shovel plugin off. */
+let plugins = ['rabbitmq_management', 'rabbitmq_shovel', 'rabbitmq_shovel_management'];
+
+/** GET answers of the fake broker, by path. */
+const RESOURCES: Record<string, () => object> = {
+  '/api/queues/v/orders': () => ({ name: 'orders', type: 'quorum', messages_ready: 4 }),
+  '/api/queues/v/orders.dlq': () => ({ name: 'orders.dlq', type: 'classic', messages_ready: 2 }),
+  '/api/queues/v/audit': () => ({ name: 'audit', type: 'stream' }),
+  '/api/overview': () => ({ rabbitmq_version: '4.4.0', management_version: '4.4.0', node: 'n' }),
+  '/api/whoami': () => ({ name: 'a', tags: ['administrator'] }),
+  '/api/nodes': () => [{ name: 'n', enabled_plugins: plugins }],
 };
 
 beforeAll(async () => {
@@ -30,9 +42,13 @@ beforeAll(async () => {
     res.setHeader('content-type', 'application/json');
     const path = req.url!.split('?')[0]!;
     if (req.method === 'GET') {
-      const queue = QUEUES[path];
-      res.statusCode = queue ? 200 : 404;
-      return res.end(JSON.stringify(queue ?? { error: 'not_found', reason: 'Not Found' }));
+      const resource = RESOURCES[path]?.();
+      res.statusCode = resource ? 200 : 404;
+      return res.end(JSON.stringify(resource ?? { error: 'not_found', reason: 'Not Found' }));
+    }
+    if (req.method === 'PUT' && path.startsWith('/api/parameters/shovel/')) {
+      res.statusCode = 201;
+      return res.end();
     }
     if (path.endsWith('/publish')) {
       if (body?.routing_key === FAILING_KEY) {
@@ -65,6 +81,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   calls.length = 0;
+  plugins = ['rabbitmq_management', 'rabbitmq_shovel', 'rabbitmq_shovel_management'];
 });
 afterEach(async () => {
   await app?.close();
@@ -219,5 +236,136 @@ describe('peek', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('move', () => {
+  const move = (a: FastifyInstance, payload: object) =>
+    a.inject({ method: 'POST', url: `${base}/move`, payload });
+  const toOrders = {
+    vhost: 'v',
+    queue: 'orders.dlq',
+    destination: { kind: 'queue', queue: 'orders' },
+  };
+
+  it('creates a self-deleting shovel between the two existing queues', async () => {
+    const res = await move(await start(), toOrders);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      shovel: expect.stringMatching(/^rabbit-ui-move-orders\.dlq-\d{14}$/),
+      messages: 2,
+    });
+    const put = brokerWrites().find((c) => c.method === 'PUT')!;
+    expect(put.url).toMatch(/^\/api\/parameters\/shovel\/v\/rabbit-ui-move-orders.dlq-/);
+    expect(put.body).toMatchObject({
+      value: {
+        'src-queue': 'orders.dlq',
+        'dest-queue': 'orders',
+        'src-delete-after': 'queue-length',
+        'dest-predeclared': true,
+      },
+    });
+  });
+
+  it('refuses a destination that does not exist without creating a shovel', async () => {
+    const res = await move(await start(), {
+      ...toOrders,
+      destination: { kind: 'queue', queue: 'gone' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(brokerWrites()).toHaveLength(0);
+  });
+
+  it('refuses moving out of a stream and moving a queue into itself', async () => {
+    const a = await start();
+    expect((await move(a, { ...toOrders, queue: 'audit' })).statusCode).toBe(400);
+    const self = { ...toOrders, destination: { kind: 'queue', queue: 'orders.dlq' } };
+    expect((await move(a, self)).statusCode).toBe(400);
+    expect(brokerWrites()).toHaveLength(0);
+  });
+
+  it('says why when the shovel plugin is not enabled', async () => {
+    plugins = ['rabbitmq_management'];
+    const res = await move(await start(), toOrders);
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toMatch(/shovel/i);
+    expect(brokerWrites()).toHaveLength(0);
+  });
+
+  it('refuses to move on a read-only connection', async () => {
+    const res = await move(await start({ RABBIT_UI_CONNECTION_READ_ONLY: 'true' }), toOrders);
+    expect(res.statusCode).toBe(403);
+    expect(brokerWrites()).toHaveLength(0);
+  });
+});
+
+describe('stream reader and tail preconditions', () => {
+  const read = (a: FastifyInstance, queue: string) =>
+    a.inject({
+      method: 'POST',
+      url: `${base}/stream`,
+      payload: { vhost: 'v', queue, offset: { kind: 'first' }, count: 5 },
+    });
+
+  it('needs an AMQP URL on the connection', async () => {
+    const res = await read(await start(), 'audit');
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toMatch(/AMQP URL/);
+  });
+
+  it('reads only streams', async () => {
+    const res = await read(await start({ RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1' }), 'orders');
+    expect(res.statusCode).toBe(400);
+    expect(JSON.stringify(res.json())).toMatch(/not a stream/);
+  });
+
+  it('reads streams on read-only connections: reading changes nothing', async () => {
+    const a = await start({
+      RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1',
+      RABBIT_UI_CONNECTION_READ_ONLY: 'true',
+    });
+    // passes the guard and fails only at the (closed) AMQP port
+    const res = await read(a, 'audit');
+    expect(res.statusCode).toBe(502);
+    expect(res.json().message).toMatch(/AMQP port is not reachable/);
+  });
+
+  it('refuses a tail on a read-only connection before opening the stream', async () => {
+    const res = await (
+      await start({
+        RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1',
+        RABBIT_UI_CONNECTION_READ_ONLY: 'true',
+      })
+    ).inject({ method: 'GET', url: `${base}/tail?vhost=v&exchange=orders` });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('refuses a tail started by another web site', async () => {
+    const res = await (
+      await start({ RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1' })
+    ).inject({
+      method: 'GET',
+      url: `${base}/tail?vhost=v&exchange=orders`,
+      headers: { 'sec-fetch-site': 'cross-site' },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('bounds the read count and validates the offset', async () => {
+    const a = await start({ RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1' });
+    const bad = [
+      { offset: { kind: 'first' }, count: MAX_STREAM_READ_COUNT + 1 },
+      { offset: { kind: 'offset', value: -1 }, count: 1 },
+      { offset: { kind: 'timestamp', value: 'yesterday' }, count: 1 },
+    ];
+    for (const body of bad) {
+      const res = await a.inject({
+        method: 'POST',
+        url: `${base}/stream`,
+        payload: { vhost: 'v', queue: 'audit', ...body },
+      });
+      expect(res.statusCode).toBe(400);
+    }
   });
 });
