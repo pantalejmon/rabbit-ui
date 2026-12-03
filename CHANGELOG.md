@@ -2,6 +2,19 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.13.0 – 2026-12-03
+
+- Desktop app (#54) in `apps/desktop`: Electron starts the rabbit-ui server inside the app on a
+  random loopback port, and its window loads the same UI from `rabbit-ui://app`, adding a
+  per-start token to every request – other programs on the machine get 401. The page has no
+  Node.js, runs under a strict Content-Security-Policy and cannot navigate away; external links
+  open in the system browser. Native menu, single instance, window size and position kept
+  between runs. Runs from a checkout for now; installers follow in #56.
+- Server: a new `desktop` auth mode, set by the app only.
+- Server: shutting down ends open event streams (live topology, tail) instead of waiting for
+  the browser to close them – an open tab no longer holds a `SIGTERM` until the pod is killed.
+- UI: the theme script is a file, not inline, so a CSP can forbid inline scripts.
+
 ## 0.12.0 – 2026-12-03
 
 - Topology explorer (#75): the navigation rail lists the current vhost's queues and exchanges with

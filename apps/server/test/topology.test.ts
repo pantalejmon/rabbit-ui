@@ -208,4 +208,19 @@ describe('topology endpoints', () => {
     await new Promise((r) => setTimeout(r, 120));
     expect(state.requests.length).toBe(after); // nobody subscribed → no polling
   });
+  it('ends open streams when the server closes, instead of waiting for the clients', async () => {
+    const a = await start();
+    const address = await a.listen({ port: 0, host: '127.0.0.1' });
+    const res = await fetch(`${address}/api/connections/default/topology/stream?vhost=v`);
+    const reader = res.body!.getReader();
+    await reader.read(); // the stream is open
+    const closed = a.close().then(() => 'closed');
+    const deadline = new Promise((r) => setTimeout(() => r('still open'), 2000));
+    expect(await Promise.race([closed, deadline])).toBe('closed');
+    // the client sees the stream end rather than a dropped connection
+    let done = false;
+    while (!done) {
+      done = (await reader.read()).done;
+    }
+  });
 });

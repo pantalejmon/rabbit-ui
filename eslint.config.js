@@ -44,11 +44,17 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/core/**/*.ts', 'apps/server/**/*.ts', 'dev/**/*.{js,mjs}', '*.js'],
+    files: [
+      'packages/core/**/*.ts',
+      'apps/server/**/*.ts',
+      'apps/desktop/**/*.ts',
+      'dev/**/*.{js,mjs}',
+      '*.js',
+    ],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['packages/ui/**/*.{ts,tsx}'],
+    files: ['packages/ui/**/*.{ts,tsx}', 'packages/ui/public/**/*.js'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {

@@ -1,11 +1,28 @@
 {
   "name": "@rabbit-ui/server",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "rabbit-ui backend: serves the UI and talks to RabbitMQ on its behalf",
   "license": "MIT",
   "type": "module",
   "bin": {
     "rabbit-ui": "./dist/main.js"
+  },
+  "exports": {
+    "./app": {
+      "source": "./src/app.ts",
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
+    "./config": {
+      "source": "./src/platform/config/config.ts",
+      "types": "./dist/platform/config/config.d.ts",
+      "default": "./dist/platform/config/config.js"
+    },
+    "./version": {
+      "source": "./src/platform/version.ts",
+      "types": "./dist/platform/version.d.ts",
+      "default": "./dist/platform/version.js"
+    }
   },
   "files": [
     "dist",

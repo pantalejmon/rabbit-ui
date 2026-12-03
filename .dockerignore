@@ -7,6 +7,8 @@
 .github
 .data
 dev
+# the Electron app is built and released separately (docs/desktop.md)
+apps/desktop
 docs
 screenshots
 **/test

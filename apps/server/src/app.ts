@@ -24,6 +24,7 @@ import { AuditLog } from './platform/audit-log.js';
 import { registerAuth } from './platform/auth/auth.js';
 import type { AppConfig } from './platform/config/config.js';
 import { sendError } from './platform/http/problem.js';
+import { registerEventStreams } from './platform/http/sse.js';
 import { serveUi } from './platform/static-ui.js';
 import { VERSION } from './platform/version.js';
 import { WriteGuard } from './platform/write-guard.js';
@@ -51,6 +52,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     trustProxy: config.server.trustProxy,
   });
   app.setErrorHandler((error, request, reply) => sendError(reply, error, request.log));
+  registerEventStreams(app);
 
   const registry = new ConnectionRegistry(config.connections, {
     // Connections saved in the UI hold passwords; with broker sign-in nobody may borrow them.

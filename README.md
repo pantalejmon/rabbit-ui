@@ -87,7 +87,8 @@ pnpm dev              # server on :15680 + Vite on http://localhost:5173
 ```
 
 More in [CONTRIBUTING.md](CONTRIBUTING.md). How the features work: [topology](docs/topology.md),
-[shovels](docs/shovels.md), [editing](docs/editing.md), [messages](docs/messages.md); changes per version in
+[shovels](docs/shovels.md), [editing](docs/editing.md), [messages](docs/messages.md),
+[desktop app](docs/desktop.md); changes per version in
 [CHANGELOG.md](CHANGELOG.md).
 
 | Package         | What                                                                |
@@ -95,7 +96,7 @@ More in [CONTRIBUTING.md](CONTRIBUTING.md). How the features work: [topology](do
 | `packages/core` | Typed Management API client, capability detection, shared types     |
 | `packages/ui`   | React frontend                                                      |
 | `apps/server`   | Fastify backend: serves the UI, holds connections, talks to brokers |
-| `apps/desktop`  | Electron app (planned, M6)                                          |
+| `apps/desktop`  | Electron app: the same server and UI in a desktop window            |
 
 ## Roadmap
 
