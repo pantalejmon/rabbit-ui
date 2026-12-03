@@ -2,7 +2,7 @@ import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { ShovelStatus } from '@rabbit-ui/core/management/resources';
 import type { ShovelCheckResult, ShovelListResponse } from '@rabbit-ui/core/shovels/contract';
 import { shovelFormFromValue, type ShovelValue } from '@rabbit-ui/core/shovels/form';
-import { mergeShovels } from '@rabbit-ui/core/shovels/list';
+import { mergeShovels, redactShovelValue } from '@rabbit-ui/core/shovels/list';
 import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
 import { hasErrors, validateShovel } from '@rabbit-ui/core/shovels/validation';
 import { ValidationError } from '../../platform/http/validation.js';
@@ -86,15 +86,27 @@ export class ShovelService {
         })),
       );
     }
-    await this.guard.write(caller, connId, 'shovel.save', { vhost, name }, () =>
-      this.registry.client(connId, caller).setParameter('shovel', vhost, name, value),
+    await this.guard.write(
+      caller,
+      connId,
+      'shovel.save',
+      { vhost, name },
+      () => this.registry.client(connId, caller).setParameter('shovel', vhost, name, value),
+      { before: previous && redactShovelValue(previous), after: redactShovelValue(value) },
     );
     return previous === undefined;
   }
 
   async remove(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
-    await this.guard.write(caller, connId, 'shovel.delete', { vhost, name }, () =>
-      this.registry.client(connId, caller).deleteParameter('shovel', vhost, name),
+    // Only for the audit entry – the delete itself decides what fails.
+    const previous = await this.stored(caller, connId, vhost, name).catch(() => undefined);
+    await this.guard.write(
+      caller,
+      connId,
+      'shovel.delete',
+      { vhost, name },
+      () => this.registry.client(connId, caller).deleteParameter('shovel', vhost, name),
+      { before: previous && redactShovelValue(previous) },
     );
   }
 

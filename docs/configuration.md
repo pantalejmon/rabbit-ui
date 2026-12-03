@@ -19,6 +19,7 @@ server:
   # uiDir: ./public         # built UI; auto-detected
   logLevel: info
   trustProxy: false # behind a reverse proxy: trust X-Forwarded-For / -Proto
+  # auditFile: ./audit.jsonl # also append audit entries here (docs/editing.md#audit-log)
 
 connections:
   - id: prod-eu # optional, derived from name
@@ -53,6 +54,7 @@ Relative paths are resolved against the config file's directory.
 | `RABBIT_UI_STATIC_DIR`             | Built UI directory                 |
 | `RABBIT_UI_LOG_LEVEL`              | `info`, `debug`, …                 |
 | `RABBIT_UI_TRUST_PROXY`            | `true` / `false`                   |
+| `RABBIT_UI_AUDIT_FILE`             | Audit file (JSON Lines)            |
 | `RABBIT_UI_AUTH_MODE`              | Overrides `auth.mode`              |
 
 ### Quick-start connection
@@ -168,7 +170,7 @@ access:
 | `viewer`   | see everything: topology, overview, policies, shovels, stream reader  |
 | `operator` | publish, peek, consume, move and tail messages; purge queues; shovels |
 | `editor`   | create and delete exchanges, queues and bindings; policies            |
-| `admin`    | export and import definitions; add, change and remove connections     |
+| `admin`    | definitions; connections; the audit log                               |
 
 Each role may do everything the ones above it may. A user's role is the highest one any matching
 rule grants, never below `defaultRole`: a rule can raise a role, not lower it. A rule matches by

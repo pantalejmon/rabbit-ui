@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { RefreshCw, Search } from 'lucide-react';
+import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
+import { problemOf } from '@platform/api/http';
+import { PageHeader } from '@platform/ui/PageHeader';
+import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import { auditApi } from './audit.api';
+import { AuditTable } from './AuditTable';
+import './audit.css';
+
+/** Words of an entry the filter matches against. */
+function haystack(e: AuditEntry): string {
+  return [e.user, e.connection, e.vhost, e.action, JSON.stringify(e.target), e.error]
+    .join(' ')
+    .toLowerCase();
+}
+
+/** The most recent writes made through rabbit-ui. Admins only – the server checks that too. */
+export function AuditPage() {
+  const [filter, setFilter] = useState('');
+  const audit = useQuery({ queryKey: ['audit'], queryFn: auditApi.recent });
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const entries = (audit.data?.entries ?? []).filter((e) => {
+    const text = haystack(e);
+    return words.every((w) => text.includes(w));
+  });
+
+  return (
+    <div className="page">
+      <PageHeader
+        title="Audit log"
+        description={
+          audit.data
+            ? `Writes made through rabbit-ui, newest first. The server keeps the last ${audit.data.capacity}; every one is also in its log.`
+            : 'Writes made through rabbit-ui, newest first.'
+        }
+        actions={
+          <button className="btn" onClick={() => void audit.refetch()} disabled={audit.isFetching}>
+            <RefreshCw /> Refresh
+          </button>
+        }
+      />
+      {audit.isError && (
+        <ProblemNotice title="Cannot load the audit log" problem={problemOf(audit.error)} />
+      )}
+      {audit.isSuccess && (
+        <div className="panel">
+          <div className="table-toolbar">
+            <div className="input-with-icon table-toolbar__search">
+              <Search />
+              <input
+                className="input"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter by user, connection, action or name"
+                aria-label="Filter audit entries"
+              />
+            </div>
+          </div>
+          {entries.length === 0 ? (
+            <p className="panel__empty">
+              {filter
+                ? 'No entry matches the filter.'
+                : 'Nothing has been changed since the server started.'}
+            </p>
+          ) : (
+            <AuditTable entries={entries} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

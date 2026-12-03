@@ -76,6 +76,11 @@ export function fmtRate(r: number | undefined | null): string {
   return `${fmtInt(r)}/s`;
 }
 
+/** Date and time, for events that may be days apart. */
+export function fmtDateTime(d: Date | number | string): string {
+  return new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
+}
+
 export function fmtTime(d: Date | number): string {
   return new Date(d).toLocaleTimeString('en-GB', { hour12: false });
 }

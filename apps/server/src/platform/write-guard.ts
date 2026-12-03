@@ -1,4 +1,3 @@
-import type { FastifyBaseLogger } from 'fastify';
 import {
   ACTION_ROLE,
   allows,
@@ -7,6 +6,7 @@ import {
   type GuardedAction,
   type Role,
 } from '@rabbit-ui/core/platform/access';
+import type { AuditLog } from './audit-log.js';
 import type { Caller } from './auth/caller.js';
 import { AppError } from './http/app-error.js';
 
@@ -16,12 +16,19 @@ export interface WriteGuardOptions {
   /** Per-connection read-only flag. */
   isConnectionReadOnly: (connId: string) => boolean;
   access: AccessPolicy;
-  log: FastifyBaseLogger;
+  audit: AuditLog;
+}
+
+/** The object a write changes, where it has one – recorded in the audit log, secrets masked. */
+export interface AuditChange {
+  before?: unknown;
+  after?: unknown;
 }
 
 /**
  * Every guarded action goes through here: writes through `write`, which enforces the caller's
- * role and the read-only flags server-side (the UI only mirrors them) and logs one `audit` line;
+ * role and the read-only flags server-side (the UI only mirrors them) and records it in the audit
+ * log;
  * guarded reads through `assertAllowed`.
  */
 export class WriteGuard {
@@ -61,22 +68,28 @@ export class WriteGuard {
     action: GuardedAction,
     target: Record<string, unknown>,
     fn: () => Promise<T>,
+    change: AuditChange = {},
   ): Promise<T> {
     this.assertWritable(caller, connId, action);
     const started = Date.now();
-    const audit = { user: caller.principal.name, connection: connId, action, target };
+    const record = (outcome: { ok: true } | { ok: false; error: string }) =>
+      this.options.audit.record({
+        at: new Date(started).toISOString(),
+        user: caller.principal.name,
+        connection: connId,
+        ...(typeof target.vhost === 'string' && { vhost: target.vhost }),
+        action,
+        target,
+        ...outcome,
+        ms: Date.now() - started,
+        ...change,
+      });
     try {
       const result = await fn();
-      this.options.log.info(
-        { audit: { ...audit, ok: true, ms: Date.now() - started } },
-        `audit: ${action}`,
-      );
+      record({ ok: true });
       return result;
     } catch (e) {
-      this.options.log.warn(
-        { audit: { ...audit, ok: false, error: (e as Error).message } },
-        `audit: ${action} failed`,
-      );
+      record({ ok: false, error: (e as Error).message });
       throw e;
     }
   }

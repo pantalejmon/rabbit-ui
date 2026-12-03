@@ -21,6 +21,22 @@ A route that writes without the guard is a bug. Reads that need a role – the d
 which holds every broker user's password hash, and the shovel connectivity check – call
 `WriteGuard.assertAllowed`.
 
+## Audit log
+
+Each write the guard runs is recorded once, whether it worked or not
+(`apps/server/src/platform/audit-log.ts`, entry shape in
+`packages/core/src/platform/audit-contract.ts`): time, user, connection, vhost, action, target,
+result and duration, and for policies and shovels the object **before and after**. Shovel URIs are
+recorded with `***` for passwords, as everywhere else.
+
+- **stdout**: one JSON log line per entry (`"audit": {…}`), for the cluster's log collection.
+- **File**: with `server.auditFile` (`RABBIT_UI_AUDIT_FILE`) every entry is also appended as one
+  JSON line, in order, to a file created with mode `0600`. A file that cannot be written stops
+  the server at start-up; a later append that fails is logged as an error and the write stands.
+- **Audit log page** (Settings): the last 1000 entries, newest first, with a filter and the
+  before/after of each. Admins only (`audit.read`), since entries name every connection. The
+  in-memory list starts empty after a restart – the log and the file keep the rest.
+
 ## Topology objects
 
 Edit mode is switched on in the topology toolbar (only on writable connections). Then:

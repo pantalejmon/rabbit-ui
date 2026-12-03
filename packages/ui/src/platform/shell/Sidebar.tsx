@@ -1,9 +1,12 @@
 import { Link, useLocation } from 'wouter';
 import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { allows } from '@rabbit-ui/core/platform/access';
+import { useSession } from '@platform/auth/session';
 import { useMeta } from '@platform/connections/queries';
 import { Logo } from '@platform/ui/Logo';
 import {
   BROKER_SECTIONS,
+  AUDIT_SECTION,
   CONNECTIONS_SECTION,
   REPOSITORY_URL,
   sectionHref,
@@ -20,6 +23,7 @@ export function Sidebar({
 }) {
   const { railCollapsed, setRailCollapsed } = useSettings();
   const meta = useMeta();
+  const role = useSession().data?.role;
   const [location] = useLocation();
 
   return (
@@ -50,6 +54,13 @@ export function Sidebar({
             href="/connections"
             active={location.startsWith('/connections')}
           />
+          {role !== undefined && allows(role, 'audit.read') && (
+            <RailItem
+              section={AUDIT_SECTION}
+              href="/audit"
+              active={location.startsWith('/audit')}
+            />
+          )}
         </div>
       </div>
       <div className="rail__footer">

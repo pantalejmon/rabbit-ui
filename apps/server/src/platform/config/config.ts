@@ -96,6 +96,8 @@ const configSchema = z
           .default('info'),
         /** Trust X-Forwarded-* from a reverse proxy (client address, HTTPS for Secure cookies). */
         trustProxy: z.boolean().default(false),
+        /** Also append every audit entry to this file (JSON Lines). */
+        auditFile: z.string().optional(),
       })
       .strict()
       .prefault({}),
@@ -200,6 +202,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   setIf('uiDir', env.RABBIT_UI_STATIC_DIR);
   setIf('logLevel', env.RABBIT_UI_LOG_LEVEL);
   setIf('trustProxy', bool(env.RABBIT_UI_TRUST_PROXY));
+  setIf('auditFile', env.RABBIT_UI_AUDIT_FILE);
   setIf('host', options.overrides?.host);
   setIf('port', options.overrides?.port);
 
@@ -257,6 +260,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
       ...s,
       dataDir: s.dataDir && resolve(baseDir, s.dataDir),
       uiDir: s.uiDir && resolve(baseDir, s.uiDir),
+      auditFile: s.auditFile && resolve(baseDir, s.auditFile),
       // Connections added in the UI would bring stored credentials into a mode that has none.
       allowConnectionEdit: s.allowConnectionEdit && auth.mode !== 'rabbitmq',
     },
