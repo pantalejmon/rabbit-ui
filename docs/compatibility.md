@@ -15,6 +15,8 @@ explains the same thing where the feature is disabled.
 | Node health                   | user tag `monitoring`                                                  |
 | Policies & runtime parameters | user tag `policymaker`                                                 |
 | Definitions export / import   | user tag `administrator`                                               |
+| Publishing messages           | `write` permission on the exchange                                     |
+| Peeking / consuming messages  | `read` permission on the queue; a writable rabbit-ui connection        |
 
 User tags follow RabbitMQ's hierarchy: `administrator` ⊃ `monitoring`, `policymaker` ⊃
 `management`. rabbit-ui detects tags, plugins and metric settings per connection; open
@@ -51,14 +53,24 @@ access object`).
   the URL's vhost (where the plugin publishes, by default `/`). With events, bindings and policies
   are still re-read every 60 s as a safety net, and after every reconnect.
 
-### Messages (M4)
+### Messages
 
-- Peeking messages through the Management API requeues them: order changes, the `redelivered`
-  flag is set and on quorum queues the delivery count grows – which can hit `delivery-limit` and
-  dead-letter or drop the message.
-- Stream queues cannot be read via the Management API; reading them needs AMQP access from the
-  rabbit-ui server.
-- Live tail creates a temporary queue on the broker.
+- **Peeking is not read-only.** The management API reads with `basic.get` and puts messages back:
+  they are marked `redelivered` and their order can change. rabbit-ui therefore treats peeking as
+  a write – it is refused on read-only connections and logged as an `audit` line.
+- **Quorum queues count peeks differently per version.** Before RabbitMQ 4.0 every requeue raises
+  `x-delivery-count` and counts towards `delivery-limit`, so peeking can dead-letter or drop a
+  message. Since 4.0 a requeue only raises `x-acquired-count` and does not count (verified by the
+  integration tests on every 4.x line).
+- **Streams cannot be peeked**: `basic.get` is answered with `540 not supported by stream
+queues`. Reading them needs an AMQP consumer with an offset (stream reader, planned).
+- The default exchange has no name in the API path; RabbitMQ addresses it as `amq.default`.
+- Publishing through the management API has no publisher confirms: `routed: true` only means a
+  queue accepted the message. There is no batch endpoint, so many copies are published one
+  request each.
+- `user_id` must equal the user rabbit-ui connects as, or the broker closes the channel.
+- Peeked payloads are cut off after 50 000 bytes; the viewer says when.
+- Message templates live in the browser (`localStorage`, per connection); share them by export.
 
 ### Shovels
 

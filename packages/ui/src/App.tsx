@@ -3,6 +3,7 @@ import { LucideProvider } from 'lucide-react';
 import { Redirect, Route, Switch } from 'wouter';
 import { ConnectionsPage } from '@modules/connections/ConnectionsPage';
 import { DefinitionsPage } from '@modules/definitions/DefinitionsPage';
+import { MessagesPage } from '@modules/messages/MessagesPage';
 import { OverviewPage } from '@modules/overview/OverviewPage';
 import { PoliciesPage } from '@modules/policies/PoliciesPage';
 import { ShovelsPage } from '@modules/shovels/ShovelsPage';
@@ -24,6 +25,7 @@ const queryClient = new QueryClient({
 const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
   overview: OverviewPage,
   topology: TopologyPage,
+  messages: MessagesPage,
   shovels: ShovelsPage,
   policies: PoliciesPage,
   definitions: DefinitionsPage,

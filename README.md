@@ -7,7 +7,8 @@ publishing messages.
 ![Overview, dark theme](docs/images/overview-dark.png)
 
 > **Status: early development.** M0 (foundation), M1 (topology graph), M2 (shovel manager) and
-> M3 (topology editing) work. Message tools are next; see the [roadmap](#roadmap).
+> M3 (topology editing) work, and the first message tools (publisher, templates, peek). Stream
+> reader, live tail and replay are next; see the [roadmap](#roadmap).
 
 ![Topology graph](docs/images/topology-dark.png)
 
@@ -30,7 +31,8 @@ and turns it into:
   and queues with type-aware argument forms, purge / delete with typed confirmation on
   production, a policy editor with a live "which objects does this match, and does it win"
   preview, and definitions import with a diff (M3 ✓)
-- **message tools** – publisher with templates, stream reader, live tail, DLQ replay (M4)
+- **message tools** – publisher with templates and a routing preview, queue peek that spells out
+  its side effects and explains `x-death` (M4, in progress), then stream reader, live tail, DLQ replay
 
 It runs as a small server you start locally or deploy to Kubernetes (M5), or as a desktop app (M6).
 
@@ -70,7 +72,7 @@ pnpm dev              # server on :15680 + Vite on http://localhost:5173
 ```
 
 More in [CONTRIBUTING.md](CONTRIBUTING.md). How the features work: [topology](docs/topology.md),
-[shovels](docs/shovels.md), [editing](docs/editing.md); changes per version in
+[shovels](docs/shovels.md), [editing](docs/editing.md), [messages](docs/messages.md); changes per version in
 [CHANGELOG.md](CHANGELOG.md).
 
 | Package         | What                                                                |

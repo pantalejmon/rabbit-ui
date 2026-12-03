@@ -1,0 +1,80 @@
+import { Fragment } from 'react';
+import type { MessageProperties } from '@rabbit-ui/core/management/resources';
+import type { PeekedMessage } from '@rabbit-ui/core/messages/peek';
+import { DeathHistory } from './DeathHistory';
+import { PayloadView } from './PayloadView';
+
+const PROPERTY_LABEL: Record<Exclude<keyof MessageProperties, 'headers'>, string> = {
+  content_type: 'Content type',
+  content_encoding: 'Content encoding',
+  delivery_mode: 'Delivery mode',
+  priority: 'Priority',
+  correlation_id: 'Correlation id',
+  reply_to: 'Reply to',
+  expiration: 'Expiration (ms)',
+  message_id: 'Message id',
+  timestamp: 'Timestamp',
+  type: 'Type',
+  user_id: 'User id',
+  app_id: 'App id',
+};
+
+function propertyText(key: keyof typeof PROPERTY_LABEL, value: unknown): string {
+  if (key === 'delivery_mode') {
+    return value === 2 ? '2 (persistent)' : '1 (transient)';
+  }
+  if (key === 'timestamp' && typeof value === 'number') {
+    return new Date(value * 1000).toISOString();
+  }
+  return String(value);
+}
+
+const headerText = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
+
+/** Payload, properties, headers and the dead-letter history of one message. */
+export function MessageDetail({ message }: { message: PeekedMessage }) {
+  const props = message.properties;
+  const keys = (Object.keys(PROPERTY_LABEL) as Array<keyof typeof PROPERTY_LABEL>).filter(
+    (k) => props[k] !== undefined,
+  );
+  const headers = Object.entries(props.headers ?? {}).filter(([k]) => k !== 'x-death');
+
+  return (
+    <div className="message-detail">
+      <PayloadView message={message} />
+      <div className="message-detail__meta">
+        <section>
+          <h4>Properties</h4>
+          {keys.length === 0 ? (
+            <p className="field__hint">None set.</p>
+          ) : (
+            <dl className="kv">
+              {keys.map((k) => (
+                <Fragment key={k}>
+                  <dt>{PROPERTY_LABEL[k]}</dt>
+                  <dd className="mono">{propertyText(k, props[k])}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+        </section>
+        <section>
+          <h4>Headers</h4>
+          {headers.length === 0 ? (
+            <p className="field__hint">None.</p>
+          ) : (
+            <dl className="kv">
+              {headers.map(([k, v]) => (
+                <Fragment key={k}>
+                  <dt className="mono">{k}</dt>
+                  <dd className="mono">{headerText(v)}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+        </section>
+      </div>
+      <DeathHistory headers={props.headers} />
+    </div>
+  );
+}

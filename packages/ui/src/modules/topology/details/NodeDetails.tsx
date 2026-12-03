@@ -7,6 +7,7 @@ import { ConnectedEdges } from './ConnectedEdges';
 import { ConsumersSection } from './ConsumersSection';
 import { FocusControls } from './FocusControls';
 import { ExchangeStats, QueueStats } from './LiveStats';
+import { MessageLinks } from './MessageLinks';
 import { NodeProperties, RemoteEndpoint } from './NodeProperties';
 import { PanelSection } from './SidePanel';
 
@@ -43,6 +44,7 @@ export function NodeDetails({
   return (
     <>
       <FocusControls node={node} focus={focus} onFocus={onFocus} onSimulate={onSimulate} />
+      {!group && <MessageLinks connId={connId} node={node} />}
       {node.kind === 'queue' && !group && <QueueStats node={node} store={store} />}
       {node.kind === 'exchange' && !node.missing && !group && (
         <ExchangeStats node={node} store={store} />
