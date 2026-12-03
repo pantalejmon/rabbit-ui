@@ -58,10 +58,10 @@ access object`).
 - **Peeking is not read-only.** The management API reads with `basic.get` and puts messages back:
   they are marked `redelivered` and their order can change. rabbit-ui therefore treats peeking as
   a write – it is refused on read-only connections and logged as an `audit` line.
-- **Quorum queues count peeks differently per version.** Before RabbitMQ 4.0 every requeue raises
+- **Quorum queues count peeks differently per version.** Up to RabbitMQ 4.2 every requeue raises
   `x-delivery-count` and counts towards `delivery-limit`, so peeking can dead-letter or drop a
-  message. Since 4.0 a requeue only raises `x-acquired-count` and does not count (verified by the
-  integration tests on every 4.x line).
+  message. Since 4.3 a requeue only raises `x-acquired-count` and does not count (verified by the
+  integration tests on 3.13 and every 4.x line).
 - **Streams cannot be peeked**: `basic.get` is answered with `540 not supported by stream
 queues`. Reading them needs an AMQP consumer with an offset (stream reader, planned).
 - The default exchange has no name in the API path; RabbitMQ addresses it as `amq.default`.

@@ -277,7 +277,7 @@ describe('messages against a real broker', () => {
   });
 
   // docs/messages.md: whether a peek counts towards a quorum queue's delivery-limit depends on the version
-  it('counts quorum requeues towards delivery-limit only before 4.0', async () => {
+  it('counts quorum requeues towards delivery-limit only before 4.3', async () => {
     const { rabbitmq_version } = await admin.overview();
     await admin.createQueue(v, 'it.msg.qq', {
       durable: true,
@@ -289,7 +289,7 @@ describe('messages against a real broker', () => {
         await peek('it.msg.qq');
       }
       const left = await peek('it.msg.qq');
-      if (versionAtLeast(rabbitmq_version, '4.0.0')) {
+      if (versionAtLeast(rabbitmq_version, '4.3.0')) {
         expect(left).toHaveLength(1);
         expect(left[0]?.properties).toMatchObject({ headers: { 'x-acquired-count': 3 } });
       } else {

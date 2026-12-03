@@ -335,9 +335,9 @@ describe('peek side effects', () => {
     ).toMatch(/redelivered.*order/);
   });
 
-  it('counts towards delivery-limit on quorum queues before 4.0, naming the limit', () => {
+  it('counts towards delivery-limit on quorum queues before 4.3, naming the limit', () => {
     const [first] = peekSideEffects(
-      { type: 'quorum', brokerVersion: '3.13.7', deliveryLimit: 5 },
+      { type: 'quorum', brokerVersion: '4.2.9', deliveryLimit: 5 },
       'requeue',
     );
     expect(first).toEqual({ severity: 'warn', message: expect.stringMatching(/After 5/) });
@@ -349,8 +349,8 @@ describe('peek side effects', () => {
     ).toBe('warn');
   });
 
-  it('only mentions x-acquired-count on quorum queues since 4.0', () => {
-    expect(peekSideEffects({ type: 'quorum', brokerVersion: '4.0.0' }, 'requeue')[0]).toEqual({
+  it('only mentions x-acquired-count on quorum queues since 4.3', () => {
+    expect(peekSideEffects({ type: 'quorum', brokerVersion: '4.3.0' }, 'requeue')[0]).toEqual({
       severity: 'info',
       message: expect.stringMatching(/x-acquired-count/),
     });

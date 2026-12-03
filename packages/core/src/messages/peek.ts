@@ -24,11 +24,12 @@ export interface PeekSideEffect {
 }
 
 /**
- * Since RabbitMQ 4.0, a quorum queue counts returned messages separately
+ * Since RabbitMQ 4.3, a quorum queue counts returned messages separately
  * (`x-acquired-count`) and only failed deliveries towards `delivery-limit`.
- * Before 4.0 every requeue raised `x-delivery-count` and counted.
+ * Up to 4.2 every requeue raises `x-delivery-count` and counts – verified on
+ * 3.13 to 4.4 by the integration tests.
  */
-const QUORUM_RETURNS_COUNTED_UNTIL = '4.0.0';
+const QUORUM_RETURNS_COUNTED_UNTIL = '4.3.0';
 
 /** The queue's delivery-limit: the `x-delivery-limit` argument wins over the policy key. */
 export function deliveryLimitOf(

@@ -37,7 +37,7 @@ jobs:
       fail-fast: false
       matrix:
         # Latest 3.13 plus every 4.x line. Older versions are best effort.
-        rabbitmq: ['3.13', '4.0', '4.1', '4.2', '4']
+        rabbitmq: ['3.13', '4.0', '4.1', '4.2', '4.3', '4']
     env:
       RABBITMQ_IMAGE: rabbitmq:${{ matrix.rabbitmq }}-management
     steps:

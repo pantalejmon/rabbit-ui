@@ -69,8 +69,8 @@ Before fetching, the panel lists the side effects for the chosen queue and mode
 (`peekSideEffects`, `messages/peek.ts`):
 
 - redelivery flag and changed order, always when putting back;
-- on quorum queues before RabbitMQ 4.0: the delivery count grows towards `delivery-limit` (the
-  argument wins over the policy key); since 4.0 only `x-acquired-count` grows;
+- on quorum queues up to RabbitMQ 4.2: the delivery count grows towards `delivery-limit` (the
+  argument wins over the policy key); since 4.3 only `x-acquired-count` grows;
 - with consumers attached: messages they hold unacknowledged are invisible.
 
 Streams are refused on the server (and disabled in the UI): `basic.get` does not work on them.

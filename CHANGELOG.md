@@ -9,6 +9,7 @@ One version for the whole app (`apps/server/package.json`). Newest first.
   `{{uuid}}`, `{{now}}`, `{{seq}}` and custom variables, import / export; queue peek with the
   side effects spelled out per queue type and broker version, consume mode, payload views and the
   `x-death` history explained. Shortcuts from the topology side panel.
+- CI also runs the integration tests against RabbitMQ 4.3.
 
 ## 0.2.0 – 2026-12-03
 
