@@ -1,0 +1,49 @@
+import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
+import { explainShovelReason } from '@rabbit-ui/core/shovels/reasons';
+import { fmtInt } from '@platform/format/format';
+import { Notice } from '@platform/ui/Notice';
+import { Stat } from '@platform/ui/Stat';
+
+const count = (n: number | undefined) => (n === undefined ? '—' : fmtInt(n));
+
+/** Live figures of a shovel and, when it stopped, what the reason means. */
+export function ShovelStatus({ row }: { row: ShovelRow }) {
+  const status = row.status;
+  const explanation = row.state === 'terminated' ? explainShovelReason(status?.reason) : undefined;
+  return (
+    <>
+      {status && (
+        <div className="stats stats--compact">
+          <Stat label="Forwarded" value={count(status.forwarded)} />
+          <Stat label="Pending" value={count(status.pending)} />
+          <Stat
+            label="Remaining"
+            value={status.remaining === 'unlimited' ? 'Unlimited' : count(status.remaining)}
+          />
+          <Stat label="Node" value={<span className="mono small">{status.node ?? '—'}</span>} />
+        </div>
+      )}
+      {explanation && (
+        <Notice tone="err" title={explanation.title}>
+          <ul className="hint-list">
+            {explanation.hints.map((hint) => (
+              <li key={hint}>{hint}</li>
+            ))}
+          </ul>
+          {explanation.suggestCheck && <p>Run the connectivity check to narrow it down.</p>}
+          <code className="notice__code">{status?.reason}</code>
+        </Notice>
+      )}
+      {row.type === 'static' && (
+        <Notice tone="info" title="Static shovel">
+          Defined in the broker configuration file and can only be changed there.
+        </Notice>
+      )}
+      {row.type === 'dynamic' && !row.definition && (
+        <Notice tone="warn" title="The definition cannot be read">
+          Reading shovel definitions needs the policymaker tag.
+        </Notice>
+      )}
+    </>
+  );
+}

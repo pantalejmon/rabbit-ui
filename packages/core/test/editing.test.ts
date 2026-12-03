@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  diffDefinitions,
-  selectDefinitions,
-  validateExchange,
-  validateQueue,
-} from '../src/editing/index.js';
+import { diffDefinitions, selectDefinitions } from '../src/definitions/diff.js';
+import { validateExchange, validateQueue } from '../src/topology/object-validation.js';
 
 const q = (o: Partial<Parameters<typeof validateQueue>[0]>) =>
   validateQueue({

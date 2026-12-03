@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildTopology,
-  exchangeId as X,
-  headersMatch,
-  queueId as Q,
-  simulateRoute,
-  topicMatches,
-} from '../src/topology/index.js';
+import { buildTopology } from '../src/topology/build.js';
+import { exchangeId as X, queueId as Q } from '../src/topology/model.js';
+import { headersMatch, simulateRoute, topicMatches } from '../src/topology/routing.js';
 import { fixture } from './topology.fixture.js';
 
 const t = buildTopology({ vhost: 'shop', ...fixture });

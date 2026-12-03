@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
+import { loadConfig } from '../src/platform/config/config.js';
 
 const calls: Array<{ method: string; url: string; body: unknown }> = [];
 const existing = new Set(['/api/exchanges/v/taken']);
@@ -21,8 +21,9 @@ beforeAll(async () => {
     calls.push({ method: req.method!, url: req.url!, body: body ? JSON.parse(body) : undefined });
     res.setHeader('content-type', 'application/json');
     const path = req.url!.split('?')[0]!;
-    if (req.method === 'GET' && existing.has(path))
+    if (req.method === 'GET' && existing.has(path)) {
       return res.end(JSON.stringify({ name: 'taken' }));
+    }
     if (req.method === 'GET' && path === '/api/definitions/v') {
       // per-vhost export: no vhost field
       return res.end(
@@ -200,7 +201,9 @@ describe('edit routes', () => {
         payload: { definitions: { queues: [{ name: 'q', vhost: 'v' }] } },
       }),
     ];
-    for (const r of await Promise.all(attempts)) expect(r.statusCode).toBe(403);
+    for (const r of await Promise.all(attempts)) {
+      expect(r.statusCode).toBe(403);
+    }
     expect(writes()).toHaveLength(0);
   });
 });

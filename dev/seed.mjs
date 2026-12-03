@@ -14,7 +14,9 @@ async function call(method, path, body) {
     headers: { authorization: auth, 'content-type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);
+  if (!res.ok) {
+    throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);
+  }
   return res.status === 204 ? null : res.json().catch(() => null);
 }
 
@@ -22,8 +24,12 @@ async function call(method, path, body) {
 // stats are not emitted yet). Wait so tests see a fully started broker.
 for (let i = 0; ; i++) {
   const nodes = await call('GET', '/api/nodes').catch(() => []);
-  if (nodes.length > 0 && nodes.every((n) => Array.isArray(n.enabled_plugins))) break;
-  if (i > 120) throw new Error('broker did not report node stats within 60 s');
+  if (nodes.length > 0 && nodes.every((n) => Array.isArray(n.enabled_plugins))) {
+    break;
+  }
+  if (i > 120) {
+    throw new Error('broker did not report node stats within 60 s');
+  }
   await new Promise((r) => setTimeout(r, 500));
 }
 

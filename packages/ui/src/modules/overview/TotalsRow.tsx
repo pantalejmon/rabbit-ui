@@ -1,0 +1,58 @@
+import type { Overview } from '@rabbit-ui/core/management/resources';
+import { fmtCompact, fmtInt, fmtRate } from '@platform/format/format';
+import { Skeleton } from '@platform/ui/Skeleton';
+import { Stat } from '@platform/ui/Stat';
+
+/** Key figures of the whole broker. */
+export function TotalsRow({
+  overview,
+  ratesAvailable,
+}: {
+  overview: Overview | undefined;
+  ratesAvailable: boolean;
+}) {
+  const totals = overview?.object_totals;
+  const queues = overview?.queue_totals;
+  const rates = overview?.message_stats;
+  const count = (label: string, n: number | undefined, sub?: string) => {
+    const f = fmtCompact(n);
+    return <Stat label={label} value={overview ? f.value : <Skeleton />} unit={f.unit} sub={sub} />;
+  };
+  const rate = (r: number | undefined) => (overview ? stripUnit(fmtRate(r)) : <Skeleton />);
+  const unroutableRate =
+    (rates?.drop_unroutable_details?.rate ?? 0) + (rates?.return_unroutable_details?.rate ?? 0);
+
+  return (
+    <section className="stats" aria-label="Broker totals">
+      {count('Queues', totals?.queues)}
+      {count('Exchanges', totals?.exchanges)}
+      {count('Connections', totals?.connections, `${fmtInt(totals?.channels)} channels`)}
+      {count('Consumers', totals?.consumers)}
+      {count(
+        'Messages',
+        queues?.messages,
+        `${fmtInt(queues?.messages_ready)} ready, ${fmtInt(queues?.messages_unacknowledged)} unacked`,
+      )}
+      {ratesAvailable ? (
+        <Stat
+          label="Publish rate"
+          value={rate(rates?.publish_details?.rate)}
+          unit="/s"
+          sub={`Confirmed ${fmtRate(rates?.confirm_details?.rate)}`}
+        />
+      ) : (
+        <Stat label="Publish rate" value="—" sub="Message rates are disabled on this broker" />
+      )}
+      <Stat
+        label="Unroutable"
+        value={rate(unroutableRate)}
+        unit="/s"
+        sub={`${fmtInt((rates?.drop_unroutable ?? 0) + (rates?.return_unroutable ?? 0))} since start`}
+      />
+    </section>
+  );
+}
+
+function stripUnit(formatted: string): string {
+  return formatted.replace('/s', '');
+}

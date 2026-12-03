@@ -1,0 +1,53 @@
+import type { EdgeKind, Topology } from '@rabbit-ui/core/topology/model';
+
+export interface ViewFilters {
+  hideDefaultExchange: boolean;
+  hideUnusedBuiltins: boolean;
+  hideExclusive: boolean;
+  hideAutoDelete: boolean;
+  /** Stored as "hidden" so edge kinds added later are visible by default. */
+  hiddenEdgeKinds: EdgeKind[];
+}
+
+export const DEFAULT_FILTERS: ViewFilters = {
+  hideDefaultExchange: true,
+  hideUnusedBuiltins: true,
+  hideExclusive: false,
+  hideAutoDelete: false,
+  hiddenEdgeKinds: [],
+};
+
+export const EDGE_KINDS: readonly EdgeKind[] = ['binding', 'dead-letter', 'alternate', 'shovel'];
+
+export const EDGE_LABEL: Record<EdgeKind, string> = {
+  binding: 'Bindings',
+  'dead-letter': 'Dead-letter',
+  alternate: 'Alternate',
+  shovel: 'Shovels',
+};
+
+export function toggleEdgeKind(filters: ViewFilters, kind: EdgeKind): ViewFilters {
+  const hidden = filters.hiddenEdgeKinds.includes(kind);
+  return {
+    ...filters,
+    hiddenEdgeKinds: hidden
+      ? filters.hiddenEdgeKinds.filter((k) => k !== kind)
+      : [...filters.hiddenEdgeKinds, kind],
+  };
+}
+
+/** Explicit edges per kind – implicit default-exchange bindings are not counted. */
+export function edgeCounts(topology: Topology | undefined): Record<EdgeKind, number> {
+  const counts: Record<EdgeKind, number> = {
+    binding: 0,
+    'dead-letter': 0,
+    alternate: 0,
+    shovel: 0,
+  };
+  for (const edge of topology?.edges ?? []) {
+    if (!edge.implicit) {
+      counts[edge.kind]++;
+    }
+  }
+  return counts;
+}

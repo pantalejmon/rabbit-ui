@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyHttpError, classifyTransportError } from '../src/errors.js';
+import { classifyHttpError, classifyTransportError } from '../src/management/errors.js';
 
 describe('classifyHttpError', () => {
   it('treats a login failure as unauthorized', () =>

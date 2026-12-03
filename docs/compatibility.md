@@ -106,8 +106,8 @@ access object`).
 
 ### Topology
 
-- The routing simulator cannot model plugin exchange types (consistent hash, delayed message,
-  random, custom).
+- The routing simulator cannot model plugin exchange types (consistent hash, random, custom); a
+  delayed-message exchange is simulated as its `x-delayed-type`.
 - Changes made in rabbit-ui can be reverted by GitOps tooling (definitions import on boot,
   Messaging Topology Operator).
 - **Measured size limits** (1 050 nodes / 1 200 edges, small cloud VM, Chromium): the server builds
@@ -117,7 +117,7 @@ access object`).
   nodes). Only visible elements are rendered once the graph exceeds 300 nodes.
 - Rates exist per exchange and per queue, not per binding. An edge is animated when its source
   exchange routes messages _and_ its target queue receives them – an approximation.
-- The graph is per vhost. Cross-vhost links (shovels, federation) are added in M2.
+- The graph is per vhost. Shovels to and from other vhosts or brokers are drawn with a _remote_ node; federation links are not drawn yet.
 - The topology is fetched with unpaged list requests; brokers with tens of thousands of objects
   per vhost will be slow to load.
 - AMQP 1.0 / MQTT / STOMP clients appear only as connections.

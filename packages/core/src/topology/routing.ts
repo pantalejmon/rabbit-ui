@@ -10,16 +10,24 @@ export function topicMatches(pattern: string, routingKey: string): boolean {
   const match = (i: number, j: number): boolean => {
     const key = i * (k.length + 1) + j;
     const cached = memo.get(key);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) {
+      return cached;
+    }
     let r: boolean;
-    if (i === p.length) r = j === k.length;
-    else if (p[i] === '#') r = match(i + 1, j) || (j < k.length && match(i, j + 1));
-    else r = j < k.length && (p[i] === '*' || p[i] === k[j]) && match(i + 1, j + 1);
+    if (i === p.length) {
+      r = j === k.length;
+    } else if (p[i] === '#') {
+      r = match(i + 1, j) || (j < k.length && match(i, j + 1));
+    } else {
+      r = j < k.length && (p[i] === '*' || p[i] === k[j]) && match(i + 1, j + 1);
+    }
     memo.set(key, r);
     return r;
   };
   // An empty pattern matches only the empty key; "" splits into [""] – normalise.
-  if (pattern === '') return routingKey === '';
+  if (pattern === '') {
+    return routingKey === '';
+  }
   return match(0, 0);
 }
 
@@ -35,11 +43,17 @@ export function headersMatch(
   const entries = Object.entries(bindingArgs).filter(
     ([k]) => k !== 'x-match' && (withX || !k.startsWith('x-')),
   );
-  if (entries.length === 0) return mode.startsWith('all');
+  if (entries.length === 0) {
+    return mode.startsWith('all');
+  }
   const test = ([k, v]: [string, unknown]) => {
-    if (!(k in headers)) return false;
+    if (!(k in headers)) {
+      return false;
+    }
     // A binding value of `void` (undefined/null) matches on key presence only.
-    if (v === null || v === undefined) return true;
+    if (v === null || v === undefined) {
+      return true;
+    }
     return String(headers[k]) === String(v);
   };
   return mode.startsWith('any') ? entries.some(test) : entries.every(test);
@@ -86,7 +100,9 @@ export function simulateRoute(
 ): RouteResult {
   const byId = new Map(t.nodes.map((n) => [n.id, n]));
   const out = new Map<string, TopologyEdge[]>();
-  for (const e of t.edges) (out.get(e.source) ?? out.set(e.source, []).get(e.source)!).push(e);
+  for (const e of t.edges) {
+    (out.get(e.source) ?? out.set(e.source, []).get(e.source)!).push(e);
+  }
 
   const queues = new Set<string>();
   const edgeIds = new Set<string>();
@@ -119,7 +135,9 @@ export function simulateRoute(
     x.type === 'x-delayed-message' ? String(x.arguments['x-delayed-type'] ?? 'unknown') : x.type;
 
   const route = (x: TopologyNode) => {
-    if (visited.has(x.id)) return;
+    if (visited.has(x.id)) {
+      return;
+    }
     visited.add(x.id);
     if (x.missing) {
       steps.push({
@@ -170,7 +188,9 @@ export function simulateRoute(
         });
         edgeIds.add(ae.id);
         const target = byId.get(ae.target);
-        if (target) route(target);
+        if (target) {
+          route(target);
+        }
       } else {
         steps.push({
           nodeId: x.id,
@@ -189,9 +209,14 @@ export function simulateRoute(
     for (const e of matched) {
       edgeIds.add(e.id);
       const target = byId.get(e.target);
-      if (!target) continue;
-      if (target.kind === 'queue') queues.add(target.id);
-      else route(target);
+      if (!target) {
+        continue;
+      }
+      if (target.kind === 'queue') {
+        queues.add(target.id);
+      } else {
+        route(target);
+      }
     }
   };
 

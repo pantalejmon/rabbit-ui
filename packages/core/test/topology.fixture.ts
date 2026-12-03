@@ -1,4 +1,4 @@
-import type { Binding, Exchange, Policy, Queue } from '../src/types.js';
+import type { Binding, Exchange, Policy, Queue } from '../src/management/resources.js';
 
 const V = 'shop';
 const x = (name: string, type: string, extra: Partial<Exchange> = {}): Exchange => ({

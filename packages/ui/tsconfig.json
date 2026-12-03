@@ -6,7 +6,11 @@
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "types": ["vite/client"],
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@modules/*": ["./src/modules/*"],
+      "@platform/*": ["./src/platform/*"]
+    }
   },
   "include": ["src", "test", "vite.config.ts"]
 }

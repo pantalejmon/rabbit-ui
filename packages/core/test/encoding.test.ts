@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { apiPath, encodeSegment, normaliseManagementUrl, queryString } from '../src/encoding.js';
+import {
+  apiPath,
+  encodeSegment,
+  normaliseManagementUrl,
+  queryString,
+} from '../src/management/encoding.js';
 
 describe('encodeSegment', () => {
   it('encodes the default vhost', () => expect(encodeSegment('/')).toBe('%2F'));

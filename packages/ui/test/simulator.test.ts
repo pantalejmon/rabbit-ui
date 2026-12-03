@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHeaders } from '../src/pages/topology/SimulatorPanel';
+import { parseHeaders } from '../src/modules/topology/simulator/simulation';
 
 describe('parseHeaders', () => {
   it('parses key=value and key: value lines with types', () => {

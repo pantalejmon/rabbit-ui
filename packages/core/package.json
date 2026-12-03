@@ -1,26 +1,27 @@
 {
   "name": "@rabbit-ui/core",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Typed RabbitMQ Management HTTP API client and domain logic for rabbit-ui",
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": {
-      "source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+    "./*": {
+      "source": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "devDependencies": {
     "vitest": "^5.1.2"
-  }
+  },
+  "private": true
 }

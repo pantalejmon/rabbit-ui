@@ -4,6 +4,12 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
+/** Core has no package root: import the file that defines the thing. */
+const CORE_ROOT_IMPORT = {
+  regex: '^@rabbit-ui/core$',
+  message: 'Import from the defining file, e.g. @rabbit-ui/core/topology/build.',
+};
+
 export default tseslint.config(
   { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**'] },
   js.configs.recommended,
@@ -15,6 +21,26 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
+      curly: ['error', 'all'],
+      'no-restricted-imports': ['error', { patterns: [CORE_ROOT_IMPORT] }],
+    },
+  },
+  {
+    // platform/ is what every module uses; it must never depend on a module
+    files: ['apps/server/src/platform/**/*.ts', 'packages/ui/src/platform/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            CORE_ROOT_IMPORT,
+            {
+              group: ['@modules/*', '**/modules/*', '**/modules/**'],
+              message: 'platform/ must not import a module.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

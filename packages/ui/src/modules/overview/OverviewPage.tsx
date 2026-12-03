@@ -1,0 +1,104 @@
+import { useQuery } from '@tanstack/react-query';
+import { RefreshCw } from 'lucide-react';
+import { problemOf } from '@platform/api/http';
+import { CapabilityList } from '@platform/connections/CapabilityList';
+import { useCapabilities, useVhosts } from '@platform/connections/queries';
+import { usePoll } from '@platform/shell/settings';
+import { PageHeader } from '@platform/ui/PageHeader';
+import { Panel } from '@platform/ui/Panel';
+import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import { Skeleton } from '@platform/ui/Skeleton';
+import { BrokerPanel } from './BrokerPanel';
+import { NodesTable } from './NodesTable';
+import { overviewApi } from './overview.api';
+import { TotalsRow } from './TotalsRow';
+import { VhostsTable } from './VhostsTable';
+
+export function OverviewPage({ connId }: { connId: string }) {
+  const poll = usePoll();
+  const caps = useCapabilities(connId);
+  const overview = useQuery({
+    queryKey: ['overview', connId],
+    queryFn: () => overviewApi.overview(connId),
+    refetchInterval: poll,
+    retry: false,
+  });
+  const nodesAvailable = caps.data?.features.nodes.status === 'available';
+  const nodes = useQuery({
+    queryKey: ['nodes', connId],
+    queryFn: () => overviewApi.nodes(connId),
+    refetchInterval: poll,
+    enabled: nodesAvailable,
+    retry: false,
+  });
+  const vhosts = useVhosts(connId);
+  const c = caps.data;
+  const runningNodes = nodes.data?.filter((n) => n.running).length;
+
+  return (
+    <div className="page">
+      <PageHeader
+        title={overview.data ? overview.data.cluster_name : <Skeleton width="12ch" />}
+        description={c && `${c.broker.product} ${c.broker.version}`}
+        actions={
+          <button
+            className="btn"
+            onClick={() => {
+              void caps.refetch();
+              void overview.refetch();
+            }}
+          >
+            <RefreshCw className={overview.isFetching ? 'spin' : undefined} /> Refresh
+          </button>
+        }
+      />
+
+      {overview.isError && (
+        <ProblemNotice
+          title="Cannot load the broker overview"
+          problem={problemOf(overview.error)}
+        />
+      )}
+
+      <TotalsRow
+        overview={overview.data}
+        ratesAvailable={c?.features.messageRates.status === 'available'}
+      />
+
+      <div className="grid grid--main-side">
+        <div className="grid">
+          <Panel
+            title="Nodes"
+            meta={nodes.data && `${runningNodes} of ${nodes.data.length} running`}
+            flush
+          >
+            {!nodesAvailable && c ? (
+              <p className="panel__empty">{c.features.nodes.note}</p>
+            ) : nodes.isError ? (
+              <div className="panel__body">
+                <ProblemNotice problem={problemOf(nodes.error)} />
+              </div>
+            ) : (
+              <NodesTable nodes={nodes.data} />
+            )}
+          </Panel>
+          <Panel title="Virtual hosts" meta={vhosts.data && `${vhosts.data.length}`} flush>
+            <VhostsTable vhosts={vhosts.data} />
+          </Panel>
+        </div>
+        <div className="grid">
+          <Panel title="Capabilities" flush>
+            {caps.isError ? (
+              <div className="panel__body">
+                <ProblemNotice problem={problemOf(caps.error)} />
+              </div>
+            ) : (
+              <CapabilityList caps={c} />
+            )}
+          </Panel>
+          {c && <BrokerPanel caps={c} overview={overview.data} />}
+        </div>
+      </div>
+    </div>
+  );
+}

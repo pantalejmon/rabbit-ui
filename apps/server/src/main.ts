@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { buildApp } from './app.js';
-import { ConfigError, loadConfig } from './config.js';
-import { VERSION } from './version.js';
+import { loadConfig } from './platform/config/config.js';
+import { ConfigError } from './platform/config/config-error.js';
+import { VERSION } from './platform/version.js';
 
 const HELP = `rabbit-ui ${VERSION} – a readable UI for RabbitMQ
 
@@ -30,8 +31,12 @@ async function main() {
       help: { type: 'boolean', short: 'h' },
     },
   });
-  if (values.help) return void process.stdout.write(HELP);
-  if (values.version) return void process.stdout.write(`${VERSION}\n`);
+  if (values.help) {
+    return void process.stdout.write(HELP);
+  }
+  if (values.version) {
+    return void process.stdout.write(`${VERSION}\n`);
+  }
 
   const config = loadConfig({
     configPath: values.config,

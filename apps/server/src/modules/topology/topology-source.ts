@@ -1,0 +1,116 @@
+import { isManagementApiError } from '@rabbit-ui/core/management/errors';
+import type {
+  Binding,
+  Exchange,
+  Policy,
+  Queue,
+  RuntimeParameter,
+  ShovelStatus,
+} from '@rabbit-ui/core/management/resources';
+import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
+import { mergeShovels } from '@rabbit-ui/core/shovels/list';
+import type { ConnectionRegistry } from '../connections/connection-registry.js';
+
+/** Only the fields the graph uses – a big reduction on brokers with many queues. */
+const QUEUE_COLUMNS = [
+  'name',
+  'vhost',
+  'type',
+  'durable',
+  'auto_delete',
+  'exclusive',
+  'arguments',
+  'policy',
+  'operator_policy',
+  'effective_policy_definition',
+  'node',
+  'leader',
+  'members',
+  'state',
+  'messages',
+  'messages_ready',
+  'messages_unacknowledged',
+  'consumers',
+  'consumer_utilisation',
+  'message_stats.publish_details.rate',
+  'message_stats.deliver_get_details.rate',
+  'message_stats.ack_details.rate',
+  'message_stats.redeliver_details.rate',
+];
+const EXCHANGE_COLUMNS = [
+  'name',
+  'vhost',
+  'type',
+  'durable',
+  'auto_delete',
+  'internal',
+  'arguments',
+  'policy',
+  'message_stats.publish_in_details.rate',
+  'message_stats.publish_out_details.rate',
+];
+
+export interface RawTopology {
+  exchanges: Exchange[];
+  queues: Queue[];
+  bindings: Binding[];
+  policies: Policy[];
+  operatorPolicies: Policy[];
+  shovelDefs: Array<RuntimeParameter<ShovelValue>> | undefined;
+  shovelStatus: ShovelStatus[] | undefined;
+}
+
+export function toBuildInput(raw: RawTopology) {
+  const { shovelDefs, shovelStatus, ...rest } = raw;
+  const shovels = shovelDefs || shovelStatus ? mergeShovels(shovelDefs, shovelStatus) : undefined;
+  return { ...rest, shovels };
+}
+
+export async function fetchRaw(
+  registry: ConnectionRegistry,
+  connId: string,
+  vhost: string,
+  structure: boolean,
+  previous?: RawTopology,
+): Promise<RawTopology> {
+  const c = registry.client(connId);
+  /** Policies are optional context – a user without access still gets a graph. */
+  const optional = <T>(p: Promise<T[]>) =>
+    p.catch((e: unknown) => {
+      if (
+        isManagementApiError(e) &&
+        (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
+      ) {
+        return [] as T[];
+      }
+      throw e;
+    });
+  const maybe = <T>(p: Promise<T[]>) =>
+    p.catch((e: unknown) => {
+      if (
+        isManagementApiError(e) &&
+        (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
+      ) {
+        return undefined;
+      }
+      throw e;
+    });
+  const needStructure = structure || !previous;
+  const [exchanges, queues, bindings, policies, operatorPolicies, shovelDefs, shovelStatus] =
+    await Promise.all([
+      c.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
+      c.queues(vhost, { columns: QUEUE_COLUMNS }),
+      needStructure ? c.bindings(vhost) : Promise.resolve(previous!.bindings),
+      needStructure ? optional(c.policies(vhost)) : Promise.resolve(previous!.policies),
+      needStructure
+        ? optional(c.operatorPolicies(vhost))
+        : Promise.resolve(previous!.operatorPolicies),
+      // Shovels are listed for all vhosts: one defined elsewhere may read from or write to this one.
+      needStructure
+        ? maybe(c.parameters<ShovelValue>('shovel'))
+        : Promise.resolve(previous!.shovelDefs),
+      // Status changes (running → terminated) emit no events – poll every tick.
+      maybe(c.shovels()),
+    ]);
+  return { exchanges, queues, bindings, policies, operatorPolicies, shovelDefs, shovelStatus };
+}

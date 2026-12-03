@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Panel } from '@xyflow/react';
+import { suggestGroups } from '@rabbit-ui/core/topology/grouping';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { useCapabilities } from '@platform/connections/queries';
+import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { useLocalStorage } from '@platform/storage/useLocalStorage';
+import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import { CanvasBanners } from './canvas/CanvasBanners';
+import { CanvasOverlay } from './canvas/CanvasOverlay';
+import { CanvasContext } from './canvas/context';
+import type { GraphEdge } from './canvas/edges';
+import { FindingsPanel } from './canvas/FindingsPanel';
+import { TopologyCanvas } from './canvas/TopologyCanvas';
+import { DetailsPanel } from './details/DetailsPanel';
+import { CreateObject, type CreateKind } from './editing/CreateObject';
+import { BindingDrawer } from './editing/BindingDrawer';
+import type { TopologyStream } from './live/useTopologyStream';
+import { runSimulation, type SimulationInput } from './simulator/simulation';
+import { SimulatorPanel } from './simulator/SimulatorPanel';
+import { TopologyToolbar } from './TopologyToolbar';
+import { useGraphLayout } from './useGraphLayout';
+import { useHighlight } from './useHighlight';
+import { useReveal, useSelection } from './useSelection';
+import { useTopologyKeys } from './useTopologyKeys';
+import { useViewGraph, type FocusState } from './useViewGraph';
+import { DEFAULT_FILTERS, edgeCounts, type ViewFilters } from './view-filters';
+
+const EMPTY_SIMULATION: SimulationInput = { exchangeId: '', routingKey: '', headers: '', cc: '' };
+
+export function TopologyView({
+  connId,
+  vhost,
+  stream,
+}: {
+  connId: string;
+  vhost: string | undefined;
+  stream: TopologyStream;
+}) {
+  const { topology, store, problem } = stream;
+  const caps = useCapabilities(connId);
+  const access = useWriteAccess(connId);
+
+  const [filters, setFilters] = useLocalStorage<ViewFilters>(
+    'rabbit-ui.topology.filters.v2',
+    DEFAULT_FILTERS,
+  );
+  const [grouping, setGrouping] = useLocalStorage('rabbit-ui.topology.grouping', false);
+  const [search, setSearch] = useState('');
+  const [focus, setFocus] = useState<FocusState | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [hover, setHover] = useState<string | null>(null);
+  const [showFindings, setShowFindings] = useState(false);
+  const [simulation, setSimulation] = useState<SimulationInput>(EMPTY_SIMULATION);
+  const [editMode, setEditMode] = useState(false);
+  const [creating, setCreating] = useState<CreateKind | null>(null);
+  const [binding, setBinding] = useState<{ source: TopologyNode; target: TopologyNode } | null>(
+    null,
+  );
+  const searchRef = useRef<HTMLInputElement>(null);
+  const editing = editMode && access.writable;
+  const { selectedNodeId, selectedEdgeId, panel, setPanel, select, clearSelection, closePanel } =
+    useSelection();
+  const simulating = panel === 'simulator';
+
+  const view = useViewGraph({
+    topology,
+    filters,
+    search,
+    focus,
+    grouping: grouping && !simulating,
+    expanded,
+  });
+  const expandGroup = useCallback(
+    (id: string) => setExpanded((current) => new Set([...current, id])),
+    [],
+  );
+  const revealHidden = useCallback(
+    (nodeId: string) => {
+      setFocus(null);
+      setSearch('');
+      const group =
+        grouping && topology
+          ? suggestGroups(topology).find((g) => g.memberIds.includes(nodeId))
+          : undefined;
+      if (group) {
+        expandGroup(group.id);
+      }
+    },
+    [grouping, topology, expandGroup],
+  );
+  const layout = useGraphLayout(
+    view,
+    `rabbit-ui.topology.positions.${connId}.${vhost}`,
+    selectedNodeId,
+  );
+  const { revealNode, revealWhenDrawn } = useReveal({
+    view,
+    layoutNodes: layout.nodes,
+    revealHidden,
+    select,
+  });
+  const route = useMemo(
+    () => (simulating && view ? runSimulation(view, simulation) : undefined),
+    [simulating, view, simulation],
+  );
+  const highlight = useHighlight(route, simulating ? null : hover, view);
+
+  const edges = useMemo<GraphEdge[]>(
+    () =>
+      (view?.edges ?? []).map((e) => ({
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        type: 'topology',
+        data: { edge: e },
+        selected: e.id === selectedEdgeId,
+        zIndex: highlight?.edges.has(e.id) ? 1 : 0,
+      })),
+    [view, selectedEdgeId, highlight],
+  );
+
+  // the visible set changes with focus, search and grouping: fit again once laid out
+  const { fitNextLayout } = layout;
+  useEffect(fitNextLayout, [focus, search, grouping, fitNextLayout]);
+
+  const openSimulator = (exchangeId?: string) => {
+    setPanel('simulator');
+    if (exchangeId) {
+      setSimulation((current) => ({ ...current, exchangeId }));
+    }
+  };
+  useTopologyKeys(
+    searchRef,
+    useCallback(() => (panel ? closePanel() : setFocus(null)), [panel, closePanel]),
+  );
+
+  const warnings = topology?.warnings ?? [];
+  const exchanges = (topology?.nodes ?? []).filter((n) => n.kind === 'exchange');
+
+  return (
+    <CanvasContext.Provider
+      value={{
+        store,
+        highlight,
+        ratesAvailable: caps.data?.features.messageRates.status === 'available',
+      }}
+    >
+      <div className={editing ? 'topo topo--edit' : 'topo'}>
+        <TopologyToolbar
+          state={{
+            search,
+            filters,
+            grouping,
+            simulating,
+            editing,
+            canEdit: access.writable,
+            findings: warnings.length,
+            showFindings,
+          }}
+          actions={{
+            setSearch,
+            setFilters,
+            toggleGrouping: () => {
+              setGrouping(!grouping);
+              setExpanded(new Set());
+            },
+            toggleSimulator: () => (simulating ? setPanel(null) : openSimulator()),
+            toggleEditing: () => setEditMode(!editMode),
+            create: setCreating,
+            toggleFindings: () => setShowFindings(!showFindings),
+            resetLayout: layout.resetPositions,
+          }}
+          edgeCounts={edgeCounts(topology)}
+          stream={stream}
+          searchRef={searchRef}
+        />
+
+        <div className="topo__body">
+          <TopologyCanvas
+            view={view}
+            nodes={layout.nodes}
+            edges={edges}
+            onNodesChange={layout.onNodesChange}
+            editing={editing}
+            handlers={{
+              onSelectNode: (nodeId) => select({ nodeId }),
+              onSelectEdge: (edgeId) => select({ edgeId }),
+              onClearSelection: clearSelection,
+              onHover: setHover,
+              onExpandGroup: expandGroup,
+              onMoveNode: layout.savePosition,
+              onBind: (source, target) => setBinding({ source, target }),
+              onFit: layout.refit,
+            }}
+          >
+            <CanvasBanners editing={editing} focus={focus} onShowAll={() => setFocus(null)} />
+            {showFindings && warnings.length > 0 && (
+              <Panel position="top-right">
+                <FindingsPanel warnings={warnings} onSelectNode={revealNode} />
+              </Panel>
+            )}
+          </TopologyCanvas>
+
+          <CanvasOverlay
+            stream={stream}
+            view={view}
+            layingOut={layout.layingOut}
+            hasNodes={layout.nodes.length > 0}
+            onClear={() => {
+              setSearch('');
+              setFocus(null);
+            }}
+          />
+
+          {panel === 'details' && (selectedNodeId ?? selectedEdgeId) && topology && view && (
+            <DetailsPanel
+              access={access}
+              connId={connId}
+              topology={
+                selectedNodeId && view.nodes.some((n) => n.id === selectedNodeId) ? view : topology
+              }
+              nodeId={selectedNodeId}
+              edgeId={selectedEdgeId}
+              store={store}
+              focus={focus}
+              onFocus={setFocus}
+              onSelectNode={revealNode}
+              onSimulate={openSimulator}
+              onClose={closePanel}
+            />
+          )}
+          {panel === 'simulator' && view && (
+            <SimulatorPanel
+              topology={view}
+              input={simulation}
+              onChange={setSimulation}
+              result={route}
+              onSelectNode={revealNode}
+              onClose={() => setPanel(null)}
+            />
+          )}
+          {creating && vhost && (
+            <CreateObject
+              kind={creating}
+              connId={connId}
+              vhost={vhost}
+              exchangeTypes={caps.data?.exchangeTypes ?? []}
+              exchanges={exchanges}
+              onClose={() => setCreating(null)}
+              onCreated={(id) => {
+                setCreating(null);
+                revealWhenDrawn(id);
+              }}
+            />
+          )}
+          {binding && (
+            <BindingDrawer
+              connId={connId}
+              source={binding.source}
+              target={binding.target}
+              onClose={() => setBinding(null)}
+            />
+          )}
+          {problem && topology && (
+            <div className="topo__problem">
+              <ProblemNotice
+                title="Live updates failed. Showing the last known state."
+                problem={problem}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </CanvasContext.Provider>
+  );
+}

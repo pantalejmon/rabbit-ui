@@ -3,8 +3,8 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
-import { classifyConnectError } from '../src/shovel-check.js';
+import { loadConfig } from '../src/platform/config/config.js';
+import { classifyConnectError } from '../src/modules/shovels/shovel-check.js';
 
 /** Fake broker storing shovel parameters in memory. */
 const params = new Map<string, Record<string, unknown>>();
@@ -42,10 +42,11 @@ beforeAll(async () => {
     }
     if ((m = /^\/api\/parameters\/shovel\/([^/]+)\/([^/]+)$/.exec(url))) {
       const key = `${m[1]}|${m[2]}`;
-      if (req.method === 'GET')
+      if (req.method === 'GET') {
         return params.has(key)
           ? send(200, { name: m[2], vhost: m[1], value: params.get(key) })
           : send(404, { error: 'not_found', reason: 'Not Found' });
+      }
       if (req.method === 'PUT') {
         params.set(key, JSON.parse(body).value);
         return send(201);
@@ -56,7 +57,9 @@ beforeAll(async () => {
       }
     }
     if (url === '/api/shovels') {
-      if (!monitoring) return send(401, { error: 'not_authorised', reason: 'Not monitor user' });
+      if (!monitoring) {
+        return send(401, { error: 'not_authorised', reason: 'Not monitor user' });
+      }
       return send(
         200,
         [...params.keys()]
@@ -64,9 +67,15 @@ beforeAll(async () => {
           .map((k) => ({ vhost: k.split('|')[0], name: 'a', type: 'dynamic', state: 'running' })),
       );
     }
-    if (/^\/api\/shovels\/vhost\/[^/]+\/[^/]+\/restart$/.test(url)) return send(204);
-    if (url === '/api/vhosts/v') return send(200, { name: 'v' });
-    if (url === '/api/queues/v/src') return send(200, { name: 'src', vhost: 'v' });
+    if (/^\/api\/shovels\/vhost\/[^/]+\/[^/]+\/restart$/.test(url)) {
+      return send(204);
+    }
+    if (url === '/api/vhosts/v') {
+      return send(200, { name: 'v' });
+    }
+    if (url === '/api/queues/v/src') {
+      return send(200, { name: 'src', vhost: 'v' });
+    }
     send(404, { error: 'not_found', reason: 'Not Found' });
   });
   await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));

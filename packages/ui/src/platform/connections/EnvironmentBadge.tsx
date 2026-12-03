@@ -1,0 +1,19 @@
+import type { CSSProperties } from 'react';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import { Badge } from '@platform/ui/Badge';
+import { ENVIRONMENT_LABEL, envColor } from './environment';
+
+export function EnvironmentBadge({
+  connection,
+}: {
+  connection: Pick<ConnectionSummary, 'environment' | 'color'>;
+}) {
+  return (
+    <Badge
+      className="badge--env"
+      style={{ '--env-color': envColor(connection.environment, connection.color) } as CSSProperties}
+    >
+      {ENVIRONMENT_LABEL[connection.environment]}
+    </Badge>
+  );
+}

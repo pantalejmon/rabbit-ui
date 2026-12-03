@@ -1,0 +1,24 @@
+# Changelog
+
+One version for the whole app (`apps/server/package.json`). Newest first.
+
+## 0.2.0 – 2026-12-03
+
+- Restructured every package into `modules/` (one per menu section) and `platform/`; ESLint now
+  enforces braces, keeps `platform/` from importing modules and bans the `@rabbit-ui/core` root
+  import.
+- Redesigned UI: sidebar with broker sections, top bar with connection and vhost switchers,
+  status bar with broker version and refresh interval, Inter / JetBrains Mono, restrained orange
+  accent, environment band on staging and production, confirmation dialogs instead of browser
+  prompts.
+- Policy editor previews which objects a policy matches and which policy wins where it does not.
+- Feature docs: `docs/topology.md`, `docs/shovels.md`, `docs/editing.md`.
+
+## 0.1.0 – 2026-12-01
+
+- M0 foundation: Management API client, capability detection, server, UI shell, dev brokers, CI.
+- M1 topology graph: live node view with dead-letter and alternate-exchange edges, focus,
+  grouping, routing simulator.
+- M2 shovel manager: URI builder, editor, connectivity check, export / import, shovels on the
+  graph.
+- M3 topology editing: exchanges, queues, bindings, policies, definitions import with a diff.

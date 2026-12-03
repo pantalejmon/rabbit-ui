@@ -2,18 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAmqpUri,
   checkAmqpUri,
-  emptyShovelForm,
-  explainShovelReason,
-  hasErrors,
-  mergeShovels,
   parseAmqpUri,
   redactAmqpUri,
-  redactShovelValue,
-  restoreMaskedPasswords,
-  shovelFormFromValue,
-  shovelValueFromForm,
-  validateShovel,
-} from '../src/shovel/index.js';
+} from '../src/shovels/amqp-uri.js';
+import { emptyShovelForm, shovelFormFromValue, shovelValueFromForm } from '../src/shovels/form.js';
+import { explainShovelReason } from '../src/shovels/reasons.js';
+import { hasErrors, validateShovel } from '../src/shovels/validation.js';
+import { mergeShovels, redactShovelValue } from '../src/shovels/list.js';
+import { restoreMaskedPasswords } from '../src/shovels/secrets.js';
 
 describe('AMQP URIs', () => {
   it('parses all parts', () => {
