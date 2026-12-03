@@ -1,5 +1,5 @@
 /** How users sign in to rabbit-ui. `none` is only allowed on a loopback address. */
-export type AuthMode = 'none' | 'basic';
+export type AuthMode = 'none' | 'basic' | 'oidc';
 
 /** Who is signed in, as the UI shows it. */
 export interface SessionUser {
@@ -13,7 +13,16 @@ export interface SessionInfo {
   user?: SessionUser;
   /** Sent back in the `x-csrf-token` header on every request that is not a GET. */
   csrfToken?: string;
+  /** `oidc`: the identity provider's name, for the sign-in button. */
+  providerName?: string;
 }
+
+/** `oidc`: the browser goes here to sign in, with `?returnTo=<path>`. */
+export const OIDC_START_PATH = '/api/auth/oidc/start';
+
+/** `oidc`: why signing in did not work, passed back to the sign-in page as `?authError=`. */
+export type OidcFailure = 'denied' | 'expired' | 'failed';
+export const AUTH_ERROR_PARAM = 'authError';
 
 export interface LoginRequest {
   username: string;

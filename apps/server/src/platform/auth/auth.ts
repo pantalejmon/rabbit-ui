@@ -1,13 +1,15 @@
 import { timingSafeEqual } from 'node:crypto';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { CSRF_HEADER, type SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
 import type { AuthConfig } from '../config/auth-config.js';
 import { AppError } from '../http/app-error.js';
-import { readCookie, setCookie } from '../http/cookies.js';
 import { parse } from '../http/validation.js';
+import { OidcLogin } from './oidc-login.js';
+import { registerOidcRoutes } from './oidc.routes.js';
 import { PasswordLogin } from './password-login.js';
-import { SessionStore, type Session } from './session-store.js';
+import { SessionCookies } from './session-cookies.js';
+import type { Session } from './session-store.js';
 import { StaticUsers } from './static-users.js';
 
 declare module 'fastify' {
@@ -19,10 +21,6 @@ declare module 'fastify' {
 
 type SessionAuthConfig = Exclude<AuthConfig, { mode: 'none' }>;
 
-const SESSION_COOKIE = 'rabbit_ui_session';
-const MS_PER_MINUTE = 60_000;
-const SECONDS_PER_HOUR = 3600;
-const MAX_SESSIONS = 10_000;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const loginBody = z.object({
@@ -42,19 +40,15 @@ export function registerAuth(app: FastifyInstance, auth: AuthConfig): void {
     }));
     return;
   }
-  const store = new SessionStore({
-    idleMs: auth.session.idleTimeoutMinutes * MS_PER_MINUTE,
-    maxAgeMs: auth.session.maxAgeHours * SECONDS_PER_HOUR * 1000,
-    maxSessions: MAX_SESSIONS,
-  });
-  guardApi(app, store);
-  registerSessionRoutes(app, auth, store, new PasswordLogin(new StaticUsers(auth.users)));
+  const sessions = new SessionCookies(auth.session);
+  guardApi(app, sessions);
+  registerSessionRoutes(app, auth, sessions);
+  if (auth.mode === 'basic') {
+    registerPasswordLogin(app, auth, sessions, new PasswordLogin(new StaticUsers(auth.users)));
+  } else {
+    registerOidcRoutes(app, sessions, new OidcLogin(auth));
+  }
 }
-
-const sessionOf = (req: FastifyRequest, store: SessionStore): Session | undefined => {
-  const id = readCookie(req, SESSION_COOKIE);
-  return id ? store.get(id) : undefined;
-};
 
 function sameToken(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -66,13 +60,13 @@ function sameToken(a: string, b: string): boolean {
  * Every `/api/` route not marked public needs a session, and every request that may change
  * something its CSRF token. Decided by the matched route, so no spelling of a URL gets around it.
  */
-function guardApi(app: FastifyInstance, store: SessionStore): void {
+function guardApi(app: FastifyInstance, sessions: SessionCookies): void {
   app.addHook('onRequest', async (req) => {
     const route = req.routeOptions;
     if (!route.url?.startsWith('/api/') || route.config.public) {
       return;
     }
-    const session = sessionOf(req, store);
+    const session = sessions.current(req);
     if (!session) {
       throw new AppError('unauthenticated', 'Sign in to continue.');
     }
@@ -86,30 +80,38 @@ function guardApi(app: FastifyInstance, store: SessionStore): void {
   });
 }
 
+function sessionInfo(auth: SessionAuthConfig, session: Session | undefined): SessionInfo {
+  const info: SessionInfo = { mode: auth.mode };
+  if (auth.mode === 'oidc') {
+    info.providerName = auth.providerName;
+  }
+  if (session) {
+    info.user = { name: session.principal.name };
+    info.csrfToken = session.csrfToken;
+  }
+  return info;
+}
+
 function registerSessionRoutes(
   app: FastifyInstance,
   auth: SessionAuthConfig,
-  store: SessionStore,
+  sessions: SessionCookies,
+): void {
+  app.get('/api/auth/session', { config: { public: true } }, async (req) =>
+    sessionInfo(auth, sessions.current(req)),
+  );
+  app.post('/api/auth/logout', async (req, reply): Promise<SessionInfo> => {
+    sessions.end(req, reply);
+    return sessionInfo(auth, undefined); // what the sign-in page needs next
+  });
+}
+
+function registerPasswordLogin(
+  app: FastifyInstance,
+  auth: SessionAuthConfig,
+  sessions: SessionCookies,
   passwords: PasswordLogin,
 ): void {
-  const secure = (req: FastifyRequest) =>
-    auth.session.secureCookie === 'always' ||
-    (auth.session.secureCookie === 'auto' && req.protocol === 'https');
-  const info = (session: Session | undefined): SessionInfo =>
-    session
-      ? { mode: auth.mode, user: { name: session.principal.name }, csrfToken: session.csrfToken }
-      : { mode: auth.mode };
-  const forget = (req: FastifyRequest) => {
-    const id = readCookie(req, SESSION_COOKIE);
-    if (id) {
-      store.delete(id);
-    }
-  };
-
-  app.get('/api/auth/session', { config: { public: true } }, async (req) =>
-    info(sessionOf(req, store)),
-  );
-
   app.post('/api/auth/login', { config: { public: true } }, async (req, reply) => {
     const { username, password } = parse(loginBody, req.body);
     let principal;
@@ -119,19 +121,8 @@ function registerSessionRoutes(
       req.log.info({ username, reason: (e as Error).message }, 'sign-in refused');
       throw e;
     }
-    forget(req); // a fresh id on every sign-in: no session fixation
-    const session = store.create(principal);
-    setCookie(reply, SESSION_COOKIE, session.id, {
-      secure: secure(req),
-      maxAgeSeconds: auth.session.maxAgeHours * SECONDS_PER_HOUR,
-    });
+    const session = sessions.begin(req, reply, principal);
     req.log.info({ username: principal.name }, 'signed in');
-    return info(session);
-  });
-
-  app.post('/api/auth/logout', async (req, reply) => {
-    forget(req);
-    setCookie(reply, SESSION_COOKIE, '', { secure: secure(req), maxAgeSeconds: 0 });
-    return reply.code(204).send();
+    return sessionInfo(auth, session);
   });
 }

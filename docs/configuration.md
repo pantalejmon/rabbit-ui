@@ -72,7 +72,7 @@ Without a config file, one connection can be defined entirely from the environme
 
 ```yaml
 auth:
-  mode: basic # none (default) | basic
+  mode: basic # none (default) | basic | oidc
   users:
     - username: alice
       passwordHash: scrypt$32768$8$1$… # from `rabbit-ui hash-password`
@@ -98,12 +98,38 @@ auth:
 
   Hashes are scrypt with the cost stored in the hash.
 
+- **`oidc`** – sign-in with an OpenID Connect provider (Keycloak, Dex, Entra ID, Google, …):
+
+  ```yaml
+  auth:
+    mode: oidc
+    issuer: https://keycloak.example.com/realms/ops # discovery reads /.well-known/openid-configuration
+    clientId: rabbit-ui
+    clientSecret: ${OIDC_CLIENT_SECRET} # or clientSecretFile; omit for a public client
+    publicUrl: https://rabbit-ui.example.com # how browsers reach rabbit-ui
+    providerName: Keycloak # on the sign-in button
+    # scopes: [openid, profile, email]
+    # usernameClaim: preferred_username   # falls back to email, then sub
+    # groupsClaim: groups
+    # allowedGroups: [rabbitmq-admins]    # only members of one of these may sign in
+    # session: { … }                      # as above
+  ```
+
+  Register `<publicUrl>/api/auth/oidc/callback` as the redirect URI at the provider. The flow is
+  the authorization code flow with PKCE, `state` and `nonce`. A callback is accepted only in the
+  browser that started the sign-in, and only once, within 10 minutes. Group membership is read from
+  the ID token: the provider must put the groups claim there (in Keycloak, a "Group Membership"
+  mapper with "Add to ID token"). The provider is contacted on the first sign-in, not at start-up,
+  so rabbit-ui starts while the provider is down. A provider with a private CA needs
+  `NODE_EXTRA_CA_CERTS`. `allowHttp: true` allows an `http://` issuer, for a local test provider
+  only.
+
 Sessions are kept in memory and identified by an `HttpOnly`, `SameSite=Lax` cookie with a fresh
 random id on every sign-in. `secureCookie: auto` adds `Secure` when the request came over HTTPS –
 behind a TLS-terminating proxy that needs `server.trustProxy: true`. A restart signs everyone out,
 and more than one replica needs sticky sessions.
 
-Every API request needs a session, except `/api/meta`, `/api/auth/session`, `/api/auth/login` and
-the health checks. Every request that is not a GET also needs the session's CSRF token in the
+Every API request needs a session, except `/api/meta`, `/api/auth/session`, the sign-in routes
+(`/api/auth/login`, `/api/auth/oidc/*`) and the health checks. Every request that is not a GET also needs the session's CSRF token in the
 `x-csrf-token` header, which the UI sends by itself. After ten failed sign-ins from one address
 that address must wait 15 minutes; at most four sign-ins are checked at the same time.

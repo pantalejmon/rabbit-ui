@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.6.0 – 2026-12-03
+
+- Sign-in with OpenID Connect (`auth.mode: oidc`): authorization code flow with PKCE, a
+  "Sign in with …" button, return to the page the user came from, optional `allowedGroups`.
+  Tried against Dex.
+- Signing out answers with the signed-out session, so the sign-in page keeps the provider's name.
+- CI: time limits for jobs and for broker start-up; the seed script gives up on a request after
+  10 s.
+
 ## 0.5.0 – 2026-12-03
 
 - Authentication (M5, part 1): `auth.mode: basic` with users and scrypt password hashes from the

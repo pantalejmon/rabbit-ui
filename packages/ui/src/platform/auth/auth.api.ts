@@ -11,8 +11,5 @@ export const authApi = {
   session: async () => remember(await request<SessionInfo>('GET', '/api/auth/session')),
   login: async (body: LoginRequest) =>
     remember(await request<SessionInfo>('POST', '/api/auth/login', body)),
-  logout: async () => {
-    await request<void>('POST', '/api/auth/logout');
-    setCsrfToken(undefined);
-  },
+  logout: async () => remember(await request<SessionInfo>('POST', '/api/auth/logout')),
 };

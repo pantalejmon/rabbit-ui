@@ -340,7 +340,8 @@ ${extra}`,
       url: '/api/auth/logout',
       headers: { cookie, 'x-csrf-token': csrfToken! },
     });
-    expect(out.statusCode).toBe(204);
+    expect(out.statusCode).toBe(200);
+    expect(out.json()).toEqual({ mode: 'basic' });
     expect(String(out.headers['set-cookie'])).toContain('Max-Age=0');
     expect((await a.inject({ url: '/api/connections', headers: { cookie } })).statusCode).toBe(401);
   });
