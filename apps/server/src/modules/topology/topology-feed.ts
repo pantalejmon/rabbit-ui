@@ -1,6 +1,7 @@
 import { buildTopology, extractStats, structureKey } from '@rabbit-ui/core/topology/build';
 import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
 import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { Caller } from '../../platform/auth/caller.js';
 import { toProblem } from '../../platform/http/problem.js';
 import type { HubOptions, TopologyHub } from './topology-hub.js';
 import { fetchRaw, toBuildInput, type RawTopology } from './topology-source.js';
@@ -22,6 +23,8 @@ export class TopologyFeed {
 
   constructor(
     private readonly hub: TopologyHub,
+    /** Whose credentials the feed polls with; feeds of one scope share an event watcher. */
+    readonly caller: Caller,
     readonly connId: string,
     readonly vhost: string,
     private readonly opts: HubOptions,
@@ -37,7 +40,7 @@ export class TopologyFeed {
 
   add(send: Send, interval: number): () => void {
     this.subs.set(send, interval);
-    send({ type: 'source', source: this.hub.sourceFor(this.connId, this.interval) });
+    send({ type: 'source', source: this.hub.sourceFor(this, this.interval) });
     if (this.topology) {
       send({ type: 'topology', topology: this.topology });
     }
@@ -54,7 +57,7 @@ export class TopologyFeed {
   }
 
   announceSource() {
-    this.broadcast({ type: 'source', source: this.hub.sourceFor(this.connId, this.interval) });
+    this.broadcast({ type: 'source', source: this.hub.sourceFor(this, this.interval) });
   }
 
   stop() {
@@ -85,11 +88,18 @@ export class TopologyFeed {
     try {
       const now = Date.now();
       const structure =
-        !this.hub.eventsActive(this.connId) ||
+        !this.hub.eventsActive(this) ||
         this.structureDirty ||
         now - this.lastStructureAt > this.opts.structureResyncMs;
       this.structureDirty = false;
-      this.raw = await fetchRaw(this.hub.registry, this.connId, this.vhost, structure, this.raw);
+      this.raw = await fetchRaw(
+        this.hub.registry,
+        this.caller,
+        this.connId,
+        this.vhost,
+        structure,
+        this.raw,
+      );
       if (structure) {
         this.lastStructureAt = now;
       }

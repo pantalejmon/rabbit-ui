@@ -14,6 +14,7 @@ import { AppError } from '../../platform/http/app-error.js';
 import { toProblem } from '../../platform/http/problem.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
+import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 
 /** Publishing, fetching and moving messages through the Management API. All change the broker. */
@@ -28,10 +29,10 @@ export class MessageService {
    * and nothing can be unpublished, so a failure stops the run and the result
    * says how far it got. A failure on the first message is an ordinary error.
    */
-  async publish(connId: string, req: PublishRequest): Promise<PublishResult> {
-    const client = this.registry.client(connId);
+  async publish(caller: Caller, connId: string, req: PublishRequest): Promise<PublishResult> {
+    const client = this.registry.client(connId, caller);
     const target = { vhost: req.vhost, exchange: req.exchange, messages: req.messages.length };
-    return this.guard.write(connId, 'message.publish', target, async () => {
+    return this.guard.write(caller, connId, 'message.publish', target, async () => {
       const result: PublishResult = { published: 0, routed: 0, unrouted: [] };
       for (const [index, message] of req.messages.entries()) {
         try {
@@ -54,8 +55,8 @@ export class MessageService {
   }
 
   /** Fetches messages with `basic.get`; `mode` decides whether they go back to the queue. */
-  async peek(connId: string, req: PeekRequest): Promise<PeekResult> {
-    const client = this.registry.client(connId);
+  async peek(caller: Caller, connId: string, req: PeekRequest): Promise<PeekResult> {
+    const client = this.registry.client(connId, caller);
     const queue = await client.queue(req.vhost, req.queue);
     const unsupported = peekUnsupported(queue.type ?? 'classic');
     if (unsupported) {
@@ -63,6 +64,7 @@ export class MessageService {
     }
     const action = req.mode === 'consume' ? 'message.consume' : 'message.peek';
     const got = await this.guard.write(
+      caller,
       connId,
       action,
       { vhost: req.vhost, queue: req.queue, count: req.count },
@@ -81,13 +83,13 @@ export class MessageService {
    * Moves the messages a queue holds now to another queue or exchange with a temporary
    * shovel that deletes itself when done. Both ends must exist; nothing is declared.
    */
-  async move(connId: string, req: MoveRequest): Promise<MoveResult> {
-    const capabilities = await this.registry.capabilities(connId);
+  async move(caller: Caller, connId: string, req: MoveRequest): Promise<MoveResult> {
+    const capabilities = await this.registry.capabilities(connId, caller);
     const shovels = capabilities.features['shovels.manage'];
     if (shovels.status === 'unavailable') {
       throw new AppError('validation', `Moving uses a shovel. ${shovels.note ?? ''}`.trim());
     }
-    const client = this.registry.client(connId);
+    const client = this.registry.client(connId, caller);
     const source = await client.queue(req.vhost, req.queue);
     if (source.type === 'stream') {
       throw new ValidationError([
@@ -103,10 +105,11 @@ export class MessageService {
         { path: 'destination', message: 'Source and destination are the same queue.' },
       ]);
     }
-    await this.assertDestinationExists(connId, req);
+    await this.assertDestinationExists(caller, connId, req);
     const shovel = moveShovelName(req.queue, new Date());
     const value = moveShovelValue(req.vhost, req.queue, destination, capabilities.broker.version);
     await this.guard.write(
+      caller,
       connId,
       'message.move',
       { vhost: req.vhost, queue: req.queue, destination, shovel, messages },
@@ -115,8 +118,12 @@ export class MessageService {
     return { shovel, messages };
   }
 
-  private async assertDestinationExists(connId: string, req: MoveRequest): Promise<void> {
-    const client = this.registry.client(connId);
+  private async assertDestinationExists(
+    caller: Caller,
+    connId: string,
+    req: MoveRequest,
+  ): Promise<void> {
+    const client = this.registry.client(connId, caller);
     const { destination } = req;
     try {
       await (destination.kind === 'queue'

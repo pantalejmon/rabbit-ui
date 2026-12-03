@@ -2,6 +2,14 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.7.0 – 2026-12-03
+
+- Sign-in with RabbitMQ credentials (`auth.mode: rabbitmq`): the broker checks the password and
+  every request then runs with that user's tags and permissions. A user without a management tag
+  is told so. `RABBIT_UI_AUTH_MODE` sets the mode from the environment.
+- Every broker call now knows who made it: clients, capabilities, live topology and event
+  watchers are kept per broker user, and the write audit line names the signed-in user.
+
 ## 0.6.0 – 2026-12-03
 
 - Sign-in with OpenID Connect (`auth.mode: oidc`): authorization code flow with PKCE, a

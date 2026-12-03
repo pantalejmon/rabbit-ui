@@ -1,6 +1,6 @@
 import { AppError } from '../http/app-error.js';
 import { LoginThrottle } from './login-throttle.js';
-import type { Principal } from './session-store.js';
+import type { Caller } from './caller.js';
 
 const MS_PER_MINUTE = 60_000;
 const MAX_LOGIN_FAILURES = 10;
@@ -10,7 +10,7 @@ const MAX_TRACKED_CLIENTS = 10_000;
 const MAX_CONCURRENT_LOGINS = 4;
 
 export interface PasswordVerifier {
-  verify(username: string, password: string): Promise<Principal | undefined>;
+  verify(username: string, password: string): Promise<Caller | undefined>;
 }
 
 /** Username and password sign-in with the abuse limits every password mode needs. */
@@ -24,8 +24,8 @@ export class PasswordLogin {
 
   constructor(private readonly verifier: PasswordVerifier) {}
 
-  /** The signed-in principal; throws `unauthenticated` or `rate_limited`. `client` is the caller's address. */
-  async login(username: string, password: string, client: string): Promise<Principal> {
+  /** Who signed in; throws `unauthenticated` or `rate_limited`. `client` is the caller's address. */
+  async login(username: string, password: string, client: string): Promise<Caller> {
     const wait = this.throttle.retryAfterSeconds(client);
     if (wait > 0) {
       const minutes = Math.ceil(wait / 60);
@@ -38,17 +38,17 @@ export class PasswordLogin {
       throw new AppError('rate_limited', 'The server is busy signing others in. Try again.');
     }
     this.inProgress++;
-    let principal: Principal | undefined;
+    let caller: Caller | undefined;
     try {
-      principal = await this.verifier.verify(username, password);
+      caller = await this.verifier.verify(username, password);
     } finally {
       this.inProgress--;
     }
-    if (!principal) {
+    if (!caller) {
       this.throttle.fail(client);
       throw new AppError('unauthenticated', 'Wrong username or password.');
     }
     this.throttle.succeed(client);
-    return principal;
+    return caller;
   }
 }

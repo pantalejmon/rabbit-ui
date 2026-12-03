@@ -9,6 +9,7 @@ import type {
 } from '@rabbit-ui/core/management/resources';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
 import { mergeShovels } from '@rabbit-ui/core/shovels/list';
+import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 
 /** Only the fields the graph uses – a big reduction on brokers with many queues. */
@@ -68,12 +69,13 @@ export function toBuildInput(raw: RawTopology) {
 
 export async function fetchRaw(
   registry: ConnectionRegistry,
+  caller: Caller,
   connId: string,
   vhost: string,
   structure: boolean,
   previous?: RawTopology,
 ): Promise<RawTopology> {
-  const c = registry.client(connId);
+  const c = registry.client(connId, caller);
   /** Policies are optional context – a user without access still gets a graph. */
   const optional = <T>(p: Promise<T[]>) =>
     p.catch((e: unknown) => {

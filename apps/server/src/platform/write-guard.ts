@@ -1,4 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
+import type { Caller } from './auth/caller.js';
 import { AppError } from './http/app-error.js';
 
 export interface WriteGuardOptions {
@@ -26,6 +27,7 @@ export class WriteGuard {
   }
 
   async write<T>(
+    caller: Caller,
     connId: string,
     action: string,
     target: Record<string, unknown>,
@@ -33,7 +35,7 @@ export class WriteGuard {
   ): Promise<T> {
     this.assertWritable(connId);
     const started = Date.now();
-    const audit = { connection: connId, action, target };
+    const audit = { user: caller.principal.name, connection: connId, action, target };
     try {
       const result = await fn();
       this.options.log.info(

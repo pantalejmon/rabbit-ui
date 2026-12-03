@@ -20,7 +20,7 @@ export function registerTopologyRoutes(
 ): void {
   app.get<ByConnection>('/api/connections/:id/topology', async (req) => {
     const q = parse(topologyQuery, req.query);
-    return hub.fetch(req.params.id, q.vhost);
+    return hub.fetch(req.caller, req.params.id, q.vhost);
   });
 
   /** Server-sent events: `topology` when the structure changes, `stats` otherwise. */
@@ -30,8 +30,12 @@ export function registerTopologyRoutes(
     registry.get(connId); // unknown connection → 404 before switching to a stream
     // the hub may send the current topology at once, so the stream opens first
     const stream = openEventStream(req, reply);
-    const unsubscribe = hub.subscribe(connId, q.vhost, q.interval, (e: TopologyStreamEvent) =>
-      stream.send(e.type, e),
+    const unsubscribe = hub.subscribe(
+      req.caller,
+      connId,
+      q.vhost,
+      q.interval,
+      (e: TopologyStreamEvent) => stream.send(e.type, e),
     );
     stream.onClose(unsubscribe);
   });

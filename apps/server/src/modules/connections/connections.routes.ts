@@ -68,6 +68,6 @@ export function registerConnectionRoutes(app: FastifyInstance, registry: Connect
 
   app.get<{ Params: { id: string }; Querystring: { refresh?: string } }>(
     '/api/connections/:id/capabilities',
-    async (req) => registry.capabilities(req.params.id, req.query.refresh === '1'),
+    async (req) => registry.capabilities(req.params.id, req.caller, req.query.refresh === '1'),
   );
 }

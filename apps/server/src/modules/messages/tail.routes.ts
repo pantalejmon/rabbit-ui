@@ -49,7 +49,7 @@ export function registerTailRoutes(
       }
     };
     try {
-      tail = await amqp.openTail(connId, q);
+      tail = await amqp.openTail(req.caller, connId, q);
     } catch (e) {
       send({ type: 'ended', reason: toProblem(e).body.message });
       return;

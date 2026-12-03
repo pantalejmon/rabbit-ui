@@ -166,7 +166,13 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   but loopback, unless `auth.allowRemote` says a proxy in front authenticates.
 - Sessions live in the server's memory: a restart signs everyone out, and several replicas need
   sticky sessions. In exchange, signing out revokes a session at once.
-- Signing in with RabbitMQ credentials is not there yet (#48 continues).
+- `auth.mode: rabbitmq`: the session keeps the user's broker password in the server's memory
+  until it ends, because every broker call is made with it. A password changed at the broker
+  takes effect at the next sign-in; until then the old one is refused and pages show broker
+  errors. A live stream (topology events, tail) that is already open keeps running after sign-out
+  until the browser closes it – the UI does so when it shows the sign-in page.
+- `auth.mode: rabbitmq` needs the management, monitoring or administrator tag – RabbitMQ answers
+  `401 Not management user` without one, and rabbit-ui says so instead of "wrong password".
 - OIDC: signing out ends the rabbit-ui session only, not the session at the provider – the next
   sign-in may go through without a password prompt. Groups are read from the ID token, not from
   the userinfo endpoint.

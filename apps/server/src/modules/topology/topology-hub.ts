@@ -2,6 +2,7 @@ import { buildTopology } from '@rabbit-ui/core/topology/build';
 import type { UpdateSource } from '@rabbit-ui/core/topology/contract';
 import type { Topology } from '@rabbit-ui/core/topology/model';
 import type { FastifyBaseLogger } from 'fastify';
+import { brokerScope, type Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 import { EventWatcher, type EventWatcherState } from './event-watcher.js';
 import { TopologyFeed, type Send } from './topology-feed.js';
@@ -24,9 +25,14 @@ const DEFAULTS: HubOptions = {
   eventDebounceMs: 300,
 };
 
+/** Feeds and event watchers are shared by everyone using the same broker credentials. */
+const watcherKey = (connId: string, caller: Caller) => `${connId}\0${brokerScope(caller)}`;
+
 /**
- * Keeps one poller per (connection, vhost) no matter how many browsers watch
- * it, and pushes structure / stats updates to all of them.
+ * Keeps one poller per (connection, vhost, broker credentials) no matter how many browsers watch
+ * it, and pushes structure / stats updates to all of them. With shared connection credentials
+ * that is one per (connection, vhost); in `auth.mode: rabbitmq` each broker user gets their own,
+ * so nobody sees what their permissions would hide.
  */
 export class TopologyHub {
   private readonly feeds = new Map<string, TopologyFeed>();
@@ -35,7 +41,7 @@ export class TopologyHub {
     { watcher: EventWatcher; state: EventWatcherState }
   >();
   private readonly opts: HubOptions;
-  /** Connections where capability detection said the event exchange plugin is off. */
+  /** Watcher keys where capability detection said the event exchange plugin is off. */
   private readonly eventsUnavailable = new Set<string>();
 
   constructor(
@@ -47,19 +53,26 @@ export class TopologyHub {
   }
 
   /** One-shot topology (REST). */
-  async fetch(connId: string, vhost: string): Promise<Topology> {
-    const raw = await fetchRaw(this.registry, connId, vhost, true);
+  async fetch(caller: Caller, connId: string, vhost: string): Promise<Topology> {
+    const raw = await fetchRaw(this.registry, caller, connId, vhost, true);
     return buildTopology({ vhost, ...toBuildInput(raw) });
   }
 
-  subscribe(connId: string, vhost: string, intervalMs: number | undefined, send: Send): () => void {
+  subscribe(
+    caller: Caller,
+    connId: string,
+    vhost: string,
+    intervalMs: number | undefined,
+    send: Send,
+  ): () => void {
     this.registry.get(connId); // throws for unknown connections
-    const key = `${connId}\0${vhost}`;
+    const wKey = watcherKey(connId, caller);
+    const key = `${wKey}\0${vhost}`;
     let feed = this.feeds.get(key);
     if (!feed) {
-      feed = new TopologyFeed(this, connId, vhost, this.opts);
+      feed = new TopologyFeed(this, caller, connId, vhost, this.opts);
       this.feeds.set(key, feed);
-      this.ensureWatcher(connId);
+      this.ensureWatcher(caller, connId);
     }
     const interval = Math.max(this.opts.minIntervalMs, intervalMs ?? this.opts.defaultIntervalMs);
     const unsubscribe = feed.add(send, interval);
@@ -68,16 +81,17 @@ export class TopologyHub {
       if (feed.empty) {
         feed.stop();
         this.feeds.delete(key);
-        if (![...this.feeds.values()].some((f) => f.connId === connId)) {
-          void this.dropWatcher(connId);
+        if (!this.hasFeeds(wKey)) {
+          void this.dropWatcher(wKey);
         }
       }
     };
   }
 
-  sourceFor(connId: string, intervalMs: number): UpdateSource {
-    const conn = this.registry.get(connId);
-    const w = this.watchers.get(connId);
+  sourceFor(feed: TopologyFeed, intervalMs: number): UpdateSource {
+    const conn = this.registry.get(feed.connId);
+    const wKey = watcherKey(feed.connId, feed.caller);
+    const w = this.watchers.get(wKey);
     if (w?.state.status === 'active') {
       return { mode: 'events', intervalMs };
     }
@@ -85,37 +99,38 @@ export class TopologyHub {
       ? 'No AMQP URL configured for this connection – structure changes are polled'
       : w?.state.status === 'failed'
         ? w.state.reason
-        : this.eventsUnavailable.has(connId)
+        : this.eventsUnavailable.has(wKey)
           ? 'rabbitmq_event_exchange is not enabled – structure changes are polled'
           : 'Connecting to the event exchange…';
     return { mode: 'polling', intervalMs, note };
   }
 
   /** True when structure changes are signalled by events, so bindings need not be polled. */
-  eventsActive(connId: string): boolean {
-    return this.watchers.get(connId)?.state.status === 'active';
+  eventsActive(feed: TopologyFeed): boolean {
+    return this.watchers.get(watcherKey(feed.connId, feed.caller))?.state.status === 'active';
   }
 
-  private ensureWatcher(connId: string) {
-    if (this.watchers.has(connId)) {
+  private ensureWatcher(caller: Caller, connId: string) {
+    const wKey = watcherKey(connId, caller);
+    if (this.watchers.has(wKey)) {
       return;
     }
-    const url = this.registry.eventsUrl(connId);
+    const url = this.registry.eventsUrl(connId, caller);
     if (!url) {
       return;
     }
     void this.registry
-      .capabilities(connId)
+      .capabilities(connId, caller)
       .then((caps) => {
         if (caps.features.events.status === 'unavailable') {
-          this.eventsUnavailable.add(connId);
-          this.forFeeds(connId, (f) => f.announceSource());
+          this.eventsUnavailable.add(wKey);
+          this.forFeeds(wKey, (f) => f.announceSource());
           return;
         }
-        if (this.watchers.has(connId)) {
+        if (this.watchers.has(wKey)) {
           return;
         }
-        if (![...this.feeds.values()].some((f) => f.connId === connId)) {
+        if (!this.hasFeeds(wKey)) {
           return;
         } // nobody left
         const entry: { watcher: EventWatcher; state: EventWatcherState } = {
@@ -125,33 +140,37 @@ export class TopologyHub {
             {
               onEvent: (e) =>
                 this.forFeeds(
-                  connId,
+                  wKey,
                   (f) => (e.vhost === undefined || e.vhost === f.vhost) && f.invalidate(),
                 ),
-              onResync: () => this.forFeeds(connId, (f) => f.invalidate()),
+              onResync: () => this.forFeeds(wKey, (f) => f.invalidate()),
               onState: (s) => {
                 entry.state = s;
-                this.forFeeds(connId, (f) => f.announceSource());
+                this.forFeeds(wKey, (f) => f.announceSource());
               },
             },
             this.log,
           ),
         };
-        this.watchers.set(connId, entry);
+        this.watchers.set(wKey, entry);
         return entry.watcher.start();
       })
       .catch((err: unknown) => this.log.debug({ err }, 'cannot start event watcher'));
   }
 
-  private async dropWatcher(connId: string) {
-    const w = this.watchers.get(connId);
-    this.watchers.delete(connId);
+  private async dropWatcher(wKey: string) {
+    const w = this.watchers.get(wKey);
+    this.watchers.delete(wKey);
     await w?.watcher.close();
   }
 
-  private forFeeds(connId: string, fn: (f: TopologyFeed) => unknown) {
+  private hasFeeds(wKey: string): boolean {
+    return [...this.feeds.values()].some((f) => watcherKey(f.connId, f.caller) === wKey);
+  }
+
+  private forFeeds(wKey: string, fn: (f: TopologyFeed) => unknown) {
     for (const f of this.feeds.values()) {
-      if (f.connId === connId) {
+      if (watcherKey(f.connId, f.caller) === wKey) {
         fn(f);
       }
     }

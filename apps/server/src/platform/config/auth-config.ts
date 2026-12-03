@@ -79,6 +79,14 @@ export const authConfigSchema = z
       })
       .strict(),
     oidcSchema,
+    z
+      .object({
+        mode: z.literal('rabbitmq'),
+        /** Connection whose broker checks the password; the first one when unset. */
+        connection: z.string().min(1).optional(),
+        session: sessionSchema,
+      })
+      .strict(),
   ])
   .prefault({ mode: 'none' });
 
@@ -97,11 +105,16 @@ export type OidcConfig = Omit<
   publicUrl: string;
 };
 
+export type RabbitmqAuthConfig = Extract<ParsedAuthConfig, { mode: 'rabbitmq' }> & {
+  connection: string;
+};
+
 /** Auth config after secret files are read. */
 export type AuthConfig =
   | Extract<ParsedAuthConfig, { mode: 'none' }>
   | (Omit<Extract<ParsedAuthConfig, { mode: 'basic' }>, 'users'> & { users: StaticUser[] })
-  | OidcConfig;
+  | OidcConfig
+  | RabbitmqAuthConfig;
 
 const LOOPBACK_HOSTS = new Set(['localhost', '::1', '[::1]']);
 

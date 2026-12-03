@@ -47,7 +47,7 @@ export function registerOidcRoutes(
       req.log.warn({ failure: result.failure, detail: result.detail }, 'OIDC sign-in refused');
       return reply.redirect(signInPage(result.failure));
     }
-    sessions.begin(req, reply, result.principal);
+    sessions.begin(req, reply, { principal: result.principal });
     req.log.info({ username: result.principal.name }, 'signed in');
     return reply.redirect(result.returnTo);
   });

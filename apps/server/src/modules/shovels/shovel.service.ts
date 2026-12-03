@@ -7,6 +7,7 @@ import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
 import { hasErrors, validateShovel } from '@rabbit-ui/core/shovels/validation';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
+import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 import { checkShovel } from './shovel-check.js';
 
@@ -25,8 +26,8 @@ export class ShovelService {
     private readonly guard: WriteGuard,
   ) {}
 
-  async list(connId: string): Promise<ShovelListResponse> {
-    const client = this.registry.client(connId);
+  async list(caller: Caller, connId: string): Promise<ShovelListResponse> {
+    const client = this.registry.client(connId, caller);
     const notes: string[] = [];
     const [definitions, statuses] = await Promise.all([
       client.parameters<ShovelValue>('shovel').catch((e: unknown) => {
@@ -60,6 +61,7 @@ export class ShovelService {
 
   /** Creates or replaces a shovel. Returns whether it is new. */
   async save(
+    caller: Caller,
     connId: string,
     vhost: string,
     name: string,
@@ -70,7 +72,7 @@ export class ShovelService {
     if (hasErrors(issues)) {
       throw new ValidationError(issues.filter((i) => i.severity === 'error'));
     }
-    const previous = await this.stored(connId, vhost, name);
+    const previous = await this.stored(caller, connId, vhost, name);
     const { value, unresolved } = restoreMaskedPasswords(
       submitted,
       previous,
@@ -84,50 +86,53 @@ export class ShovelService {
         })),
       );
     }
-    await this.guard.write(connId, 'shovel.save', { vhost, name }, () =>
-      this.registry.client(connId).setParameter('shovel', vhost, name, value),
+    await this.guard.write(caller, connId, 'shovel.save', { vhost, name }, () =>
+      this.registry.client(connId, caller).setParameter('shovel', vhost, name, value),
     );
     return previous === undefined;
   }
 
-  async remove(connId: string, vhost: string, name: string): Promise<void> {
-    await this.guard.write(connId, 'shovel.delete', { vhost, name }, () =>
-      this.registry.client(connId).deleteParameter('shovel', vhost, name),
+  async remove(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
+    await this.guard.write(caller, connId, 'shovel.delete', { vhost, name }, () =>
+      this.registry.client(connId, caller).deleteParameter('shovel', vhost, name),
     );
   }
 
-  async restart(connId: string, vhost: string, name: string): Promise<void> {
-    await this.guard.write(connId, 'shovel.restart', { vhost, name }, () =>
-      this.registry.client(connId).restartShovel(vhost, name),
+  async restart(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
+    await this.guard.write(caller, connId, 'shovel.restart', { vhost, name }, () =>
+      this.registry.client(connId, caller).restartShovel(vhost, name),
     );
   }
 
   /** Connectivity check of an unsaved definition. Never writes anything. */
   async check(
+    caller: Caller,
     connId: string,
     vhost: string,
     name: string | undefined,
     submitted: ShovelValue,
   ): Promise<ShovelCheckResult> {
     const previous = name
-      ? await this.stored(connId, vhost, name).catch(() => undefined)
+      ? await this.stored(caller, connId, vhost, name).catch(() => undefined)
       : undefined;
     const { value, unresolved } = restoreMaskedPasswords(
       submitted,
       previous,
       this.registry.knownCredentials(),
     );
-    return checkShovel(this.registry.client(connId), vhost, value, unresolved);
+    return checkShovel(this.registry.client(connId, caller), vhost, value, unresolved);
   }
 
   private async stored(
+    caller: Caller,
     connId: string,
     vhost: string,
     name: string,
   ): Promise<ShovelValue | undefined> {
     try {
-      return (await this.registry.client(connId).parameter<ShovelValue>('shovel', vhost, name))
-        .value;
+      return (
+        await this.registry.client(connId, caller).parameter<ShovelValue>('shovel', vhost, name)
+      ).value;
     } catch (e) {
       if (isManagementApiError(e) && e.kind === 'not_found') {
         return undefined;

@@ -10,6 +10,7 @@ import {
 import { AppError } from '../../platform/http/app-error.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
+import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 
 export interface ExchangeDraft {
@@ -42,6 +43,7 @@ export class ObjectEditService {
   ) {}
 
   async createExchange(
+    caller: Caller,
     connId: string,
     vhost: string,
     name: string,
@@ -49,37 +51,49 @@ export class ObjectEditService {
   ): Promise<void> {
     rejectIssues(validateExchange({ name, ...draft }));
     this.guard.assertWritable(connId);
-    const client = this.registry.client(connId);
+    const client = this.registry.client(connId, caller);
     await assertAbsent(() => client.exchange(vhost, name), `Exchange "${name}"`);
-    await this.guard.write(connId, 'exchange.create', { vhost, name, type: draft.type }, () =>
-      client.createExchange(vhost, name, {
-        type: draft.type,
-        durable: draft.durable,
-        auto_delete: draft.autoDelete,
-        internal: draft.internal,
-        arguments: draft.arguments,
-      }),
+    await this.guard.write(
+      caller,
+      connId,
+      'exchange.create',
+      { vhost, name, type: draft.type },
+      () =>
+        client.createExchange(vhost, name, {
+          type: draft.type,
+          durable: draft.durable,
+          auto_delete: draft.autoDelete,
+          internal: draft.internal,
+          arguments: draft.arguments,
+        }),
     );
   }
 
   async deleteExchange(
+    caller: Caller,
     connId: string,
     vhost: string,
     name: string,
     ifUnused: boolean,
   ): Promise<void> {
-    await this.guard.write(connId, 'exchange.delete', { vhost, name }, () =>
-      this.registry.client(connId).deleteExchange(vhost, name, { ifUnused }),
+    await this.guard.write(caller, connId, 'exchange.delete', { vhost, name }, () =>
+      this.registry.client(connId, caller).deleteExchange(vhost, name, { ifUnused }),
     );
   }
 
-  async createQueue(connId: string, vhost: string, name: string, draft: QueueDraft): Promise<void> {
+  async createQueue(
+    caller: Caller,
+    connId: string,
+    vhost: string,
+    name: string,
+    draft: QueueDraft,
+  ): Promise<void> {
     const input = { name, ...draft };
     rejectIssues(validateQueue(input));
     this.guard.assertWritable(connId);
-    const client = this.registry.client(connId);
+    const client = this.registry.client(connId, caller);
     await assertAbsent(() => client.queue(vhost, name), `Queue "${name}"`);
-    await this.guard.write(connId, 'queue.create', { vhost, name, type: draft.type }, () =>
+    await this.guard.write(caller, connId, 'queue.create', { vhost, name, type: draft.type }, () =>
       client.createQueue(vhost, name, {
         durable: draft.durable,
         auto_delete: draft.autoDelete,
@@ -89,23 +103,25 @@ export class ObjectEditService {
   }
 
   async deleteQueue(
+    caller: Caller,
     connId: string,
     vhost: string,
     name: string,
     opts: { ifEmpty: boolean; ifUnused: boolean },
   ): Promise<void> {
-    await this.guard.write(connId, 'queue.delete', { vhost, name }, () =>
-      this.registry.client(connId).deleteQueue(vhost, name, opts),
+    await this.guard.write(caller, connId, 'queue.delete', { vhost, name }, () =>
+      this.registry.client(connId, caller).deleteQueue(vhost, name, opts),
     );
   }
 
-  async purgeQueue(connId: string, vhost: string, name: string): Promise<void> {
-    await this.guard.write(connId, 'queue.purge', { vhost, name }, () =>
-      this.registry.client(connId).purgeQueue(vhost, name),
+  async purgeQueue(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
+    await this.guard.write(caller, connId, 'queue.purge', { vhost, name }, () =>
+      this.registry.client(connId, caller).purgeQueue(vhost, name),
     );
   }
 
   async createBinding(
+    caller: Caller,
     connId: string,
     ref: BindingRef,
     routingKey: string,
@@ -121,9 +137,9 @@ export class ObjectEditService {
         { path: 'destination', message: 'An exchange cannot be bound to itself' },
       ]);
     }
-    await this.guard.write(connId, 'binding.create', { ...ref, routingKey }, () =>
+    await this.guard.write(caller, connId, 'binding.create', { ...ref, routingKey }, () =>
       this.registry
-        .client(connId)
+        .client(connId, caller)
         .createBinding(ref.vhost, ref.source, ref.destinationType, ref.destination, {
           routing_key: routingKey,
           arguments: args,
@@ -131,10 +147,15 @@ export class ObjectEditService {
     );
   }
 
-  async deleteBinding(connId: string, ref: BindingRef, propertiesKey: string): Promise<void> {
-    await this.guard.write(connId, 'binding.delete', { ...ref, propertiesKey }, () =>
+  async deleteBinding(
+    caller: Caller,
+    connId: string,
+    ref: BindingRef,
+    propertiesKey: string,
+  ): Promise<void> {
+    await this.guard.write(caller, connId, 'binding.delete', { ...ref, propertiesKey }, () =>
       this.registry
-        .client(connId)
+        .client(connId, caller)
         .deleteBinding(ref.vhost, ref.source, ref.destinationType, ref.destination, propertiesKey),
     );
   }

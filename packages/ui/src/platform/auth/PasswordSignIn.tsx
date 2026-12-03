@@ -7,8 +7,11 @@ import { authApi } from './auth.api';
 import { AuthCardHeader } from './AuthCardHeader';
 import { replaceSession } from './session';
 
-/** `basic`: username and password, checked by the rabbit-ui server. */
-export function PasswordSignIn() {
+/**
+ * `basic`: checked by the rabbit-ui server. `rabbitmq` (`brokerAccount`): checked by RabbitMQ,
+ * and the session then acts as that broker user.
+ */
+export function PasswordSignIn({ brokerAccount = false }: { brokerAccount?: boolean }) {
   const queryClient = useQueryClient();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -26,7 +29,13 @@ export function PasswordSignIn() {
       }}
     >
       <AuthCardHeader />
-      <Field label="Username">
+      <Field
+        label="Username"
+        hint={
+          brokerAccount &&
+          'Your RabbitMQ user. It needs the management, monitoring or administrator tag.'
+        }
+      >
         <input
           className="input"
           name="username"

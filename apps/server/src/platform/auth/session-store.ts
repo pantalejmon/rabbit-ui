@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { BrokerLogin } from './caller.js';
 
 const ID_BYTES = 32;
 
@@ -10,6 +11,7 @@ export interface Session {
   readonly id: string;
   readonly csrfToken: string;
   readonly principal: Principal;
+  readonly brokerLogin?: BrokerLogin;
   readonly createdAt: number;
   lastSeenAt: number;
 }
@@ -35,7 +37,7 @@ export class SessionStore {
     this.now = options.now ?? Date.now;
   }
 
-  create(principal: Principal): Session {
+  create(principal: Principal, brokerLogin?: BrokerLogin): Session {
     this.sweep();
     while (this.sessions.size >= this.options.maxSessions) {
       const oldest = this.sessions.keys().next().value;
@@ -49,6 +51,7 @@ export class SessionStore {
       id: randomBytes(ID_BYTES).toString('base64url'),
       csrfToken: randomBytes(ID_BYTES).toString('base64url'),
       principal,
+      ...(brokerLogin && { brokerLogin }),
       createdAt: at,
       lastSeenAt: at,
     };

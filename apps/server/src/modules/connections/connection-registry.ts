@@ -6,6 +6,7 @@ import { detectCapabilities, type Capabilities } from '@rabbit-ui/core/capabilit
 import type { ConnectionInput, ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
+import { brokerScope, type BrokerLogin, type Caller } from '../../platform/auth/caller.js';
 import {
   connectionConfigSchema,
   slugify,
@@ -18,11 +19,35 @@ import { createClient } from './management-client-factory.js';
 interface Entry {
   config: ConnectionConfig;
   source: 'config' | 'user';
-  client?: ManagementClient;
-  capabilities?: { value: Capabilities; at: number };
+  /** Keyed by `brokerScope` – one per broker user in `auth.mode: rabbitmq`, else one. */
+  clients: Map<string, ManagementClient>;
+  capabilities: Map<string, { value: Capabilities; at: number }>;
 }
 
 const CAPABILITIES_TTL_MS = 60_000;
+/** Broker logins cached per connection, at most – the oldest are dropped first. */
+const MAX_CACHED_LOGINS = 200;
+
+/** The connection config with the caller's broker login in place of the configured credentials. */
+function configFor(config: ConnectionConfig, caller: Caller): ConnectionConfig {
+  const login = caller.brokerLogin;
+  if (!login) {
+    return config;
+  }
+  const { token: _token, ...rest } = config;
+  return { ...rest, username: login.username, password: login.password };
+}
+
+function remember<V>(cache: Map<string, V>, key: string, value: V): V {
+  if (cache.size >= MAX_CACHED_LOGINS) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) {
+      cache.delete(oldest);
+    }
+  }
+  cache.set(key, value);
+  return value;
+}
 
 /**
  * Holds broker connections. Entries from the config file are immutable;
@@ -38,12 +63,12 @@ export class ConnectionRegistry {
     private readonly options: { dataDir?: string | undefined; allowEdit: boolean },
   ) {
     for (const c of configConnections) {
-      this.entries.set(c.id, { config: c, source: 'config' });
+      this.entries.set(c.id, newEntry(c, 'config'));
     }
     this.file = options.dataDir ? join(options.dataDir, 'connections.json') : undefined;
     for (const c of this.loadUserConnections()) {
       if (!this.entries.has(c.id)) {
-        this.entries.set(c.id, { config: c, source: 'user' });
+        this.entries.set(c.id, newEntry(c, 'user'));
       }
     }
   }
@@ -60,10 +85,23 @@ export class ConnectionRegistry {
     return toSummary(this.entry(id));
   }
 
-  client(id: string): ManagementClient {
+  /** A client acting with the caller's broker login, or with the connection's credentials. */
+  client(id: string, caller: Caller): ManagementClient {
     const e = this.entry(id);
-    e.client ??= createClient(e.config);
-    return e.client;
+    const key = brokerScope(caller);
+    return (
+      e.clients.get(key) ?? remember(e.clients, key, createClient(configFor(e.config, caller)))
+    );
+  }
+
+  /** An uncached client for checking a password at sign-in – a wrong one must not be cached. */
+  loginClient(id: string, login: BrokerLogin): ManagementClient {
+    return createClient(
+      configFor(this.entry(id).config, { principal: { name: login.username }, brokerLogin: login }),
+      {
+        retries: 0,
+      },
+    );
   }
 
   /** Whether writes to this connection are blocked by its own read-only flag. */
@@ -95,28 +133,31 @@ export class ConnectionRegistry {
     return out;
   }
 
-  /** AMQP URL with credentials for the event watcher, when the connection has one. */
-  eventsUrl(id: string): string | undefined {
-    const c = this.entry(id).config;
+  /** AMQP URL with the caller's credentials for the event watcher, when the connection has one. */
+  eventsUrl(id: string, caller: Caller): string | undefined {
+    const c = configFor(this.entry(id).config, caller);
     if (!c.amqpUrl) {
       return undefined;
     }
     return amqpUrlWithCredentials(c.amqpUrl, c.username, c.password);
   }
 
-  /** AMQP URL with credentials for `vhost` – stream reader and live tail. */
-  amqpUrl(id: string, vhost: string): string | undefined {
-    const url = this.eventsUrl(id);
+  /** AMQP URL with the caller's credentials for `vhost` – stream reader and live tail. */
+  amqpUrl(id: string, vhost: string, caller: Caller): string | undefined {
+    const url = this.eventsUrl(id, caller);
     return url === undefined ? undefined : amqpUrlForVhost(url, vhost);
   }
 
-  async capabilities(id: string, refresh = false): Promise<Capabilities> {
+  /** What the broker allows – per broker user, since tags and permissions differ. */
+  async capabilities(id: string, caller: Caller, refresh = false): Promise<Capabilities> {
     const e = this.entry(id);
-    if (!refresh && e.capabilities && Date.now() - e.capabilities.at < CAPABILITIES_TTL_MS) {
-      return e.capabilities.value;
+    const key = brokerScope(caller);
+    const cached = e.capabilities.get(key);
+    if (!refresh && cached && Date.now() - cached.at < CAPABILITIES_TTL_MS) {
+      return cached.value;
     }
-    const value = await detectCapabilities(this.client(id));
-    e.capabilities = { value, at: Date.now() };
+    const value = await detectCapabilities(this.client(id, caller));
+    remember(e.capabilities, key, { value, at: Date.now() });
     return value;
   }
 
@@ -166,7 +207,7 @@ export class ConnectionRegistry {
     if (this.entries.has(config.id)) {
       throw new AppError('conflict', `Connection "${config.id}" already exists`);
     }
-    this.entries.set(config.id, { config, source: 'user' });
+    this.entries.set(config.id, newEntry(config, 'user'));
     await this.save();
     return this.get(config.id);
   }
@@ -180,7 +221,7 @@ export class ConnectionRegistry {
         `Connection "${id}" is defined in the config file and cannot be edited here`,
       );
     }
-    this.entries.set(id, { config: this.resolveInput({ ...input, id }), source: 'user' });
+    this.entries.set(id, newEntry(this.resolveInput({ ...input, id }), 'user'));
     await this.save();
     return this.get(id);
   }
@@ -250,6 +291,10 @@ export class ConnectionRegistry {
     await rename(tmp, this.file);
     await chmod(this.file, 0o600);
   }
+}
+
+function newEntry(config: ConnectionConfig, source: Entry['source']): Entry {
+  return { config, source, clients: new Map(), capabilities: new Map() };
 }
 
 function toSummary(e: Entry): ConnectionSummary {
