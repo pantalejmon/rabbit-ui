@@ -72,6 +72,7 @@ same commit** — the docs are the source of truth for the intent behind the cod
 - `docs/editing.md` — write guard, confirmations, policies preview, definitions diff and import.
 - `docs/messages.md` — publisher, templates and placeholders, peek modes and their side effects, `x-death`,
   stream reader, live tail, move and replay.
+- `docs/kubernetes.md` — Helm chart values, secrets, sessions with several replicas, network policy.
 
 ## Build & Run Commands
 
@@ -213,6 +214,7 @@ Before committing any change:
   `rabbit-ui --version` prints and what the UI shows from `/api/meta`; other packages stay `0.0.0`).
   **patch** for fixes, refactors, docs, layout tweaks, dependency bumps; **minor** for a new capability (a milestone
   usually); **major** only for a deliberate break. In doubt, take the bigger one. Add a line to `CHANGELOG.md`.
+  The Helm chart carries the same version: `version` and `appVersion` in `charts/rabbit-ui/Chart.yaml` (CI checks).
 - **PR description follows `.github/pull_request_template.md`** — what and why, how it was tested, limitations.
   Issues are closed with one `Closes #n` line each (a comma list closes only the first).
 - **Claude merges its own PRs into `main`** once CI is green — standing instruction from the repo owner

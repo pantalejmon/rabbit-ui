@@ -1,0 +1,18 @@
+rabbit-ui {{ .Chart.AppVersion }} is installed as {{ include "rabbit-ui.fullname" . }}.
+{{- if .Values.ingress.enabled }}
+{{- range .Values.ingress.hosts }}
+Open: http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}
+{{- end }}
+{{- else }}
+Open it locally:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "rabbit-ui.fullname" . }} 15680:{{ .Values.service.port }}
+  → http://localhost:15680
+{{- end }}
+{{- if gt (int .Values.replicaCount) 1 }}
+{{- if eq .Values.service.sessionAffinity "None" }}
+
+Warning: {{ .Values.replicaCount }} replicas without session affinity – sessions live in memory,
+so a request that lands on another replica is signed out. Set service.sessionAffinity: ClientIP
+or cookie affinity on the ingress.
+{{- end }}
+{{- end }}

@@ -1,0 +1,131 @@
+# rabbit-ui Helm chart – docs/kubernetes.md explains every section.
+
+image:
+  repository: ghcr.io/pantalejmon/rabbit-ui
+  # Defaults to the chart's appVersion.
+  tag: ''
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Sessions live in memory: more than one replica needs sticky sessions (`service.sessionAffinity`
+# or the ingress controller's cookie affinity).
+replicaCount: 1
+
+# The rabbit-ui config file (docs/configuration.md), rendered into a ConfigMap as is. Keep secrets
+# out of it: reference them as ${ENV} (from `env` / `envFrom`) or as *File paths (from
+# `secretMounts`). `server.host` and `server.port` are set by the chart.
+config:
+  server:
+    trustProxy: true
+  connections: []
+  #  - name: Production
+  #    managementUrl: https://rabbitmq.rabbitmq.svc:15671
+  #    username: rabbit-ui
+  #    passwordFile: /var/run/secrets/rabbitmq/password
+  #    environment: prod
+  auth:
+    mode: rabbitmq
+  # access:
+  #   defaultRole: viewer
+  #   rules:
+  #     - role: admin
+  #       groups: [platform-team]
+
+# Use a ConfigMap you manage instead (key `rabbit-ui.config.yaml`); `config` is then ignored.
+existingConfigMap: ''
+
+# Extra environment variables, e.g. a password for ${RABBITMQ_PASSWORD} in `config`:
+#  - name: RABBITMQ_PASSWORD
+#    valueFrom:
+#      secretKeyRef: { name: rabbitmq-credentials, key: password }
+env: []
+envFrom: []
+
+# Secrets mounted as files, for `passwordFile`, `tokenFile`, `clientSecretFile`, `tls.caFile`, …
+#  - name: rabbitmq
+#    secretName: rabbitmq-credentials
+#    mountPath: /var/run/secrets/rabbitmq
+secretMounts: []
+
+# A writable volume for `server.dataDir` and `server.auditFile`, mounted at /data.
+persistence:
+  enabled: false
+  size: 1Gi
+  storageClass: ''
+  accessModes: [ReadWriteOnce]
+  existingClaim: ''
+
+service:
+  type: ClusterIP
+  port: 80
+  # ClientIP keeps a browser on one replica when replicaCount > 1.
+  sessionAffinity: None
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ''
+  annotations: {}
+  hosts:
+    - host: rabbit-ui.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: rabbit-ui-tls
+  #    hosts: [rabbit-ui.example.com]
+
+# Ingress only from the listed peers; egress stays open (brokers and the OIDC provider can be
+# anywhere) unless `egress` lists rules.
+networkPolicy:
+  enabled: false
+  ingressFrom: []
+  #  - namespaceSelector:
+  #      matchLabels: { kubernetes.io/metadata.name: ingress-nginx }
+  egress: []
+
+serviceAccount:
+  create: true
+  name: ''
+  annotations: {}
+  # rabbit-ui does not call the Kubernetes API.
+  automountToken: false
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  periodSeconds: 20
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  periodSeconds: 10
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

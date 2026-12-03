@@ -50,7 +50,8 @@ docker run --rm -p 15680:15680 --add-host=host.docker.internal:host-gateway \
 # → http://localhost:15680
 ```
 
-More in [docs/configuration.md#docker](docs/configuration.md#docker). From a checkout, with
+More in [docs/configuration.md#docker](docs/configuration.md#docker); for Kubernetes there is a
+Helm chart – [docs/kubernetes.md](docs/kubernetes.md). From a checkout, with
 Node.js 22+ and pnpm:
 
 ```sh

@@ -1,0 +1,71 @@
+name: Chart
+
+# The Helm chart (docs/kubernetes.md): linted and installed into kind on pull requests,
+# published to GHCR as an OCI chart from `v*` tags, together with the image it points at.
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chart-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Chart lints and installs
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # ct compares the chart version with the target branch
+      - name: The chart carries the app's version
+        run: |
+          app=$(jq -r .version apps/server/package.json)
+          for field in version appVersion; do
+            chart=$(yq -r ".$field" charts/rabbit-ui/Chart.yaml)
+            if [ "$app" != "$chart" ]; then
+              echo "charts/rabbit-ui/Chart.yaml $field is $chart, the app is $app" >&2
+              exit 1
+            fi
+          done
+      - uses: azure/setup-helm@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - uses: helm/chart-testing-action@v2
+      - name: Lint
+        run: ct lint --target-branch "${{ github.base_ref }}" --charts charts/rabbit-ui
+      - uses: helm/kind-action@v1
+      - name: Build the image for this commit
+        run: |
+          docker build -t rabbit-ui:ci .
+          kind load docker-image rabbit-ui:ci --name chart-testing
+      - name: Install
+        run: >-
+          ct install --charts charts/rabbit-ui
+          --helm-extra-set-args "--set image.repository=rabbit-ui --set image.tag=ci --set image.pullPolicy=Never"
+
+  publish:
+    name: Publish to GHCR
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Package and push
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
+          helm package charts/rabbit-ui --destination dist
+          helm push dist/rabbit-ui-*.tgz "oci://ghcr.io/${{ github.repository_owner }}/charts"

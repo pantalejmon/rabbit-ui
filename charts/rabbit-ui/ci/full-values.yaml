@@ -1,0 +1,30 @@
+# chart-testing: every optional resource switched on.
+replicaCount: 2
+service:
+  sessionAffinity: ClientIP
+ingress:
+  enabled: true
+  hosts:
+    - host: rabbit-ui.test
+      paths:
+        - path: /
+          pathType: Prefix
+networkPolicy:
+  enabled: true
+persistence:
+  enabled: true
+config:
+  server:
+    trustProxy: true
+    auditFile: /data/audit.jsonl
+  connections:
+    - name: Test
+      managementUrl: http://rabbitmq.invalid:15672
+      readOnly: true
+  auth:
+    mode: rabbitmq
+  access:
+    defaultRole: viewer
+    rules:
+      - role: admin
+        groups: [administrator]
