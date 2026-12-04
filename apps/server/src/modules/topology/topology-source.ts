@@ -2,6 +2,7 @@ import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type {
   Binding,
   Exchange,
+  FederationLink,
   Policy,
   Queue,
   RuntimeParameter,
@@ -59,6 +60,7 @@ export interface RawTopology {
   operatorPolicies: Policy[];
   shovelDefs: Array<RuntimeParameter<ShovelValue>> | undefined;
   shovelStatus: ShovelStatus[] | undefined;
+  federationLinks: FederationLink[] | undefined;
 }
 
 export function toBuildInput(raw: RawTopology) {
@@ -98,21 +100,40 @@ export async function fetchRaw(
       throw e;
     });
   const needStructure = structure || !previous;
-  const [exchanges, queues, bindings, policies, operatorPolicies, shovelDefs, shovelStatus] =
-    await Promise.all([
-      c.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
-      c.queues(vhost, { columns: QUEUE_COLUMNS }),
-      needStructure ? c.bindings(vhost) : Promise.resolve(previous!.bindings),
-      needStructure ? optional(c.policies(vhost)) : Promise.resolve(previous!.policies),
-      needStructure
-        ? optional(c.operatorPolicies(vhost))
-        : Promise.resolve(previous!.operatorPolicies),
-      // Shovels are listed for all vhosts: one defined elsewhere may read from or write to this one.
-      needStructure
-        ? maybe(c.parameters<ShovelValue>('shovel'))
-        : Promise.resolve(previous!.shovelDefs),
-      // Status changes (running → terminated) emit no events – poll every tick.
-      maybe(c.shovels()),
-    ]);
-  return { exchanges, queues, bindings, policies, operatorPolicies, shovelDefs, shovelStatus };
+  const [
+    exchanges,
+    queues,
+    bindings,
+    policies,
+    operatorPolicies,
+    shovelDefs,
+    shovelStatus,
+    federationLinks,
+  ] = await Promise.all([
+    c.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
+    c.queues(vhost, { columns: QUEUE_COLUMNS }),
+    needStructure ? c.bindings(vhost) : Promise.resolve(previous!.bindings),
+    needStructure ? optional(c.policies(vhost)) : Promise.resolve(previous!.policies),
+    needStructure
+      ? optional(c.operatorPolicies(vhost))
+      : Promise.resolve(previous!.operatorPolicies),
+    // Shovels are listed for all vhosts: one defined elsewhere may read from or write to this one.
+    needStructure
+      ? maybe(c.parameters<ShovelValue>('shovel'))
+      : Promise.resolve(previous!.shovelDefs),
+    // Status changes (running → terminated) emit no events – poll every tick.
+    maybe(c.shovels()),
+    // Neither do link states; 404 without rabbitmq_federation_management.
+    maybe(c.federationLinks(vhost)),
+  ]);
+  return {
+    exchanges,
+    queues,
+    bindings,
+    policies,
+    operatorPolicies,
+    shovelDefs,
+    shovelStatus,
+    federationLinks,
+  };
 }

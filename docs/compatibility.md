@@ -187,7 +187,9 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   nodes). Only visible elements are rendered once the graph exceeds 300 nodes.
 - Rates exist per exchange and per queue, not per binding. An edge is animated when its source
   exchange routes messages _and_ its target queue receives them – an approximation.
-- The graph is per vhost. Shovels to and from other vhosts or brokers are drawn with a _remote_ node; federation links are not drawn yet.
+- The graph is per vhost. Shovels to and from other vhosts or brokers and federation upstreams are
+  drawn with a _remote_ node. Federation is drawn from its links only: without the `monitoring`
+  tag, or before a policy starts a link, there is no edge.
 - The topology is fetched with unpaged list requests; brokers with tens of thousands of objects
   per vhost will be slow to load.
 - AMQP 1.0 / MQTT / STOMP clients appear only as connections.

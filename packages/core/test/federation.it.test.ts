@@ -5,6 +5,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ManagementClient } from '../src/management/client.js';
 import type { FederationLink } from '../src/management/resources.js';
+import { buildTopology } from '../src/topology/build.js';
+import { exchangeId } from '../src/topology/model.js';
 
 const url = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const admin = new ManagementClient({
@@ -67,6 +69,30 @@ describe('federation links', () => {
         status: 'running',
       });
       expect(link?.uri).not.toContain('admin:admin');
+    },
+    LINK_WAIT_MS + 5000,
+  );
+
+  it(
+    'draws the link on the graph from the upstream vhost to the local exchange',
+    async () => {
+      await linkUntil((l) => l?.status === 'running');
+      const [exchanges, queues, bindings, federationLinks] = await Promise.all([
+        admin.exchanges(VHOST),
+        admin.queues(VHOST),
+        admin.bindings(VHOST),
+        admin.federationLinks(VHOST),
+      ]);
+      const graph = buildTopology({ vhost: VHOST, exchanges, queues, bindings, federationLinks });
+      const edge = graph.edges.find(
+        (e) => e.kind === 'federation' && e.federation?.upstream === UPSTREAM,
+      );
+      expect(edge?.target).toBe(exchangeId(VHOST, EXCHANGE));
+      expect(graph.nodes.find((n) => n.id === edge?.source)?.remote).toMatchObject({
+        vhost: 'shop',
+        object: 'exchange',
+        via: 'federation',
+      });
     },
     LINK_WAIT_MS + 5000,
   );

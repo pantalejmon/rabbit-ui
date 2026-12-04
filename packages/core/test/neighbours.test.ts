@@ -167,6 +167,30 @@ describe('neighbours', () => {
     ]);
   });
 
+  it('lists the upstream an exchange is federated from, before what it routes to', () => {
+    const federated: Pick<Topology, 'nodes' | 'edges'> = {
+      nodes: topology.nodes,
+      edges: [
+        ...topology.edges,
+        {
+          id: 'f',
+          kind: 'federation',
+          source: 'r:eu/sales/exchange/orders',
+          target: X('orders'),
+          federation: { upstream: 'from-eu', status: 'running' },
+        },
+      ],
+    };
+    expect(neighbours(federated, X('orders')).map((g) => g.relation)).toEqual([
+      'federated-from',
+      'bindings-out',
+      'alternate',
+    ]);
+    expect(neighbours(federated, 'r:eu/sales/exchange/orders')).toMatchObject([
+      { relation: 'federated-to', neighbours: [{ nodeId: X('orders') }] },
+    ]);
+  });
+
   it('returns nothing for an element without edges or an unknown id', () => {
     expect(
       neighbours({ nodes: [node('queue', 'lonely', 'classic')], edges: [] }, Q('lonely')),

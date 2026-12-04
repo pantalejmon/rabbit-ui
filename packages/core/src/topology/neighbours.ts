@@ -14,7 +14,9 @@ export type NeighbourRelation =
   | 'dead-letter-of'
   | 'dead-lettered-from'
   | 'shovel-in'
-  | 'shovel-out';
+  | 'shovel-out'
+  | 'federated-from'
+  | 'federated-to';
 
 /** The order relations are listed in: upstream first, then downstream. */
 export const NEIGHBOUR_RELATIONS: readonly NeighbourRelation[] = [
@@ -23,10 +25,12 @@ export const NEIGHBOUR_RELATIONS: readonly NeighbourRelation[] = [
   'dead-letter-of',
   'dead-lettered-from',
   'shovel-in',
+  'federated-from',
   'bindings-out',
   'alternate',
   'dead-letter',
   'shovel-out',
+  'federated-to',
 ];
 
 export interface Neighbour {
@@ -47,6 +51,7 @@ const OUTGOING: Record<TopologyEdge['kind'], NeighbourRelation> = {
   alternate: 'alternate',
   'dead-letter': 'dead-letter',
   shovel: 'shovel-out',
+  federation: 'federated-to',
 };
 
 const INCOMING: Record<TopologyEdge['kind'], NeighbourRelation> = {
@@ -54,6 +59,7 @@ const INCOMING: Record<TopologyEdge['kind'], NeighbourRelation> = {
   alternate: 'alternate-of',
   'dead-letter': 'dead-letter-of',
   shovel: 'shovel-in',
+  federation: 'federated-from',
 };
 
 /**

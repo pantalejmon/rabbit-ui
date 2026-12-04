@@ -24,6 +24,9 @@ function labelOf(e: TopologyEdge): string | undefined {
   if (e.kind === 'shovel') {
     return `shovel ${e.shovel?.name ?? ''}`.trim();
   }
+  if (e.kind === 'federation') {
+    return `federation ${e.federation?.upstream ?? ''}`.trim();
+  }
   if (e.arguments && 'x-match' in e.arguments) {
     const parts = Object.entries(e.arguments)
       .filter(([k]) => k !== 'x-match')
@@ -49,7 +52,8 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
       (sourceStats?.publishOut ?? 0) > 0) ||
       // A running shovel consuming from its source queue
       (e.kind === 'shovel' && e.shovel?.state === 'running' && (sourceStats?.deliver ?? 0) > 0));
-  const shovelState = e.kind === 'shovel' ? e.shovel?.state : undefined;
+  // Shovel or federation link state, styled the same way (`terminated` and `error` are failures).
+  const linkState = e.shovel?.state ?? e.federation?.status;
 
   const [path, lx, ly] = getBezierPath({
     sourceX,
@@ -63,7 +67,7 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
   const dim = highlight ? !highlight.edges.has(id) : false;
   const hit = highlight ? highlight.edges.has(id) : false;
   const label = labelOf(e);
-  const cls = `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}${shovelState ? ` tedge--${shovelState}` : ''}`;
+  const cls = `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}${linkState ? ` tedge--${linkState}` : ''}`;
 
   return (
     <>
@@ -80,7 +84,7 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
       {label && (showLabels || hit) && (
         <EdgeLabelRenderer>
           <div
-            className={`tedge-label tedge-label--${e.kind}${shovelState ? ` tedge-label--${shovelState}` : ''} nodrag nopan`}
+            className={`tedge-label tedge-label--${e.kind}${linkState ? ` tedge-label--${linkState}` : ''} nodrag nopan`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
             data-dim={dim}
             data-hit={hit}

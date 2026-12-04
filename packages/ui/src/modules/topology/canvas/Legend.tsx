@@ -24,6 +24,9 @@ export function Legend() {
       <span>
         <EdgeSwatch kind="shovel" /> Shovel
       </span>
+      <span>
+        <EdgeSwatch kind="federation" /> Federation
+      </span>
     </div>
   );
 }

@@ -15,6 +15,8 @@ const RELATION_LABEL: Record<NeighbourRelation, string> = {
   'dead-lettered-from': 'Dead letters arrive from',
   'shovel-in': 'Shovelled in from',
   'shovel-out': 'Shovelled out to',
+  'federated-from': 'Federated from',
+  'federated-to': 'Federated to',
 };
 
 const SECTION_LABEL = { queues: 'Queues', exchanges: 'Exchanges' } as const;
@@ -42,6 +44,8 @@ function edgeDetail(edge: TopologyEdge, via: TopologyNode | undefined): string |
       return edge.routingKey ?? 'original key';
     case 'shovel':
       return edge.shovel?.name;
+    case 'federation':
+      return edge.federation?.upstream;
     default:
       return undefined;
   }

@@ -1,4 +1,11 @@
-import type { Arguments, Binding, Exchange, Policy, Queue } from '../management/resources.js';
+import type {
+  Arguments,
+  Binding,
+  Exchange,
+  FederationLink,
+  Policy,
+  Queue,
+} from '../management/resources.js';
 import {
   exchangeId,
   queueId,
@@ -9,6 +16,7 @@ import {
   type TopologyWarning,
 } from './model.js';
 import { matchPolicy, mergePolicyDefinitions } from '../policies/matching.js';
+import { addFederationLinks } from './federation-edges.js';
 import { addShovels } from './shovel-edges.js';
 import type { ShovelRow } from '../shovels/list.js';
 
@@ -23,6 +31,8 @@ export interface TopologyInput {
   operatorPolicies?: readonly Policy[] | undefined;
   /** Shovels (all vhosts). Those touching `vhost` become edges. Requires `vhost`. */
   shovels?: readonly ShovelRow[] | undefined;
+  /** Federation links. Those of `vhost` become edges from their upstream. Requires `vhost`. */
+  federationLinks?: readonly FederationLink[] | undefined;
 }
 
 function str(v: unknown): string | undefined {
@@ -262,6 +272,9 @@ export function buildTopology(input: TopologyInput): Topology {
 
   if (input.shovels && input.vhost !== undefined) {
     addShovels(input.vhost, input.shovels, nodes, edges);
+  }
+  if (input.federationLinks && input.vhost !== undefined) {
+    addFederationLinks(input.vhost, input.federationLinks, nodes, edges);
   }
 
   return {

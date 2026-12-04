@@ -6,6 +6,7 @@ import { exchangeId as X, parseNodeId, queueId as Q } from '../src/topology/mode
 import { matchPolicy, mergePolicyDefinitions } from '../src/policies/matching.js';
 import { fixture } from './topology.fixture.js';
 import { mergeShovels } from '../src/shovels/list.js';
+import type { FederationLink } from '../src/management/resources.js';
 
 const t = buildTopology({ vhost: 'shop', ...fixture });
 const edge = (kind: string, source: string, target: string) =>
@@ -225,5 +226,105 @@ describe('shovel edges', () => {
     const into = shovelEdges.find((x) => x.shovel?.name === 'into-shop')!;
     expect(ts.nodes.find((n) => n.id === into.source)?.remote?.host).toBe('this broker');
     expect(ts.nodes.find((n) => n.id === into.target)?.remote?.note).toBe('not declared yet');
+  });
+});
+
+describe('federation edges', () => {
+  const link = (extra: Partial<FederationLink>): FederationLink => ({
+    id: 'abc',
+    node: 'rabbit@a',
+    vhost: 'shop',
+    upstream: 'from-eu',
+    type: 'exchange',
+    exchange: 'orders',
+    upstream_exchange: 'orders',
+    status: 'running',
+    uri: 'amqp://eu.example.com:5671/sales',
+    ...extra,
+  });
+  const build = (links: FederationLink[]) =>
+    buildTopology({ vhost: 'shop', ...fixture, federationLinks: links });
+
+  it('draws an edge from the upstream exchange on the remote broker to the local one', () => {
+    const tf = build([link({ upstream_exchange: 'orders.eu' })]);
+    const e = tf.edges.find((x) => x.kind === 'federation')!;
+    expect(e).toMatchObject({
+      target: X('shop', 'orders'),
+      federation: { upstream: 'from-eu', status: 'running' },
+    });
+    expect(tf.nodes.find((n) => n.id === e.source)).toMatchObject({
+      kind: 'remote',
+      name: 'orders.eu',
+      remote: {
+        host: 'eu.example.com:5671',
+        vhost: 'sales',
+        object: 'exchange',
+        via: 'federation',
+      },
+    });
+  });
+
+  it('draws queue links into the local queue and carries the error of a failing link', () => {
+    const tf = build([
+      link({
+        type: 'queue',
+        exchange: undefined,
+        upstream_exchange: undefined,
+        queue: 'orders.dlq',
+        upstream_queue: 'orders.dlq',
+        status: 'error',
+        error: 'unknown_host',
+      }),
+    ]);
+    const e = tf.edges.find((x) => x.kind === 'federation')!;
+    expect(e.target).toBe(Q('shop', 'orders.dlq'));
+    expect(tf.nodes.find((n) => n.id === e.source)?.remote?.object).toBe('queue');
+    expect(e.federation).toEqual({ upstream: 'from-eu', status: 'error', error: 'unknown_host' });
+  });
+
+  it('links two local objects when the upstream points into the same vhost', () => {
+    const tf = build([link({ upstream_exchange: 'payments', uri: 'amqp:///shop' })]);
+    expect(tf.edges.find((x) => x.kind === 'federation')).toMatchObject({
+      source: X('shop', 'payments'),
+      target: X('shop', 'orders'),
+    });
+  });
+
+  it('marks a remote object reached by a shovel and a federation link as both', () => {
+    const shovelled = mergeShovels(
+      [
+        {
+          name: 'to-eu',
+          vhost: 'shop',
+          value: {
+            'src-uri': 'amqp:///shop',
+            'src-queue': 'orders.shipped',
+            'dest-uri': 'amqp://eu.example.com:5671/sales',
+            'dest-exchange': 'orders',
+          },
+        },
+      ],
+      undefined,
+    );
+    const tf = buildTopology({
+      vhost: 'shop',
+      ...fixture,
+      shovels: shovelled,
+      federationLinks: [link({})],
+    });
+    const remotes = tf.nodes.filter((n) => n.kind === 'remote');
+    expect(remotes.map((n) => n.remote?.via)).toEqual(['both']);
+  });
+
+  it('ignores links of other vhosts and of objects not in the graph', () => {
+    const tf = build([link({ vhost: '/' }), link({ id: 'gone', exchange: 'deleted' })]);
+    expect(tf.edges.filter((x) => x.kind === 'federation')).toEqual([]);
+  });
+
+  it('shares one remote node between links from the same upstream object', () => {
+    const tf = build([link({}), link({ id: 'def', node: 'rabbit@b' })]);
+    const sources = tf.edges.filter((x) => x.kind === 'federation').map((x) => x.source);
+    expect(sources).toHaveLength(2);
+    expect(new Set(sources).size).toBe(1);
   });
 });

@@ -4,7 +4,7 @@ import { Badge, type BadgeTone } from '@platform/ui/Badge';
 import { DangerZone } from '../editing/DangerZone';
 import type { StatsStore } from '../live/stats-store';
 import type { FocusState } from '../useViewGraph';
-import { EdgeDetails } from './EdgeDetails';
+import { EdgeDetails, endpointName } from './EdgeDetails';
 import { NodeDetails } from './NodeDetails';
 import { SidePanel } from './SidePanel';
 
@@ -13,12 +13,14 @@ const EDGE_TONE: Record<TopologyEdge['kind'], BadgeTone | undefined> = {
   'dead-letter': 'err',
   alternate: 'warn',
   shovel: 'info',
+  federation: 'info',
 };
 const EDGE_LABEL: Record<TopologyEdge['kind'], string> = {
   binding: 'Binding',
   'dead-letter': 'Dead-letter',
   alternate: 'Alternate exchange',
   shovel: 'Shovel',
+  federation: 'Federation link',
 };
 const KIND_LABEL = { exchange: 'Exchange', queue: 'Queue', remote: 'Remote' } as const;
 
@@ -71,8 +73,8 @@ export function DetailsPanel({
         <Badge tone={EDGE_TONE[edge.kind]}>{EDGE_LABEL[edge.kind]}</Badge>
       </span>
       <h2 className="topo__panel-route">
-        <span className="mono">{displayName(source)}</span> to{' '}
-        <span className="mono">{displayName(target)}</span>
+        <span className="mono">{endpointName(source)}</span> to{' '}
+        <span className="mono">{endpointName(target)}</span>
       </h2>
     </>
   ) : (
