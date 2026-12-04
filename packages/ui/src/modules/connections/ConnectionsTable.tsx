@@ -9,6 +9,7 @@ import { Badge } from '@platform/ui/Badge';
 const SOURCE_LABEL: Record<ConnectionSummary['source'], string> = {
   config: 'Config file',
   user: 'Added here',
+  kubernetes: 'Kubernetes',
 };
 
 export function ConnectionsTable({

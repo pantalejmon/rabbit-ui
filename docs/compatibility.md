@@ -5,23 +5,24 @@ explains the same thing where the feature is disabled.
 
 ## Requirements
 
-| Needed for                    | Requirement                                                            |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| Everything                    | `rabbitmq_management` plugin, HTTP(S) access from the rabbit-ui server |
-| Shovel status                 | `rabbitmq_shovel_management` + user tag `monitoring`                   |
-| Creating / editing shovels    | `rabbitmq_shovel` + user tag `policymaker`                             |
-| Federation links              | `rabbitmq_federation_management` + user tag `monitoring`               |
-| Federation upstreams and sets | `rabbitmq_federation` + user tag `policymaker`                         |
-| Live topology events (M1)     | `rabbitmq_event_exchange` + an AMQP URL on the connection              |
-| Node health                   | user tag `monitoring`                                                  |
-| Policies & runtime parameters | user tag `policymaker`                                                 |
-| Definitions export / import   | user tag `administrator`                                               |
-| Comparing topology            | `management`; runtime parameters need `policymaker`                    |
-| Publishing messages           | `write` permission on the exchange                                     |
-| Peeking / consuming messages  | `read` permission on the queue; a writable rabbit-ui connection        |
-| Reading streams               | AMQP URL on the connection + `read` permission on the stream           |
-| Live tail                     | AMQP URL + `read` on the exchange, `configure`/`write` on `amq.gen-.*` |
-| Moving messages               | `rabbitmq_shovel` + user tag `policymaker`; a writable connection      |
+| Needed for                    | Requirement                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| Everything                    | `rabbitmq_management` plugin, HTTP(S) access from the rabbit-ui server          |
+| Shovel status                 | `rabbitmq_shovel_management` + user tag `monitoring`                            |
+| Creating / editing shovels    | `rabbitmq_shovel` + user tag `policymaker`                                      |
+| Federation links              | `rabbitmq_federation_management` + user tag `monitoring`                        |
+| Federation upstreams and sets | `rabbitmq_federation` + user tag `policymaker`                                  |
+| Live topology events (M1)     | `rabbitmq_event_exchange` + an AMQP URL on the connection                       |
+| Node health                   | user tag `monitoring`                                                           |
+| Policies & runtime parameters | user tag `policymaker`                                                          |
+| Definitions export / import   | user tag `administrator`                                                        |
+| Comparing topology            | `management`; runtime parameters need `policymaker`                             |
+| Publishing messages           | `write` permission on the exchange                                              |
+| Peeking / consuming messages  | `read` permission on the queue; a writable rabbit-ui connection                 |
+| Reading streams               | AMQP URL on the connection + `read` permission on the stream                    |
+| Live tail                     | AMQP URL + `read` on the exchange, `configure`/`write` on `amq.gen-.*`          |
+| Moving messages               | `rabbitmq_shovel` + user tag `policymaker`; a writable connection               |
+| Kubernetes discovery          | RabbitMQ Cluster Operator; `get`/`list` on `rabbitmqclusters`, `get` on secrets |
 
 User tags follow RabbitMQ's hierarchy: `administrator` ⊃ `monitoring`, `policymaker` ⊃
 `management`. rabbit-ui detects tags, plugins and metric settings per connection; open
@@ -220,5 +221,11 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   for shared deployments. The desktop app encrypts that file with the operating system's
   keychain – except on Linux without GNOME Keyring or KWallet, where it stays plain and the
   Connections page warns ([desktop.md](desktop.md#saved-connections)).
+- Kubernetes discovery reaches clusters through their in-cluster service names
+  (`<service>.<namespace>.svc`), so it works only from inside the cluster or with a resolver
+  that knows them – a `kubectl proxy` outside gives the list but not the brokers. Only the
+  Cluster Operator's `RabbitmqCluster` is discovered, not brokers installed by other charts. A
+  cluster with only TLS listeners needs its CA in `NODE_EXTRA_CA_CERTS`
+  ([kubernetes.md](kubernetes.md#discovery)).
 - Connection exports hold no passwords, tokens, URL credentials or client certificates; each
   imported connection needs its secret again ([configuration.md](configuration.md#import-and-export)).

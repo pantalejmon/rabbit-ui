@@ -96,6 +96,33 @@ const accessSchema = z
   .strict()
   .optional();
 
+/** Look up and down for clusters no more often than this. */
+export const MIN_DISCOVERY_INTERVAL_SECONDS = 15;
+
+/** docs/kubernetes.md#discovery: `RabbitmqCluster`s of the Cluster Operator as connections. */
+const kubernetesSchema = z
+  .object({
+    discovery: z
+      .object({
+        enabled: z.boolean().default(false),
+        /** Empty: every namespace. */
+        namespaces: z.array(z.string().min(1).max(253)).max(100).default([]),
+        intervalSeconds: z.number().int().min(MIN_DISCOVERY_INTERVAL_SECONDS).default(60),
+        /** For connections without a `rabbit-ui.io/read-only` annotation. */
+        readOnly: z.boolean().default(true),
+        /** For connections without a `rabbit-ui.io/environment` annotation. */
+        environment: environment.default('other'),
+        /** Outside a pod, e.g. `kubectl proxy` at http://127.0.0.1:8001. */
+        apiUrl: z.string().url().optional(),
+        tokenFile: z.string().optional(),
+        caFile: z.string().optional(),
+      })
+      .strict()
+      .prefault({}),
+  })
+  .strict()
+  .prefault({});
+
 const configSchema = z
   .object({
     server: z
@@ -123,6 +150,7 @@ const configSchema = z
     auth: authConfigSchema,
     access: accessSchema,
     connections: z.array(connectionConfigSchema).default([]),
+    kubernetes: kubernetesSchema,
   })
   .strict();
 
@@ -222,6 +250,18 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   setIf('logLevel', env.RABBIT_UI_LOG_LEVEL);
   setIf('trustProxy', bool(env.RABBIT_UI_TRUST_PROXY));
   setIf('auditFile', env.RABBIT_UI_AUDIT_FILE);
+
+  const rawKubernetes = (raw.kubernetes as Record<string, unknown> | undefined) ?? {};
+  const discovery = { ...((rawKubernetes.discovery as Record<string, unknown>) ?? {}) };
+  const discoveryEnabled = bool(env.RABBIT_UI_KUBERNETES_DISCOVERY);
+  if (discoveryEnabled !== undefined) {
+    discovery.enabled = discoveryEnabled;
+  }
+  if (env.RABBIT_UI_KUBERNETES_NAMESPACES) {
+    discovery.namespaces = env.RABBIT_UI_KUBERNETES_NAMESPACES.split(',')
+      .map((n) => n.trim())
+      .filter(Boolean);
+  }
   setIf('host', options.overrides?.host);
   setIf('port', options.overrides?.port);
 
@@ -246,7 +286,13 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   const rawAuth = env.RABBIT_UI_AUTH_MODE
     ? { ...((raw.auth as Record<string, unknown>) ?? {}), mode: env.RABBIT_UI_AUTH_MODE }
     : raw.auth;
-  const parsed = configSchema.safeParse({ ...raw, server, auth: rawAuth, connections });
+  const parsed = configSchema.safeParse({
+    ...raw,
+    server,
+    auth: rawAuth,
+    connections,
+    kubernetes: { ...rawKubernetes, discovery },
+  });
   if (!parsed.success) {
     const issues = parsed.error.issues.map(
       (i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`,
@@ -275,8 +321,15 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
     };
   });
 
+  const resolveFile = (f: string | undefined) => f && resolve(baseDir, f);
   const s = parsed.data.server;
-  const auth = resolveAuth(parsed.data.auth, s.host, baseDir, resolved);
+  const auth = resolveAuth(
+    parsed.data.auth,
+    s.host,
+    baseDir,
+    resolved,
+    parsed.data.kubernetes.discovery.enabled,
+  );
   return {
     server: {
       ...s,
@@ -289,6 +342,13 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
     auth,
     access: parsed.data.access ?? OPEN_ACCESS,
     connections: resolved,
+    kubernetes: {
+      discovery: {
+        ...parsed.data.kubernetes.discovery,
+        tokenFile: resolveFile(parsed.data.kubernetes.discovery.tokenFile),
+        caFile: resolveFile(parsed.data.kubernetes.discovery.caFile),
+      },
+    },
   };
 }
 
@@ -299,6 +359,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
 function brokerLoginAuth(
   auth: Extract<z.infer<typeof authConfigSchema>, { mode: 'rabbitmq' }>,
   connections: readonly ConnectionConfig[],
+  discovery: boolean,
 ): RabbitmqAuthConfig {
   const withCredentials = connections.filter(
     (c) =>
@@ -314,10 +375,16 @@ function brokerLoginAuth(
     );
   }
   const connection = auth.connection ?? connections[0]?.id;
-  if (connection === undefined || !connections.some((c) => c.id === connection)) {
+  // a discovered connection (docs/kubernetes.md#discovery) only exists once the server runs
+  const mayBeDiscovered = discovery && auth.connection !== undefined;
+  if (
+    connection === undefined ||
+    (!mayBeDiscovered && !connections.some((c) => c.id === connection))
+  ) {
     throw new ConfigError(
       connection === undefined
-        ? 'auth.mode rabbitmq needs at least one connection to check passwords against'
+        ? 'auth.mode rabbitmq needs at least one connection to check passwords against' +
+            (discovery ? ' – name a discovered one in auth.connection, k8s-<namespace>-<name>' : '')
         : `auth.connection: no connection "${connection}"`,
     );
   }
@@ -329,6 +396,7 @@ function resolveAuth(
   host: string,
   baseDir: string,
   connections: readonly ConnectionConfig[],
+  discovery: boolean,
 ): AuthConfig {
   if (auth.mode === 'none') {
     if (!auth.allowRemote && !isLoopback(host)) {
@@ -349,7 +417,7 @@ function resolveAuth(
     };
   }
   if (auth.mode === 'rabbitmq') {
-    return brokerLoginAuth(auth, connections);
+    return brokerLoginAuth(auth, connections, discovery);
   }
   const names = auth.users.map((u) => u.username);
   const duplicate = names.find((name, i) => names.indexOf(name) !== i);

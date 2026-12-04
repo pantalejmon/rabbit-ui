@@ -130,9 +130,9 @@ packages/core/src/                  apps/server/src/                 packages/ui
 ├── federation/                     └── platform/                     │   topology/  canvas/ details/
 ├── policies/                           auth/ config/ http/           │              editing/ explorer/ live/ simulator/
 ├── definitions/                        write-guard, audit-log, …     │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
-├── messages/                                                         │   audit/
+├── messages/                           kubernetes/                   │   audit/
 ├── metrics/     prometheus                                           │
-│                                                                     └── platform/
+├── kubernetes/  rabbitmq-cluster (discovery)                         └── platform/
 └── platform/    api-problem, access,                                     shell/ ui/ api/ auth/
                  auth-contract, audit-contract, form-issue                connections/ files/
                                                                           format/ storage/ styles/

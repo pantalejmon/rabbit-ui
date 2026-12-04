@@ -110,3 +110,48 @@ connections:
     expect(() => loadConfig({ configPath: file, env: {} })).toThrow(/Duplicate connection id "a"/);
   });
 });
+
+describe('kubernetes discovery config', () => {
+  it('is off by default and read-only for what it finds', () => {
+    expect(loadConfig({ env: {} }).kubernetes.discovery).toMatchObject({
+      enabled: false,
+      namespaces: [],
+      intervalSeconds: 60,
+      readOnly: true,
+      environment: 'other',
+    });
+  });
+
+  it('turns on from the environment, with namespaces', () => {
+    const d = loadConfig({
+      env: {
+        RABBIT_UI_KUBERNETES_DISCOVERY: 'true',
+        RABBIT_UI_KUBERNETES_NAMESPACES: 'messaging, billing',
+      },
+    }).kubernetes.discovery;
+    expect(d).toMatchObject({ enabled: true, namespaces: ['messaging', 'billing'] });
+  });
+
+  it('refuses to look more often than every 15 seconds', () => {
+    const { file } = tmpFile('c.yaml', 'kubernetes:\n  discovery:\n    intervalSeconds: 5\n');
+    expect(() => loadConfig({ configPath: file, env: {} })).toThrow(/intervalSeconds/);
+  });
+
+  it('lets broker sign-in check passwords against a connection discovery finds later', () => {
+    const { file } = tmpFile(
+      'c.yaml',
+      'auth:\n  mode: rabbitmq\n  connection: k8s-messaging-orders\nkubernetes:\n  discovery:\n    enabled: true\n',
+    );
+    expect(loadConfig({ configPath: file, env: {} }).auth).toMatchObject({
+      mode: 'rabbitmq',
+      connection: 'k8s-messaging-orders',
+    });
+    const { file: none } = tmpFile(
+      'c.yaml',
+      'auth:\n  mode: rabbitmq\nkubernetes:\n  discovery:\n    enabled: true\n',
+    );
+    expect(() => loadConfig({ configPath: none, env: {} })).toThrow(
+      /name a discovered one in auth\.connection/,
+    );
+  });
+});

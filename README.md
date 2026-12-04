@@ -39,7 +39,8 @@ and turns it into:
   its side effects and explains `x-death`, a non-destructive stream reader, a rate-limited live tail
   of any exchange, and moving messages (DLQ replay) with a self-deleting shovel
 
-It runs as a small server you start locally or deploy to Kubernetes, or as a desktop app for
+It runs as a small server you start locally or deploy to Kubernetes – where it can find every
+cluster of the RabbitMQ Cluster Operator by itself – or as a desktop app for
 macOS, Windows and Linux – installers are on the
 [releases page](https://github.com/pantalejmon/rabbit-ui/releases) ([docs/desktop.md](docs/desktop.md)).
 

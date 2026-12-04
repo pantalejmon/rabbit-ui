@@ -1,0 +1,69 @@
+{{- /*
+Read access for Kubernetes discovery (docs/kubernetes.md#discovery): RabbitmqClusters and the
+secrets of their default users – not needed with `auth.mode: rabbitmq`, where users sign in with
+their own broker credentials. A Role per listed namespace, or a ClusterRole for all of them.
+*/ -}}
+{{- if .Values.kubernetesDiscovery.enabled }}
+{{- $name := printf "%s-discovery" (include "rabbit-ui.fullname" .) }}
+{{- $rules := list (dict "apiGroups" (list "rabbitmq.com") "resources" (list "rabbitmqclusters") "verbs" (list "get" "list")) }}
+{{- if ne (dig "auth" "mode" "none" .Values.config) "rabbitmq" }}
+{{- $rules = append $rules (dict "apiGroups" (list "") "resources" (list "secrets") "verbs" (list "get")) }}
+{{- end }}
+{{- if .Values.kubernetesDiscovery.namespaces }}
+{{- range .Values.kubernetesDiscovery.namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ . }}
+  labels:
+    {{- include "rabbit-ui.labels" $ | nindent 4 }}
+rules:
+  {{- toYaml $rules | nindent 2 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ . }}
+  labels:
+    {{- include "rabbit-ui.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "rabbit-ui.serviceAccountName" $ }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- else }}
+{{- /* Cluster-scoped names are shared by every release namespace. */}}
+{{- $clusterName := printf "%s-%s" .Release.Namespace $name }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $clusterName }}
+  labels:
+    {{- include "rabbit-ui.labels" . | nindent 4 }}
+rules:
+  {{- toYaml $rules | nindent 2 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $clusterName }}
+  labels:
+    {{- include "rabbit-ui.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $clusterName }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "rabbit-ui.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}
