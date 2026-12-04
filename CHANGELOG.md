@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.31.1 – 2026-12-04
+
+- Desktop: a portable Windows build next to the installer
+  (`rabbit-ui-<version>-win-x64-portable.exe`) – runs without installing and does not update
+  itself. On macOS the release's `.zip` already is the app without an installer.
+
 ## 0.31.0 – 2026-12-04
 
 - The explorer in the navigation rail opens an object on the graph instead of expanding it: one

@@ -14,7 +14,7 @@ export interface UpdateEnvironment {
 /**
  * Why this copy of the app does not update itself, or `undefined` when it does. On Linux only
  * the AppImage replaces itself; a .deb belongs to the system's package manager, and replacing
- * it would need root.
+ * it would need root. On Windows the installed app updates, the portable one does not.
  */
 export function updatesDisabledBecause(where: UpdateEnvironment): string | undefined {
   if (!where.isPackaged) {
@@ -26,6 +26,10 @@ export function updatesDisabledBecause(where: UpdateEnvironment): string | undef
   }
   if (where.platform === 'linux' && !where.env.APPIMAGE) {
     return 'installed as a system package, not as an AppImage – install the newer package instead';
+  }
+  // set by the launcher of the portable Windows build; the updater would install over it
+  if (where.platform === 'win32' && where.env.PORTABLE_EXECUTABLE_DIR) {
+    return 'the portable build – download the newer one instead';
   }
   return undefined;
 }

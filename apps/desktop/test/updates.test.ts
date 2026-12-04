@@ -20,6 +20,12 @@ describe('updatesDisabledBecause', () => {
     expect(updatesDisabledBecause(installed('linux'))).toMatch(/not as an AppImage/);
   });
 
+  it('does not update the portable Windows build, which the updater would install over', () => {
+    expect(
+      updatesDisabledBecause(installed('win32', { PORTABLE_EXECUTABLE_DIR: 'D:\\tools' })),
+    ).toMatch(/portable/);
+  });
+
   it('never updates a copy started from a checkout', () => {
     expect(updatesDisabledBecause({ isPackaged: false, platform: 'win32', env: {} })).toMatch(
       /checkout/,

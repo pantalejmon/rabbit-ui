@@ -12,11 +12,17 @@ Each release on GitHub ([Releases](https://github.com/pantalejmon/rabbit-ui/rele
 | -------- | ------------------------------------------- | --------------------------------------------- |
 | macOS    | `rabbit-ui-<version>-mac-universal.dmg`     | Apple silicon and Intel in one app            |
 | Windows  | `rabbit-ui-<version>-win-x64.exe`           | Installs for the current user, asks where     |
+| Windows  | `rabbit-ui-<version>-win-x64-portable.exe`  | Runs without installing; no updates           |
 | Linux    | `rabbit-ui-<version>-linux-x86_64.AppImage` | Runs as is (`chmod +x`); updates itself       |
 | Linux    | `rabbit-ui-<version>-linux-amd64.deb`       | Debian, Ubuntu; install a newer one to update |
 
 The `.zip` (macOS), `.blockmap` and `latest*.yml` files next to them are what the app downloads
-when it [updates](#updates).
+when it [updates](#updates). The macOS `.zip` is also the app without an installer: unzip it and
+run it from anywhere – as the AppImage on Linux.
+
+The portable Windows `.exe` unpacks itself to a temporary folder on each start (a few seconds).
+It keeps its data where the installed app does (`%APPDATA%\rabbit-ui`), so both share saved
+connections, and it never updates itself – download the newer one.
 
 ### Unsigned builds
 
@@ -138,9 +144,11 @@ background and installs it when the app quits; the system shows a notification w
 Nothing about you or your brokers is sent – the app only asks GitHub for its latest release.
 Failing to check – offline, a proxy – is logged and changes nothing.
 
-- **Where:** Windows, macOS (signed builds only – macOS refuses to update an unsigned app) and
-  the Linux AppImage. A `.deb` is updated by installing the newer `.deb` (replacing a system
-  package needs root); a checkout never updates.
+- **Where:** the installed Windows app, macOS (signed builds only – macOS refuses to update an
+  unsigned app) and the Linux AppImage. A `.deb` is updated by installing the newer `.deb`
+  (replacing a system package needs root); the portable Windows `.exe` by downloading the newer
+  one (its launcher sets `PORTABLE_EXECUTABLE_DIR`, which turns updates off); a checkout never
+  updates.
 - **Off:** start the app with `RABBIT_UI_AUTO_UPDATE=false` (`0`, `no` and `off` work too), for
   example where software comes from a managed catalogue.
 - Pre-releases (`v1.2.0-rc.1`) are published as such on GitHub and are not offered as updates to

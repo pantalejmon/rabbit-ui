@@ -42,6 +42,12 @@ win:
   target:
     - target: nsis
       arch: x64
+    # one .exe that runs without installing; it does not update itself (updates.ts)
+    - target: portable
+      arch: x64
+portable:
+  # the installer is rabbit-ui-<version>-win-x64.exe; the two must not share a name
+  artifactName: rabbit-ui-${version}-win-x64-portable.${ext}
 nsis:
   oneClick: false
   perMachine: false
