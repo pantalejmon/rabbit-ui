@@ -39,7 +39,7 @@ function labelOf(e: TopologyEdge): string | undefined {
 export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<GraphEdge>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data } = props;
   const e = data!.edge;
-  const { highlight, store, ratesAvailable } = useCanvas();
+  const { highlight, store, ratesAvailable, marks } = useCanvas();
   const showLabels = useViewportStore((s) => s.transform[2] > 0.6);
   // Brokers report rates per exchange and per queue, not per binding: animate a
   // binding when its target queue is receiving messages.
@@ -71,7 +71,13 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
 
   return (
     <>
-      <path d={path} className={cls} data-dim={dim} data-hit={hit} />
+      <path
+        d={path}
+        className={cls}
+        data-dim={dim}
+        data-hit={hit}
+        data-diff={marks?.[id]?.status}
+      />
       {/* wide invisible stroke for easier clicking */}
       <path
         d={path}

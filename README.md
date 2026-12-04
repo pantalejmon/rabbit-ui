@@ -33,8 +33,8 @@ and turns it into:
   and queues with type-aware argument forms, purge / delete with typed confirmation on
   production, a policy editor with a live "which objects does this match, and does it win"
   preview, and definitions import with a diff (M3 ✓)
-- **compare** two vhosts, brokers or definitions files and download the file that aligns the
-  target
+- **compare** two vhosts, brokers or definitions files – as a list or drawn on the graph – and
+  download the file that aligns the target
 - **message tools** – publisher with templates and a routing preview, queue peek that spells out
   its side effects and explains `x-death`, a non-destructive stream reader, a rate-limited live tail
   of any exchange, and moving messages (DLQ replay) with a self-deleting shovel

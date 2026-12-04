@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.20.0 – 2026-12-04
+
+- Compare on the graph (#59): both sides drawn as one topology – exchanges, queues, bindings,
+  dead-letter and alternate-exchange edges and shovels – each marked _only in source_, _only in
+  target_ or _changed_ in colour and in words, unchanged ones dimmed. Clicking one shows what
+  differs on each side, including what a changed policy does to the queues it matches.
+
 ## 0.19.0 – 2026-12-04
 
 - Compare page (part of #59): two vhosts, brokers or definitions files side by side – exchanges,

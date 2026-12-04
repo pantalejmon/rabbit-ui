@@ -35,3 +35,106 @@
   /* JSON keeps its lines; a long value scrolls instead of breaking mid-word */
   white-space: pre;
 }
+
+/* ------------------------------------------------------------------ graph */
+
+.compare-graph {
+  position: relative;
+  height: min(70vh, 720px);
+  border-bottom: 1px solid var(--line);
+}
+
+/* a comparison is about definitions: no message counts */
+.compare-graph .tnode__metrics,
+.compare-graph .tnode__fill {
+  display: none;
+}
+
+/* the colour repeats what the node's flag and the details panel say in words */
+.compare-graph .tnode[data-diff='only-source'] {
+  border-color: var(--ok);
+  box-shadow:
+    inset 3px 0 0 var(--edge-color),
+    0 0 0 3px var(--ok-soft);
+}
+
+.compare-graph .tnode[data-diff='only-target'] {
+  border-color: var(--err);
+  border-style: dashed;
+  box-shadow:
+    inset 3px 0 0 var(--edge-color),
+    0 0 0 3px var(--err-soft);
+}
+
+.compare-graph .tnode[data-diff='changed'] {
+  border-color: var(--warn);
+  box-shadow:
+    inset 3px 0 0 var(--edge-color),
+    0 0 0 3px var(--warn-soft);
+}
+
+.compare-graph .tedge[data-diff='only-source'] {
+  stroke: var(--ok);
+  stroke-width: 2;
+}
+
+.compare-graph .tedge[data-diff='only-target'] {
+  stroke: var(--err);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.compare-graph .tedge[data-diff='changed'] {
+  stroke: var(--warn);
+  stroke-width: 2;
+}
+
+.compare-graph__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--space-3);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.compare-graph__details header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.compare-graph__details h3 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-12);
+}
+
+.compare-graph__details p {
+  margin: 0;
+}
+
+.legend-diff {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.legend-diff--only-source {
+  border: 2px solid var(--ok);
+}
+
+.legend-diff--only-target {
+  border: 2px dashed var(--err);
+}
+
+.legend-diff--changed {
+  border: 2px solid var(--warn);
+}

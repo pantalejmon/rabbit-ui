@@ -61,6 +61,13 @@ export interface CompareScope {
   targetVhost?: string | undefined;
 }
 
+/** Why the scope cannot be compared, or `undefined` when it can. */
+export function compareScopeError(scope: CompareScope): string | undefined {
+  return (scope.sourceVhost === undefined) !== (scope.targetVhost === undefined)
+    ? 'Pick a virtual host on both sides, or on neither'
+    : undefined;
+}
+
 const isBuiltinExchange = (name: string) => name === '' || name.startsWith('amq.');
 
 /** Objects the broker declares for itself, e.g. federation's upstream exchange and queue. */
@@ -146,10 +153,11 @@ export function compareTopology(
   target: Definitions,
   scope: CompareScope = {},
 ): CompareItem[] {
-  const { sourceVhost, targetVhost } = scope;
-  if ((sourceVhost === undefined) !== (targetVhost === undefined)) {
-    throw new Error('Pick a virtual host on both sides, or on neither');
+  const error = compareScopeError(scope);
+  if (error) {
+    throw new Error(error);
   }
+  const { sourceVhost, targetVhost } = scope;
   const out: CompareItem[] = [];
   for (const [list, kind] of LISTS) {
     const moved = items(source, kind, list, sourceVhost).map((o) =>

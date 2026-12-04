@@ -1,4 +1,5 @@
 import type { Node } from '@xyflow/react';
+import type { CompareStatus } from '@rabbit-ui/core/definitions/compare';
 import type { NodeStats, TopologyNode } from '@rabbit-ui/core/topology/model';
 
 export const NODE_SIZE = {
@@ -32,7 +33,25 @@ export function queueHealth(stats: NodeStats | undefined): QueueHealth {
 export interface NodeFlag {
   label: string;
   title: string;
-  tone?: 'warn' | 'err';
+  tone?: 'ok' | 'warn' | 'err';
+}
+
+/** Compare page: the side an object is on, in words – the colour alone does not say it. */
+export function diffFlag(status: CompareStatus | undefined): NodeFlag | undefined {
+  switch (status) {
+    case 'only-source':
+      return {
+        label: 'Source only',
+        tone: 'ok',
+        title: 'Only in the source – missing in the target',
+      };
+    case 'only-target':
+      return { label: 'Target only', tone: 'err', title: 'Only in the target – not in the source' };
+    case 'changed':
+      return { label: 'Changed', tone: 'warn', title: 'On both sides, with different properties' };
+    default:
+      return undefined;
+  }
 }
 
 /** Short markers for settings that change how an object behaves. */
