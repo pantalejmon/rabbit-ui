@@ -5,6 +5,7 @@ import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
 import { queueId } from '@rabbit-ui/core/topology/model';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import { MAX_PUBLISHER_CHANNELS } from '../src/modules/topology/client-source.js';
 import { loadConfig } from '../src/platform/config/config.js';
 
 /** Fake broker with a mutable topology for vhost "v". */
@@ -42,6 +43,10 @@ const state = {
       properties_key: 'a.%23',
     },
   ],
+  ratesMode: 'basic' as 'basic' | 'detailed',
+  tags: ['administrator'],
+  /** Extra publishing channels beyond the two fixed ones, for the read cap. */
+  extraPublishers: 0,
   requests: [] as string[],
   /** What the fake `rabbitmq_prometheus` endpoint answers; `undefined` → 404. */
   metrics: undefined as string | undefined,
@@ -53,7 +58,7 @@ let app: FastifyInstance | undefined;
 
 beforeAll(async () => {
   broker = createServer((req, res) => {
-    const path = req.url!.split('?')[0]!;
+    const path = decodeURIComponent(req.url!.split('?')[0]!);
     state.requests.push(path);
     if (path === '/metrics/detailed' && state.metrics !== undefined) {
       res.setHeader('content-type', 'text/plain');
@@ -66,13 +71,52 @@ beforeAll(async () => {
       '/api/bindings/v': state.bindings,
       '/api/policies/v': [],
       '/api/operator-policies/v': [],
+      '/api/vhosts/v/connections': [
+        {
+          name: '10.0.0.7:5000 -> 10.0.0.1:5672',
+          vhost: 'v',
+          user: 'app',
+          peer_host: '10.0.0.7',
+          type: 'network',
+          client_properties: { connection_name: 'billing' },
+        },
+      ],
+      '/api/consumers/v': [
+        {
+          consumer_tag: 't1',
+          queue: { name: 'q1', vhost: 'v' },
+          channel_details: { name: 'ch', connection_name: '10.0.0.7:5000 -> 10.0.0.1:5672' },
+          ack_required: true,
+          exclusive: false,
+          prefetch_count: 10,
+        },
+      ],
+      '/api/vhosts/v/channels': [
+        { name: 'quiet (1)', message_stats: { publish: 0 } },
+        { name: 'busy (2)', message_stats: { publish: 9 } },
+        ...Array.from({ length: state.extraPublishers }, (_, i) => ({
+          name: `extra (${i})`,
+          message_stats: { publish: 1 },
+        })),
+      ],
+      '/api/channels/busy (2)': {
+        name: 'busy (2)',
+        vhost: 'v',
+        user: 'app',
+        number: 2,
+        connection_details: { name: '10.0.0.7:5000 -> 10.0.0.1:5672', peer_host: '10.0.0.7' },
+        publishes: [
+          { exchange: { name: 'orders', vhost: 'v' }, stats: { publish_details: { rate: 4 } } },
+        ],
+      },
       '/api/overview': {
+        rates_mode: state.ratesMode,
         rabbitmq_version: '4.1.0',
         management_version: '4.1.0',
         cluster_name: 'c',
         node: 'n',
       },
-      '/api/whoami': { name: 'admin', tags: ['administrator'] },
+      '/api/whoami': { name: 'admin', tags: state.tags },
       '/api/nodes': [{ name: 'n', running: true, enabled_plugins: ['rabbitmq_management'] }],
     };
     if (!(path in routes)) {
@@ -151,6 +195,62 @@ describe('topology endpoints', () => {
       vhost: 'v',
       nodes: expect.any(Array),
       edges: [expect.objectContaining({ kind: 'binding' })],
+    });
+  });
+
+  describe('clients layer', () => {
+    afterEach(() => {
+      state.ratesMode = 'basic';
+      state.tags = ['administrator'];
+      state.extraPublishers = 0;
+    });
+
+    it('lists clients with what they consume, and says why publishers are unknown', async () => {
+      const a = await start();
+      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({
+        clients: [{ vhost: 'v', name: 'billing', named: true, connections: 1 }],
+        consumes: [{ client: 'billing', queue: 'q1', consumers: 1, prefetch: 10 }],
+        publishes: [],
+        publishers: 'detailed-rates-off',
+        ownConnectionsOnly: false,
+      });
+      expect(state.requests.some((p) => p.startsWith('/api/channels/'))).toBe(false);
+    });
+
+    it('reads only the publishing channels with detailed rates', async () => {
+      state.ratesMode = 'detailed';
+      state.requests.length = 0;
+      const a = await start();
+      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
+      expect(res.json()).toMatchObject({
+        publishes: [{ client: 'billing', exchange: 'orders', rate: 4 }],
+        publishers: 'shown',
+        skippedChannels: 0,
+      });
+      expect(state.requests.filter((p) => p.startsWith('/api/channels/'))).toEqual([
+        '/api/channels/busy (2)',
+      ]);
+    });
+
+    it('reads at most MAX_PUBLISHER_CHANNELS channels, busiest first, and counts the rest', async () => {
+      state.ratesMode = 'detailed';
+      state.extraPublishers = MAX_PUBLISHER_CHANNELS;
+      state.requests.length = 0;
+      const a = await start();
+      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
+      const read = state.requests.filter((p) => p.startsWith('/api/channels/'));
+      expect(read).toHaveLength(MAX_PUBLISHER_CHANNELS);
+      expect(read[0]).toBe('/api/channels/busy (2)');
+      expect(res.json()).toMatchObject({ skippedChannels: 1 });
+    });
+
+    it('says when the user sees only its own connections', async () => {
+      state.tags = ['management'];
+      const a = await start();
+      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
+      expect(res.json()).toMatchObject({ ownConnectionsOnly: true });
     });
   });
 

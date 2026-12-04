@@ -1,6 +1,7 @@
 import { EdgeSwatch } from './EdgeSwatch';
 
-export function Legend() {
+/** What the canvas colours and line styles mean; the clients layer only when it is shown. */
+export function Legend({ clients = false }: { clients?: boolean }) {
   return (
     <div className="topo__legend" aria-label="Legend">
       <span>
@@ -27,6 +28,19 @@ export function Legend() {
       <span>
         <EdgeSwatch kind="federation" /> Federation
       </span>
+      {clients && (
+        <>
+          <span>
+            <span className="legend-node legend-node--client" aria-hidden /> Client
+          </span>
+          <span>
+            <EdgeSwatch kind="publish" /> Publishes
+          </span>
+          <span>
+            <EdgeSwatch kind="consume" /> Consumes
+          </span>
+        </>
+      )}
     </div>
   );
 }

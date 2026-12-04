@@ -6,6 +6,8 @@ const STROKE: Record<EdgeKind, string> = {
   alternate: 'var(--warn)',
   shovel: 'var(--cat-shovel)',
   federation: 'var(--cat-federation)',
+  publish: 'var(--cat-client)',
+  consume: 'var(--cat-client)',
 };
 
 const DASH: Record<EdgeKind, string | undefined> = {
@@ -14,6 +16,8 @@ const DASH: Record<EdgeKind, string | undefined> = {
   alternate: '1.5 3',
   shovel: '6 2',
   federation: '6 2 1.5 2',
+  publish: undefined,
+  consume: '3 2',
 };
 
 /** A short line drawn like the edge kind on the canvas – colour and dash, so it does not rely on colour alone. */

@@ -1,7 +1,10 @@
 import type { Arguments } from '../management/resources.js';
 
-/** `remote`: a shovel endpoint or federation upstream outside the vhost shown (another vhost or broker). */
-export type NodeKind = 'exchange' | 'queue' | 'remote';
+/**
+ * `remote`: a shovel endpoint or federation upstream outside the vhost shown (another vhost or
+ * broker). `client`: an application connected to the broker (the clients layer).
+ */
+export type NodeKind = 'exchange' | 'queue' | 'remote' | 'client';
 
 /** Volatile numbers – kept apart from structure so updates do not trigger re-layout. */
 export interface NodeStats {
@@ -56,13 +59,27 @@ export interface TopologyNode {
     /** What reaches it: shovels, federation links or both (drawn in that colour). */
     via: 'shovel' | 'federation' | 'both';
   };
+  /** Client nodes only: what is connected under this name. */
+  client?: ClientSummary;
   /** Erlang node (classic) or leader (quorum / stream). */
   node?: string;
   members?: string[];
   stats?: NodeStats;
 }
 
-export type EdgeKind = 'binding' | 'dead-letter' | 'alternate' | 'shovel' | 'federation';
+export type EdgeKind =
+  'binding' | 'dead-letter' | 'alternate' | 'shovel' | 'federation' | 'publish' | 'consume';
+
+/** An application on the clients layer: every connection with the same name in a vhost. */
+export interface ClientSummary {
+  /** The client set `connection_name`; otherwise it is named after its user and host. */
+  named: boolean;
+  connections: number;
+  users: string[];
+  hosts: string[];
+  /** Client library and version, e.g. `amqplib 0.10.4`. */
+  products: string[];
+}
 
 /** Where a dead-letter / alternate-exchange setting came from. */
 export type SettingOrigin = 'argument' | 'policy' | 'operator-policy';
@@ -85,6 +102,10 @@ export interface TopologyEdge {
   shovel?: { name: string; vhost: string; state: string; type: 'dynamic' | 'static' };
   /** Federation edges: the upstream and the link's state (`running`, `starting`, `error`, …). */
   federation?: { upstream: string; status: string; error?: string };
+  /** Consume edges: consumers and their prefetch; publish edges: messages per second. */
+  consumers?: number;
+  prefetch?: number;
+  publishRate?: number;
 }
 
 export interface Topology {
@@ -115,6 +136,10 @@ export function queueId(vhost: string, name: string): string {
 
 export function nodeId(kind: Exclude<NodeKind, 'remote'>, vhost: string, name: string): string {
   return kind === 'exchange' ? exchangeId(vhost, name) : queueId(vhost, name);
+}
+
+export function clientId(vhost: string, name: string): string {
+  return `c:${enc(vhost)}/${enc(name)}`;
 }
 
 export function remoteId(host: string, vhost: string, object: string, name: string): string {

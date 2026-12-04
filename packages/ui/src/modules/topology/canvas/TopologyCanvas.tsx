@@ -27,6 +27,7 @@ const MINIMAP_SIZE = { width: 160, height: 100 };
 const MINIMAP_COLOR: Record<Exclude<TopologyNode['kind'], 'remote'>, string> = {
   exchange: 'var(--cat-exchange)',
   queue: 'var(--cat-queue)',
+  client: 'var(--cat-client)',
 };
 /** Remote nodes take the colour of what reaches them, as on the canvas. */
 const REMOTE_COLOR: Record<NonNullable<TopologyNode['remote']>['via'], string> = {

@@ -165,6 +165,13 @@
   margin: 0 auto;
 }
 
+.topo__banners {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .topo__banner {
   display: flex;
   align-items: center;
@@ -217,6 +224,10 @@
 
 .legend-node--queue {
   border-left-color: var(--cat-queue);
+}
+
+.legend-node--client {
+  border-left-color: var(--cat-client);
 }
 
 .legend-node--warn {
@@ -463,6 +474,11 @@
   background: var(--cat-shovel-soft);
 }
 
+.tnode--client {
+  --edge-color: var(--cat-client);
+  background: var(--cat-client-soft);
+}
+
 .tnode--via-federation {
   --edge-color: var(--cat-federation);
   background: var(--cat-federation-soft);
@@ -535,6 +551,16 @@
   stroke: var(--warn);
 }
 
+.tedge--publish,
+.tedge--consume {
+  stroke: var(--cat-client);
+  stroke-width: 1.5;
+}
+
+.tedge--consume {
+  stroke-dasharray: 4 3;
+}
+
 .tedge--implicit {
   stroke-dasharray: 1 4;
   opacity: 0.6;
@@ -596,6 +622,11 @@
 
 .tedge-label--shovel {
   color: var(--cat-shovel);
+}
+
+.tedge-label--publish,
+.tedge-label--consume {
+  color: var(--cat-client);
 }
 
 .tedge-label--federation {

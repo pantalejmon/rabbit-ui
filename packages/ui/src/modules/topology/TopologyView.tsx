@@ -7,6 +7,7 @@ import { useAccess } from '@platform/connections/useWriteAccess';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { CanvasBanners } from './canvas/CanvasBanners';
+import { Legend } from './canvas/Legend';
 import { CanvasOverlay } from './canvas/CanvasOverlay';
 import { CanvasContext } from './canvas/context';
 import type { GraphEdge } from './canvas/edges';
@@ -16,6 +17,7 @@ import { DetailsPanel } from './details/DetailsPanel';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { CreateObject, type CreateKind } from './editing/CreateObject';
 import { BindingDrawer } from './editing/BindingDrawer';
+import { useClientLayer } from './live/useClientLayer';
 import type { TopologyStream } from './live/useTopologyStream';
 import { runSimulation, type SimulationInput } from './simulator/simulation';
 import { SimulatorPanel } from './simulator/SimulatorPanel';
@@ -39,7 +41,7 @@ export function TopologyView({
   vhost: string | undefined;
   stream: TopologyStream;
 }) {
-  const { topology, store, problem } = stream;
+  const { store, problem } = stream;
   const caps = useCapabilities(connId);
   const access = useAccess(connId);
   const managed = useManagedObjects(connId);
@@ -62,6 +64,9 @@ export function TopologyView({
   const [binding, setBinding] = useState<{ source: TopologyNode; target: TopologyNode } | null>(
     null,
   );
+  const showClients = filters.showClients ?? false;
+  const clients = useClientLayer(connId, vhost, stream.topology, showClients);
+  const topology = clients.topology;
   const searchRef = useRef<HTMLInputElement>(null);
   const editing = editMode && canEdit;
   const { selectedNodeId, selectedEdgeId, panel, setPanel, select, clearSelection, closePanel } =
@@ -125,9 +130,11 @@ export function TopologyView({
     [view, selectedEdgeId, highlight],
   );
 
-  // the visible set changes with focus, search and grouping: fit again once laid out
+  // the visible set changes with focus, search, grouping and clients: fit again once laid out
+  // (clients count once they have loaded – the toggle alone changes nothing yet)
   const { fitNextLayout } = layout;
-  useEffect(fitNextLayout, [focus, search, grouping, fitNextLayout]);
+  const clientsDrawn = clients.layer !== undefined;
+  useEffect(fitNextLayout, [focus, search, grouping, clientsDrawn, fitNextLayout]);
 
   const openSimulator = (exchangeId?: string) => {
     setPanel('simulator');
@@ -203,6 +210,7 @@ export function TopologyView({
             edges={edges}
             onNodesChange={layout.onNodesChange}
             editing={editing}
+            legend={<Legend clients={showClients} />}
             handlers={{
               onSelectNode: (nodeId) => select({ nodeId }),
               onSelectEdge: (edgeId) => select({ edgeId }),
@@ -214,7 +222,13 @@ export function TopologyView({
               onFit: layout.refit,
             }}
           >
-            <CanvasBanners editing={editing} focus={focus} onShowAll={() => setFocus(null)} />
+            <CanvasBanners
+              editing={editing}
+              focus={focus}
+              onShowAll={() => setFocus(null)}
+              clients={clients.layer}
+              clientsProblem={clients.problem}
+            />
             {showFindings && warnings.length > 0 && (
               <Panel position="top-right">
                 <FindingsPanel warnings={warnings} onSelectNode={revealNode} />

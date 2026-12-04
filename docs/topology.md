@@ -58,6 +58,30 @@ Only links are drawn, so federation a policy has not started (or a user without 
 tag) shows no edge. Remote nodes take the colour of what reaches them: shovels, federation, or
 neutral grey when both do. See [federation.md](federation.md).
 
+## Clients
+
+The **Clients** chip adds the applications connected to the vhost (`topology/clients.ts`, served
+by `GET /api/connections/:id/topology/clients`). The layer is read on demand and refreshed at the
+page's refresh interval, not through the live feed: clients come and go without topology events.
+
+- **One node per client, not per connection.** Connections are grouped by the
+  `connection_name` the client sets (most AMQP libraries take it as an option); a connection
+  without one becomes "_user_ from _host_", and the details panel suggests setting a name.
+  Direct connections – shovels and federation links running inside the broker – are left out;
+  they have their own edges. A shovel or federation link connecting _from another broker_ is a
+  network client like any other.
+- **Consumes** (queue → client): `GET /api/consumers/{vhost}`, mapped to the client through the
+  channel's connection name. The edge shows the number of consumers; its details add the
+  prefetch – added up per client and queue, _unlimited_ as soon as one consumer has no limit.
+- **Publishes** (client → exchange): only the broker knows which exchange a channel publishes
+  to, and only with `management.rates_mode = detailed` (`publishes` in `GET /api/channels/{name}`).
+  rabbit-ui lists the vhost's channels, keeps those that ever published and reads the busiest
+  `MAX_PUBLISHER_CHANNELS` (100) of them per refresh – one request each. Without detailed rates the
+  canvas says why there are no publish edges, and how many channels were left unread otherwise.
+- Without the `monitoring` tag the broker lists only the user's own connections; the canvas
+  says so.
+- Edges are drawn only to objects in the graph: a client's other vhosts are not shown.
+
 ## Staying live
 
 The server keeps **one poller per (connection, vhost)** (`TopologyHub` → `TopologyFeed`), however
@@ -200,6 +224,7 @@ rail two buttons open the rail on either list.
 | --------------------------- | ---------------------------------------------------------------------- |
 | Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/`           |
 | Shovel and federation edges | `…/topology/shovel-edges.ts`, `federation-edges.ts`, `remote-nodes.ts` |
+| Clients layer               | `…/topology/clients.ts`, `apps/server/…/topology/client-source.ts`     |
 | Pollers, events, SSE        | `apps/server/src/modules/topology/`                                    |
 | Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`         |
 | Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                    |

@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
 import { linkStatusTone } from '@modules/federation/link-state';
 import { sectionHref } from '@platform/shell/navigation';
+import { fmtRate } from '@platform/format/format';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { ArgumentsTable } from './ArgumentsTable';
 import { PanelSection } from './SidePanel';
@@ -43,6 +44,13 @@ function explain(
     return target.kind === 'queue'
       ? `Upstream ${edge.federation?.upstream ?? ''} moves messages from queue ${displayName(source)}${where} into ${displayName(target)} while its consumers have capacity.`
       : `Upstream ${edge.federation?.upstream ?? ''} copies messages published to ${displayName(source)}${where} into ${displayName(target)}.`;
+  }
+  if (edge.kind === 'publish') {
+    return `${source.name} publishes to ${displayName(target)}${edge.publishRate ? `, ${fmtRate(edge.publishRate)} over the last sampling period` : ''}.`;
+  }
+  if (edge.kind === 'consume') {
+    const consumers = edge.consumers === 1 ? 'one consumer' : `${edge.consumers ?? 0} consumers`;
+    return `${target.name} consumes from ${displayName(source)} with ${consumers}, prefetch ${edge.prefetch ? edge.prefetch : 'unlimited'} in total.`;
   }
   return undefined;
 }

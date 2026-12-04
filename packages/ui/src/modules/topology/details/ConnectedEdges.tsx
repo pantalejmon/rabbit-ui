@@ -8,6 +8,8 @@ const KIND_LABEL: Record<TopologyEdge['kind'], string> = {
   alternate: 'Alternate',
   shovel: 'Shovel',
   federation: 'Federation',
+  publish: 'Publishes',
+  consume: 'Consumes',
 };
 
 function edgeNote(edge: TopologyEdge): string {

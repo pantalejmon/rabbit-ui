@@ -3,6 +3,7 @@ import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
 import type { StatsStore } from '../live/stats-store';
 import type { FocusState } from '../useViewGraph';
 import { ArgumentsTable } from './ArgumentsTable';
+import { ClientProperties } from './ClientProperties';
 import { ConnectedEdges } from './ConnectedEdges';
 import { ConsumersSection } from './ConsumersSection';
 import { FocusControls } from './FocusControls';
@@ -77,7 +78,8 @@ export function NodeDetails({
         onSelectNode={onSelectNode}
       />
       <RemoteEndpoint node={node} />
-      {!group && !node.missing && !node.remote && <NodeProperties node={node} />}
+      {node.client && <ClientProperties client={node.client} />}
+      {!group && !node.missing && !node.remote && !node.client && <NodeProperties node={node} />}
       <ArgumentsTable title="Arguments" args={node.arguments} />
       {hasPolicy && (
         <ArgumentsTable

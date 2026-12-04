@@ -24,6 +24,8 @@ explains the same thing where the feature is disabled.
 | Moving messages               | `rabbitmq_shovel` + user tag `policymaker`; a writable connection                 |
 | Kubernetes discovery          | RabbitMQ Cluster Operator; `get`/`list` on `rabbitmqclusters`, `get` on secrets   |
 | Managed-by-Kubernetes marks   | Kubernetes discovery + Messaging Topology Operator; `get`/`list` on its resources |
+| Clients on the graph          | user tag `monitoring` to see other users' clients                                 |
+| Publish edges of clients      | `management.rates_mode = detailed` in the broker's configuration                  |
 
 User tags follow RabbitMQ's hierarchy: `administrator` ⊃ `monitoring`, `policymaker` ⊃
 `management`. rabbit-ui detects tags, plugins and metric settings per connection; open
@@ -192,6 +194,11 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   after ~3 s, and zooming costs ~0.25 s per step. Up to a few hundred nodes the view is fluid;
   beyond ~1 000 use search, focus mode or _group by prefix_ (which collapsed this test graph to 102
   nodes). Only visible elements are rendered once the graph exceeds 300 nodes.
+- Clients (docs/topology.md#clients): publish edges need `management.rates_mode = detailed`,
+  which costs the broker memory and CPU per channel and exchange; with the default `basic` only
+  consumers are drawn. At most 100 publishing channels are read per refresh – the busiest by
+  messages published so far, not by current rate. A client publishing only to the default
+  exchange has no publish edge while _Default exchange_ is hidden.
 - Rates exist per exchange and per queue, not per binding. An edge is animated when its source
   exchange routes messages _and_ its target queue receives them – an approximation.
 - The graph is per vhost. Shovels to and from other vhosts or brokers and federation upstreams are
