@@ -181,6 +181,10 @@ search, theme) stay clickable. The search box in the middle opens the command pa
   through the app scheme – `GET rabbit-ui://app/_window` for the state (maximized or not),
   `POST …/_window/minimize`, `…/toggle-maximize`, `…/close` – with no preload or IPC; anything
   else under `/_window` is 404, and only the window's own page can load the scheme.
+- **Linux icon:** the taskbar shows the icon of the `.desktop` file matching the window's app
+  id (`rabbit-ui`). The `.deb` installs one; an AppImage or a checkout has none, and Wayland
+  showed a generic icon. The window therefore carries its own icon (`build/icon.png`, shipped in
+  the app archive), which X11 and compositors with `xdg-toplevel-icon` (KDE Plasma 6) show.
 - **Windows and Linux** have no menu; its shortcuts stay: `Ctrl+R`/`F5` reload,
   `Ctrl+=`/`Ctrl+-`/`Ctrl+0` zoom, `F11` full screen, `F12`/`Ctrl+Shift+I` developer tools.
   Copy and paste work without a menu.

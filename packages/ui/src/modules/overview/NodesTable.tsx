@@ -87,7 +87,7 @@ function NodeRow({ node }: { node: Node }) {
           label={`${fmtInt(node.fd_used)} of ${fmtInt(node.fd_total)}`}
         />
       </td>
-      <td className="r num">{fmtDuration(node.uptime)}</td>
+      <td className="r num nowrap">{fmtDuration(node.uptime)}</td>
     </tr>
   );
 }

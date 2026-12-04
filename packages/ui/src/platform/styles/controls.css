@@ -644,10 +644,11 @@ select.input {
 
 .meter {
   display: grid;
-  grid-template-columns: minmax(80px, 1fr) auto;
+  /* track, value: three fit beside a node name in the overview of a 1280 px window */
+  grid-template-columns: minmax(64px, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  min-width: 200px;
+  min-width: 180px;
 }
 
 .meter__track {
@@ -690,6 +691,8 @@ select.input {
   color: var(--text-2);
   min-width: 110px;
   text-align: right;
+  /* "161 MiB of 12.2 GiB" on one line */
+  white-space: nowrap;
 }
 
 /* ------------------------------------------------------- dropdown / menu */

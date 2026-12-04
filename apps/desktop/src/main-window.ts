@@ -1,4 +1,5 @@
-import { BrowserWindow, shell, type Session } from 'electron';
+import { join } from 'node:path';
+import { app, BrowserWindow, nativeImage, shell, type Session } from 'electron';
 import { APP_ORIGIN, externalUrl, isAppUrl } from './navigation.js';
 import { windowShortcut, type WindowAction } from './shortcuts.js';
 import { TITLE_BAR_HEIGHT_PX, titleBarOverlay } from './title-bar.js';
@@ -11,6 +12,8 @@ const APP_TITLE = 'rabbit-ui';
 const MAC_BUTTON_SIZE_PX = 14;
 /** Distance of the macOS window buttons from the window's left edge. */
 const MAC_BUTTON_INSET_PX = 16;
+/** Width of the window icon on Linux; the compositor scales it to what it shows (96 on KDE). */
+const LINUX_ICON_PX = 256;
 /** Zoom steps of the shortcuts, as Chromium's own (level 0 is 100 %). */
 const ZOOM_STEP = 0.5;
 
@@ -38,6 +41,7 @@ export function createMainWindow(session: Session, states: WindowStateStore): Br
     // the UI's top bar is the title bar (docs/desktop.md#window)
     titleBarStyle: 'hidden',
     ...titleBarOptions(),
+    ...linuxIcon(),
     webPreferences: {
       session,
       contextIsolation: true,
@@ -87,6 +91,21 @@ export function createMainWindow(session: Session, states: WindowStateStore): Br
 
   void window.loadURL(`${APP_ORIGIN}/`);
   return window;
+}
+
+/**
+ * On Linux the taskbar shows the icon of the .desktop file matching the window – there is none
+ * for an AppImage or a checkout, so Wayland showed a generic one. The window's own icon is used
+ * instead (X11, and Wayland's xdg-toplevel-icon, e.g. KDE). Windows and macOS take it from the
+ * executable and the bundle.
+ */
+function linuxIcon(): Electron.BrowserWindowConstructorOptions {
+  if (process.platform !== 'linux') {
+    return {};
+  }
+  // electron-builder.yml ships build/icon.png inside the app
+  const icon = nativeImage.createFromPath(join(app.getAppPath(), 'build', 'icon.png'));
+  return icon.isEmpty() ? {} : { icon: icon.resize({ width: LINUX_ICON_PX }) };
 }
 
 /**
