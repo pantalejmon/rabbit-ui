@@ -43,6 +43,10 @@ probably work for read-only features (the Management API is stable) but are best
 - **A missing user tag returns HTTP 401, not 403.** rabbit-ui distinguishes a bad password from a
   missing permission by the broker's reason text (`Not monitor user`, `User not authorised to
 access object`).
+- **A plugin endpoint that does not exist answers 400 with an empty body, not 404**, when the
+  path has a vhost segment (`/api/federation-links/%2F` without `rabbitmq_federation_management`;
+  3.12, 3.13 and 4.1 alike – the unscoped `/api/federation-links` answers 404). The client maps
+  that answer to _not found_ for federation links, so the graph loads without the plugin.
 - **Right after a broker starts**, `/api/nodes` does not report enabled plugins for a few seconds.
   Capabilities then show as _unknown_; refresh once the broker is fully up.
 - **Shovels that are still connecting may be missing from the shovel status list** for several

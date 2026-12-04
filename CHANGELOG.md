@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.26.2 – 2026-12-04
+
+- Desktop: the macOS installers build again without a signing certificate (the 0.26.1 release
+  stopped there and published nothing); pull requests now take the release's signing path, so
+  such a failure shows up before a tag.
+- Topology loads on brokers without `rabbitmq_federation_management` again: the broker answers
+  the vhost's federation links with 400 instead of 404 there, and the graph failed with
+  _Bad request_.
+
 ## 0.26.1 – 2026-12-04
 
 - Security: editing or testing a connection keeps its saved password or token only while the

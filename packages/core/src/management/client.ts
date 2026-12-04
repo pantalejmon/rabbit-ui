@@ -333,7 +333,13 @@ export class ManagementClient {
 
   /** Requires `rabbitmq_federation_management` and the `monitoring` tag. */
   federationLinks(vhost?: string, signal?: AbortSignal) {
-    return this.get<FederationLink[]>(this.scoped('federation-links', vhost), undefined, signal);
+    return this.get<FederationLink[]>(
+      this.scoped('federation-links', vhost),
+      undefined,
+      signal,
+    ).catch((e: unknown) => {
+      throw missingRouteAsNotFound(e);
+    });
   }
 
   /** Restarts one federation link; `id` and `node` come from its `federationLinks` entry. */
@@ -545,4 +551,27 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
       { once: true },
     );
   });
+}
+
+/**
+ * Without the plugin that serves it, a path with a vhost segment (`/federation-links/%2F`) is
+ * answered 400 with an empty body, not 404 (3.12 to 4.x, docs/compatibility.md).
+ */
+function missingRouteAsNotFound(e: unknown): unknown {
+  if (
+    isManagementApiError(e) &&
+    e.kind === 'bad_request' &&
+    e.brokerError === undefined &&
+    e.brokerReason === undefined
+  ) {
+    return new ManagementApiError({
+      kind: 'not_found',
+      message: 'Not available – the plugin serving this endpoint is not enabled',
+      status: e.status,
+      method: e.method,
+      path: e.path,
+      cause: e,
+    });
+  }
+  return e;
 }

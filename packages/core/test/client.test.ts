@@ -86,6 +86,24 @@ describe('ManagementClient', () => {
     });
   });
 
+  it('reports federation links of a vhost as not found without the plugin, not as a bad request', async () => {
+    // the broker's answer to an unknown path with a vhost segment: 400, empty body
+    const fetch = vi.fn<FetchLike>(async () => new Response(null, { status: 400 }));
+    const err = await client(fetch)
+      .federationLinks('/')
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ManagementApiError);
+    expect(err).toMatchObject({ kind: 'not_found', status: 400 });
+  });
+
+  it('keeps a bad request with a reason as a bad request', async () => {
+    const fetch = vi.fn<FetchLike>(async () => json(400, { error: 'bad_request', reason: 'x' }));
+    const err = await client(fetch)
+      .federationLinks('/')
+      .catch((e: unknown) => e);
+    expect(err).toMatchObject({ kind: 'bad_request', brokerReason: 'x' });
+  });
+
   it('collects pages until page_count', async () => {
     const c = client(vi.fn<FetchLike>());
     const pages = [
