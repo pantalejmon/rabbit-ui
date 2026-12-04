@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.15.1 – 2026-12-04
+
+- Integration tests: wait long enough for a retrying shovel's status on RabbitMQ 4.0, which
+  lists such a shovel only while it tries to connect; `docs/compatibility.md` says how 4.0
+  behaves.
+
 ## 0.15.0 – 2026-12-04
 
 - Desktop installers (#56): a `v*` tag builds a universal macOS dmg, a Windows installer, a Linux
