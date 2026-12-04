@@ -26,6 +26,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // the desktop app colours its window buttons by it (docs/desktop.md#window)
+    themeColorMeta().content = getComputedStyle(document.documentElement)
+      .getPropertyValue('--surface-1')
+      .trim();
   }, [theme]);
 
   const value = useMemo(
@@ -33,6 +37,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [theme, setTheme, pollMs, setPollMs, railCollapsed, setRailCollapsed],
   );
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+}
+
+function themeColorMeta(): HTMLMetaElement {
+  const existing = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (existing) {
+    return existing;
+  }
+  const meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  document.head.append(meta);
+  return meta;
 }
 
 export function useSettings(): Settings {

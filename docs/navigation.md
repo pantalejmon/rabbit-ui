@@ -4,7 +4,7 @@ How to get around without the mouse: the command palette and the keyboard shortc
 
 ## Command palette
 
-`Ctrl+K` (`Cmd+K` on macOS), or the _Go to_ button in the top bar, opens a search over everything
+`Ctrl+K` (`Cmd+K` on macOS), or the search box in the middle of the top bar, opens a search over everything
 you can jump to or do from where you are:
 
 | Group         | What it lists                                                 | Where it goes                                  |

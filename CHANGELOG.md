@@ -2,6 +2,14 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.27.0 – 2026-12-04
+
+- Desktop: the window has no system title bar and, outside macOS, no menu – the app's top bar is
+  the title bar, with window buttons in the theme's colours (on Linux drawn by the app, full
+  size, as Electron's are a narrow fixed width there); the reload,
+  zoom, full-screen and developer-tools shortcuts stay. The top bar has a search box in the
+  middle, as in VS Code, which opens the command palette (in the browser too).
+
 ## 0.26.2 – 2026-12-04
 
 - Desktop: the macOS installers build again without a signing certificate (the 0.26.1 release

@@ -11,6 +11,7 @@ import { Dropdown } from '@platform/ui/Dropdown';
 import { DEFAULT_SECTION, sectionHref } from './navigation';
 import { PALETTE_MODIFIER } from './palette/usePaletteShortcut';
 import { useSettings } from './settings';
+import { WindowControls } from './WindowControls';
 import { useCurrent } from './useCurrent';
 
 export function Topbar({
@@ -24,36 +25,41 @@ export function Topbar({
   const readOnly = meta.data?.readOnly || current?.readOnly;
   return (
     <header className="topbar">
-      <ConnectionSwitcher current={current} />
-      {current && (
-        <>
-          <div className="topbar__divider" />
-          <VhostSwitcher connId={current.id} />
-        </>
-      )}
-      <div className="topbar__spacer" />
-      {readOnly && (
-        <Badge
-          tone="warn"
-          title={
-            meta.data?.readOnly
-              ? 'This rabbit-ui server is read-only'
-              : 'This connection is read-only'
-          }
-        >
-          <Lock size={12} /> Read-only
-        </Badge>
-      )}
+      <div className="topbar__start">
+        <ConnectionSwitcher current={current} />
+        {current && (
+          <>
+            <div className="topbar__divider" />
+            <VhostSwitcher connId={current.id} />
+          </>
+        )}
+      </div>
       <button
-        className="btn btn--ghost btn--sm palette-trigger"
+        className="topbar__search"
         onClick={onOpenPalette}
         title="Jump to a queue, exchange, shovel, page, connection or vhost"
       >
-        <Search /> Go to
+        <Search size={14} aria-hidden />
+        <span className="topbar__search-text">Go to a queue, exchange, shovel or page</span>
         <kbd>{PALETTE_MODIFIER} K</kbd>
       </button>
-      <UserMenu />
-      <ThemeToggle />
+      <div className="topbar__end">
+        {readOnly && (
+          <Badge
+            tone="warn"
+            title={
+              meta.data?.readOnly
+                ? 'This rabbit-ui server is read-only'
+                : 'This connection is read-only'
+            }
+          >
+            <Lock size={12} /> Read-only
+          </Badge>
+        )}
+        <UserMenu />
+        <ThemeToggle />
+        <WindowControls />
+      </div>
     </header>
   );
 }

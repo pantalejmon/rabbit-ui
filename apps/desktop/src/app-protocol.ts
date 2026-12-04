@@ -1,7 +1,13 @@
-import { net, protocol, type Session } from 'electron';
+import { net, protocol, type BrowserWindow, type Session } from 'electron';
 import { withSecurityHeaders } from './content-security.js';
 import type { EmbeddedServer } from './embedded-server.js';
 import { APP_SCHEME, serverUrl } from './navigation.js';
+import {
+  uiDrawsWindowControls,
+  windowControlsRequest,
+  type WindowCommand,
+  type WindowControlsState,
+} from './window-controls.js';
 
 /** Must run before the app is ready: the scheme behaves like https (storage, fetch, streams). */
 export function registerAppScheme(): void {
@@ -17,8 +23,16 @@ export function registerAppScheme(): void {
  * Answers the window's `rabbit-ui://app/…` requests from the embedded server, adding the token
  * on the way: the page never sees it, so nothing in the page can leak it.
  */
-export function serveAppScheme(session: Session, server: EmbeddedServer): void {
+export function serveAppScheme(
+  session: Session,
+  server: EmbeddedServer,
+  mainWindow: () => BrowserWindow | undefined,
+): void {
   session.protocol.handle(APP_SCHEME, async (request) => {
+    const windowRequest = windowControlsRequest(new URL(request.url).pathname, request.method);
+    if (windowRequest) {
+      return withSecurityHeaders(answerWindowRequest(windowRequest, mainWindow()));
+    }
     const target = serverUrl(request.url, server.origin);
     if (!target) {
       return new Response('Not found', { status: 404 });
@@ -38,4 +52,41 @@ export function serveAppScheme(session: Session, server: EmbeddedServer): void {
     } as RequestInit);
     return withSecurityHeaders(response);
   });
+}
+
+/** The window buttons the UI draws itself (window-controls.ts). */
+function answerWindowRequest(
+  request: NonNullable<ReturnType<typeof windowControlsRequest>>,
+  window: BrowserWindow | undefined,
+): Response {
+  if (request.kind === 'invalid' || !window) {
+    return new Response('Not found', { status: 404 });
+  }
+  if (request.kind === 'state') {
+    const state: WindowControlsState = {
+      controls: uiDrawsWindowControls(process.platform),
+      maximized: window.isMaximized(),
+    };
+    return Response.json(state, { headers: { 'cache-control': 'no-store' } });
+  }
+  perform(window, request.command);
+  return new Response(null, { status: 204 });
+}
+
+function perform(window: BrowserWindow, command: WindowCommand): void {
+  switch (command) {
+    case 'minimize':
+      window.minimize();
+      return;
+    case 'toggle-maximize':
+      if (window.isMaximized()) {
+        window.unmaximize();
+      } else {
+        window.maximize();
+      }
+      return;
+    case 'close':
+      window.close();
+      return;
+  }
 }
