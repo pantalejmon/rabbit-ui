@@ -4,12 +4,19 @@ import type {
   ConnectionSummary,
   TestConnectionResult,
 } from '@rabbit-ui/core/connections/contract';
+import {
+  CONNECTIONS_FILE_FORMAT,
+  CONNECTIONS_FILE_VERSION,
+  type ConnectionsFile,
+  type ImportConnectionsResult,
+} from '@rabbit-ui/core/connections/transfer';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { toProblem } from '../../platform/http/problem.js';
 import { parse } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { ConnectionRegistry } from './connection-registry.js';
+import { portableConnection } from './connection-transfer.js';
 
 const connectionInput = z.object({
   id: z.string().optional(),
@@ -40,6 +47,16 @@ const connectionInput = z.object({
 
 const parseInput = (body: unknown) => parse(connectionInput, body) as ConnectionInput;
 
+/** Connections, at most, in one import. */
+const MAX_IMPORT_CONNECTIONS = 500;
+
+const connectionsFile = z.object({
+  format: z.literal(CONNECTIONS_FILE_FORMAT, 'This is not a rabbit-ui connections file'),
+  version: z.literal(CONNECTIONS_FILE_VERSION, 'This connections file needs a newer rabbit-ui'),
+  exportedAt: z.string().max(64).optional(),
+  connections: z.array(connectionInput).max(MAX_IMPORT_CONNECTIONS),
+});
+
 export function registerConnectionRoutes(
   app: FastifyInstance,
   registry: ConnectionRegistry,
@@ -69,6 +86,23 @@ export function registerConnectionRoutes(
     assertMayEdit(req);
     await registry.remove(req.params.id);
     reply.code(204);
+  });
+
+  /** Every connection without its secrets (docs/configuration.md#import-and-export). */
+  app.get('/api/connections/export', async (req): Promise<ConnectionsFile> => {
+    assertMayEdit(req);
+    return {
+      format: CONNECTIONS_FILE_FORMAT,
+      version: CONNECTIONS_FILE_VERSION,
+      exportedAt: new Date().toISOString(),
+      connections: registry.configs().map(portableConnection),
+    };
+  });
+
+  app.post('/api/connections/import', async (req): Promise<ImportConnectionsResult> => {
+    assertMayEdit(req);
+    const file = parse(connectionsFile, req.body);
+    return registry.importConnections(file.connections as ConnectionInput[]);
   });
 
   /** Tests unsaved settings. Always 200 – the result says whether it worked. */

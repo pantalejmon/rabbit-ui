@@ -107,7 +107,8 @@ and the integration tests against RabbitMQ 3.13 and every 4.x line.
 - **UI** (`packages/ui`): React 19, Vite, TanStack Query, wouter, React Flow 13 (`@xyflow/react`) + ELK (in a web
   worker), lucide icons, plain CSS with design tokens.
 - **Desktop** (`apps/desktop`): Electron, main process only (no preload) – embeds the server, serves the UI over
-  its own scheme. Imports the server through its `exports` (`@rabbit-ui/server/app`, `/config`, `/version`).
+  its own scheme. Imports the server through its `exports` (`@rabbit-ui/server/app`, `/config`, `/version`,
+  `/connection-store`).
 - **Tests**: Vitest everywhere; Playwright for screenshots and end-to-end checks.
 
 ## Source Tree Layout

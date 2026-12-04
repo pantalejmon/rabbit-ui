@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { userInfo } from 'node:os';
 import { buildApp } from '@rabbit-ui/server/app';
 import { desktopConfig, LOOPBACK_HOST } from './desktop-config.js';
+import { keychainVault } from './keychain-vault.js';
 
 const TOKEN_BYTES = 32;
 const UNKNOWN_USER = 'desktop';
@@ -27,7 +28,7 @@ function osUser(): string {
 export async function startEmbeddedServer(dataDir: string): Promise<EmbeddedServer> {
   const token = randomBytes(TOKEN_BYTES).toString('base64url');
   const config = desktopConfig({ dataDir, token, user: osUser() });
-  const server = await buildApp({ config });
+  const server = await buildApp({ config, connectionVault: await keychainVault() });
   await server.listen({ host: LOOPBACK_HOST, port: config.server.port });
   const { port } = server.server.address() as AddressInfo;
   return {

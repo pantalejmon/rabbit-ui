@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,7 @@ const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
 const LISTENING = /Server listening at (http:\/\/127\.0\.0\.1:\d+)/;
 
 let app: ElectronApplication;
+let dataDir: string;
 let page: Page;
 let serverOrigin: string;
 const consoleErrors: string[] = [];
@@ -25,7 +26,7 @@ async function captureExternalLinks(): Promise<void> {
 const externalLinks = () => app.evaluate(() => (globalThis as { opened?: string[] }).opened ?? []);
 
 beforeAll(async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'rabbit-ui-desktop-e2e-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'rabbit-ui-desktop-e2e-'));
   app = await _electron.launch({
     // --no-sandbox: CI containers have no user namespaces for Chromium's OS sandbox; the
     // renderer is still sandboxed by Electron (no Node, context isolation)
@@ -124,5 +125,39 @@ describe('desktop app', () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(await externalLinks()).not.toContainEqual(expect.stringContaining('file:'));
     expect(page.url()).toMatch(/^rabbit-ui:\/\/app\//);
+  });
+  it('says when saved passwords cannot be encrypted', async () => {
+    const backend = await app.evaluate(({ safeStorage }) =>
+      safeStorage.getSelectedStorageBackend(),
+    );
+    await page.goto('rabbit-ui://app/connections');
+    const notice = page.getByText('Saved passwords are not encrypted');
+    // CI has no keyring: Chromium's built-in key would protect nothing, so the file stays plain
+    expect(backend).toBe('basic_text');
+    await expect.poll(() => notice.count()).toBe(1);
+  });
+
+  it('imports connections from an export file and exports them without secrets', async () => {
+    const exported = await page.evaluate(() =>
+      fetch('/api/connections/export').then((r) => r.json() as Promise<{ connections: unknown[] }>),
+    );
+    expect(exported.connections).toHaveLength(1);
+    const file = join(dataDir, 'import.json');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...exported,
+        connections: [
+          {
+            name: 'Imported broker',
+            managementUrl: 'http://127.0.0.1:9',
+            auth: { type: 'basic', username: 'ops' },
+          },
+        ],
+      }),
+    );
+    await page.locator('input[type=file]').setInputFiles(file);
+    await expect.poll(() => page.getByText('Imported 1 connection').count()).toBe(1);
+    await expect.poll(() => page.getByText('Imported broker').count()).toBeGreaterThan(0);
   });
 });

@@ -71,6 +71,45 @@ Without a config file, one connection can be defined entirely from the environme
 | `RABBIT_UI_ENVIRONMENT`            | `dev`, `prod`, …          |
 | `RABBIT_UI_CONNECTION_READ_ONLY`   | `true` / `false`          |
 
+## Import and export
+
+Administrators move connections between rabbit-ui installations – a server and a desktop app, two
+laptops – with **Export** and **Import** on the Connections page
+(`GET /api/connections/export`, `POST /api/connections/import`).
+
+- **No secrets leave.** The file holds names, URLs, environments, colours, read-only flags,
+  usernames and the CA file and `insecureSkipVerify` of TLS settings. Passwords, tokens,
+  credentials written into a URL (`https://user:pass@…`) and client certificates and keys are
+  left out. After an import, edit each new connection to give it its password or token.
+- **Connections from the config file are exported too**, so a server's fixed list can seed a
+  desktop app – without the secrets the config file reads from the environment.
+- **Nothing is overwritten.** An imported connection whose id exists already is skipped, as is
+  one that is invalid; the page lists what was skipped and why. Imported connections are saved
+  like those added in the UI (`dataDir`).
+- **Bounds.** At most 500 connections per file and 5 MB in the UI; a file of another format or a
+  newer version is refused with a message saying so.
+- With authentication both need the `admin` role; import also needs
+  `server.allowConnectionEdit`.
+
+The file is JSON:
+
+```json
+{
+  "format": "rabbit-ui/connections",
+  "version": 1,
+  "exportedAt": "2026-12-04T08:00:00.000Z",
+  "connections": [
+    {
+      "id": "prod-eu",
+      "name": "Production EU",
+      "managementUrl": "https://rabbitmq.example.com",
+      "environment": "prod",
+      "auth": { "type": "basic", "username": "rabbit-ui" }
+    }
+  ]
+}
+```
+
 ## Docker
 
 The image is published to GHCR for `linux/amd64` and `linux/arm64`: `edge` follows `main`, and a

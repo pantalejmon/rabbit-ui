@@ -178,4 +178,8 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   the userinfo endpoint.
 - Connections added in the UI are stored in `<dataDir>/connections.json` with file mode `0600`,
   in plain text. Prefer config-file connections with secrets from environment variables or files
-  for shared deployments.
+  for shared deployments. The desktop app encrypts that file with the operating system's
+  keychain – except on Linux without GNOME Keyring or KWallet, where it stays plain and the
+  Connections page warns ([desktop.md](desktop.md#saved-connections)).
+- Connection exports hold no passwords, tokens, URL credentials or client certificates; each
+  imported connection needs its secret again ([configuration.md](configuration.md#import-and-export)).

@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAuditRoutes } from './modules/audit/audit.routes.js';
 import { BrokerPasswordCheck } from './modules/connections/broker-password-check.js';
 import { ConnectionRegistry } from './modules/connections/connection-registry.js';
+import type { SecretVault } from './modules/connections/connection-store.js';
 import { registerConnectionRoutes } from './modules/connections/connections.routes.js';
 import { DefinitionsService } from './modules/definitions/definitions.service.js';
 import { registerDefinitionsRoutes } from './modules/definitions/definitions.routes.js';
@@ -37,6 +38,8 @@ export interface BuildAppOptions {
   /** Override the logger (tests pass `false`). */
   logger?: boolean | object;
   hub?: Partial<HubOptions>;
+  /** Encrypts saved connections – the desktop app passes the OS keychain (docs/desktop.md). */
+  connectionVault?: SecretVault;
 }
 
 /** Wires platform and modules together. Everything else lives in the modules. */
@@ -58,7 +61,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     // Connections saved in the UI hold passwords; with broker sign-in nobody may borrow them.
     dataDir: config.auth.mode === 'rabbitmq' ? undefined : config.server.dataDir,
     allowEdit: config.server.allowConnectionEdit,
+    vault: options.connectionVault,
   });
+  await registry.loadSaved();
+  if (registry.unreadableFile) {
+    app.log.error(
+      { movedTo: registry.unreadableFile },
+      'saved connections could not be read (encrypted with another keychain, or damaged); ' +
+        'moved aside, starting without them',
+    );
+  }
   const audit = new AuditLog({ log: app.log, file: config.server.auditFile });
   const guard = new WriteGuard({
     serverReadOnly: config.server.readOnly,
@@ -88,6 +100,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     readOnly: config.server.readOnly,
     allowConnectionEdit: config.server.allowConnectionEdit,
     persistentConnections: registry.persistent,
+    ...(registry.secretStorage && { secretStorage: registry.secretStorage }),
+    ...(registry.unreadableFile && { unreadableConnectionsFile: registry.unreadableFile }),
   }));
 
   registerConnectionRoutes(app, registry, guard);

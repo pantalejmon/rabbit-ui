@@ -43,8 +43,8 @@ The app keeps its data in the platform's user data directory:
 | macOS    | `~/Library/Application Support/rabbit-ui` |
 | Windows  | `%APPDATA%\rabbit-ui`                     |
 
-- Connections added in the UI are saved there (`connections.json`, mode `0600`) – as with the
-  server's `dataDir`. Encrypting their passwords with the operating system's keychain is #55.
+- Connections added or imported in the UI are saved there in `connections.json`, encrypted
+  with the operating system's keychain ([below](#saved-connections)).
 - An optional `rabbit-ui.config.yaml` there is read like the server's config file
   ([configuration.md](configuration.md)), as are the `RABBIT_UI_*` variables
   (`RABBIT_UI_CONFIG` names another file; the quick-start connection works). The app decides
@@ -58,6 +58,32 @@ The app keeps its data in the platform's user data directory:
 
 An invalid config file stops the start with a dialog that says what to fix. The server's log
 goes to the app's standard output.
+
+## Saved connections
+
+The app encrypts `connections.json` with Electron's `safeStorage`, which keeps its key in the
+operating system's keychain: the macOS Keychain, Windows DPAPI, and on Linux GNOME Keyring
+(libsecret) or KWallet. The whole list is encrypted – passwords and tokens, but also URLs that
+carry credentials – and the file records which keychain sealed it.
+
+- **No keychain.** On Linux without a running keyring (a bare window manager, a server without a
+  desktop) Electron would only obfuscate the data, so the app does not pretend: the file stays
+  plain JSON with mode `0600`, and the Connections page says _Saved passwords are not
+  encrypted_. Installing and unlocking GNOME Keyring or KWallet and restarting the app turns
+  encryption on.
+- **Upgrades.** A plain file – saved before encryption, or while no keychain was there – is
+  encrypted the first time the app starts with a keychain. When the keychain rotates its key,
+  the file is encrypted again with the new one.
+- **A file that cannot be read** – copied from another machine or user, its keychain entry
+  deleted, damaged – is not overwritten. The app renames it to
+  `connections.unreadable-<time>.json` next to it, starts with no saved connections and says so
+  on the Connections page. Copying the file back where its keychain is restores the
+  connections.
+- To move connections to another machine use [export and import](configuration.md#import-and-export):
+  the file holds no secrets, so each connection needs its password again.
+
+The server (`rabbit-ui` without the app) has no keychain: its `dataDir/connections.json` is
+plain JSON with mode `0600`, as before.
 
 ## Security
 
@@ -87,12 +113,16 @@ macOS apps do; elsewhere closing the window quits.
   URL mapping, the security headers, restoring the window state, the server config.
 - `pnpm --filter @rabbit-ui/desktop test:e2e` – starts the built app with Playwright and checks
   that the UI loads signed in from `rabbit-ui://app`, the page has no Node, the CSP holds, the
-  server refuses requests without the token, and links leave for the system browser. Needs
+  server refuses requests without the token, links leave for the system browser, the page warns
+  when saved passwords cannot be encrypted, and an export imports again without secrets. Needs
   `pnpm build` first; on Linux without a display run it under `xvfb-run -a`. CI does both.
 
 ## Limitations
 
 - No installers or auto-update yet (#56); run it from a checkout.
-- Saved connection passwords are protected by file permissions only until #55.
+- On Linux without GNOME Keyring or KWallet, saved passwords are protected by file permissions
+  only ([saved connections](#saved-connections)).
+- Encryption with a real keychain is not covered by CI: the Linux runners have none, so the
+  tests use a stand-in vault for the file handling and check the warning without a keychain.
 - Developer tools are available from the View menu. They show requests without the token – it
   is added outside the page – but they do show broker data, as a browser's would.

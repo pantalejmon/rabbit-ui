@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { chmod, mkdir, rename, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { ManagementClient } from '@rabbit-ui/core/management/client';
 import { detectCapabilities, type Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
 import type { ConnectionInput, ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
 import { brokerScope, type BrokerLogin, type Caller } from '../../platform/auth/caller.js';
@@ -13,6 +11,7 @@ import {
   type ConnectionConfig,
 } from '../../platform/config/config.js';
 import { AppError } from '../../platform/http/app-error.js';
+import { ConnectionStore, type SecretVault } from './connection-store.js';
 import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
 import { createClient } from './management-client-factory.js';
 
@@ -49,32 +48,64 @@ function remember<V>(cache: Map<string, V>, key: string, value: V): V {
   return value;
 }
 
+export interface RegistryOptions {
+  /** Where connections added in the UI are saved; in memory only when unset. */
+  dataDir?: string | undefined;
+  allowEdit: boolean;
+  /** Encrypts the saved connections (the desktop app's keychain). */
+  vault?: SecretVault | undefined;
+}
+
 /**
- * Holds broker connections. Entries from the config file are immutable;
- * entries added in the UI are kept in memory and, when `dataDir` is set,
- * persisted to `<dataDir>/connections.json` (mode 0600 – it holds passwords).
+ * Holds broker connections. Entries from the config file are immutable; entries added in the UI
+ * are kept in memory and, when `dataDir` is set, saved there (`ConnectionStore`).
  */
 export class ConnectionRegistry {
   private readonly entries = new Map<string, Entry>();
-  private readonly file: string | undefined;
+  private readonly store: ConnectionStore | undefined;
+  private unreadable: string | undefined;
 
   constructor(
     configConnections: ConnectionConfig[],
-    private readonly options: { dataDir?: string | undefined; allowEdit: boolean },
+    private readonly options: RegistryOptions,
   ) {
     for (const c of configConnections) {
       this.entries.set(c.id, newEntry(c, 'config'));
     }
-    this.file = options.dataDir ? join(options.dataDir, 'connections.json') : undefined;
-    for (const c of this.loadUserConnections()) {
+    this.store = options.dataDir ? new ConnectionStore(options.dataDir, options.vault) : undefined;
+  }
+
+  /** Adds the connections saved in the UI earlier; once, before the server starts. */
+  async loadSaved(): Promise<void> {
+    const stored = await this.store?.load();
+    this.unreadable = stored?.unreadableFile;
+    for (const c of stored?.connections ?? []) {
       if (!this.entries.has(c.id)) {
         this.entries.set(c.id, newEntry(c, 'user'));
       }
     }
   }
 
+  /** Set when the saved connections could not be read at start (docs/desktop.md). */
+  get unreadableFile(): string | undefined {
+    return this.unreadable;
+  }
+
   get persistent(): boolean {
-    return this.file !== undefined;
+    return this.store !== undefined;
+  }
+
+  /** How saved connections keep their secrets; `undefined` when nothing is saved. */
+  get secretStorage(): 'keychain' | 'file' | undefined {
+    if (!this.store) {
+      return undefined;
+    }
+    return this.store.encrypted ? 'keychain' : 'file';
+  }
+
+  /** Every connection, as it goes into an export file. */
+  configs(): ConnectionConfig[] {
+    return [...this.entries.values()].map((e) => e.config);
   }
 
   list(): ConnectionSummary[] {
@@ -239,6 +270,36 @@ export class ConnectionRegistry {
     await this.save();
   }
 
+  /**
+   * Adds connections from an export file. One whose id is taken, or that is not valid, is
+   * skipped with the reason; the others are saved together.
+   */
+  async importConnections(inputs: readonly ConnectionInput[]): Promise<ImportConnectionsResult> {
+    this.assertEditable();
+    const result: ImportConnectionsResult = { added: [], skipped: [] };
+    for (const input of inputs) {
+      const id = input.id ?? slugify(input.name);
+      if (this.entries.has(id)) {
+        result.skipped.push({ name: input.name, reason: `a connection "${id}" exists already` });
+        continue;
+      }
+      try {
+        const config = this.resolveInput({ ...input, id });
+        this.entries.set(id, newEntry(config, 'user'));
+        result.added.push(config.name);
+      } catch (e) {
+        if (!(e instanceof AppError)) {
+          throw e;
+        }
+        result.skipped.push({ name: input.name, reason: e.message });
+      }
+    }
+    if (result.added.length > 0) {
+      await this.save();
+    }
+    return result;
+  }
+
   private entry(id: string): Entry {
     const e = this.entries.get(id);
     if (!e) {
@@ -261,35 +322,10 @@ export class ConnectionRegistry {
     return id;
   }
 
-  private loadUserConnections(): ConnectionConfig[] {
-    if (!this.file) {
-      return [];
-    }
-    let text: string;
-    try {
-      text = readFileSync(this.file, 'utf8');
-    } catch {
-      return [];
-    }
-    const list = JSON.parse(text) as unknown[];
-    return list.flatMap((raw) => {
-      const r = connectionConfigSchema.safeParse(raw);
-      return r.success && r.data.id ? [{ ...r.data, id: r.data.id }] : [];
-    });
-  }
-
-  private async save() {
-    if (!this.file || !this.options.dataDir) {
-      return;
-    }
-    const users = [...this.entries.values()]
-      .filter((e) => e.source === 'user')
-      .map((e) => e.config);
-    await mkdir(this.options.dataDir, { recursive: true });
-    const tmp = `${this.file}.tmp`;
-    await writeFile(tmp, JSON.stringify(users, null, 2), { mode: 0o600 });
-    await rename(tmp, this.file);
-    await chmod(this.file, 0o600);
+  private async save(): Promise<void> {
+    await this.store?.save(
+      [...this.entries.values()].filter((e) => e.source === 'user').map((e) => e.config),
+    );
   }
 }
 

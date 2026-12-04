@@ -64,4 +64,14 @@ export interface AppMeta {
   allowConnectionEdit: boolean;
   /** Whether UI-added connections survive a restart. */
   persistentConnections: boolean;
+  /**
+   * How saved connections keep their passwords: encrypted with the operating system's keychain
+   * (desktop app), or in a file only the server's user may read. Absent when nothing is saved.
+   */
+  secretStorage?: 'keychain' | 'file';
+  /**
+   * The saved connections could not be read at start – encrypted with another keychain, or
+   * damaged – and were moved aside under this name in the data directory.
+   */
+  unreadableConnectionsFile?: string;
 }
