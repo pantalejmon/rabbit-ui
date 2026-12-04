@@ -51,7 +51,61 @@ Edit mode is switched on in the topology toolbar (only on writable connections).
   be a binding source, as in RabbitMQ. Outside edit mode the cards show no connection dots.
 - **Edit a binding** – _Edit binding_ in the binding's side panel (clicking its label selects
   it); it needs the right to create and to delete bindings. See [Bindings](#bindings).
+- **Edit a queue or exchange** – _Edit queue_ / _Edit exchange_ in the node's side panel. See
+  [Editing queues and exchanges](#editing-queues-and-exchanges).
 - **Unbind, purge, delete** – in the node's or edge's side panel (danger zone).
+
+### Editing queues and exchanges
+
+RabbitMQ fixes an object's type, durability and arguments when it is declared; changing them
+means declaring it again. The drawer is the create form filled with the current settings, the
+name included (a new name renames), and lists what saving will do. The server
+(`RecreateService`, `POST /api/connections/:id/{queues,exchanges}/:vhost/:name/edit`) checks
+everything before the first write – the rights for every step, the form, that a new name is
+free – then runs the steps in the background; the drawer follows `GET …/edits/:job`. Each step is
+a write through `WriteGuard` with its own audit line. The plan is pure
+(`packages/core/src/topology/recreate.ts`):
+
+- **Queue, same name** – a temporary queue `<name>.rabbit-ui-edit-<time>` with the new settings
+  gets the bindings, the old queue loses them, its messages move over, it is deleted and
+  declared again with the new settings, and the same happens back. A queue is always bound
+  before the one it replaces is unbound, so a message may reach both for a moment (at least
+  once) but never neither.
+- **Queue, new name** – the same once, into the new queue.
+- **Exchange, same name** – delete, declare again, make its bindings again both ways (to queues
+  and exchanges, and from other exchanges). While it does not exist, publishing to it fails
+  with a channel error and messages routed to it are dropped.
+- **Exchange, new name** – declare the new one, bind it like the old one, delete the old one.
+
+Refused before any write: built-in exchanges, exclusive queues, streams (their messages cannot be
+moved out), and **queues with consumers**. A consumer keeps the messages it has not acknowledged
+– with an unlimited prefetch, all of them – and they would go with the queue; on a test broker
+1000 messages were lost that way. Before each queue is deleted the server checks again that it
+has no consumer, so an application that subscribes during the edit stops the edit instead.
+
+The drawer warns about what an edit cannot carry over: messages published straight to a queue's
+name (the default exchange) between deleting and declaring it again, applications that declare
+the object with the old settings (`PRECONDITION_FAILED` afterwards), and – for a new name –
+everything that still names the old one: producers, consumers, policies matching by name,
+dead-letter and alternate-exchange settings, shovels and federation links (listed from the
+graph).
+
+#### Moving messages
+
+- **Over AMQP** when the connection has an AMQP URL: batches of 200 are taken with
+  `basic.get`, published to the new queue through the default exchange with publisher confirms
+  and `mandatory`, and acknowledged only once all are confirmed – a failure leaves them in the
+  old queue. Properties and headers are kept; a `user_id` other than the connection's user is
+  dropped (the broker would refuse it). Counts and consumers are read exactly with
+  `queue.declare` (passive).
+- **By a shovel** otherwise, when the shovel plugin is enabled – as the Move tool does
+  ([messages.md](messages.md#move-and-replay)); the Management API's counts lag by a statistics
+  interval, so each check waits for it.
+- **Neither**: only an empty queue can be edited.
+
+Moving repeats while messages keep arriving (up to 5 rounds). Edits live in server memory: a
+restart forgets them (a temporary queue left behind is named after the edit), and with several
+replicas the progress is on the replica that started it ([kubernetes.md](kubernetes.md)).
 
 ### Bindings
 
@@ -178,12 +232,13 @@ Definitions page, which previews it once more against the broker.
 
 ## Code map
 
-| Concern                            | Where                                                      |
-| ---------------------------------- | ---------------------------------------------------------- |
-| Validation, typed confirmation     | `packages/core/src/topology/object-validation.ts`          |
-| Policy keys, matching, preview     | `packages/core/src/policies/`                              |
-| Definitions diff, compare          | `packages/core/src/definitions/`                           |
-| Write guard                        | `apps/server/src/platform/write-guard.ts`                  |
-| Object, policy, definitions routes | `apps/server/src/modules/{topology,policies,definitions}/` |
-| Topology editing UI                | `packages/ui/src/modules/topology/editing/`                |
-| Policies, definitions UI           | `packages/ui/src/modules/{policies,definitions}/`          |
+| Concern                            | Where                                                                                     |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| Validation, typed confirmation     | `packages/core/src/topology/object-validation.ts`                                         |
+| Policy keys, matching, preview     | `packages/core/src/policies/`                                                             |
+| Definitions diff, compare          | `packages/core/src/definitions/`                                                          |
+| Write guard                        | `apps/server/src/platform/write-guard.ts`                                                 |
+| Object, policy, definitions routes | `apps/server/src/modules/{topology,policies,definitions}/`                                |
+| Queue and exchange edits           | `packages/core/src/topology/recreate.ts`, `apps/server/src/modules/topology/recreate*.ts` |
+| Topology editing UI                | `packages/ui/src/modules/topology/editing/`                                               |
+| Policies, definitions UI           | `packages/ui/src/modules/{policies,definitions}/`                                         |

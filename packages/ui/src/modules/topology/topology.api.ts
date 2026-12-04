@@ -1,5 +1,6 @@
 import type { Arguments } from '@rabbit-ui/core/management/resources';
 import type { ClientLayer } from '@rabbit-ui/core/topology/clients';
+import type { RecreateJob } from '@rabbit-ui/core/topology/recreate';
 import { connectionPath, query, request } from '@platform/api/http';
 
 export interface ExchangeDraft {
@@ -67,6 +68,21 @@ export const topologyApi = {
       routingKey,
       arguments: args,
     }),
+  /** Starts an edit that declares the queue again (docs/editing.md); follow it with `editJob`. */
+  editQueue: (
+    connId: string,
+    vhost: string,
+    name: string,
+    edit: { name: string; draft: QueueDraft },
+  ) => request<RecreateJob>('POST', `${object(connId, 'queues', vhost, name)}/edit`, edit),
+  editExchange: (
+    connId: string,
+    vhost: string,
+    name: string,
+    edit: { name: string; draft: ExchangeDraft },
+  ) => request<RecreateJob>('POST', `${object(connId, 'exchanges', vhost, name)}/edit`, edit),
+  editJob: (connId: string, id: string) =>
+    request<RecreateJob>('GET', `${connectionPath(connId)}/edits/${encodeURIComponent(id)}`),
   deleteBinding: (connId: string, ref: BindingRef, propertiesKey: string) =>
     request<void>(
       'DELETE',

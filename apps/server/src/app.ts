@@ -22,6 +22,10 @@ import { ShovelService } from './modules/shovels/shovel.service.js';
 import { registerShovelRoutes } from './modules/shovels/shovels.routes.js';
 import { ObjectEditService } from './modules/topology/object-edit.service.js';
 import { registerObjectEditRoutes } from './modules/topology/object-edit.routes.js';
+import { RecreateJobs } from './modules/topology/recreate-jobs.js';
+import { RecreateRunner } from './modules/topology/recreate-runner.js';
+import { registerRecreateRoutes } from './modules/topology/recreate.routes.js';
+import { RecreateService } from './modules/topology/recreate.service.js';
 import { TopologyHub, type HubOptions } from './modules/topology/topology-hub.js';
 import { registerTopologyRoutes } from './modules/topology/topology.routes.js';
 import { AuditLog } from './platform/audit-log.js';
@@ -113,7 +117,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerConnectionRoutes(app, registry, guard, discovery);
   registerOverviewRoutes(app, registry);
   registerTopologyRoutes(app, registry, hub);
-  registerObjectEditRoutes(app, new ObjectEditService(registry, guard));
+  const objects = new ObjectEditService(registry, guard);
+  registerObjectEditRoutes(app, objects);
+  registerRecreateRoutes(
+    app,
+    new RecreateService(
+      registry,
+      guard,
+      new RecreateRunner(registry, guard, objects),
+      new RecreateJobs(),
+    ),
+  );
   registerShovelRoutes(app, new ShovelService(registry, guard));
   registerFederationRoutes(app, new FederationService(registry, guard));
   registerPolicyRoutes(app, new PolicyService(registry, guard));

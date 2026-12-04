@@ -4,6 +4,7 @@ import {
   type TopologyEdge,
   type TopologyNode,
 } from '@rabbit-ui/core/topology/model';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import {
   bindingKey,
   managedKey,
@@ -46,6 +47,39 @@ const KIND_LABEL = {
   client: 'Client',
 } as const;
 
+const QUEUE_EDIT_ACTIONS = [
+  'queue.create',
+  'queue.delete',
+  'binding.create',
+  'binding.delete',
+  'message.move',
+] as const;
+const EXCHANGE_EDIT_ACTIONS = ['exchange.create', 'exchange.delete', 'binding.create'] as const;
+
+/** Whether the node can be edited at all (docs/editing.md#editing-queues-and-exchanges). */
+function nodeEditable(node: TopologyNode, access: Access): boolean {
+  if (node.missing || node.builtin || isCollapsed(node)) {
+    return false;
+  }
+  const actions =
+    node.kind === 'queue'
+      ? QUEUE_EDIT_ACTIONS
+      : node.kind === 'exchange'
+        ? EXCHANGE_EDIT_ACTIONS
+        : [];
+  return actions.length > 0 && actions.every((action) => access.write(action).writable);
+}
+
+/** Why an editable kind of node cannot be edited, if it cannot. */
+function nodeEditRefusal(node: TopologyNode): string | undefined {
+  if (node.exclusive) {
+    return 'An exclusive queue belongs to its connection and cannot be declared again.';
+  }
+  return node.type === 'stream' && node.kind === 'queue'
+    ? 'A stream keeps its messages; they cannot be moved to a new queue.'
+    : undefined;
+}
+
 /** The Kubernetes resource declaring the selected node or binding, if any. */
 function managedBy(
   managed: ReadonlyMap<string, ManagedObject>,
@@ -84,6 +118,7 @@ export function DetailsPanel({
   onSimulate,
   onClose,
   onEditBinding,
+  onEditNode,
   access,
 }: {
   access: Access;
@@ -98,6 +133,7 @@ export function DetailsPanel({
   onSimulate: (exchangeId: string) => void;
   onClose: () => void;
   onEditBinding: (source: TopologyNode, target: TopologyNode, binding: EditedBinding) => void;
+  onEditNode: (node: TopologyNode, managedBy: ManagedObject | undefined) => void;
 }) {
   const byId = new Map(topology.nodes.map((n) => [n.id, n]));
   const node = nodeId ? byId.get(nodeId) : undefined;
@@ -157,6 +193,11 @@ export function DetailsPanel({
           onFocus={onFocus}
           onSelectNode={onSelectNode}
           onSimulate={onSimulate}
+          edit={
+            nodeEditable(node, access)
+              ? { onEdit: () => onEditNode(node, declaredBy), refusal: nodeEditRefusal(node) }
+              : undefined
+          }
         />
       )}
       {edge && source && target && (

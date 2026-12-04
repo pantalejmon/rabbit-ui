@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
 import type { StatsStore } from '../live/stats-store';
@@ -25,6 +26,7 @@ export function NodeDetails({
   onFocus,
   onSelectNode,
   onSimulate,
+  edit,
 }: {
   connId: string;
   node: TopologyNode;
@@ -35,6 +37,8 @@ export function NodeDetails({
   onFocus: (focus: FocusState | null) => void;
   onSelectNode: (id: string) => void;
   onSimulate: (exchangeId: string) => void;
+  /** Present when the user may edit the node; `refusal` says why it cannot be edited now. */
+  edit?: { onEdit: () => void; refusal: string | undefined } | undefined;
 }) {
   const group = isCollapsed(node) ? node.group : undefined;
   const hasPolicy =
@@ -45,6 +49,18 @@ export function NodeDetails({
   return (
     <>
       <FocusControls node={node} focus={focus} onFocus={onFocus} onSimulate={onSimulate} />
+      {edit && (
+        <section className="topo__section">
+          <button
+            className="btn btn--sm"
+            onClick={edit.onEdit}
+            disabled={edit.refusal !== undefined}
+          >
+            <Pencil /> Edit {node.kind}
+          </button>
+          {edit.refusal && <p className="field__hint">{edit.refusal}</p>}
+        </section>
+      )}
       {!group && <MessageLinks connId={connId} node={node} />}
       {node.kind === 'queue' && !group && <QueueStats node={node} store={store} />}
       {node.kind === 'exchange' && !node.missing && !group && (

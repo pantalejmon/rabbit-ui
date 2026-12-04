@@ -416,6 +416,16 @@ export class ManagementClient {
     return this.request<void>('DELETE', apiPath`/queues/${vhost}/${name}/contents`);
   }
 
+  /** The bindings to queue `name`, the default exchange's included. */
+  queueBindings(vhost: string, name: string) {
+    return this.get<Binding[]>(apiPath`/queues/${vhost}/${name}/bindings`);
+  }
+
+  /** Exchange `name`'s bindings: to queues and exchanges (`source`) or from exchanges. */
+  exchangeBindings(vhost: string, name: string, side: 'source' | 'destination') {
+    return this.get<Binding[]>(apiPath`/exchanges/${vhost}/${name}/bindings/${side}`);
+  }
+
   /** The bindings from exchange `source` to one queue or exchange. */
   bindingsBetween(
     vhost: string,

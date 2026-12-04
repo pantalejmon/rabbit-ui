@@ -5,7 +5,7 @@ import type { ObjectEditService } from './object-edit.service.js';
 
 const args = z.record(z.string(), z.unknown()).default({});
 
-const exchangeBody = z.object({
+export const exchangeBody = z.object({
   type: z.string().min(1),
   durable: z.boolean().default(true),
   autoDelete: z.boolean().default(false),
@@ -13,7 +13,7 @@ const exchangeBody = z.object({
   arguments: args,
 });
 
-const queueBody = z.object({
+export const queueBody = z.object({
   type: z.enum(['classic', 'quorum', 'stream']).default('classic'),
   durable: z.boolean().default(true),
   autoDelete: z.boolean().default(false),

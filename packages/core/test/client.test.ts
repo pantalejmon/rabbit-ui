@@ -110,6 +110,19 @@ describe('ManagementClient', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://mq:15672/api/bindings/%2F/e/orders/q/a%2Fb');
   });
 
+  it('lists the bindings of a queue and of either side of an exchange', async () => {
+    const fetch = vi.fn<FetchLike>(async () => json(200, []));
+    const c = client(fetch);
+    await c.queueBindings('/', 'billing');
+    await c.exchangeBindings('/', 'orders', 'source');
+    await c.exchangeBindings('/', 'orders', 'destination');
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      'http://mq:15672/api/queues/%2F/billing/bindings',
+      'http://mq:15672/api/exchanges/%2F/orders/bindings/source',
+      'http://mq:15672/api/exchanges/%2F/orders/bindings/destination',
+    ]);
+  });
+
   it('collects pages until page_count', async () => {
     const c = client(vi.fn<FetchLike>());
     const pages = [

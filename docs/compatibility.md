@@ -47,6 +47,10 @@ access object`).
   path has a vhost segment (`/api/federation-links/%2F` without `rabbitmq_federation_management`;
   3.12, 3.13 and 4.1 alike – the unscoped `/api/federation-links` answers 404). The client maps
   that answer to _not found_ for federation links, so the graph loads without the plugin.
+- **`DELETE /api/queues/…?if-empty=true` is no guard against losing messages.** A classic queue
+  is deleted although a consumer holds unacknowledged messages (they are lost); a quorum queue
+  refuses `if-empty` altogether (400, "not supported"). Checked on 3.13.7. Queue edits therefore
+  refuse queues with consumers ([editing.md](editing.md#editing-queues-and-exchanges)).
 - **Right after a broker starts**, `/api/nodes` does not report enabled plugins for a few seconds.
   Capabilities then show as _unknown_; refresh once the broker is fully up.
 - **Shovels that are still connecting may be missing from the shovel status list** for several
