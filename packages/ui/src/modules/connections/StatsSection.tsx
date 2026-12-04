@@ -122,7 +122,11 @@ function ServerFields({
           )}
           <Field
             label={auth === 'basic' ? 'Prometheus password' : 'Prometheus token'}
-            hint={editing ? 'Leave empty to keep the stored secret.' : undefined}
+            hint={
+              editing
+                ? 'Leave empty to keep the stored one, unless the address changes.'
+                : undefined
+            }
             className={auth === 'bearer' ? 'span-2' : undefined}
           >
             <input
