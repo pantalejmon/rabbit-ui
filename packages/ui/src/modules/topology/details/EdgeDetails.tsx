@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Pencil } from 'lucide-react';
 import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
 import { linkStatusTone } from '@modules/federation/link-state';
 import { sectionHref } from '@platform/shell/navigation';
@@ -74,12 +74,15 @@ export function EdgeDetails({
   source,
   target,
   onSelectNode,
+  onEdit,
 }: {
   connId: string;
   edge: TopologyEdge;
   source: TopologyNode;
   target: TopologyNode;
   onSelectNode: (id: string) => void;
+  /** Present when the user may change this binding. */
+  onEdit?: (() => void) | undefined;
 }) {
   const text = explain(edge, source, target);
   const origin = originText(edge, source);
@@ -162,6 +165,11 @@ export function EdgeDetails({
             )}
           </tbody>
         </table>
+        {onEdit && (
+          <button className="btn btn--sm topo__edge-edit" onClick={onEdit}>
+            <Pencil /> Edit binding
+          </button>
+        )}
       </PanelSection>
       {edge.arguments && <ArgumentsTable title="Binding arguments" args={edge.arguments} />}
     </>

@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Handle, Position } from '@xyflow/react';
+import { Handle, Position, useConnection } from '@xyflow/react';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { canBind } from './connection-rules';
 import { useCanvas } from './context';
-import { diffFlag, managedFlag, nodeFlags } from './node-model';
+import { diffFlag, managedFlag, nodeFlags, type GraphNode } from './node-model';
 
 /** Card around every graph node: handles, the coloured edge, highlight and dimming. */
 export function NodeFrame({
@@ -18,7 +19,12 @@ export function NodeFrame({
   children: ReactNode;
 }) {
   const { highlight, marks } = useCanvas();
-  const dim = highlight ? !highlight.nodes.has(node.id) : false;
+  // while a binding is drawn: the exchange it starts at; changes only when a drag starts or ends
+  const bindingFrom = useConnection((c) =>
+    c.inProgress ? (c.fromNode as unknown as GraphNode).data.node : null,
+  );
+  const dropTarget = bindingFrom !== null && canBind(bindingFrom, node);
+  const dim = bindingFrom ? false : highlight ? !highlight.nodes.has(node.id) : false;
   const hit = highlight ? highlight.nodes.has(node.id) && highlight.edges.size > 0 : false;
   return (
     <div
@@ -27,11 +33,14 @@ export function NodeFrame({
       data-dim={dim}
       data-hit={hit}
       data-diff={marks?.[node.id]?.status}
+      data-drop-target={dropTarget || undefined}
     >
-      {/* connectable only in edit mode (nodesConnectable); bindings start at exchanges */}
+      {/* connectable only in edit mode (nodesConnectable); bindings start at exchanges and
+          end on the card (TopologyCanvas) or its left handle, which starts nothing */}
       <Handle
         type="target"
         position={Position.Left}
+        isConnectableStart={false}
         isConnectable={node.kind !== 'remote' && !node.missing ? undefined : false}
       />
       <div className="tnode__body">{children}</div>

@@ -416,6 +416,17 @@ export class ManagementClient {
     return this.request<void>('DELETE', apiPath`/queues/${vhost}/${name}/contents`);
   }
 
+  /** The bindings from exchange `source` to one queue or exchange. */
+  bindingsBetween(
+    vhost: string,
+    source: string,
+    destinationType: 'queue' | 'exchange',
+    destination: string,
+  ) {
+    const t = destinationType === 'queue' ? 'q' : 'e';
+    return this.get<Binding[]>(apiPath`/bindings/${vhost}/e/${source}/${t}/${destination}`);
+  }
+
   createBinding(
     vhost: string,
     source: string,

@@ -2,12 +2,23 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.28.0 – 2026-12-04
+
+- Bindings can be edited (_Edit binding_ in the binding's side panel): RabbitMQ cannot change a
+  binding, so rabbit-ui adds the new one first and then removes the old one (docs/editing.md).
+- Drawing bindings works again: the connection dots were clipped by the cards and a drag never
+  started. The dots are larger, every card a binding may end on is outlined while dragging, and
+  dropping anywhere on a card binds to it.
+- The graph no longer shows half dots on the cards' edges when hovering outside edit mode.
+- A selected or highlighted binding no longer crosses out its routing key, and clicking a label
+  selects its edge.
+
 ## 0.27.0 – 2026-12-04
 
 - Desktop: the window has no system title bar and, outside macOS, no menu – the app's top bar is
   the title bar, with window buttons in the theme's colours (on Linux drawn by the app, full
-  size, as Electron's are a narrow fixed width there); the reload,
-  zoom, full-screen and developer-tools shortcuts stay. The top bar has a search box in the
+  size, as Electron's are a narrow fixed width there); the reload, zoom, full-screen and
+  developer-tools shortcuts stay. The top bar has a search box in the
   middle, as in VS Code, which opens the command palette (in the browser too).
 
 ## 0.26.2 – 2026-12-04

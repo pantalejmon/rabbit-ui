@@ -32,6 +32,7 @@ const bindingBody = z.object({
   arguments: args,
 });
 const bindingDeleteQuery = z.object({ ...bindingRef, propertiesKey: z.string() });
+const bindingReplaceBody = bindingBody.extend({ propertiesKey: z.string() });
 
 type ObjectParams = { id: string; vhost: string; name: string };
 type Flags = { ifUnused?: string; ifEmpty?: string };
@@ -94,6 +95,25 @@ export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEd
     await objects.createBinding(req.caller, req.params.id, ref, routingKey, bindingArgs);
     reply.code(201);
     return { ok: true };
+  });
+
+  /** Changes a binding's key or arguments: the binding named by `propertiesKey` is replaced. */
+  app.put<{ Params: { id: string } }>('/api/connections/:id/bindings', async (req, reply) => {
+    const {
+      propertiesKey,
+      routingKey,
+      arguments: bindingArgs,
+      ...ref
+    } = parse(bindingReplaceBody, req.body);
+    await objects.replaceBinding(
+      req.caller,
+      req.params.id,
+      ref,
+      propertiesKey,
+      routingKey,
+      bindingArgs,
+    );
+    reply.code(204);
   });
 
   app.delete<{ Params: { id: string } }>('/api/connections/:id/bindings', async (req, reply) => {

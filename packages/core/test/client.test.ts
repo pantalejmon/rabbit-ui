@@ -104,6 +104,12 @@ describe('ManagementClient', () => {
     expect(err).toMatchObject({ kind: 'bad_request', brokerReason: 'x' });
   });
 
+  it('lists the bindings between an exchange and a queue', async () => {
+    const fetch = vi.fn<FetchLike>(async () => json(200, []));
+    await client(fetch).bindingsBetween('/', 'orders', 'queue', 'a/b');
+    expect(fetch.mock.calls[0]![0]).toBe('http://mq:15672/api/bindings/%2F/e/orders/q/a%2Fb');
+  });
+
   it('collects pages until page_count', async () => {
     const c = client(vi.fn<FetchLike>());
     const pages = [

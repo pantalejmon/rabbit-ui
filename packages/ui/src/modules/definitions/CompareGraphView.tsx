@@ -86,7 +86,15 @@ function Graph({ graph, showSame }: { graph: CompareGraph; showSame: boolean }) 
     return <p className="panel__empty">Neither side has exchanges or queues to draw.</p>;
   }
   return (
-    <CanvasContext.Provider value={{ store, highlight, ratesAvailable: false, marks: graph.marks }}>
+    <CanvasContext.Provider
+      value={{
+        store,
+        highlight,
+        ratesAvailable: false,
+        marks: graph.marks,
+        onSelectEdge: setSelected,
+      }}
+    >
       <div className="compare-graph">
         <TopologyCanvas
           view={view}

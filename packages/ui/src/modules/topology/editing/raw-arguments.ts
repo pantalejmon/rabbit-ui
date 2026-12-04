@@ -19,6 +19,17 @@ export function parseArguments(rows: readonly ArgumentRow[]): Arguments {
   return args;
 }
 
+/** The editor's lines for existing arguments, except the keys in `skip`; one empty line if none. */
+export function argumentRows(args: Arguments, skip: readonly string[] = []): ArgumentRow[] {
+  const rows = Object.entries(args)
+    .filter(([key]) => !skip.includes(key))
+    .map(([key, value]) => ({
+      key,
+      value: typeof value === 'string' ? value : JSON.stringify(value),
+    }));
+  return rows.length > 0 ? rows : [{ key: '', value: '' }];
+}
+
 function parseValue(value: string): unknown {
   if (value === 'true') {
     return true;

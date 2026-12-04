@@ -35,6 +35,16 @@ export interface CanvasHandlers {
   onFit: () => void;
 }
 
+/** The graph node under the pointer where a drag ended, if any. */
+function nodeIdAt(event: MouseEvent | TouchEvent): string | null {
+  const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+  if (!point) {
+    return null;
+  }
+  const element = document.elementFromPoint(point.clientX, point.clientY);
+  return element?.closest<HTMLElement>('.react-flow__node')?.dataset.id ?? null;
+}
+
 /** The React Flow canvas with zoom, minimap and legend; overlays come in as children. */
 export function TopologyCanvas({
   view,
@@ -83,8 +93,21 @@ export function TopologyCanvas({
           handlers.onBind(source, target);
         }
       }}
+      onConnectEnd={(event, state) => {
+        // dropped on a card rather than on its handle: bind to that card
+        if (state.isValid || !state.fromNode) {
+          return;
+        }
+        const source = find(state.fromNode.id);
+        const target = find(nodeIdAt(event));
+        if (source && target && canBind(source, target)) {
+          handlers.onBind(source, target);
+        }
+      }}
       isValidConnection={(c) => canBind(find(c.source), find(c.target))}
       elementsSelectable
+      // a raised selected edge would cover the labels, which share one layer under all edges
+      elevateEdgesOnSelect={false}
       minZoom={MIN_ZOOM}
       maxZoom={MAX_ZOOM}
       onlyRenderVisibleElements={nodes.length > LARGE_GRAPH_NODES}
