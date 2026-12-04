@@ -1,38 +1,76 @@
 import { Panel } from '@xyflow/react';
 import { Pencil } from 'lucide-react';
+import type { ClientLayer } from '@rabbit-ui/core/topology/clients';
+import { problemText } from '@platform/api/http';
 import type { FocusState } from '../useViewGraph';
 
-/** One-line notices at the top of the canvas: edit mode is on, or only part of the graph is shown. */
+/** Why the clients layer is incomplete – nothing when it is not. */
+function clientsNotices(clients: ClientLayer | undefined, problem: unknown): string[] {
+  if (problem) {
+    return [`Clients could not be loaded: ${problemText(problem)}`];
+  }
+  if (!clients) {
+    return [];
+  }
+  const notices: string[] = [];
+  if (clients.ownConnectionsOnly) {
+    notices.push(
+      "Only this user's own clients are drawn: seeing all of them needs the monitoring tag.",
+    );
+  }
+  if (clients.publishers === 'detailed-rates-off') {
+    notices.push(
+      'Publishers are not drawn: the broker keeps per-channel statistics only with management.rates_mode = detailed.',
+    );
+  } else if (clients.skippedChannels > 0) {
+    notices.push(`Publishers of ${clients.skippedChannels} less busy channels are not drawn.`);
+  }
+  return notices;
+}
+
+/**
+ * One-line notices at the top of the canvas: edit mode is on, only part of the graph is shown,
+ * or the clients layer is incomplete.
+ */
 export function CanvasBanners({
   editing,
   focus,
   onShowAll,
+  clients,
+  clientsProblem,
 }: {
   editing: boolean;
   focus: FocusState | null;
   onShowAll: () => void;
+  clients?: ClientLayer | undefined;
+  clientsProblem?: unknown;
 }) {
+  const notices = clientsNotices(clients, clientsProblem);
+  if (!editing && !focus && notices.length === 0) {
+    return null;
+  }
   return (
-    <>
+    <Panel position="top-center" className="topo__banners">
       {editing && (
-        <Panel position="top-center">
-          <div className="topo__banner topo__banner--edit">
-            <Pencil /> Editing. Drag from an exchange to a queue or exchange to bind. Changes go
-            straight to the broker.
-          </div>
-        </Panel>
+        <div className="topo__banner topo__banner--edit">
+          <Pencil /> Editing. Drag from an exchange to a queue or exchange to bind. Changes go
+          straight to the broker.
+        </div>
       )}
       {focus && (
-        <Panel position="top-center">
-          <div className="topo__banner">
-            Showing {focus.depth} {focus.depth === 1 ? 'hop' : 'hops'}{' '}
-            {focus.direction === 'both' ? 'around' : focus.direction} the selection
-            <button className="btn btn--ghost btn--sm" onClick={onShowAll}>
-              Show all
-            </button>
-          </div>
-        </Panel>
+        <div className="topo__banner">
+          Showing {focus.depth} {focus.depth === 1 ? 'hop' : 'hops'}{' '}
+          {focus.direction === 'both' ? 'around' : focus.direction} the selection
+          <button className="btn btn--ghost btn--sm" onClick={onShowAll}>
+            Show all
+          </button>
+        </div>
       )}
-    </>
+      {notices.map((text) => (
+        <div key={text} className="topo__banner">
+          {text}
+        </div>
+      ))}
+    </Panel>
   );
 }

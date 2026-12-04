@@ -46,7 +46,10 @@ export interface NeighbourGroup {
   neighbours: Neighbour[];
 }
 
-const OUTGOING: Record<TopologyEdge['kind'], NeighbourRelation> = {
+/** The explorer lists broker objects; the clients layer exists only on the graph. */
+type ObjectEdgeKind = Exclude<TopologyEdge['kind'], 'publish' | 'consume'>;
+
+const OUTGOING: Record<ObjectEdgeKind, NeighbourRelation> = {
   binding: 'bindings-out',
   alternate: 'alternate',
   'dead-letter': 'dead-letter',
@@ -54,7 +57,7 @@ const OUTGOING: Record<TopologyEdge['kind'], NeighbourRelation> = {
   federation: 'federated-to',
 };
 
-const INCOMING: Record<TopologyEdge['kind'], NeighbourRelation> = {
+const INCOMING: Record<ObjectEdgeKind, NeighbourRelation> = {
   binding: 'bindings-in',
   alternate: 'alternate-of',
   'dead-letter': 'dead-letter-of',
@@ -103,7 +106,7 @@ export function neighbours(t: Pick<Topology, 'nodes' | 'edges'>, nodeId: string)
     if (e.target === nodeId && e.kind === 'binding') {
       bindingsIn.push(e);
     }
-    if (e.implicit) {
+    if (e.implicit || e.kind === 'publish' || e.kind === 'consume') {
       continue;
     }
     if (e.source === nodeId) {

@@ -33,7 +33,7 @@ function nodeActions(
   typed: string | undefined,
   setOnlyIfUnused: (v: boolean) => void,
 ): Action[] {
-  if (node.missing || node.remote || node.builtin || isCollapsed(node)) {
+  if (node.missing || node.remote || node.client || node.builtin || isCollapsed(node)) {
     return [];
   }
   const actions: Action[] = [];

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { openEventStream } from '../../platform/http/sse.js';
 import { parse } from '../../platform/http/validation.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { fetchClientLayer } from './client-source.js';
 import type { TopologyHub } from './topology-hub.js';
 
 const topologyQuery = z.object({
@@ -21,6 +22,12 @@ export function registerTopologyRoutes(
   app.get<ByConnection>('/api/connections/:id/topology', async (req) => {
     const q = parse(topologyQuery, req.query);
     return hub.fetch(req.caller, req.params.id, q.vhost);
+  });
+
+  /** The clients layer (docs/topology.md#clients) – read on demand, not part of the live feed. */
+  app.get<ByConnection>('/api/connections/:id/topology/clients', async (req) => {
+    const q = parse(topologyQuery, req.query);
+    return fetchClientLayer(registry, req.caller, req.params.id, q.vhost);
   });
 
   /** Server-sent events: `topology` when the structure changes, `stats` otherwise. */

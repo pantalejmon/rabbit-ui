@@ -11,9 +11,10 @@ export const NODE_SIZE = {
   exchange: { width: 220, height: 64 },
   queue: { width: 244, height: 76 },
   remote: { width: 232, height: 66 },
+  client: { width: 220, height: 66 },
 } as const;
 
-export type GraphNode = Node<{ node: TopologyNode }, 'exchange' | 'queue' | 'remote'>;
+export type GraphNode = Node<{ node: TopologyNode }, TopologyNode['kind']>;
 
 export type QueueHealth = 'ok' | 'warn' | 'err';
 
@@ -64,7 +65,7 @@ export function managedFlag(
   node: TopologyNode,
   managed: ReadonlyMap<string, ManagedObject> | undefined,
 ): NodeFlag | undefined {
-  if (node.kind === 'remote' || !managed) {
+  if ((node.kind !== 'exchange' && node.kind !== 'queue') || !managed) {
     return undefined;
   }
   const object = managed.get(managedKey(node.kind, node.vhost, node.name));

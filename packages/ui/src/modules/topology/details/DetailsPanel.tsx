@@ -26,6 +26,8 @@ const EDGE_TONE: Record<TopologyEdge['kind'], BadgeTone | undefined> = {
   alternate: 'warn',
   shovel: 'info',
   federation: 'info',
+  publish: undefined,
+  consume: undefined,
 };
 const EDGE_LABEL: Record<TopologyEdge['kind'], string> = {
   binding: 'Binding',
@@ -33,8 +35,15 @@ const EDGE_LABEL: Record<TopologyEdge['kind'], string> = {
   alternate: 'Alternate exchange',
   shovel: 'Shovel',
   federation: 'Federation link',
+  publish: 'Publishes',
+  consume: 'Consumes',
 };
-const KIND_LABEL = { exchange: 'Exchange', queue: 'Queue', remote: 'Remote' } as const;
+const KIND_LABEL = {
+  exchange: 'Exchange',
+  queue: 'Queue',
+  remote: 'Remote',
+  client: 'Client',
+} as const;
 
 /** The Kubernetes resource declaring the selected node or binding, if any. */
 function managedBy(
@@ -44,10 +53,17 @@ function managedBy(
   source: TopologyNode | undefined,
   target: TopologyNode | undefined,
 ): ManagedObject | undefined {
-  if (node && node.kind !== 'remote') {
-    return managed.get(managedKey(node.kind, node.vhost, node.name));
+  if (node) {
+    return node.kind === 'exchange' || node.kind === 'queue'
+      ? managed.get(managedKey(node.kind, node.vhost, node.name))
+      : undefined;
   }
-  if (edge?.kind !== 'binding' || !source || !target || target.kind === 'remote') {
+  if (
+    edge?.kind !== 'binding' ||
+    !source ||
+    !target ||
+    (target.kind !== 'queue' && target.kind !== 'exchange')
+  ) {
     return undefined;
   }
   return managed.get(
@@ -93,7 +109,7 @@ export function DetailsPanel({
         <Badge tone={node.kind === 'exchange' ? 'accent' : undefined}>
           {KIND_LABEL[node.kind]}
         </Badge>
-        <Badge>{node.type}</Badge>
+        {node.kind !== 'client' && <Badge>{node.type}</Badge>}
         {node.missing && <Badge tone="err">Missing</Badge>}
       </span>
       <h2 className="mono">{displayName(node)}</h2>

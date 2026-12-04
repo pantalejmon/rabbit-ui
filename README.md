@@ -26,6 +26,8 @@ and turns it into:
   shovels drawn on the graph (M2 ✓)
 - **federation** – upstreams and upstream sets with the same URI builder, the policies that use
   them and their links with state and restart, and federation links drawn on the graph
+- **clients on the graph** – the applications connected to a vhost, grouped by connection name,
+  with the queues they consume from and the exchanges they publish to
 
 ![Shovel editor](docs/images/shovel-editor.png)
 

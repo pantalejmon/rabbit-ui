@@ -199,6 +199,8 @@ export interface Connection {
   name: string;
   vhost: string;
   user: string;
+  /** `direct`: opened inside the broker (shovels, federation links). */
+  type?: 'network' | 'direct';
   node?: string;
   state?: string;
   protocol?: string;
@@ -230,6 +232,14 @@ export interface Channel {
   transactional?: boolean;
   connection_details?: { name: string; peer_host?: string; peer_port?: number };
   message_stats?: MessageStats;
+}
+
+/** `GET /api/channels/:name` – `publishes` is filled only with `rates_mode = detailed`. */
+export interface ChannelDetail extends Channel {
+  publishes?: Array<{
+    exchange: { name: string; vhost: string };
+    stats?: { publish?: number; publish_details?: RateDetails };
+  }>;
 }
 
 export type PolicyApplyTo =

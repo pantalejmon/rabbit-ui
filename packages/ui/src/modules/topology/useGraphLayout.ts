@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNodesInitialized, useNodesState, useReactFlow } from '@xyflow/react';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import type { GraphEdge } from './canvas/edges';
 import { computeLayout, type Positions } from './canvas/layout';
 import { NODE_SIZE, type GraphNode } from './canvas/node-model';
+
+const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
+  client: 0,
+  exchange: 1,
+  queue: 2,
+  remote: 2,
+};
 
 type Position = { x: number; y: number };
 
@@ -50,9 +57,9 @@ export function useGraphLayout(
     let cancelled = false;
     const key = layoutKey;
     computeLayout({
-      // exchanges first: ELK uses the model order as a hint for the flow direction
+      // clients, exchanges, then queues: ELK uses the model order as a hint for the flow direction
       nodes: [...view.nodes]
-        .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'exchange' ? -1 : 1))
+        .sort((a, b) => LAYOUT_ORDER[a.kind] - LAYOUT_ORDER[b.kind])
         .map((n) => ({ id: n.id, ...NODE_SIZE[n.kind] })),
       edges: view.edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
     })

@@ -9,6 +9,7 @@ import {
 import type { TopologyEdge } from '@rabbit-ui/core/topology/model';
 import { useCanvas } from './context';
 import { useNodeStats } from '../live/stats-store';
+import { fmtRate } from '@platform/format/format';
 
 export type GraphEdge = Edge<{ edge: TopologyEdge }, 'topology'>;
 
@@ -26,6 +27,12 @@ function labelOf(e: TopologyEdge): string | undefined {
   }
   if (e.kind === 'federation') {
     return `federation ${e.federation?.upstream ?? ''}`.trim();
+  }
+  if (e.kind === 'publish') {
+    return e.publishRate ? fmtRate(e.publishRate) : undefined;
+  }
+  if (e.kind === 'consume') {
+    return e.consumers === 1 ? '1 consumer' : `${e.consumers ?? 0} consumers`;
   }
   if (e.arguments && 'x-match' in e.arguments) {
     const parts = Object.entries(e.arguments)
@@ -51,7 +58,9 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
       (targetStats?.publishIn ?? 0) > 0 &&
       (sourceStats?.publishOut ?? 0) > 0) ||
       // A running shovel consuming from its source queue
-      (e.kind === 'shovel' && e.shovel?.state === 'running' && (sourceStats?.deliver ?? 0) > 0));
+      (e.kind === 'shovel' && e.shovel?.state === 'running' && (sourceStats?.deliver ?? 0) > 0) ||
+      (e.kind === 'publish' && (e.publishRate ?? 0) > 0) ||
+      (e.kind === 'consume' && (sourceStats?.deliver ?? 0) > 0));
   // Shovel or federation link state, styled the same way (`terminated` and `error` are failures).
   const linkState = e.shovel?.state ?? e.federation?.status;
 

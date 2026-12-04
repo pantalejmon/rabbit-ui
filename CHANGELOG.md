@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.23.0 – 2026-12-04
+
+- Clients on the graph (#61): the _Clients_ chip draws the applications connected to the vhost –
+  one node per connection name – with consume edges from their queues (consumers, prefetch) and,
+  where the broker keeps detailed rates, publish edges into their exchanges with the rate. The
+  canvas says when publishers or other users' clients cannot be shown, and why.
+
 ## 0.22.0 – 2026-12-04
 
 - Managed by Kubernetes (#60): with the Messaging Topology Operator, queues, exchanges, bindings,

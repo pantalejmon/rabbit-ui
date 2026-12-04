@@ -1,5 +1,14 @@
 import type { RefObject } from 'react';
-import { FlaskConical, Group, LayoutGrid, Pencil, Plus, Search, TriangleAlert } from 'lucide-react';
+import {
+  FlaskConical,
+  Group,
+  LayoutGrid,
+  Pencil,
+  Plug,
+  Plus,
+  Search,
+  TriangleAlert,
+} from 'lucide-react';
 import type { EdgeKind } from '@rabbit-ui/core/topology/model';
 import { EdgeSwatch } from './canvas/EdgeSwatch';
 import { SourceIndicator } from './canvas/SourceIndicator';
@@ -102,6 +111,14 @@ export function TopologyToolbar({
         )}
         {filterToggle('hideUnusedBuiltins', 'amq.*', 'Show amq.* exchanges without bindings')}
         {filterToggle('hideExclusive', 'Exclusive', 'Show exclusive (connection-owned) queues')}
+        <button
+          className="chip-toggle"
+          aria-pressed={filters.showClients ?? false}
+          onClick={() => actions.setFilters({ ...filters, showClients: !filters.showClients })}
+          title="Show the applications connected to this vhost, what they consume from and publish to"
+        >
+          <Plug /> Clients
+        </button>
       </div>
       <div className="topo__group">
         <button

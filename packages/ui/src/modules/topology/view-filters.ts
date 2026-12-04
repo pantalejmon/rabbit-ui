@@ -7,6 +7,8 @@ export interface ViewFilters {
   hideAutoDelete: boolean;
   /** Stored as "hidden" so edge kinds added later are visible by default. */
   hiddenEdgeKinds: EdgeKind[];
+  /** The clients layer: applications and what they publish to and consume from. */
+  showClients?: boolean;
 }
 
 export const DEFAULT_FILTERS: ViewFilters = {
@@ -23,10 +25,17 @@ export const EDGE_KINDS: readonly EdgeKind[] = [
   'alternate',
   'shovel',
   'federation',
+  'publish',
+  'consume',
 ];
 
 /** Kinds whose toggle is shown only when the graph has such edges. */
-export const OPTIONAL_EDGE_KINDS: readonly EdgeKind[] = ['shovel', 'federation'];
+export const OPTIONAL_EDGE_KINDS: readonly EdgeKind[] = [
+  'shovel',
+  'federation',
+  'publish',
+  'consume',
+];
 
 export const EDGE_LABEL: Record<EdgeKind, string> = {
   binding: 'Bindings',
@@ -34,6 +43,8 @@ export const EDGE_LABEL: Record<EdgeKind, string> = {
   alternate: 'Alternate',
   shovel: 'Shovels',
   federation: 'Federation',
+  publish: 'Publishes',
+  consume: 'Consumes',
 };
 
 export function toggleEdgeKind(filters: ViewFilters, kind: EdgeKind): ViewFilters {
@@ -54,6 +65,8 @@ export function edgeCounts(topology: Topology | undefined): Record<EdgeKind, num
     alternate: 0,
     shovel: 0,
     federation: 0,
+    publish: 0,
+    consume: 0,
   };
   for (const edge of topology?.edges ?? []) {
     if (!edge.implicit) {

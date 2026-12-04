@@ -1,4 +1,5 @@
 import type { Arguments } from '@rabbit-ui/core/management/resources';
+import type { ClientLayer } from '@rabbit-ui/core/topology/clients';
 import { connectionPath, query, request } from '@platform/api/http';
 
 export interface ExchangeDraft {
@@ -26,8 +27,10 @@ export interface BindingRef {
 const object = (connId: string, kind: 'exchanges' | 'queues', vhost: string, name: string) =>
   `${connectionPath(connId)}/${kind}/${encodeURIComponent(vhost)}/${encodeURIComponent(name)}`;
 
-/** Topology writes. The server validates again and enforces read-only. */
+/** Topology writes (the server validates again and enforces read-only) and the clients layer. */
 export const topologyApi = {
+  clients: (connId: string, vhost: string) =>
+    request<ClientLayer>('GET', `${connectionPath(connId)}/topology/clients${query({ vhost })}`),
   createExchange: (connId: string, vhost: string, name: string, draft: ExchangeDraft) =>
     request<{ ok: true }>('PUT', object(connId, 'exchanges', vhost, name), draft),
   deleteExchange: (connId: string, vhost: string, name: string, ifUnused: boolean) =>

@@ -89,6 +89,8 @@
   --cat-shovel-soft: rgba(164, 135, 240, 0.12);
   --cat-federation: #4fb3d9; /* 7.5:1 on surface-1 */
   --cat-federation-soft: rgba(79, 179, 217, 0.12);
+  --cat-client: #e27fb8; /* clients layer */
+  --cat-client-soft: rgba(226, 127, 184, 0.12);
   --canvas-dot: #2a2d33;
 
   --env-dev: #43b883;
@@ -143,6 +145,8 @@
   --cat-shovel-soft: rgba(124, 90, 217, 0.08);
   --cat-federation: #0a6f91; /* 5.7:1 on white */
   --cat-federation-soft: rgba(10, 111, 145, 0.08);
+  --cat-client: #b4297a;
+  --cat-client-soft: rgba(180, 41, 122, 0.08);
   --canvas-dot: #cfd3da;
 
   --env-dev: #178a57;

@@ -10,6 +10,7 @@ import type {
   Binding,
   Channel,
   Connection,
+  ChannelDetail,
   Consumer,
   Definitions,
   Exchange,
@@ -289,6 +290,10 @@ export class ManagementClient {
   channels(vhost?: string, o?: ListOptions) {
     const path = vhost === undefined ? '/channels' : apiPath`/vhosts/${vhost}/channels`;
     return this.get<Channel[]>(path, this.listQuery(o), o?.signal);
+  }
+
+  channel(name: string, signal?: AbortSignal) {
+    return this.get<ChannelDetail>(apiPath`/channels/${name}`, undefined, signal);
   }
 
   // ----------------------------------------------------- policies & parameters
