@@ -17,7 +17,7 @@ import { DetailsPanel } from './details/DetailsPanel';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { CreateObject, type CreateKind } from './editing/CreateObject';
 import { ExportMenu } from './export/ExportMenu';
-import { BindingDrawer } from './editing/BindingDrawer';
+import { BindingDrawer, type EditedBinding } from './editing/BindingDrawer';
 import { useClientLayer } from './live/useClientLayer';
 import type { TopologyStream } from './live/useTopologyStream';
 import { runSimulation, type SimulationInput } from './simulator/simulation';
@@ -62,9 +62,11 @@ export function TopologyView({
   const [simulation, setSimulation] = useState<SimulationInput>(EMPTY_SIMULATION);
   const [editMode, setEditMode] = useState(false);
   const [creating, setCreating] = useState<CreateKind | null>(null);
-  const [binding, setBinding] = useState<{ source: TopologyNode; target: TopologyNode } | null>(
-    null,
-  );
+  const [binding, setBinding] = useState<{
+    source: TopologyNode;
+    target: TopologyNode;
+    existing?: EditedBinding;
+  } | null>(null);
   const showClients = filters.showClients ?? false;
   const clients = useClientLayer(connId, vhost, stream.topology, showClients);
   const topology = clients.topology;
@@ -117,19 +119,20 @@ export function TopologyView({
   );
   const highlight = useHighlight(route, simulating ? null : hover, view);
 
-  const edges = useMemo<GraphEdge[]>(
-    () =>
-      (view?.edges ?? []).map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        type: 'topology',
-        data: { edge: e },
-        selected: e.id === selectedEdgeId,
-        zIndex: highlight?.edges.has(e.id) ? 1 : 0,
-      })),
-    [view, selectedEdgeId, highlight],
-  );
+  const edges = useMemo<GraphEdge[]>(() => {
+    const all = (view?.edges ?? []).map((e) => ({
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      type: 'topology' as const,
+      data: { edge: e },
+      selected: e.id === selectedEdgeId,
+    }));
+    // Highlighted edges are drawn last, over the others. Not with a zIndex: that would put them
+    // in a layer above the edge labels, and the line would cross out the routing key.
+    const lit = (e: GraphEdge) => highlight?.edges.has(e.id) === true;
+    return [...all.filter((e) => !lit(e)), ...all.filter(lit)];
+  }, [view, selectedEdgeId, highlight]);
 
   // the visible set changes with focus, search, grouping and clients: fit again once laid out
   // (clients count once they have loaded – the toggle alone changes nothing yet)
@@ -169,6 +172,7 @@ export function TopologyView({
         store,
         highlight,
         managed,
+        onSelectEdge: (edgeId) => select({ edgeId }),
         ratesAvailable:
           stream.source?.rates === 'prometheus' ||
           caps.data?.features.messageRates.status === 'available',
@@ -274,6 +278,7 @@ export function TopologyView({
               onSelectNode={revealNode}
               onSimulate={openSimulator}
               onClose={closePanel}
+              onEditBinding={(source, target, existing) => setBinding({ source, target, existing })}
             />
           )}
           {panel === 'simulator' && view && (
@@ -305,6 +310,7 @@ export function TopologyView({
               connId={connId}
               source={binding.source}
               target={binding.target}
+              existing={binding.existing}
               onClose={() => setBinding(null)}
             />
           )}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { Arguments } from '@rabbit-ui/core/management/resources';
-import { displayName, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
 import { topicMatches } from '@rabbit-ui/core/topology/routing';
 import { problemText } from '@platform/api/http';
 import { Drawer } from '@platform/ui/Drawer';
@@ -9,7 +9,7 @@ import { Field } from '@platform/ui/Field';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { topologyApi } from '../topology.api';
 import { RawArguments } from './RawArguments';
-import { parseArguments, type ArgumentRow } from './raw-arguments';
+import { argumentRows, parseArguments, type ArgumentRow } from './raw-arguments';
 
 type HeadersMatch = 'all' | 'any';
 
@@ -41,63 +41,89 @@ function sampleMatches(
   }
 }
 
+/** A binding being edited: the edge and the key the broker knows it by. */
+export interface EditedBinding {
+  edge: TopologyEdge;
+  propertiesKey: string;
+}
+
+/** Creates a binding drawn on the graph, or edits one (`existing`) – docs/editing.md#bindings. */
 export function BindingDrawer({
   connId,
   source,
   target,
+  existing,
   onClose,
 }: {
   connId: string;
   source: TopologyNode;
   target: TopologyNode;
+  existing?: EditedBinding | undefined;
   onClose: () => void;
 }) {
   const isHeaders = source.type === 'headers';
-  const [key, setKey] = useState(() => initialKey(source, target));
-  const [match, setMatch] = useState<HeadersMatch>('all');
-  const [headers, setHeaders] = useState<ArgumentRow[]>([{ key: '', value: '' }]);
+  const existingArgs = existing?.edge.arguments ?? {};
+  const [key, setKey] = useState(() =>
+    existing ? (existing.edge.routingKey ?? '') : initialKey(source, target),
+  );
+  const [match, setMatch] = useState<HeadersMatch>(() =>
+    String(existingArgs['x-match'] ?? 'all').startsWith('any') ? 'any' : 'all',
+  );
+  const [headers, setHeaders] = useState<ArgumentRow[]>(() =>
+    argumentRows(existingArgs, ['x-match']),
+  );
   const [sample, setSample] = useState('');
-  const args: Arguments = isHeaders ? { 'x-match': match, ...parseArguments(headers) } : {};
-  const create = useMutation({
-    mutationFn: () =>
-      topologyApi.createBinding(
-        connId,
-        {
-          vhost: source.vhost,
-          source: source.name,
-          destinationType: target.kind === 'queue' ? 'queue' : 'exchange',
-          destination: target.name,
-        },
-        isHeaders ? '' : key,
-        args,
-      ),
+  // other exchange types keep the arguments they have: this form edits only the key
+  const args: Arguments = isHeaders
+    ? { 'x-match': match, ...parseArguments(headers) }
+    : existingArgs;
+  const ref = {
+    vhost: source.vhost,
+    source: source.name,
+    destinationType: target.kind === 'queue' ? ('queue' as const) : ('exchange' as const),
+    destination: target.name,
+  };
+  const routingKey = isHeaders ? '' : key;
+  const save = useMutation({
+    mutationFn: async () => {
+      if (existing) {
+        await topologyApi.replaceBinding(connId, ref, existing.propertiesKey, routingKey, args);
+      } else {
+        await topologyApi.createBinding(connId, ref, routingKey, args);
+      }
+    },
     onSuccess: onClose,
   });
   const matches = sampleMatches(source.type, key, sample);
 
   return (
     <Drawer
-      title="New binding"
+      title={existing ? 'Edit binding' : 'New binding'}
       subtitle={`From ${displayName(source)} (${source.type}) to ${target.kind} ${displayName(target)}`}
       onClose={onClose}
       footer={
         <>
-          {create.isError && <span className="field__error">{problemText(create.error)}</span>}
+          {save.isError && <span className="field__error">{problemText(save.error)}</span>}
           <span style={{ flex: 1 }} />
           <button className="btn btn--ghost" onClick={onClose}>
             Cancel
           </button>
           <button
             className="btn btn--primary"
-            onClick={() => create.mutate()}
-            disabled={create.isPending}
+            onClick={() => save.mutate()}
+            disabled={save.isPending}
           >
-            Create binding
+            {existing ? 'Save binding' : 'Create binding'}
           </button>
         </>
       }
     >
       <section className="form-section">
+        {existing && (
+          <p className="text-2">
+            RabbitMQ cannot change a binding: saving adds the new one, then removes this one.
+          </p>
+        )}
         {source.type === 'fanout' && (
           <p className="text-2">
             Fanout exchanges ignore the routing key: every message is copied to this {target.kind}.

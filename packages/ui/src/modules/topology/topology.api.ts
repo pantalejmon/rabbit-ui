@@ -53,6 +53,20 @@ export const topologyApi = {
       routingKey,
       arguments: args,
     }),
+  /** Changes key or arguments: the broker gets the new binding, then loses the old one. */
+  replaceBinding: (
+    connId: string,
+    ref: BindingRef,
+    propertiesKey: string,
+    routingKey: string,
+    args: Arguments,
+  ) =>
+    request<void>('PUT', `${connectionPath(connId)}/bindings`, {
+      ...ref,
+      propertiesKey,
+      routingKey,
+      arguments: args,
+    }),
   deleteBinding: (connId: string, ref: BindingRef, propertiesKey: string) =>
     request<void>(
       'DELETE',

@@ -24,6 +24,21 @@ beforeAll(async () => {
     if (req.method === 'GET' && existing.has(path)) {
       return res.end(JSON.stringify({ name: 'taken' }));
     }
+    if (req.method === 'GET' && path === '/api/bindings/v/e/orders/q/q') {
+      return res.end(
+        JSON.stringify([
+          {
+            source: 'orders',
+            vhost: 'v',
+            destination: 'q',
+            destination_type: 'queue',
+            routing_key: 'order.*',
+            arguments: { b: 2, a: 1 },
+            properties_key: 'order.*~abc',
+          },
+        ]),
+      );
+    }
     if (req.method === 'GET' && path === '/api/exchanges/v') {
       return res.end('[]');
     }
@@ -133,6 +148,48 @@ describe('edit routes', () => {
       204,
     );
     expect(writes()[0]!.url).toBe('/api/bindings/%2F/e/orders/q/q/a.%23');
+  });
+
+  describe('replacing a binding', () => {
+    const ref = { vhost: 'v', source: 'orders', destinationType: 'queue', destination: 'q' };
+    const replace = (payload: Record<string, unknown>, env?: Record<string, string>) =>
+      start(env).then((a) =>
+        a.inject({ method: 'PUT', url: `${base}/bindings`, payload: { ...ref, ...payload } }),
+      );
+
+    it('adds the new binding first, then removes the old one', async () => {
+      const res = await replace({ propertiesKey: 'order.*~abc', routingKey: 'order.#' });
+      expect(res.statusCode).toBe(204);
+      expect(writes().map((w) => [w.method, w.url, w.body])).toEqual([
+        ['POST', '/api/bindings/v/e/orders/q/q', { routing_key: 'order.#', arguments: {} }],
+        ['DELETE', '/api/bindings/v/e/orders/q/q/order.*~abc', undefined],
+      ]);
+    });
+
+    it('changes nothing when key and arguments stay the same, whatever their order', async () => {
+      const res = await replace({
+        propertiesKey: 'order.*~abc',
+        routingKey: 'order.*',
+        arguments: { a: 1, b: 2 },
+      });
+      expect(res.statusCode).toBe(204);
+      expect(writes()).toEqual([]);
+    });
+
+    it('says when the binding no longer exists, and writes nothing', async () => {
+      const res = await replace({ propertiesKey: 'gone', routingKey: 'x' });
+      expect(res.statusCode).toBe(404);
+      expect(writes()).toEqual([]);
+    });
+
+    it('writes nothing on a read-only server', async () => {
+      const res = await replace(
+        { propertiesKey: 'order.*~abc', routingKey: 'x' },
+        { RABBIT_UI_READ_ONLY: 'true' },
+      );
+      expect(res.statusCode).toBe(403);
+      expect(writes()).toEqual([]);
+    });
   });
 
   it('refuses to bind the default exchange', async () => {

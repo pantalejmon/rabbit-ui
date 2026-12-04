@@ -56,7 +56,7 @@ export function edgeClassName(e: TopologyEdge): string {
 export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<GraphEdge>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data } = props;
   const e = data!.edge;
-  const { highlight, store, ratesAvailable, marks } = useCanvas();
+  const { highlight, store, ratesAvailable, marks, onSelectEdge } = useCanvas();
   const showLabels = useViewportStore((s) => s.transform[2] > 0.6);
   // Brokers report rates per exchange and per queue, not per binding: animate a
   // binding when its target queue is receiving messages.
@@ -114,6 +114,7 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
             data-dim={dim}
             data-hit={hit}
             title={label}
+            onClick={() => onSelectEdge(id)}
           >
             {label}
           </div>

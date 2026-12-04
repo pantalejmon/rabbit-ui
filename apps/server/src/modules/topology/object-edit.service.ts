@@ -1,5 +1,6 @@
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Arguments } from '@rabbit-ui/core/management/resources';
+import { canonical } from '@rabbit-ui/core/definitions/diff';
 import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments';
 import {
   queueArguments,
@@ -145,6 +146,48 @@ export class ObjectEditService {
           arguments: args,
         }),
     );
+  }
+
+  /**
+   * RabbitMQ cannot change a binding (docs/editing.md#bindings): the new one is added first, so
+   * messages keep flowing, then the old one is removed. Nothing happens when key and arguments
+   * stay the same – the broker would take the "new" binding for the old one.
+   */
+  async replaceBinding(
+    caller: Caller,
+    connId: string,
+    ref: BindingRef,
+    propertiesKey: string,
+    routingKey: string,
+    args: Arguments,
+  ): Promise<void> {
+    // both writes or neither: a read-only caller must not get only the new binding
+    this.guard.assertWritable(caller, connId, 'binding.create');
+    this.guard.assertWritable(caller, connId, 'binding.delete');
+    const client = this.registry.client(connId, caller);
+    const current = await client.bindingsBetween(
+      ref.vhost,
+      ref.source,
+      ref.destinationType,
+      ref.destination,
+    );
+    const old = current.find((b) => b.properties_key === propertiesKey);
+    if (!old) {
+      throw new AppError('not_found', 'The binding no longer exists – it may have been deleted.');
+    }
+    if (old.routing_key === routingKey && canonical(old.arguments) === canonical(args)) {
+      return;
+    }
+    await this.createBinding(caller, connId, ref, routingKey, args);
+    try {
+      await this.deleteBinding(caller, connId, ref, propertiesKey);
+    } catch (e) {
+      const reason = isManagementApiError(e) ? e.message : 'the broker refused';
+      throw new AppError(
+        'upstream',
+        `The new binding was created, but the old one could not be removed (${reason}). Delete it from the graph.`,
+      );
+    }
   }
 
   async deleteBinding(

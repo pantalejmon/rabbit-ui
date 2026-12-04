@@ -45,10 +45,31 @@ Edit mode is switched on in the topology toolbar (only on writable connections).
   stream), common arguments as fields and the rest as raw arguments. `validateQueue` and
   `validateExchange` (`packages/core/src/topology/object-validation.ts`) run in the browser while
   typing and again on the server.
-- **Bind** – drag from an exchange to a queue or another exchange; the drawer asks for the
-  routing key (or headers arguments). The default exchange cannot be a binding source, as in
-  RabbitMQ.
+- **Bind** – drag from the dot on an exchange's right edge to a queue or another exchange: every
+  card the binding may end on is outlined while dragging, and it can be dropped anywhere on the
+  card. The drawer asks for the routing key (or headers arguments). The default exchange cannot
+  be a binding source, as in RabbitMQ. Outside edit mode the cards show no connection dots.
+- **Edit a binding** – _Edit binding_ in the binding's side panel (clicking its label selects
+  it); it needs the right to create and to delete bindings. See [Bindings](#bindings).
 - **Unbind, purge, delete** – in the node's or edge's side panel (danger zone).
+
+### Bindings
+
+RabbitMQ cannot change a binding: source, destination, routing key and arguments are its
+identity. Editing one therefore replaces it, on the server (`PUT /api/connections/:id/bindings`,
+`ObjectEditService.replaceBinding`):
+
+1. The server reads the bindings between the two ends and finds the edited one by its
+   `properties_key`; gone means 404 and nothing is written.
+2. Same routing key and arguments (in any order) – nothing to do.
+3. The new binding is added first, so messages keep reaching the destination, then the old one
+   is removed. Each is a write through `WriteGuard` with its own audit line
+   (`binding.create`, `binding.delete`); both rights are checked before the first.
+4. If removing the old one fails, the error says the new one exists and the old one must be
+   deleted by hand.
+
+The form edits the routing key, or the match and headers of a headers exchange; other arguments
+of a binding are kept as they are.
 
 The server refuses to "create" an object that already exists (HTTP 409): a declare with the same
 properties silently does nothing, and one with different properties fails with

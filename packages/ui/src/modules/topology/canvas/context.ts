@@ -17,6 +17,8 @@ export interface CanvasContextValue {
   marks?: Readonly<Record<string, GraphMark>>;
   /** Objects declared in Kubernetes, by `managedKey` (docs/kubernetes.md#topology-operator). */
   managed?: ReadonlyMap<string, ManagedObject>;
+  /** An edge's label covers the edge where it sits: clicking it selects the edge. */
+  onSelectEdge: (id: string) => void;
 }
 
 export const CanvasContext = createContext<CanvasContextValue | null>(null);

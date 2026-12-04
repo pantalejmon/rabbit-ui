@@ -13,6 +13,7 @@ import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import type { Access } from '@platform/connections/useWriteAccess';
 import { Badge, type BadgeTone } from '@platform/ui/Badge';
+import type { EditedBinding } from '../editing/BindingDrawer';
 import { DangerZone } from '../editing/DangerZone';
 import type { StatsStore } from '../live/stats-store';
 import type { FocusState } from '../useViewGraph';
@@ -82,6 +83,7 @@ export function DetailsPanel({
   onSelectNode,
   onSimulate,
   onClose,
+  onEditBinding,
   access,
 }: {
   access: Access;
@@ -95,6 +97,7 @@ export function DetailsPanel({
   onSelectNode: (id: string) => void;
   onSimulate: (exchangeId: string) => void;
   onClose: () => void;
+  onEditBinding: (source: TopologyNode, target: TopologyNode, binding: EditedBinding) => void;
 }) {
   const byId = new Map(topology.nodes.map((n) => [n.id, n]));
   const node = nodeId ? byId.get(nodeId) : undefined;
@@ -102,6 +105,17 @@ export function DetailsPanel({
   const source = edge && byId.get(edge.source);
   const target = edge && byId.get(edge.target);
   const declaredBy = managedBy(useManagedObjects(connId), node, edge, source, target);
+  // editing replaces the binding: it takes the right to create and to delete one
+  const propertiesKey = edge?.propertiesKey;
+  const editable =
+    edge?.kind === 'binding' &&
+    !edge.implicit &&
+    propertiesKey !== undefined &&
+    source !== undefined &&
+    source.name !== '' &&
+    (target?.kind === 'queue' || target?.kind === 'exchange') &&
+    access.write('binding.create').writable &&
+    access.write('binding.delete').writable;
 
   const header = node ? (
     <>
@@ -152,6 +166,11 @@ export function DetailsPanel({
           source={source}
           target={target}
           onSelectNode={onSelectNode}
+          onEdit={
+            editable && propertiesKey !== undefined
+              ? () => onEditBinding(source, target, { edge, propertiesKey })
+              : undefined
+          }
         />
       )}
       <DangerZone
