@@ -5,6 +5,7 @@ import {
   type DiffItem,
 } from '@rabbit-ui/core/definitions/diff';
 import { redactUris, type TopologySnapshot } from '@rabbit-ui/core/definitions/compare';
+import { withInternalExchanges } from '@rabbit-ui/core/definitions/internal-exchanges';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Definitions, Policy, RuntimeParameter } from '@rabbit-ui/core/management/resources';
 import { ValidationError } from '../../platform/http/validation.js';
@@ -33,7 +34,24 @@ export class DefinitionsService {
   /** Admins only: an export holds every broker user's password hash. */
   export(caller: Caller, connId: string, vhost: string | undefined): Promise<Definitions> {
     this.guard.assertAllowed(caller, connId, 'definitions.export');
-    return this.registry.client(connId, caller).definitions(vhost);
+    return this.brokerExport(caller, connId, vhost);
+  }
+
+  /**
+   * The broker's export with the internal exchanges RabbitMQ 4.2+ leaves out put back, so it
+   * imports again and compares with files from older brokers (docs/compatibility.md).
+   */
+  private async brokerExport(
+    caller: Caller,
+    connId: string,
+    vhost: string | undefined,
+  ): Promise<Definitions> {
+    const client = this.registry.client(connId, caller);
+    const [defs, exchanges] = await Promise.all([
+      client.definitions(vhost),
+      client.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
+    ]);
+    return withInternalExchanges(defs, exchanges, vhost !== undefined);
   }
 
   /**
@@ -98,7 +116,7 @@ export class DefinitionsService {
     vhost: string | undefined,
   ): Promise<DiffItem[]> {
     this.guard.assertAllowed(caller, connId, 'definitions.export');
-    const current = await this.registry.client(connId, caller).definitions(vhost);
+    const current = await this.brokerExport(caller, connId, vhost);
     const fill = (d: Definitions) => (vhost ? withVhost(d, vhost) : d);
     return diffDefinitions(fill(incoming), fill(current));
   }

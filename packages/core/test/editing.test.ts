@@ -129,4 +129,19 @@ describe('diffDefinitions', () => {
     expect(picked.bindings).toHaveLength(1);
     expect(picked.policies).toBeUndefined();
   });
+  it('reads an exchange without internal, as RabbitMQ 4.2+ exports it, as not internal', () => {
+    const exchange = {
+      name: 'x',
+      vhost: 'v',
+      type: 'topic',
+      durable: true,
+      auto_delete: false,
+      arguments: {},
+    };
+    const status = (internal: boolean) =>
+      diffDefinitions({ exchanges: [{ ...exchange, internal }] }, { exchanges: [exchange] })[0]
+        ?.status;
+    expect(status(false)).toBe('same');
+    expect(status(true)).toBe('conflict');
+  });
 });

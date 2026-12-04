@@ -24,6 +24,9 @@ beforeAll(async () => {
     if (req.method === 'GET' && existing.has(path)) {
       return res.end(JSON.stringify({ name: 'taken' }));
     }
+    if (req.method === 'GET' && path === '/api/exchanges/v') {
+      return res.end('[]');
+    }
     if (req.method === 'GET' && path === '/api/definitions/v') {
       // per-vhost export: no vhost field
       return res.end(

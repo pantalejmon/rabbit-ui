@@ -71,7 +71,11 @@ export function comparableShape(
   const pick = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, o[k] ?? null]));
   switch (kind) {
     case 'exchange':
-      return pick('type', 'durable', 'auto_delete', 'internal', 'arguments');
+      // RabbitMQ 4.2+ exports leave `internal` out (docs/compatibility.md): missing is false
+      return {
+        ...pick('type', 'durable', 'auto_delete', 'arguments'),
+        internal: o.internal ?? false,
+      };
     case 'queue':
       return pick('durable', 'auto_delete', 'arguments');
     case 'policy':

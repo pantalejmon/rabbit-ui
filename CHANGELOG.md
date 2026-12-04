@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.20.1 – 2026-12-04
+
+- Definitions export on RabbitMQ 4.2+: the broker leaves internal exchanges out of its export but
+  keeps their bindings, so the file could not be imported again. rabbit-ui puts them back from the
+  exchange list. The import preview no longer marks every exchange of such an export as a
+  conflict (4.2+ also leaves out the `internal` field).
+
 ## 0.20.0 – 2026-12-04
 
 - Compare on the graph (#59): both sides drawn as one topology – exchanges, queues, bindings,
