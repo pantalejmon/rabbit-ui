@@ -578,20 +578,29 @@
   opacity: 1;
 }
 
-/* moving dashes on edges that carry messages */
-.tedge-flow {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 10;
-  opacity: 0.9;
-  animation: flow 0.9s linear infinite;
+/* Edges that carry messages: dots moving at the rate of the messages (canvas/flow.ts). With
+   reduced motion, a still dotted line says the same without moving. */
+.tedge-dots {
+  fill: var(--accent);
   pointer-events: none;
 }
 
-@keyframes flow {
-  to {
-    stroke-dashoffset: -12;
+.tedge-flow {
+  display: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tedge-dots {
+    display: none;
+  }
+
+  .tedge-flow {
+    display: inline;
   }
 }
 
