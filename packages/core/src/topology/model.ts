@@ -1,6 +1,6 @@
 import type { Arguments } from '../management/resources.js';
 
-/** `remote`: a shovel endpoint outside the vhost shown (another vhost or broker). */
+/** `remote`: a shovel endpoint or federation upstream outside the vhost shown (another vhost or broker). */
 export type NodeKind = 'exchange' | 'queue' | 'remote';
 
 /** Volatile numbers – kept apart from structure so updates do not trigger re-layout. */
@@ -53,6 +53,8 @@ export interface TopologyNode {
     vhost: string;
     object: 'queue' | 'exchange' | 'address' | 'original';
     note?: string;
+    /** What reaches it: shovels, federation links or both (drawn in that colour). */
+    via: 'shovel' | 'federation' | 'both';
   };
   /** Erlang node (classic) or leader (quorum / stream). */
   node?: string;
@@ -60,7 +62,7 @@ export interface TopologyNode {
   stats?: NodeStats;
 }
 
-export type EdgeKind = 'binding' | 'dead-letter' | 'alternate' | 'shovel';
+export type EdgeKind = 'binding' | 'dead-letter' | 'alternate' | 'shovel' | 'federation';
 
 /** Where a dead-letter / alternate-exchange setting came from. */
 export type SettingOrigin = 'argument' | 'policy' | 'operator-policy';
@@ -81,6 +83,8 @@ export interface TopologyEdge {
   origin?: SettingOrigin;
   /** Shovel edges: which shovel moves messages along this edge. */
   shovel?: { name: string; vhost: string; state: string; type: 'dynamic' | 'static' };
+  /** Federation edges: the upstream and the link's state (`running`, `starting`, `error`, …). */
+  federation?: { upstream: string; status: string; error?: string };
 }
 
 export interface Topology {

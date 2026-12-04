@@ -1,8 +1,8 @@
-import { effectiveVhost, isLocalUri, parseAmqpUri } from '../shovels/amqp-uri.js';
 import { shovelFormFromValue, type ShovelEndpointForm } from '../shovels/form.js';
 import type { ShovelRow } from '../shovels/list.js';
 import type { ShovelStatus } from '../management/resources.js';
-import { exchangeId, queueId, remoteId, type TopologyEdge, type TopologyNode } from './model.js';
+import { exchangeId, queueId, type TopologyEdge, type TopologyNode } from './model.js';
+import { remoteNode, uriPlace } from './remote-nodes.js';
 
 interface Endpoint {
   uri: string | undefined;
@@ -60,69 +60,36 @@ export function addShovels(
     if (!ep) {
       continue;
     }
-    const resolve = (e: Endpoint): { id: string; local: boolean } | undefined => {
-      let host = '?';
-      let vh = '?';
-      try {
-        const p = parseAmqpUri(e.uri ?? '');
-        host = isLocalUri(p) ? '' : `${p.host}${p.port ? `:${p.port}` : ''}`;
-        vh = effectiveVhost(p);
-      } catch {
-        /* unparseable – shown as unknown remote */
-      }
-      if (host === '' && vh === vhost && (e.object === 'queue' || e.object === 'exchange')) {
+    const resolve = (e: Endpoint): string => {
+      const place = uriPlace(e.uri);
+      if (
+        place.host === '' &&
+        place.vhost === vhost &&
+        (e.object === 'queue' || e.object === 'exchange')
+      ) {
         const id = e.object === 'queue' ? queueId(vhost, e.name) : exchangeId(vhost, e.name);
-        if (nodes.has(id)) {
-          return { id, local: true };
-        }
         // Not declared yet – the shovel will create it.
-        return { id: addRemote('this broker', vh, e, 'not declared yet'), local: true };
+        return nodes.has(id)
+          ? id
+          : remoteNode(nodes, 'shovel', place, e.object, e.name, 'not declared yet');
       }
-      return { id: addRemote(host === '' ? 'this broker' : host, vh, e), local: false };
-    };
-    const addRemote = (host: string, vh: string, e: Endpoint, note?: string) => {
-      const id = remoteId(host, vh, e.object, e.name);
-      if (!nodes.has(id)) {
-        nodes.set(id, {
-          id,
-          kind: 'remote',
-          vhost: vh,
-          name: e.name,
-          type: e.object,
-          durable: true,
-          autoDelete: false,
-          arguments: {},
-          effectivePolicy: {},
-          builtin: false,
-          remote: { host, vhost: vh, object: e.object, ...(note ? { note } : {}) },
-        });
-      }
-      return id;
+      return remoteNode(nodes, 'shovel', place, e.object, e.name);
     };
 
     // Only shovels with at least one end in this vhost belong to its graph.
     const touches = (e: Endpoint) => {
-      try {
-        const p = parseAmqpUri(e.uri ?? '');
-        return isLocalUri(p) && effectiveVhost(p) === vhost;
-      } catch {
-        return false;
-      }
+      const place = uriPlace(e.uri);
+      return place.host === '' && place.vhost === vhost;
     };
     if (!touches(ep.src) && !touches(ep.dest)) {
       continue;
     }
 
-    const s = resolve(ep.src);
-    const d = resolve(ep.dest);
-    if (!s || !d) {
-      continue;
-    }
     edges.push({
       id: `s:${encodeURIComponent(row.vhost)}/${encodeURIComponent(row.name)}`,
       kind: 'shovel',
-      source: s.id,
-      target: d.id,
+      source: resolve(ep.src),
+      target: resolve(ep.dest),
       shovel: { name: row.name, vhost: row.vhost, state: row.state, type: row.type },
     });
   }

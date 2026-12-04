@@ -4,12 +4,16 @@ import { displayName } from '@rabbit-ui/core/topology/model';
 import { NodeFrame } from './NodeFrame';
 import { NODE_SIZE, type GraphNode } from './node-model';
 
-/** Shovel endpoint outside this vhost – another vhost or another broker. */
+/** Shovel endpoint or federation upstream outside this vhost – another vhost or broker. */
 export const RemoteNode = memo(function RemoteNode({ data }: NodeProps<GraphNode>) {
   const node = data.node;
   const remote = node.remote;
   return (
-    <NodeFrame node={node} className="tnode--remote" size={NODE_SIZE.remote}>
+    <NodeFrame
+      node={node}
+      className={`tnode--remote tnode--via-${remote?.via ?? 'shovel'}`}
+      size={NODE_SIZE.remote}
+    >
       <div className="tnode__head">
         <span className="tnode__kind">Remote {remote?.object}</span>
         {remote?.note && (

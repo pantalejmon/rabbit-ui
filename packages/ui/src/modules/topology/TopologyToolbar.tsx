@@ -4,7 +4,13 @@ import type { EdgeKind } from '@rabbit-ui/core/topology/model';
 import { EdgeSwatch } from './canvas/EdgeSwatch';
 import { SourceIndicator } from './canvas/SourceIndicator';
 import type { TopologyStream } from './live/useTopologyStream';
-import { EDGE_KINDS, EDGE_LABEL, toggleEdgeKind, type ViewFilters } from './view-filters';
+import {
+  EDGE_KINDS,
+  EDGE_LABEL,
+  OPTIONAL_EDGE_KINDS,
+  toggleEdgeKind,
+  type ViewFilters,
+} from './view-filters';
 
 export interface ToolbarState {
   search: string;
@@ -73,18 +79,20 @@ export function TopologyToolbar({
         {!state.search && <kbd>/</kbd>}
       </div>
       <div className="topo__group" role="group" aria-label="Edges">
-        {EDGE_KINDS.filter((k) => k !== 'shovel' || edgeCounts.shovel > 0).map((kind) => (
-          <button
-            key={kind}
-            className="chip-toggle"
-            aria-pressed={!filters.hiddenEdgeKinds.includes(kind)}
-            onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}
-          >
-            <EdgeSwatch kind={kind} />
-            {EDGE_LABEL[kind]}
-            <span className="chip-toggle__count">{edgeCounts[kind]}</span>
-          </button>
-        ))}
+        {EDGE_KINDS.filter((k) => !OPTIONAL_EDGE_KINDS.includes(k) || edgeCounts[k] > 0).map(
+          (kind) => (
+            <button
+              key={kind}
+              className="chip-toggle"
+              aria-pressed={!filters.hiddenEdgeKinds.includes(kind)}
+              onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}
+            >
+              <EdgeSwatch kind={kind} />
+              {EDGE_LABEL[kind]}
+              <span className="chip-toggle__count">{edgeCounts[kind]}</span>
+            </button>
+          ),
+        )}
       </div>
       <div className="topo__group" role="group" aria-label="Objects">
         {filterToggle(

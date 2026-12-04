@@ -9,7 +9,9 @@ const LABEL: Record<string, string> = {
   shutdown: 'Shut down',
 };
 
-export const linkTone = (link: FederationLink): Tone => TONE[link.status] ?? 'off';
+/** Tone of a link status, also for the graph's federation edges. */
+export const linkStatusTone = (status: string): Tone => TONE[status] ?? 'off';
+export const linkTone = (link: FederationLink): Tone => linkStatusTone(link.status);
 export const linkLabel = (link: FederationLink): string => LABEL[link.status] ?? link.status;
 
 /** What a link federates locally, e.g. `exchange orders`. */

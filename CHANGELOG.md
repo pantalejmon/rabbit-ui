@@ -2,6 +2,14 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.18.0 – 2026-12-04
+
+- Federation on the graph (#58): each federation link of the vhost is an edge from its upstream
+  exchange or queue – a remote node on the upstream broker – to the local one, coloured by the
+  link's state, with the broker's error and a link to the Federation page in the side panel. A
+  _Federation_ edge toggle, legend entry and explorer relations (_Federated from_ / _to_). Remote
+  nodes take the colour of what reaches them, and the side panel names their broker.
+
 ## 0.17.0 – 2026-12-04
 
 - Federation page (part of #58): upstreams and upstream sets with a form (the shovel editor's URI

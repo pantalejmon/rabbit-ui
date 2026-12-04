@@ -25,7 +25,7 @@ and turns it into:
   connectivity checks that explain _why_ a shovel is down, restart / clone / export / import, and
   shovels drawn on the graph (M2 ✓)
 - **federation** – upstreams and upstream sets with the same URI builder, the policies that use
-  them and their links with state and restart
+  them and their links with state and restart, and federation links drawn on the graph
 
 ![Shovel editor](docs/images/shovel-editor.png)
 

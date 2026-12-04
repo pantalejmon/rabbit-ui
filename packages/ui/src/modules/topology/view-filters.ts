@@ -17,13 +17,23 @@ export const DEFAULT_FILTERS: ViewFilters = {
   hiddenEdgeKinds: [],
 };
 
-export const EDGE_KINDS: readonly EdgeKind[] = ['binding', 'dead-letter', 'alternate', 'shovel'];
+export const EDGE_KINDS: readonly EdgeKind[] = [
+  'binding',
+  'dead-letter',
+  'alternate',
+  'shovel',
+  'federation',
+];
+
+/** Kinds whose toggle is shown only when the graph has such edges. */
+export const OPTIONAL_EDGE_KINDS: readonly EdgeKind[] = ['shovel', 'federation'];
 
 export const EDGE_LABEL: Record<EdgeKind, string> = {
   binding: 'Bindings',
   'dead-letter': 'Dead-letter',
   alternate: 'Alternate',
   shovel: 'Shovels',
+  federation: 'Federation',
 };
 
 export function toggleEdgeKind(filters: ViewFilters, kind: EdgeKind): ViewFilters {
@@ -43,6 +53,7 @@ export function edgeCounts(topology: Topology | undefined): Record<EdgeKind, num
     'dead-letter': 0,
     alternate: 0,
     shovel: 0,
+    federation: 0,
   };
   for (const edge of topology?.edges ?? []) {
     if (!edge.implicit) {

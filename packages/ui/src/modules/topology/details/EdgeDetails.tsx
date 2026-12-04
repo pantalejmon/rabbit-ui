@@ -1,10 +1,18 @@
 import { Link } from 'wouter';
 import { ArrowUpRight } from 'lucide-react';
 import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { linkStatusTone } from '@modules/federation/link-state';
 import { sectionHref } from '@platform/shell/navigation';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { ArgumentsTable } from './ArgumentsTable';
 import { PanelSection } from './SidePanel';
+
+/** A node's name, with the broker and vhost for an end outside this vhost. */
+export function endpointName(node: TopologyNode): string {
+  return node.remote
+    ? `${displayName(node)} (${node.remote.host}, ${node.remote.vhost})`
+    : displayName(node);
+}
 
 /** Plain-language meaning of an edge, when it is not obvious. */
 function explain(
@@ -27,6 +35,14 @@ function explain(
   }
   if (edge.kind === 'shovel') {
     return `Shovel ${edge.shovel?.name ?? ''} consumes from ${displayName(source)} and republishes to ${displayName(target)}.`;
+  }
+  if (edge.kind === 'federation') {
+    const where = source.remote
+      ? ` on ${source.remote.host}, virtual host ${source.remote.vhost}`
+      : '';
+    return target.kind === 'queue'
+      ? `Upstream ${edge.federation?.upstream ?? ''} moves messages from queue ${displayName(source)}${where} into ${displayName(target)} while its consumers have capacity.`
+      : `Upstream ${edge.federation?.upstream ?? ''} copies messages published to ${displayName(source)}${where} into ${displayName(target)}.`;
   }
   return undefined;
 }
@@ -60,6 +76,7 @@ export function EdgeDetails({
   const text = explain(edge, source, target);
   const origin = originText(edge, source);
   const shovel = edge.shovel;
+  const federation = edge.federation;
   return (
     <>
       {shovel && (
@@ -84,6 +101,21 @@ export function EdgeDetails({
           </Link>
         </PanelSection>
       )}
+      {federation && (
+        <PanelSection
+          title="Federation link"
+          meta={
+            <>
+              <StatusDot tone={linkStatusTone(federation.status)} /> {federation.status}
+            </>
+          }
+        >
+          {federation.error && <p className="text-err mono">{federation.error}</p>}
+          <Link className="btn btn--sm" href={sectionHref(connId, 'federation')}>
+            Open in Federation <ArrowUpRight />
+          </Link>
+        </PanelSection>
+      )}
       {text && (
         <section className="topo__section">
           <p className="text-2">{text}</p>
@@ -96,7 +128,7 @@ export function EdgeDetails({
               <th scope="row">Source</th>
               <td>
                 <button className="link-button mono" onClick={() => onSelectNode(source.id)}>
-                  {displayName(source)}
+                  {endpointName(source)}
                 </button>
               </td>
             </tr>
@@ -104,7 +136,7 @@ export function EdgeDetails({
               <th scope="row">Destination</th>
               <td>
                 <button className="link-button mono" onClick={() => onSelectNode(target.id)}>
-                  {displayName(target)}
+                  {endpointName(target)}
                 </button>
               </td>
             </tr>

@@ -71,6 +71,9 @@ A link can be restarted (`DELETE /api/federation-links/vhost/{vhost}/{id}/{node}
 broker drops the connection and opens it again, which helps after fixing DNS, a certificate or a
 password on the other side. Restarting does not change any definition.
 
+Links are also drawn on the topology graph, from the upstream (a _remote_ node) to the local
+exchange or queue, in the link's state ([topology.md](topology.md#federation-edges)).
+
 ## Writes
 
 Saving and deleting upstreams and sets and restarting a link go through `WriteGuard.write`

@@ -454,6 +454,17 @@
   background: var(--cat-shovel-soft);
 }
 
+.tnode--via-federation {
+  --edge-color: var(--cat-federation);
+  background: var(--cat-federation-soft);
+}
+
+/* reached by shovels and federation links: neither colour would tell the truth */
+.tnode--via-both {
+  --edge-color: var(--text-3);
+  background: var(--neutral-soft);
+}
+
 .tnode[data-dim='true'] {
   opacity: 0.25;
 }
@@ -497,6 +508,21 @@
 
 .tedge--shovel.tedge--starting,
 .tedge--shovel.tedge--pending {
+  stroke: var(--warn);
+}
+
+.tedge--federation {
+  stroke: var(--cat-federation);
+  stroke-width: 2;
+  stroke-dasharray: 8 3 2 3;
+}
+
+.tedge--federation.tedge--error {
+  stroke: var(--err);
+}
+
+.tedge--federation.tedge--starting,
+.tedge--federation.tedge--shutdown {
   stroke: var(--warn);
 }
 
@@ -563,6 +589,11 @@
   color: var(--cat-shovel);
 }
 
+.tedge-label--federation {
+  color: var(--cat-federation);
+}
+
+.tedge-label--federation.tedge-label--error,
 .tedge-label--shovel.tedge-label--terminated {
   color: var(--err);
 }

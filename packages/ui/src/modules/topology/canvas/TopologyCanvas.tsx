@@ -24,11 +24,22 @@ const MAX_ZOOM = 2;
 const DOT_GAP_PX = 20;
 const MINIMAP_SIZE = { width: 160, height: 100 };
 
-const MINIMAP_COLOR: Record<TopologyNode['kind'], string> = {
+const MINIMAP_COLOR: Record<Exclude<TopologyNode['kind'], 'remote'>, string> = {
   exchange: 'var(--cat-exchange)',
   queue: 'var(--cat-queue)',
-  remote: 'var(--cat-shovel)',
 };
+/** Remote nodes take the colour of what reaches them, as on the canvas. */
+const REMOTE_COLOR: Record<NonNullable<TopologyNode['remote']>['via'], string> = {
+  shovel: 'var(--cat-shovel)',
+  federation: 'var(--cat-federation)',
+  both: 'var(--text-3)',
+};
+
+function minimapColor(node: TopologyNode): string {
+  return node.kind === 'remote'
+    ? REMOTE_COLOR[node.remote?.via ?? 'shovel']
+    : MINIMAP_COLOR[node.kind];
+}
 
 export interface CanvasHandlers {
   onSelectNode: (id: string) => void;
@@ -105,7 +116,7 @@ export function TopologyCanvas({
         position="bottom-right"
         pannable
         zoomable
-        nodeColor={(n) => MINIMAP_COLOR[(n.data as GraphNode['data']).node.kind]}
+        nodeColor={(n) => minimapColor((n.data as GraphNode['data']).node)}
         maskColor="color-mix(in srgb, var(--bg) 70%, transparent)"
         nodeBorderRadius={2}
         style={MINIMAP_SIZE}
