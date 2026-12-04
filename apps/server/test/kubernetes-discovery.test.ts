@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { RabbitmqClusterResource } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
+import type { TopologyResource } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.js';
 import { ConnectionRegistry } from '../src/modules/connections/connection-registry.js';
@@ -15,6 +16,8 @@ import { KubeApi } from '../src/platform/kubernetes/kube-api.js';
 /** Fake Kubernetes API: RabbitmqClusters and their default-user secrets. */
 const TOKEN = 'service-account-token';
 let clusters: RabbitmqClusterResource[];
+/** Messaging Topology Operator resources by plural; a missing plural is not installed. */
+let topology: Record<string, TopologyResource[] | number>;
 let listStatus: number;
 let requests: string[];
 let api: Server;
@@ -63,6 +66,18 @@ beforeAll(async () => {
         items: clusters.filter((c) => ns === undefined || c.metadata?.namespace === ns),
       });
     }
+    const resources = /^\/apis\/rabbitmq\.com\/v1beta1(?:\/namespaces\/[^/]+)?\/([a-z]+)$/.exec(
+      path,
+    );
+    if (resources) {
+      const found = topology[resources[1]!];
+      if (found === undefined) {
+        return send(404, { message: 'the server could not find the requested resource' });
+      }
+      return typeof found === 'number'
+        ? send(found, { message: 'forbidden' })
+        : send(200, { items: found });
+    }
     if (path === '/api/v1/namespaces/messaging/secrets/orders-default-user') {
       return send(200, { data: { username: b64('default_user_x'), password: b64('s3cret') } });
     }
@@ -77,6 +92,7 @@ beforeEach(() => {
   clusters = [cluster('messaging', 'orders'), cluster('billing', 'payments')];
   listStatus = 200;
   requests = [];
+  topology = {};
 });
 
 const log = { warn: () => undefined };
@@ -176,9 +192,50 @@ describe('KubernetesDiscovery', () => {
   });
 });
 
+describe('Messaging Topology Operator resources', () => {
+  const declared = (spec: TopologyResource['spec']): TopologyResource => ({
+    metadata: { name: 'declared', namespace: 'messaging' },
+    spec: { rabbitmqClusterReference: { name: 'orders' }, ...spec },
+  });
+
+  it('marks what they declare on the connection of their cluster', async () => {
+    topology = {
+      queues: [declared({ name: 'payments' })],
+      policies: [declared({ name: 'ha', vhost: 'shop' })],
+    };
+    const d = discovery(new ConnectionRegistry([], { allowEdit: true }));
+    await d.refresh();
+    expect(d.managedObjects('k8s-messaging-orders')).toEqual([
+      expect.objectContaining({ kind: 'queue', vhost: '/', name: 'payments' }),
+      expect.objectContaining({ kind: 'policy', vhost: 'shop', name: 'ha' }),
+    ]);
+    expect(d.managedObjects('k8s-billing-payments')).toEqual([]);
+    expect(d.status().notes).toHaveLength(1); // only the unreadable secret
+  });
+
+  it('says which kinds it may not list, and still finds the clusters', async () => {
+    topology = { queues: 403, exchanges: 403, bindings: [] };
+    const registry = new ConnectionRegistry([], { allowEdit: true });
+    const d = discovery(registry);
+    await d.refresh();
+    expect(registry.list()).toHaveLength(1);
+    expect(d.status().notes).toContain(
+      "rabbit-ui's service account may not list queues, exchanges.rabbitmq.com – objects they declare are not marked as managed by Kubernetes",
+    );
+  });
+});
+
 describe('discovered connections over HTTP', () => {
   let app: FastifyInstance;
   beforeEach(async () => {
+    topology = {
+      queues: [
+        {
+          metadata: { name: 'payments-queue', namespace: 'messaging' },
+          spec: { name: 'payments', rabbitmqClusterReference: { name: 'orders' } },
+        },
+      ],
+    };
     const dir = mkdtempSync(join(tmpdir(), 'rabbit-ui-k8s-config-'));
     const file = join(dir, 'config.yaml');
     writeFileSync(
@@ -209,5 +266,19 @@ describe('discovered connections over HTTP', () => {
 
     const exported = await app.inject('/api/connections/export');
     expect(exported.body).not.toContain('k8s-messaging-orders');
+  });
+
+  it('lists the objects the Topology Operator declares on a connection', async () => {
+    const objects = await app.inject('/api/connections/k8s-messaging-orders/kubernetes-objects');
+    expect(objects.json()).toEqual([
+      {
+        kind: 'queue',
+        vhost: '/',
+        name: 'payments',
+        resource: { kind: 'Queue', namespace: 'messaging', name: 'payments-queue' },
+      },
+    ]);
+    const unknown = await app.inject('/api/connections/nope/kubernetes-objects');
+    expect(unknown.statusCode).toBe(404);
   });
 });

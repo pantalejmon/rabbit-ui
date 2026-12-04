@@ -63,6 +63,9 @@ properties silently does nothing, and one with different properties fails with
   window.
 - Conditional deletes (`if-empty`, `if-unused`) are offered only where the broker supports them –
   not for quorum queues and streams.
+- Objects the Messaging Topology Operator declares are flagged _Kubernetes_, and deleting one
+  warns that the operator may put it back ([kubernetes.md](kubernetes.md#topology-operator)).
+  The warning does not block the delete.
 
 ## Policies
 

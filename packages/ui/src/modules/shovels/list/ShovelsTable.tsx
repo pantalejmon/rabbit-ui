@@ -1,8 +1,10 @@
 import { ArrowRight, Copy, RotateCcw } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
 import { explainShovelReason } from '@rabbit-ui/core/shovels/reasons';
 import { fmtInt } from '@platform/format/format';
+import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { summarize, type EndpointSummary } from './describe';
@@ -20,8 +22,11 @@ export function ShovelsTable({
   onOpen,
   onRestart,
   onClone,
+  managedOf,
 }: {
   rows: ShovelRow[];
+  /** The Kubernetes resource declaring a shovel, if any. */
+  managedOf: (row: ShovelRow) => ManagedObject | undefined;
   connections: readonly ConnectionSummary[];
   selected: ReadonlySet<string>;
   onSelectedChange: (selected: ReadonlySet<string>) => void;
@@ -86,7 +91,8 @@ export function ShovelsTable({
                   <button className="link-button cell-primary" onClick={() => onOpen(row)}>
                     {row.name}
                     {row.type === 'static' && <Badge>Static</Badge>}
-                  </button>
+                  </button>{' '}
+                  <ManagedBadge object={managedOf(row)} />
                   <div className="cell-secondary">Virtual host {row.vhost}</div>
                 </td>
                 <td>

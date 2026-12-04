@@ -2,11 +2,13 @@ import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'wouter';
 import { Download, Plus, RotateCcw, Search, Trash2, Upload } from 'lucide-react';
+import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
 import { downloadJson } from '@platform/files/download';
 import { problemOf, problemText } from '@platform/api/http';
 import { useCapabilities, useConnections } from '@platform/connections/queries';
+import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
 import { usePoll } from '@platform/shell/settings';
 import { useCurrent } from '@platform/shell/useCurrent';
@@ -73,6 +75,8 @@ export function ShovelsPage({ connId }: { connId: string }) {
   const notRunning = counts.terminated + counts.starting + counts.pending;
   const selectedRows = rows.filter((r) => selected.has(shovelKey(r)));
   const selectedDynamic = selectedRows.filter((r) => r.type === 'dynamic');
+  const managed = useManagedObjects(connId);
+  const managedOf = (row: ShovelRow) => managed.get(managedKey('shovel', row.vhost, row.name));
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['shovels', connId] });
   const bulk = useMutation({
@@ -234,6 +238,7 @@ export function ShovelsPage({ connId }: { connId: string }) {
             onOpen={(row) => setEditor({ mode: 'edit', row })}
             onRestart={(row) => restartOne.mutate(row)}
             onClone={(row) => setEditor({ mode: 'clone', row })}
+            managedOf={managedOf}
           />
         )}
       </div>
@@ -252,6 +257,7 @@ export function ShovelsPage({ connId }: { connId: string }) {
           cloneOf={editor.mode === 'clone' ? editor.row : undefined}
           defaultVhost={vhost ?? '/'}
           readOnly={readOnly || !canManage}
+          managedBy={editor.mode === 'edit' ? managedOf(editor.row) : undefined}
           onClose={closeEditor}
         />
       )}
@@ -261,6 +267,7 @@ export function ShovelsPage({ connId }: { connId: string }) {
             title: `Delete ${selectedDynamic.length} ${selectedDynamic.length === 1 ? 'shovel' : 'shovels'}?`,
             body: <p>Messages they already moved stay where they are.</p>,
             confirmLabel: 'Delete',
+            managedBy: selectedDynamic.map(managedOf).find((m) => m !== undefined),
             typeToConfirm: requiresTypedConfirmation(access.environment) ? connId : undefined,
             danger: true,
           }}

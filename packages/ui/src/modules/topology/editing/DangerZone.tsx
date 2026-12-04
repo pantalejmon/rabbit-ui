@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Eraser, Trash2, Unlink } from 'lucide-react';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { GuardedAction } from '@rabbit-ui/core/platform/access';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
@@ -158,6 +159,7 @@ export function DangerZone({
   node,
   edge,
   byId,
+  managedBy,
   allowed,
   onDone,
 }: {
@@ -166,6 +168,8 @@ export function DangerZone({
   node?: TopologyNode | undefined;
   edge?: TopologyEdge | undefined;
   byId: ReadonlyMap<string, TopologyNode>;
+  /** The Kubernetes resource declaring the object: deleting it is warned about. */
+  managedBy?: ManagedObject | undefined;
   allowed: (action: GuardedAction) => boolean;
   /** Called after an action that removed the selected object. */
   onDone: () => void;
@@ -219,7 +223,8 @@ export function DangerZone({
       </div>
       {action && (
         <ConfirmDialog
-          options={action.options}
+          // purging leaves what the resource declares; deleting does not
+          options={{ ...action.options, managedBy: action.removes ? managedBy : undefined }}
           busy={mutation.isPending}
           error={problem ? `${problem.message}${brokerDetail}` : undefined}
           onCancel={() => {

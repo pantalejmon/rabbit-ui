@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.22.0 – 2026-12-04
+
+- Managed by Kubernetes (#60): with the Messaging Topology Operator, queues, exchanges, bindings,
+  policies, shovels and federation upstreams declared by its resources are flagged on the graph
+  and in the lists, the details panel and editors name the resource, and deleting one warns that
+  the operator may put it back. The Helm chart grants read access to those resources.
+
 ## 0.21.0 – 2026-12-04
 
 - Kubernetes discovery (#60): with the RabbitMQ Cluster Operator, every `RabbitmqCluster` in the

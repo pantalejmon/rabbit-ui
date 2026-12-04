@@ -92,8 +92,9 @@ serviceAccount:
   automountToken: false
 
 # Offer every RabbitmqCluster of the RabbitMQ Cluster Operator as a read-only connection, with
-# its default user (docs/kubernetes.md#discovery). Grants the service account read access to
-# RabbitmqClusters and secrets (no secrets with `config.auth.mode: rabbitmq`): a Role in each
+# its default user (docs/kubernetes.md#discovery), marking what the Messaging Topology Operator
+# declares on it. Grants the service account read access to RabbitmqClusters, the Topology
+# Operator's resources and secrets (no secrets with `config.auth.mode: rabbitmq`): a Role in each
 # listed namespace, or – with no namespaces – a ClusterRole, which lets rabbit-ui read every
 # secret in the cluster. Prefer listing them.
 kubernetesDiscovery:

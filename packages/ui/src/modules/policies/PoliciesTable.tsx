@@ -1,6 +1,8 @@
 import { Trash2 } from 'lucide-react';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { Policy } from '@rabbit-ui/core/management/resources';
 import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches';
+import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { Skeleton } from '@platform/ui/Skeleton';
 import { APPLY_TO_LABEL } from './policy-definition';
@@ -12,8 +14,11 @@ export function PoliciesTable({
   onEdit,
   onDelete,
   emptyLabel,
+  managedOf,
 }: {
   policies: Policy[];
+  /** The Kubernetes resource declaring a policy, if any. */
+  managedOf: (policy: Policy) => ManagedObject | undefined;
   /** Undefined while the topology of the policy's vhost is loading. */
   matchesOf: (policy: Policy) => PolicyMatchRow[] | undefined;
   canWrite: boolean;
@@ -52,6 +57,7 @@ export function PoliciesTable({
               canWrite={canWrite}
               onEdit={onEdit}
               onDelete={onDelete}
+              managed={managedOf(policy)}
             />
           ))}
         </tbody>
@@ -66,8 +72,10 @@ function PolicyRow({
   canWrite,
   onEdit,
   onDelete,
+  managed,
 }: {
   policy: Policy;
+  managed: ManagedObject | undefined;
   matches: PolicyMatchRow[] | undefined;
   canWrite: boolean;
   onEdit: (policy: Policy) => void;
@@ -80,7 +88,8 @@ function PolicyRow({
       <td>
         <button className="link-button cell-primary" onClick={() => onEdit(policy)}>
           {policy.name}
-        </button>
+        </button>{' '}
+        <ManagedBadge object={managed} />
         <div className="cell-secondary">Virtual host {policy.vhost}</div>
       </td>
       <td className="mono">{policy.pattern}</td>

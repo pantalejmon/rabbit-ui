@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { GraphMark } from '@rabbit-ui/core/definitions/compare-graph';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { StatsStore } from '../live/stats-store';
 
 export interface Highlight {
@@ -14,6 +15,8 @@ export interface CanvasContextValue {
   ratesAvailable: boolean;
   /** Compare page: how each node and edge differs between the two sides. */
   marks?: Readonly<Record<string, GraphMark>>;
+  /** Objects declared in Kubernetes, by `managedKey` (docs/kubernetes.md#topology-operator). */
+  managed?: ReadonlyMap<string, ManagedObject>;
 }
 
 export const CanvasContext = createContext<CanvasContextValue | null>(null);

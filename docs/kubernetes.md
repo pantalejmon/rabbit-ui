@@ -2,10 +2,10 @@
 
 rabbit-ui ships a Helm chart in `charts/rabbit-ui`, published as an OCI chart to
 `oci://ghcr.io/pantalejmon/charts/rabbit-ui` from every release tag. The chart's `version` and
-`appVersion` are the app's version, so chart `0.21.0` runs image `0.21.0`.
+`appVersion` are the app's version, so chart `0.22.0` runs image `0.22.0`.
 
 ```sh
-helm install rabbit-ui oci://ghcr.io/pantalejmon/charts/rabbit-ui --version 0.21.0 \
+helm install rabbit-ui oci://ghcr.io/pantalejmon/charts/rabbit-ui --version 0.22.0 \
   --namespace rabbit-ui --create-namespace -f values.yaml
 ```
 
@@ -136,6 +136,39 @@ Outside the cluster, set `kubernetes.discovery.apiUrl` (with `tokenFile` and `ca
 `kubectl proxy` at `http://127.0.0.1:8001`); the environment variables
 `RABBIT_UI_KUBERNETES_DISCOVERY=true` and `RABBIT_UI_KUBERNETES_NAMESPACES=a,b` switch it on
 without a config file ([configuration.md](configuration.md#kubernetes)).
+
+## Topology Operator
+
+With the [Messaging Topology Operator](https://www.rabbitmq.com/kubernetes/operator/using-topology-operator)
+as well, discovery also reads its resources and marks the objects they declare on the discovered
+connection, so nobody changes in rabbit-ui what Kubernetes owns:
+
+| Resource         | Marks                   |
+| ---------------- | ----------------------- |
+| `Queue`          | the queue               |
+| `Exchange`       | the exchange            |
+| `Binding`        | the binding             |
+| `Policy`         | the policy              |
+| `OperatorPolicy` | the operator policy     |
+| `Shovel`         | the dynamic shovel      |
+| `Federation`     | the federation upstream |
+
+- **Where it shows.** A _Kubernetes_ flag on the graph node and in the Policies, Shovels and
+  Federation lists; the details panel and the editors name the resource
+  (`Queue messaging/orders-created`) and say why a change made here may not last – the operator
+  puts back what the resource declares.
+- **Warned, not refused.** Deleting such an object (queue, exchange, binding, policy, shovel,
+  upstream) shows the same warning in the confirmation. rabbit-ui does not block it: removing an
+  object the operator no longer manages, or fixing one in an emergency, stays possible.
+- **Matching.** A resource belongs to the connection of the `RabbitmqCluster` its
+  `rabbitmqClusterReference` names (in the reference's namespace, or the resource's own). The
+  object is matched by vhost (`/` when the resource names none) and name; a binding by its source,
+  destination and routing key – a `Binding` with arguments marks every binding between the same
+  ends with that key.
+- **Permissions.** The chart grants `get`/`list` on `queues`, `exchanges`, `bindings`,
+  `policies`, `operatorpolicies`, `shovels` and `federations` in `rabbitmq.com` with the rest. A
+  kind that is not installed is skipped silently; one the service account may not list is named
+  on the Connections page.
 
 ## Several replicas
 

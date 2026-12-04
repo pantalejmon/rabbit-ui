@@ -4,6 +4,7 @@ import { Link } from 'wouter';
 import { Trash2 } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import type { UpstreamRow } from '@rabbit-ui/core/federation/overview';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import {
   emptyUpstreamForm,
   upstreamFormFromValue,
@@ -15,6 +16,7 @@ import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
 import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
 import { problemText } from '@platform/api/http';
+import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { useVhosts } from '@platform/connections/queries';
 import { sectionHref } from '@platform/shell/navigation';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
@@ -32,6 +34,7 @@ export function UpstreamEditor({
   row,
   defaultVhost,
   readOnly,
+  managedBy,
   onClose,
 }: {
   connId: string;
@@ -41,6 +44,8 @@ export function UpstreamEditor({
   row?: UpstreamRow | undefined;
   defaultVhost: string;
   readOnly: boolean;
+  /** The Kubernetes resource declaring the upstream being edited. */
+  managedBy?: ManagedObject | undefined;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -102,6 +107,7 @@ export function UpstreamEditor({
         </>
       }
     >
+      {managedBy && <ManagedNotice object={managedBy} />}
       <fieldset disabled={readOnly} className="plain-fieldset">
         <section className="form-section">
           <div className="form-grid">
@@ -157,6 +163,7 @@ export function UpstreamEditor({
               </p>
             ),
             confirmLabel: 'Delete upstream',
+            managedBy,
             typeToConfirm: requiresTypedConfirmation(connection?.environment)
               ? row.name
               : undefined,

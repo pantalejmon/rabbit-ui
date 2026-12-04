@@ -1,4 +1,16 @@
-import { displayName, type Topology, type TopologyEdge } from '@rabbit-ui/core/topology/model';
+import {
+  displayName,
+  type Topology,
+  type TopologyEdge,
+  type TopologyNode,
+} from '@rabbit-ui/core/topology/model';
+import {
+  bindingKey,
+  managedKey,
+  type ManagedObject,
+} from '@rabbit-ui/core/kubernetes/topology-operator';
+import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
+import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import type { Access } from '@platform/connections/useWriteAccess';
 import { Badge, type BadgeTone } from '@platform/ui/Badge';
 import { DangerZone } from '../editing/DangerZone';
@@ -23,6 +35,25 @@ const EDGE_LABEL: Record<TopologyEdge['kind'], string> = {
   federation: 'Federation link',
 };
 const KIND_LABEL = { exchange: 'Exchange', queue: 'Queue', remote: 'Remote' } as const;
+
+/** The Kubernetes resource declaring the selected node or binding, if any. */
+function managedBy(
+  managed: ReadonlyMap<string, ManagedObject>,
+  node: TopologyNode | undefined,
+  edge: TopologyEdge | undefined,
+  source: TopologyNode | undefined,
+  target: TopologyNode | undefined,
+): ManagedObject | undefined {
+  if (node && node.kind !== 'remote') {
+    return managed.get(managedKey(node.kind, node.vhost, node.name));
+  }
+  if (edge?.kind !== 'binding' || !source || !target || target.kind === 'remote') {
+    return undefined;
+  }
+  return managed.get(
+    bindingKey(source.vhost, source.name, target.kind, target.name, edge.routingKey ?? ''),
+  );
+}
 
 export function DetailsPanel({
   connId,
@@ -54,6 +85,7 @@ export function DetailsPanel({
   const edge = edgeId ? topology.edges.find((e) => e.id === edgeId) : undefined;
   const source = edge && byId.get(edge.source);
   const target = edge && byId.get(edge.target);
+  const declaredBy = managedBy(useManagedObjects(connId), node, edge, source, target);
 
   const header = node ? (
     <>
@@ -83,6 +115,7 @@ export function DetailsPanel({
 
   return (
     <SidePanel label="Details" header={header} onClose={onClose}>
+      {declaredBy && <ManagedNotice object={declaredBy} />}
       {node && (
         <NodeDetails
           connId={connId}
@@ -111,6 +144,7 @@ export function DetailsPanel({
         node={node}
         edge={edge}
         byId={byId}
+        managedBy={declaredBy}
         allowed={(action) => access.write(action).writable}
         onDone={onClose}
       />

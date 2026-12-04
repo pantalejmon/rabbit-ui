@@ -13,6 +13,7 @@ import type { GraphEdge } from './canvas/edges';
 import { FindingsPanel } from './canvas/FindingsPanel';
 import { TopologyCanvas } from './canvas/TopologyCanvas';
 import { DetailsPanel } from './details/DetailsPanel';
+import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { CreateObject, type CreateKind } from './editing/CreateObject';
 import { BindingDrawer } from './editing/BindingDrawer';
 import type { TopologyStream } from './live/useTopologyStream';
@@ -41,6 +42,7 @@ export function TopologyView({
   const { topology, store, problem } = stream;
   const caps = useCapabilities(connId);
   const access = useAccess(connId);
+  const managed = useManagedObjects(connId);
   // Edit mode creates exchanges, queues and bindings – all editor actions.
   const canEdit = access.write('queue.create').writable;
 
@@ -158,6 +160,7 @@ export function TopologyView({
       value={{
         store,
         highlight,
+        managed,
         ratesAvailable:
           stream.source?.rates === 'prometheus' ||
           caps.data?.features.messageRates.status === 'available',
