@@ -1,5 +1,5 @@
 import { useLocation, useSearchParams } from 'wouter';
-import { Lock, Moon, Plus, Sun } from 'lucide-react';
+import { Lock, Moon, Plus, Search, Sun } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import { UserMenu } from '@platform/auth/UserMenu';
 import { EnvironmentBadge } from '@platform/connections/EnvironmentBadge';
@@ -9,10 +9,17 @@ import { fmtInt } from '@platform/format/format';
 import { Badge } from '@platform/ui/Badge';
 import { Dropdown } from '@platform/ui/Dropdown';
 import { DEFAULT_SECTION, sectionHref } from './navigation';
+import { PALETTE_MODIFIER } from './palette/usePaletteShortcut';
 import { useSettings } from './settings';
 import { useCurrent } from './useCurrent';
 
-export function Topbar({ current }: { current: ConnectionSummary | undefined }) {
+export function Topbar({
+  current,
+  onOpenPalette,
+}: {
+  current: ConnectionSummary | undefined;
+  onOpenPalette: () => void;
+}) {
   const meta = useMeta();
   const readOnly = meta.data?.readOnly || current?.readOnly;
   return (
@@ -37,6 +44,14 @@ export function Topbar({ current }: { current: ConnectionSummary | undefined }) 
           <Lock size={12} /> Read-only
         </Badge>
       )}
+      <button
+        className="btn btn--ghost btn--sm palette-trigger"
+        onClick={onOpenPalette}
+        title="Jump to a queue, exchange, shovel, page, connection or vhost"
+      >
+        <Search /> Go to
+        <kbd>{PALETTE_MODIFIER} K</kbd>
+      </button>
       <UserMenu />
       <ThemeToggle />
     </header>

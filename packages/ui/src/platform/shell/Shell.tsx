@@ -1,6 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { envColor, isGuardedEnvironment } from '@platform/connections/environment';
 import { useConnections } from '@platform/connections/queries';
+import { CommandPalette } from './palette/CommandPalette';
+import type { CommandSource } from './palette/commands';
+import { usePaletteShortcut } from './palette/usePaletteShortcut';
 import { useSettings } from './settings';
 import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
@@ -20,16 +23,21 @@ export interface RailState {
 export function Shell({
   children,
   railExtra,
+  commandSources = [],
 }: {
   children: ReactNode;
   /** Rendered in the rail below the connection's sections (the topology explorer). */
   railExtra?: (rail: RailState) => ReactNode;
+  /** What modules add to the command palette – their queues, shovels, … */
+  commandSources?: readonly CommandSource[];
 }) {
   const { railCollapsed } = useSettings();
   const narrow = useMediaQuery(NARROW_SCREEN);
   const { connId } = useCurrent();
   const connections = useConnections();
   const current = connections.data?.find((c) => c.id === connId);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  usePaletteShortcut(() => setPaletteOpen((open) => !open));
   // a coloured band along the top marks connections where a mistake hurts
   const band =
     current && isGuardedEnvironment(current.environment)
@@ -51,9 +59,12 @@ export function Shell({
             : undefined
         }
       />
-      <Topbar current={current} />
+      <Topbar current={current} onOpenPalette={() => setPaletteOpen(true)} />
       <main className="main">{children}</main>
       <StatusBar connection={current} />
+      {paletteOpen && (
+        <CommandPalette sources={commandSources} onClose={() => setPaletteOpen(false)} />
+      )}
     </div>
   );
 }

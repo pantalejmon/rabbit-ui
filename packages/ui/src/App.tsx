@@ -9,9 +9,11 @@ import { MessagesPage } from '@modules/messages/MessagesPage';
 import { OverviewPage } from '@modules/overview/OverviewPage';
 import { PoliciesPage } from '@modules/policies/PoliciesPage';
 import { FederationPage } from '@modules/federation/FederationPage';
+import { shovelCommands } from '@modules/shovels/shovel-commands';
 import { ShovelsPage } from '@modules/shovels/ShovelsPage';
 import { TopologyExplorer } from '@modules/topology/explorer/TopologyExplorer';
 import { TopologyFeedProvider } from '@modules/topology/live/TopologyFeed';
+import { topologyCommands } from '@modules/topology/topology-commands';
 import { TopologyPage } from '@modules/topology/TopologyPage';
 import { ApiError } from '@platform/api/api-error';
 import { AuthGate } from '@platform/auth/AuthGate';
@@ -49,6 +51,9 @@ const queryClient: QueryClient = new QueryClient({
 /** Signed out or not allowed: asking again gives the same answer. */
 const NOT_RETRIED_STATUS = new Set([401, 403]);
 
+/** What modules add to the command palette, in the order their groups are listed. */
+const COMMAND_SOURCES = [topologyCommands, shovelCommands];
+
 const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
   overview: OverviewPage,
   topology: TopologyPage,
@@ -67,7 +72,10 @@ export function App() {
         <SettingsProvider>
           <AuthGate>
             <TopologyFeedProvider>
-              <Shell railExtra={(rail) => <TopologyExplorer rail={rail} />}>
+              <Shell
+                railExtra={(rail) => <TopologyExplorer rail={rail} />}
+                commandSources={COMMAND_SOURCES}
+              >
                 <Switch>
                   <Route path="/" component={Home} />
                   <Route path="/connections" component={ConnectionsPage} />

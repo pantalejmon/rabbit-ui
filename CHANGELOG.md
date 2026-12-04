@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.25.0 – 2026-12-04
+
+- Command palette (#64): `Ctrl+K` (`Cmd+K` on macOS) or _Go to_ in the top bar searches the
+  queues and exchanges of the vhost, the shovels, the sections, the other connections and vhosts,
+  and switches theme or navigation – the topology opens focused on the chosen object, a shovel
+  opens in its editor. Keyboard shortcuts are listed in `docs/navigation.md`.
+
 ## 0.24.0 – 2026-12-04
 
 - Graph export (#62): the image button in the topology toolbar saves the graph as shown – filters,
