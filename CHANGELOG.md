@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.26.1 – 2026-12-04
+
+- Security: editing or testing a connection keeps its saved password or token only while the
+  management and AMQP addresses stay the same; pointing them elsewhere asks for the secret again
+  (before, a saved password went along to the new address).
+
 ## 0.26.0 – 2026-12-04
 
 - Stats from a Prometheus server (#88): a connection can take the graph's counts and rates from a

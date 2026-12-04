@@ -191,7 +191,11 @@ function AuthSection({ form, update, editing }: SectionProps & { editing: boolea
           )}
           <Field
             label={form.authType === 'basic' ? 'Password' : 'Access token'}
-            hint={editing ? 'Leave empty to keep the stored secret.' : undefined}
+            hint={
+              editing
+                ? 'Leave empty to keep the stored one, unless the address changes.'
+                : undefined
+            }
             className={form.authType === 'bearer' ? 'span-2' : undefined}
           >
             <input

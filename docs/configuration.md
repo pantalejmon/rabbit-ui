@@ -80,14 +80,23 @@ Without a config file, one connection can be defined entirely from the environme
 | `RABBIT_UI_ENVIRONMENT`            | `dev`, `prod`, …          |
 | `RABBIT_UI_CONNECTION_READ_ONLY`   | `true` / `false`          |
 
+## Editing a connection
+
+The edit form never shows a saved password or token; leaving the field empty keeps it. **Only
+while the address stays the same**: when the management URL or the AMQP URL points to another
+scheme, host or port – in a save or in _Test connection_ – the request is refused until the
+password or token is entered again, so a saved secret never goes to a host it was not given for.
+The same holds for a Prometheus server's credentials and its URL.
+
 ## Import and export
 
 Administrators move connections between rabbit-ui installations – a server and a desktop app, two
 laptops – with **Export** and **Import** on the Connections page
 (`GET /api/connections/export`, `POST /api/connections/import`).
 
-- **No secrets leave.** The file holds names, URLs (Prometheus URLs and servers too, with their selector), environments, colours, read-only flags,
-  usernames and the CA file and `insecureSkipVerify` of TLS settings. Passwords, tokens,
+- **No secrets leave.** The file holds names, URLs (Prometheus URLs and servers too, with their
+  selector), environments, colours, read-only flags, usernames and the CA file and
+  `insecureSkipVerify` of TLS settings. Passwords, tokens,
   credentials written into a URL (`https://user:pass@…`) and client certificates and keys are
   left out – the Prometheus server's too. After an import, edit each new connection to give it its
   password or token.

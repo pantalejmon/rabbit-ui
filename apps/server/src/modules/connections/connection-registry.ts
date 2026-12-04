@@ -215,10 +215,25 @@ export class ConnectionRegistry {
     return value;
   }
 
-  /** Builds a config from UI input; secrets missing in an edit are taken from the existing entry. */
+  /**
+   * Builds a config from UI input. Secrets missing in an edit (or a test of one) are taken from
+   * the existing entry – only while its addresses stay the same, so a saved password never goes
+   * to a host it was not given for.
+   */
   resolveInput(input: ConnectionInput): ConnectionConfig {
-    const existing = input.id ? this.entries.get(input.id)?.config : undefined;
+    const saved = input.id ? this.entries.get(input.id)?.config : undefined;
     const auth = input.auth;
+    const sameBroker =
+      saved !== undefined &&
+      sameEndpoint(saved.managementUrl, input.managementUrl) &&
+      sameEndpoint(saved.amqpUrl, input.amqpUrl || undefined);
+    if (saved && !sameBroker && leavesOutSecret(auth, saved)) {
+      throw new AppError(
+        'validation',
+        `The broker address changed – enter the ${auth.type === 'bearer' ? 'token' : 'password'} again`,
+      );
+    }
+    const existing = sameBroker ? saved : undefined;
     const candidate = {
       id: input.id ?? slugify(input.name),
       name: input.name,
@@ -227,7 +242,7 @@ export class ConnectionRegistry {
       prometheusUrls: input.prometheusUrls?.length ? input.prometheusUrls : undefined,
       prometheusServer:
         input.prometheusServer &&
-        prometheusServerConfig(input.prometheusServer, existing?.prometheusServer),
+        prometheusServerConfig(input.prometheusServer, saved?.prometheusServer),
       environment: input.environment ?? 'other',
       color: input.color || undefined,
       readOnly: input.readOnly ?? false,
@@ -382,16 +397,11 @@ export class ConnectionRegistry {
  */
 function prometheusServerConfig(
   input: PrometheusServerInput,
-  existing: PrometheusServerConfig | undefined,
+  saved: PrometheusServerConfig | undefined,
 ): Partial<PrometheusServerConfig> {
   const auth = input.auth;
-  const kept = existing && sameOrigin(existing.url, input.url) ? existing : undefined;
-  const secretGone =
-    existing !== undefined &&
-    kept === undefined &&
-    ((auth.type === 'basic' && auth.password === undefined && existing.password !== undefined) ||
-      (auth.type === 'bearer' && auth.token === undefined && existing.token !== undefined));
-  if (secretGone) {
+  const kept = saved && sameEndpoint(saved.url, input.url) ? saved : undefined;
+  if (saved && !kept && leavesOutSecret(auth, saved)) {
     throw new AppError(
       'validation',
       'prometheusServer: the server address changed – enter its password or token again',
@@ -406,9 +416,31 @@ function prometheusServerConfig(
   });
 }
 
-function sameOrigin(a: string, b: string): boolean {
+/** Whether an edit leaves out a secret of its kind that the saved settings have. */
+function leavesOutSecret(
+  auth: PrometheusServerInput['auth'],
+  saved: { password?: string | undefined; token?: string | undefined },
+): boolean {
+  return (
+    (auth.type === 'basic' && auth.password === undefined && saved.password !== undefined) ||
+    (auth.type === 'bearer' && auth.token === undefined && saved.token !== undefined)
+  );
+}
+
+/**
+ * Whether `next` reaches the same scheme, host and port as `saved` – also for `amqp:` URLs, which
+ * have no origin. No URL now means nowhere to send a secret; a new one is a new place.
+ */
+function sameEndpoint(saved: string | undefined, next: string | undefined): boolean {
+  if (next === undefined) {
+    return true;
+  }
+  if (saved === undefined) {
+    return false;
+  }
   try {
-    return new URL(a).origin === new URL(b).origin;
+    const [a, b] = [new URL(saved), new URL(next)];
+    return a.protocol === b.protocol && a.host === b.host;
   } catch {
     return false; // an invalid URL is refused by the schema afterwards
   }

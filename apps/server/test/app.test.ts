@@ -181,6 +181,53 @@ describe('server', () => {
     );
   });
 
+  it('never sends a saved password to an address it was not given for', async () => {
+    const seen: string[] = [];
+    const spy = createServer((req, res) => {
+      seen.push(req.headers.authorization ?? '');
+      res.statusCode = 401;
+      res.end('{}');
+    });
+    await new Promise<void>((r) => spy.listen(0, '127.0.0.1', r));
+    const spyUrl = `http://127.0.0.1:${(spy.address() as AddressInfo).port}`;
+    try {
+      const a = await app({ RABBIT_UI_DATA_DIR: mkdtempSync(join(tmpdir(), 'rabbit-ui-data-')) });
+      const payload = {
+        name: 'Staging',
+        managementUrl: brokerUrl,
+        auth: { type: 'basic', username: 'admin', password: 'admin' },
+      };
+      await a.inject({ method: 'POST', url: '/api/connections', payload });
+      const withoutPassword = { ...payload, auth: { type: 'basic', username: 'admin' } };
+
+      const tested = await a.inject({
+        method: 'POST',
+        url: '/api/connections/test',
+        payload: { ...withoutPassword, id: 'staging', managementUrl: spyUrl },
+      });
+      expect(tested.json()).toMatchObject({ ok: false, problem: { error: 'validation' } });
+      for (const change of [{ managementUrl: spyUrl }, { amqpUrl: 'amqp://elsewhere:5672' }]) {
+        const moved = await a.inject({
+          method: 'PUT',
+          url: '/api/connections/staging',
+          payload: { ...withoutPassword, ...change },
+        });
+        expect(moved.statusCode).toBe(400);
+        expect(moved.json<{ message: string }>().message).toMatch(/enter the password again/);
+      }
+      expect(seen.filter((h) => h !== '')).toEqual([]);
+
+      const movedWithPassword = await a.inject({
+        method: 'PUT',
+        url: '/api/connections/staging',
+        payload: { ...payload, managementUrl: brokerUrl.replace('127.0.0.1', 'localhost') },
+      });
+      expect(movedWithPassword.statusCode).toBe(200);
+    } finally {
+      await new Promise<void>((r) => spy.close(() => r()));
+    }
+  });
+
   it('refuses edits when disabled', async () => {
     const a = await app({ RABBIT_UI_ALLOW_CONNECTION_EDIT: 'false' });
     const res = await a.inject({
