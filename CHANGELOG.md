@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.28.1 – 2026-12-04
+
+- Pages use up to 1920 px instead of 1360 px, so a Full HD screen is no longer half margins. The
+  overview puts the nodes across the whole width (no more sideways scrolling) and virtual hosts,
+  capabilities and broker side by side where they fit, in two or one columns where not; its
+  totals wrap in even rows. The top bar's search box gives way instead of covering the
+  connection and vhost switchers in narrow windows.
+- Desktop on Linux: the window has the app's icon instead of a generic one on Wayland (KDE).
+
 ## 0.28.0 – 2026-12-04
 
 - Bindings can be edited (_Edit binding_ in the binding's side panel): RabbitMQ cannot change a

@@ -13,6 +13,7 @@ import { NodesTable } from './NodesTable';
 import { overviewApi } from './overview.api';
 import { TotalsRow } from './TotalsRow';
 import { VhostsTable } from './VhostsTable';
+import './overview.css';
 
 export function OverviewPage({ connId }: { connId: string }) {
   const poll = usePoll();
@@ -60,14 +61,14 @@ export function OverviewPage({ connId }: { connId: string }) {
         />
       )}
 
-      <TotalsRow
-        overview={overview.data}
-        ratesAvailable={c?.features.messageRates.status === 'available'}
-      />
-
-      <div className="grid grid--main-side">
-        <div className="grid">
+      <div className="overview-layout">
+        <TotalsRow
+          overview={overview.data}
+          ratesAvailable={c?.features.messageRates.status === 'available'}
+        />
+        <div className="overview-grid">
           <Panel
+            className="overview-grid__wide"
             title="Nodes"
             meta={nodes.data && `${runningNodes} of ${nodes.data.length} running`}
             flush
@@ -82,11 +83,14 @@ export function OverviewPage({ connId }: { connId: string }) {
               <NodesTable nodes={nodes.data} />
             )}
           </Panel>
-          <Panel title="Virtual hosts" meta={vhosts.data && `${vhosts.data.length}`} flush>
+          <Panel
+            className="overview-grid__wide overview-grid__vhosts"
+            title="Virtual hosts"
+            meta={vhosts.data && `${vhosts.data.length}`}
+            flush
+          >
             <VhostsTable vhosts={vhosts.data} />
           </Panel>
-        </div>
-        <div className="grid">
           <Panel title="Capabilities" flush>
             {caps.isError ? (
               <div className="panel__body">

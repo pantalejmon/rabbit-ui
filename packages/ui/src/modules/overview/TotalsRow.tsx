@@ -23,7 +23,7 @@ export function TotalsRow({
     (rates?.drop_unroutable_details?.rate ?? 0) + (rates?.return_unroutable_details?.rate ?? 0);
 
   return (
-    <section className="stats" aria-label="Broker totals">
+    <section className="stats overview-totals" aria-label="Broker totals">
       {count('Queues', totals?.queues)}
       {count('Exchanges', totals?.exchanges)}
       {count('Connections', totals?.connections, `${fmtInt(totals?.channels)} channels`)}

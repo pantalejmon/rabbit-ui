@@ -1,0 +1,66 @@
+/* Nodes across the whole width – its meters need room; the other panels in as many columns as
+   the page fits. Measured on the panels' own width, not the window's: the rail takes part of it.
+   The container is this grid's wrapper, not .page – containment would make the page the frame
+   of its fixed drawers and dialogs. */
+.overview-layout {
+  container: overview / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Seven figures: one row where they fit, else rows of four (or two) that end flush – a lone
+   figure on a row of its own looked like a mistake. The 1px gaps over the line colour draw the
+   rules between them. */
+.overview-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.overview-totals .stat {
+  flex: 1 1 calc(25% - 1px);
+  border-right: 0;
+  background: var(--surface-1);
+}
+
+@container overview (max-width: 559px) {
+  .overview-totals .stat {
+    flex-basis: calc(50% - 1px);
+  }
+}
+
+@container overview (min-width: 980px) {
+  .overview-totals .stat {
+    flex-basis: 0;
+  }
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@container overview (min-width: 760px) {
+  .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-grid__wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@container overview (min-width: 1280px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .overview-grid__vhosts {
+    grid-column: auto;
+  }
+}
