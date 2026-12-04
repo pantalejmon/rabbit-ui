@@ -2,6 +2,14 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.26.0 – 2026-12-04
+
+- Stats from a Prometheus server (#88): a connection can take the graph's counts and rates from a
+  Prometheus server that already scrapes the cluster – picked by a label selector, with its own
+  username and password or bearer token – instead of the nodes' endpoints. Rates come from
+  `rate(…[1m])`, so they are there from the first reading; both the detailed and the per-object
+  metric names work. `pnpm broker:up` now also starts a Prometheus server for development.
+
 ## 0.25.0 – 2026-12-04
 
 - Command palette (#64): `Ctrl+K` (`Cmd+K` on macOS) or _Go to_ in the top bar searches the

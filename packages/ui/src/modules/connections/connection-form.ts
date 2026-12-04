@@ -12,12 +12,34 @@ export const AUTH_LABEL: Record<AuthType, string> = {
   none: 'None',
 };
 
+/** Where the graph's counts and rates come from (docs/topology.md#prometheus). */
+export type StatsSourceType = 'management' | 'nodes' | 'server';
+
+export const STATS_SOURCE_LABEL: Record<StatsSourceType, string> = {
+  management: 'Management API',
+  nodes: 'Prometheus endpoints',
+  server: 'Prometheus server',
+};
+
+export const PROMETHEUS_AUTH_LABEL: Record<AuthType, string> = {
+  basic: 'Username and password',
+  bearer: 'Bearer token',
+  none: 'None',
+};
+
 export interface ConnectionForm {
   name: string;
   managementUrl: string;
   amqpUrl: string;
+  statsSource: StatsSourceType;
   /** One URL per line (commas work too). */
   prometheusUrls: string;
+  prometheusServerUrl: string;
+  prometheusSelector: string;
+  prometheusAuthType: AuthType;
+  prometheusUsername: string;
+  /** Password or token of the Prometheus server; empty keeps the stored one when editing. */
+  prometheusSecret: string;
   environment: EnvironmentTag;
   readOnly: boolean;
   authType: AuthType;
@@ -30,12 +52,26 @@ export interface ConnectionForm {
 
 const DEFAULT_MANAGEMENT_URL = 'http://localhost:15672';
 
+function statsSourceOf(existing: ConnectionSummary | undefined): StatsSourceType {
+  if (existing?.prometheusServer) {
+    return 'server';
+  }
+  return existing?.prometheusUrls?.length ? 'nodes' : 'management';
+}
+
 export function connectionForm(existing: ConnectionSummary | undefined): ConnectionForm {
+  const server = existing?.prometheusServer;
   return {
     name: existing?.name ?? '',
     managementUrl: existing?.managementUrl ?? DEFAULT_MANAGEMENT_URL,
     amqpUrl: existing?.amqpUrl ?? '',
+    statsSource: statsSourceOf(existing),
     prometheusUrls: existing?.prometheusUrls?.join('\n') ?? '',
+    prometheusServerUrl: server?.url ?? '',
+    prometheusSelector: server?.selector ?? '',
+    prometheusAuthType: server?.auth.type ?? 'none',
+    prometheusUsername: server?.auth.type === 'basic' ? server.auth.username : '',
+    prometheusSecret: '',
     environment: existing?.environment ?? 'dev',
     readOnly: existing?.readOnly ?? false,
     authType: existing?.auth.type ?? 'basic',
@@ -62,7 +98,8 @@ export function connectionInput(
     name: form.name,
     managementUrl: form.managementUrl,
     ...(form.amqpUrl ? { amqpUrl: form.amqpUrl } : {}),
-    prometheusUrls: urlList(form.prometheusUrls),
+    prometheusUrls: form.statsSource === 'nodes' ? urlList(form.prometheusUrls) : [],
+    ...(form.statsSource === 'server' && { prometheusServer: prometheusServerOf(form) }),
     environment: form.environment,
     readOnly: form.readOnly,
     auth: authOf(form),
@@ -87,4 +124,17 @@ function authOf(form: ConnectionForm): ConnectionInput['auth'] {
     return { type: 'bearer', ...(form.secret ? { token: form.secret } : {}) };
   }
   return { type: 'none' };
+}
+
+function prometheusServerOf(
+  form: ConnectionForm,
+): NonNullable<ConnectionInput['prometheusServer']> {
+  const secret = form.prometheusSecret;
+  const auth: NonNullable<ConnectionInput['prometheusServer']>['auth'] =
+    form.prometheusAuthType === 'basic'
+      ? { type: 'basic', username: form.prometheusUsername, ...(secret && { password: secret }) }
+      : form.prometheusAuthType === 'bearer'
+        ? { type: 'bearer', ...(secret && { token: secret }) }
+        : { type: 'none' };
+  return { url: form.prometheusServerUrl, selector: form.prometheusSelector, auth };
 }

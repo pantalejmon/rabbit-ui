@@ -58,7 +58,7 @@ access object`).
   collection and it may be disabled (`disable_stats`, or
   `management_agent.disable_metrics_collector`, which also removes message counts and consumers
   from `/api/queues`). Without them the graph shows no rates unless the connection has
-  **Prometheus URLs** ([topology.md](topology.md#prometheus)).
+  **Prometheus URLs** or a **Prometheus server** ([topology.md](topology.md#prometheus)).
 - **Prometheus needs `rabbitmq_prometheus` and RabbitMQ 3.10+** (`/metrics/detailed`). Its
   per-object metrics are node-local – give one URL per cluster node. Publish and delivery
   counters exist there **from 4.0 only**: on 3.13 the endpoint answers those families with
@@ -68,6 +68,12 @@ access object`).
   cannot be used; one with credentials in the URL is refused.
 - Prometheus feeds the live graph only; the Overview page, queue details and the one-shot
   topology request still need the management statistics.
+- **A Prometheus server** ([topology.md](topology.md#prometheus-server)) needs a scrape interval
+  of 30 s or less for rates (`rate(…[1m])` needs two samples), and a label on every target of the
+  cluster for the selector – `rabbitmq_cluster` exists only on `rabbitmq_identity_info` unless the
+  scrape config sets it. Rates miss what an object received before its first scrape. It is
+  checked against Prometheus 3.5 with both the detailed and the per-object endpoint scraped
+  (`dev/prometheus/`).
 - Message counts and rates are always polled – RabbitMQ has no push mechanism for them. The
   rabbit-ui server polls once per connection regardless of how many browsers are open (M1).
 - Live topology updates use `rabbitmq_event_exchange` when available; otherwise polling. Events

@@ -14,7 +14,7 @@ import {
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { MAX_PROMETHEUS_URLS } from '../../platform/config/config.js';
+import { MAX_PROMETHEUS_URLS, MAX_SELECTOR_LENGTH } from '../../platform/config/config.js';
 import { toProblem } from '../../platform/http/problem.js';
 import { parse } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
@@ -28,6 +28,21 @@ const connectionInput = z.object({
   managementUrl: z.string().trim().min(1, 'Management URL is required').max(2000),
   amqpUrl: z.string().trim().max(2000).optional(),
   prometheusUrls: z.array(z.string().trim().min(1).max(2000)).max(MAX_PROMETHEUS_URLS).optional(),
+  prometheusServer: z
+    .object({
+      url: z.string().trim().min(1, 'Prometheus server URL is required').max(2000),
+      selector: z.string().max(MAX_SELECTOR_LENGTH).optional(),
+      auth: z.discriminatedUnion('type', [
+        z.object({
+          type: z.literal('basic'),
+          username: z.string().min(1).max(256),
+          password: z.string().max(4096).optional(),
+        }),
+        z.object({ type: z.literal('bearer'), token: z.string().max(16_384).optional() }),
+        z.object({ type: z.literal('none') }),
+      ]),
+    })
+    .optional(),
   environment: z.enum(['dev', 'test', 'staging', 'prod', 'other']).optional(),
   color: z.string().max(32).optional(),
   readOnly: z.boolean().optional(),

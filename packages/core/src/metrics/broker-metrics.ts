@@ -46,7 +46,7 @@ export interface MetricsSnapshot {
 type QueueGauge = 'messages' | 'ready' | 'unacked' | 'consumers' | 'consumerUtilisation';
 type QueueCounter = 'deliverGet' | 'acked' | 'redelivered';
 
-const QUEUE_GAUGES: Record<string, QueueGauge> = {
+export const QUEUE_GAUGES: Record<string, QueueGauge> = {
   queue_messages: 'messages',
   queue_messages_ready: 'ready',
   queue_messages_unacked: 'unacked',
@@ -55,7 +55,7 @@ const QUEUE_GAUGES: Record<string, QueueGauge> = {
 };
 
 /** Deliveries with and without acks, and basic.get with and without acks, add up to deliver_get. */
-const QUEUE_COUNTERS: Record<string, QueueCounter> = {
+export const QUEUE_COUNTERS: Record<string, QueueCounter> = {
   queue_messages_delivered_total: 'deliverGet',
   queue_messages_delivered_ack_total: 'deliverGet',
   queue_get_total: 'deliverGet',
@@ -64,12 +64,12 @@ const QUEUE_COUNTERS: Record<string, QueueCounter> = {
   queue_messages_redelivered_total: 'redelivered',
 };
 
-const EXCHANGE_PUBLISHED = 'exchange_messages_published_total';
-const ROUTED = 'queue_exchange_messages_published_total';
+export const EXCHANGE_PUBLISHED = 'exchange_messages_published_total';
+export const ROUTED = 'queue_exchange_messages_published_total';
 /** Every endpoint reports it, labelled with the node's RabbitMQ version. */
 const BUILD_INFO = 'rabbitmq_build_info';
 /** The first version whose detailed endpoint has the traffic families. */
-const TRAFFIC_METRICS_SINCE = '4.0.0';
+export const TRAFFIC_METRICS_SINCE = '4.0.0';
 
 /** The metric names a snapshot reads – pass to the parser to skip everything else. */
 export function isBrokerMetric(name: string): boolean {

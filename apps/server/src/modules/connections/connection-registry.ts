@@ -1,8 +1,11 @@
 import type { ManagementClient } from '@rabbit-ui/core/management/client';
 import { detectCapabilities, type Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
-import type { ConnectionInput, ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type {
+  ConnectionInput,
+  ConnectionSummary,
+  PrometheusServerInput,
+} from '@rabbit-ui/core/connections/contract';
 import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer';
-import type { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
 import { brokerScope, type BrokerLogin, type Caller } from '../../platform/auth/caller.js';
@@ -10,11 +13,16 @@ import {
   connectionConfigSchema,
   slugify,
   type ConnectionConfig,
+  type PrometheusServerConfig,
 } from '../../platform/config/config.js';
 import { AppError } from '../../platform/http/app-error.js';
 import { ConnectionStore, type SecretVault } from './connection-store.js';
 import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
-import { createClient, createPrometheusClients } from './management-client-factory.js';
+import {
+  createClient,
+  createPrometheusSource,
+  type PrometheusSource,
+} from './management-client-factory.js';
 
 interface Entry {
   config: ConnectionConfig;
@@ -22,8 +30,8 @@ interface Entry {
   /** Keyed by `brokerScope` – one per broker user in `auth.mode: rabbitmq`, else one. */
   clients: Map<string, ManagementClient>;
   capabilities: Map<string, { value: Capabilities; at: number }>;
-  /** Made on first use; the same for every caller – the endpoint takes no credentials. */
-  prometheus?: PrometheusClient[];
+  /** Made on first use; the same for every caller – it has the connection's own credentials. */
+  prometheus?: PrometheusSource;
 }
 
 const CAPABILITIES_TTL_MS = 60_000;
@@ -133,10 +141,10 @@ export class ConnectionRegistry {
     );
   }
 
-  /** Clients of the connection's `rabbitmq_prometheus` listeners; none when it has no URLs. */
-  prometheusClients(id: string): PrometheusClient[] {
+  /** Where the graph's stats come from besides the management API; the same object until an edit. */
+  prometheusSource(id: string): PrometheusSource {
     const e = this.entry(id);
-    e.prometheus ??= createPrometheusClients(e.config);
+    e.prometheus ??= createPrometheusSource(e.config);
     return e.prometheus;
   }
 
@@ -217,6 +225,9 @@ export class ConnectionRegistry {
       managementUrl: input.managementUrl,
       amqpUrl: input.amqpUrl || undefined,
       prometheusUrls: input.prometheusUrls?.length ? input.prometheusUrls : undefined,
+      prometheusServer:
+        input.prometheusServer &&
+        prometheusServerConfig(input.prometheusServer, existing?.prometheusServer),
       environment: input.environment ?? 'other',
       color: input.color || undefined,
       readOnly: input.readOnly ?? false,
@@ -365,6 +376,44 @@ export class ConnectionRegistry {
   }
 }
 
+/**
+ * The Prometheus server settings from UI input. A secret left out of an edit is kept – but only
+ * for the same server: a changed address must not receive the saved password or token.
+ */
+function prometheusServerConfig(
+  input: PrometheusServerInput,
+  existing: PrometheusServerConfig | undefined,
+): Partial<PrometheusServerConfig> {
+  const auth = input.auth;
+  const kept = existing && sameOrigin(existing.url, input.url) ? existing : undefined;
+  const secretGone =
+    existing !== undefined &&
+    kept === undefined &&
+    ((auth.type === 'basic' && auth.password === undefined && existing.password !== undefined) ||
+      (auth.type === 'bearer' && auth.token === undefined && existing.token !== undefined));
+  if (secretGone) {
+    throw new AppError(
+      'validation',
+      'prometheusServer: the server address changed – enter its password or token again',
+    );
+  }
+  return stripUndefined({
+    url: input.url,
+    selector: input.selector ?? '',
+    username: auth.type === 'basic' ? auth.username : undefined,
+    password: auth.type === 'basic' ? (auth.password ?? kept?.password) : undefined,
+    token: auth.type === 'bearer' ? (auth.token ?? kept?.token) : undefined,
+  });
+}
+
+function sameOrigin(a: string, b: string): boolean {
+  try {
+    return new URL(a).origin === new URL(b).origin;
+  } catch {
+    return false; // an invalid URL is refused by the schema afterwards
+  }
+}
+
 function newEntry(config: ConnectionConfig, source: Entry['source']): Entry {
   return { config, source, clients: new Map(), capabilities: new Map() };
 }
@@ -382,6 +431,11 @@ function toSummary(e: Entry): ConnectionSummary {
     managementUrl: c.managementUrl,
     amqpUrl: c.amqpUrl && redactUrl(c.amqpUrl),
     prometheusUrls: c.prometheusUrls,
+    prometheusServer: c.prometheusServer && {
+      url: c.prometheusServer.url,
+      selector: c.prometheusServer.selector,
+      auth: prometheusServerAuth(c.prometheusServer),
+    },
     environment: c.environment,
     color: c.color,
     readOnly: c.readOnly,
@@ -398,4 +452,14 @@ function toSummary(e: Entry): ConnectionSummary {
 
 function stripUndefined<T extends object>(o: T): T {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+}
+
+/** How the Prometheus server is signed in to, without the secret. */
+export function prometheusServerAuth(
+  p: PrometheusServerConfig,
+): NonNullable<ConnectionSummary['prometheusServer']>['auth'] {
+  if (p.token) {
+    return { type: 'bearer' };
+  }
+  return p.username ? { type: 'basic', username: p.username } : { type: 'none' };
 }

@@ -94,7 +94,7 @@ CI runs the integration tests against RabbitMQ 3.13 and every 4.x line.
 
 ```sh
 pnpm install
-pnpm broker:up        # two RabbitMQ brokers with a fixture topology (Docker)
+pnpm broker:up        # two RabbitMQ brokers with a fixture topology and Prometheus (Docker)
 pnpm dev              # server on :15680 + Vite on http://localhost:5173
 ```
 

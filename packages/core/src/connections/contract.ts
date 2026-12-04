@@ -17,6 +17,20 @@ export interface TlsSettings {
   insecureSkipVerify?: boolean;
 }
 
+/** Credentials for a Prometheus server, as in an edit: a missing secret keeps the saved one. */
+export type PrometheusServerAuthInput =
+  | { type: 'basic'; username: string; password?: string }
+  | { type: 'bearer'; token?: string }
+  | { type: 'none' };
+
+/** A Prometheus server the graph's stats come from (docs/topology.md#prometheus-server). */
+export interface PrometheusServerInput {
+  url: string;
+  /** Label matchers picking the cluster's series, e.g. `rabbitmq_cluster="prod-eu"`. */
+  selector?: string;
+  auth: PrometheusServerAuthInput;
+}
+
 /** Connection as the UI sees it – never contains secrets. */
 export interface ConnectionSummary {
   id: string;
@@ -25,6 +39,11 @@ export interface ConnectionSummary {
   amqpUrl?: string;
   /** `rabbitmq_prometheus` listeners, one per node: graph stats come from there (docs/topology.md#prometheus). */
   prometheusUrls?: string[];
+  prometheusServer?: {
+    url: string;
+    selector: string;
+    auth: { type: 'basic'; username: string } | { type: 'bearer' } | { type: 'none' };
+  };
   environment: EnvironmentTag;
   color?: string;
   readOnly: boolean;
@@ -47,6 +66,7 @@ export interface ConnectionInput {
   managementUrl: string;
   amqpUrl?: string;
   prometheusUrls?: string[];
+  prometheusServer?: PrometheusServerInput;
   environment?: EnvironmentTag;
   color?: string;
   readOnly?: boolean;

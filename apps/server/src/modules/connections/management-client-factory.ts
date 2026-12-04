@@ -5,8 +5,9 @@ import {
   type ManagementAuth,
 } from '@rabbit-ui/core/management/client';
 import { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
+import { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
 import { Agent, fetch as undiciFetch } from 'undici';
-import type { ConnectionConfig } from '../../platform/config/config.js';
+import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.js';
 
 function authOf(c: ConnectionConfig): ManagementAuth {
   if (c.token) {
@@ -31,12 +32,31 @@ export function createClient(
   });
 }
 
+/** Where a connection's graph stats come from besides the management API (docs/topology.md#prometheus). */
+export type PrometheusSource =
+  | { kind: 'none' }
+  | { kind: 'nodes'; clients: PrometheusClient[] }
+  | { kind: 'server'; client: PromqlClient; selector: string };
+
+export function createPrometheusSource(c: ConnectionConfig): PrometheusSource {
+  if (c.prometheusServer) {
+    return {
+      kind: 'server',
+      client: createPromqlClient(c.prometheusServer, c.timeoutMs),
+      selector: c.prometheusServer.selector,
+    };
+  }
+  return c.prometheusUrls?.length
+    ? { kind: 'nodes', clients: createPrometheusClients(c) }
+    : { kind: 'none' };
+}
+
 /**
  * One client per `rabbitmq_prometheus` listener of the connection. They share its TLS settings:
  * the listeners belong to the same broker. No credentials are sent – the plugin has none by
  * default, and the broker password must not travel to a URL it was not given for.
  */
-export function createPrometheusClients(c: ConnectionConfig): PrometheusClient[] {
+function createPrometheusClients(c: ConnectionConfig): PrometheusClient[] {
   const fetch = tlsFetch(c);
   return (c.prometheusUrls ?? []).map(
     (url) =>
@@ -46,6 +66,22 @@ export function createPrometheusClients(c: ConnectionConfig): PrometheusClient[]
         ...(c.timeoutMs ? { timeoutMs: c.timeoutMs } : {}),
       }),
   );
+}
+
+/**
+ * The Prometheus server is another service: it gets its own credentials only, and the system's
+ * trusted certificates (plus `NODE_EXTRA_CA_CERTS`) rather than the broker's TLS settings.
+ */
+function createPromqlClient(p: PrometheusServerConfig, timeoutMs?: number): PromqlClient {
+  return new PromqlClient({
+    url: p.url,
+    auth: p.token
+      ? { type: 'bearer', token: p.token }
+      : p.username
+        ? { type: 'basic', username: p.username, password: p.password ?? '' }
+        : { type: 'none' },
+    ...(timeoutMs ? { timeoutMs } : {}),
+  });
 }
 
 function tlsFetch(c: ConnectionConfig): FetchLike | undefined {
