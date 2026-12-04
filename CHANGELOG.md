@@ -8,7 +8,8 @@ One version for the whole app (`apps/server/package.json`). Newest first.
   queues, bindings, policies and parameters only in the source, only in the target, changed (with
   the differing fields) or the same, each with what aligning the target takes. Downloads the
   definitions file that aligns the target. Live sides need no admin role and no `administrator`
-  tag; files stay in the browser.
+  tag; files stay in the browser. A file exported from RabbitMQ 4.2+, whose exchanges lack the
+  `internal` field, compares equal to the live broker.
 
 ## 0.18.0 – 2026-12-04
 

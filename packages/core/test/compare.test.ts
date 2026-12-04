@@ -119,6 +119,18 @@ describe('compareTopology', () => {
     expect(items[0]?.status).toBe('same');
   });
 
+  it('treats an exchange without internal, as RabbitMQ 4.2 exports it, as not internal', () => {
+    const { internal: _, ...exported } = exchange('orders');
+    const items = compareTopology({ exchanges: [exported] }, { exchanges: [exchange('orders')] });
+    expect(items[0]?.status).toBe('same');
+    expect(
+      compareTopology(
+        { exchanges: [exported] },
+        { exchanges: [exchange('orders', 'shop', { internal: true })] },
+      )[0]?.fields,
+    ).toEqual(['internal']);
+  });
+
   it('exports queues as the source has them, x-queue-type included', () => {
     const items = compareTopology(
       { queues: [queue('q', 'shop', { 'x-queue-type': 'classic' })] },

@@ -322,8 +322,10 @@ export interface Definitions {
   global_parameters?: Array<{ name: string; value: unknown }>;
   policies?: Policy[];
   queues?: Array<Pick<Queue, 'name' | 'vhost' | 'durable' | 'auto_delete' | 'arguments'>>;
+  /** RabbitMQ 4.2+ leaves `internal` out (and internal exchanges themselves). */
   exchanges?: Array<
-    Pick<Exchange, 'name' | 'vhost' | 'type' | 'durable' | 'auto_delete' | 'internal' | 'arguments'>
+    Pick<Exchange, 'name' | 'vhost' | 'type' | 'durable' | 'auto_delete' | 'arguments'> &
+      Partial<Pick<Exchange, 'internal'>>
   >;
   bindings?: Array<Omit<Binding, 'properties_key'>>;
 }

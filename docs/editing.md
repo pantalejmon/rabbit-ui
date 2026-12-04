@@ -116,7 +116,10 @@ lived in the target's vhost, so `staging` can be checked against `prod`.
 - **What is compared**: exchanges, queues, bindings, policies and runtime parameters, by the same
   fields as the import preview. Built-in exchanges, the default exchange's bindings and objects
   marked `x-internal-purpose` (federation's own exchange and queue) are left out; a missing
-  `x-queue-type` counts as `classic`; URI passwords are masked on both sides first.
+  `x-queue-type` counts as `classic`, a missing exchange `internal` as `false` (RabbitMQ 4.2+
+  exports leave it out); URI passwords are masked on both sides first. A file exported from
+  RabbitMQ 4.2+ also lacks internal exchanges, so they show as only on the live side
+  ([compatibility.md](compatibility.md#topology-editing)).
 
 Each item is _only in source_, _only in target_, _changed_ (with the fields that differ, both
 sides shown) or _same_, and says what aligning the target takes:

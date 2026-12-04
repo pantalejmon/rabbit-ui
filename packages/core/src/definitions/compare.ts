@@ -115,11 +115,15 @@ function items(defs: Definitions, kind: CompareKind, list: keyof Definitions, vh
 
 /**
  * What is compared – not what is exported: an alignment file keeps `x-queue-type: classic`,
- * which matters in a vhost whose default queue type is not classic.
+ * which matters in a vhost whose default queue type is not classic. RabbitMQ 4.2+ exports
+ * exchanges without `internal` (docs/compatibility.md); missing means not internal.
  */
 function comparable(kind: CompareKind, o: AnyRecord): AnyRecord {
   if (kind === 'queue') {
     return normalizeQueue(o);
+  }
+  if (kind === 'exchange') {
+    return { ...o, internal: o.internal ?? false };
   }
   return kind === 'parameter' ? (redactUris(o) as AnyRecord) : o;
 }

@@ -34,12 +34,27 @@ const isTestObject = (name: string) => /^it[.-]/.test(name);
  */
 async function copyFixture() {
   const fixture = await admin.definitions(FIXTURE_VHOST);
+  const exported = new Set((fixture.exchanges ?? []).map((e) => e.name));
+  // RabbitMQ 4.2+ leaves internal exchanges out of an export, but not their bindings
+  const internal = (await admin.exchanges(FIXTURE_VHOST)).filter(
+    (e) => e.internal && !e.name.startsWith('amq.') && !exported.has(e.name),
+  );
   const uri = `amqp://admin:admin@localhost/${VHOST}`;
   await admin.request('PUT', `/vhosts/${VHOST}`, { body: {} });
   await admin.importDefinitions(
     {
       ...fixture,
-      exchanges: (fixture.exchanges ?? []).filter((e) => !isTestObject(e.name)),
+      exchanges: [
+        ...(fixture.exchanges ?? []).filter((e) => !isTestObject(e.name)),
+        ...internal.map(({ name, type, durable, auto_delete, arguments: args }) => ({
+          name,
+          type,
+          durable,
+          auto_delete,
+          internal: true,
+          arguments: args,
+        })),
+      ] as never,
       bindings: (fixture.bindings ?? []).filter(
         (b) => !isTestObject(b.source) && !isTestObject(b.destination),
       ),
@@ -95,12 +110,19 @@ describe('topology snapshot', () => {
 
     const exported = withVhost(await admin.definitions(VHOST), VHOST);
     const scope = { sourceVhost: VHOST, targetVhost: VHOST };
+    // the only difference allowed: internal exchanges RabbitMQ 4.2+ leaves out of the export
+    const inExport = new Set((exported.exchanges ?? []).map((e) => e.name));
+    const omitted = (snapshot.definitions.exchanges ?? [])
+      .filter((e) => e.internal && !e.name.startsWith('amq.') && !inExport.has(e.name))
+      .map((e) => ['exchange', e.name]);
     for (const items of [
       compareTopology(exported, snapshot.definitions, scope),
       compareTopology(snapshot.definitions, exported, scope),
     ]) {
       expect(items.length).toBeGreaterThan(0);
-      expect(items.filter((i) => i.status !== 'same')).toEqual([]);
+      expect(
+        items.filter((i) => i.status !== 'same').map((i) => [i.kind, (i.source ?? i.target)?.name]),
+      ).toEqual(omitted);
     }
   });
 });
