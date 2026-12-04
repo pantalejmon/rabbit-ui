@@ -12,6 +12,8 @@ import { simulateRoute } from '../src/topology/routing.js';
 import { emptyShovelForm, shovelValueFromForm } from '../src/shovels/form.js';
 
 const url = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
+/** Covers a retrying shovel's longest absence from the status list, and one try after it. */
+const SHOVEL_STATUS_WAIT_MS = 45_000;
 const as = (user: string) =>
   new ManagementClient({ url, auth: { type: 'basic', username: user, password: user } });
 
@@ -58,18 +60,23 @@ describe('topology reads', () => {
     await expect(admin.queue('/', 'nope')).rejects.toMatchObject({ kind: 'not_found' });
   });
 
-  it('reads shovel definitions and status', async () => {
-    const params = await admin.parameters('shovel', 'shop');
-    expect(params.map((p) => p.name).sort()).toEqual(['broken-shovel', 'outbox-to-archive']);
-    // A shovel that is still connecting may be missing from the status list for a
-    // few seconds (observed on 3.13), so wait for both to show up.
-    await expect
-      .poll(async () => (await admin.shovels('shop')).map((s) => s.name).sort(), {
-        timeout: 15_000,
-        interval: 500,
-      })
-      .toEqual(['broken-shovel', 'outbox-to-archive']);
-  });
+  it(
+    'reads shovel definitions and status',
+    async () => {
+      const params = await admin.parameters('shovel', 'shop');
+      expect(params.map((p) => p.name).sort()).toEqual(['broken-shovel', 'outbox-to-archive']);
+      // A shovel that cannot connect is listed only while it tries ('starting', ~5 s) and is
+      // missing between tries; right after the seed, for up to ~15 s (4.0, docs/compatibility.md).
+      // Wait long enough to see a try after that.
+      await expect
+        .poll(async () => (await admin.shovels('shop')).map((s) => s.name).sort(), {
+          timeout: SHOVEL_STATUS_WAIT_MS,
+          interval: 500,
+        })
+        .toEqual(['broken-shovel', 'outbox-to-archive']);
+    },
+    SHOVEL_STATUS_WAIT_MS + 5_000,
+  );
 });
 
 describe('errors', () => {
