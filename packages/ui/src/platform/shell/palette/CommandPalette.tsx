@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { Search, X } from 'lucide-react';
+import { FocusDepthPicker } from '../FocusDepthPicker';
 import { useCurrent } from '../useCurrent';
 import { rankCommands, type Command, type CommandSource } from './commands';
 import { useBuiltinCommands } from './useBuiltinCommands';
@@ -30,6 +31,7 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const listId = useId();
   const list = useRef<HTMLUListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   const builtin = useBuiltinCommands();
   const ctx = connId ? { connId, vhost } : undefined;
@@ -85,6 +87,7 @@ export function CommandPalette({
         <div className="palette__search">
           <Search aria-hidden="true" />
           <input
+            ref={input}
             className="palette__input"
             role="combobox"
             aria-expanded="true"
@@ -100,6 +103,11 @@ export function CommandPalette({
             onKeyDown={onKeyDown}
             autoFocus
           />
+          <span className="palette__hops" aria-hidden="true">
+            Hops
+          </span>
+          {/* back to the search, so typing and Enter go on where they were */}
+          <FocusDepthPicker onPick={() => input.current?.focus()} />
           <button className="btn btn--ghost btn--icon btn--sm" onClick={onClose} aria-label="Close">
             <X />
           </button>

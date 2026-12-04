@@ -16,6 +16,7 @@ import { TopologyCanvas } from './canvas/TopologyCanvas';
 import { DetailsPanel } from './details/DetailsPanel';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
+import { useSettings } from '@platform/shell/settings';
 import { CreateObject, type CreateKind } from './editing/CreateObject';
 import { ExportMenu } from './export/ExportMenu';
 import { BindingDrawer, type EditedBinding } from './editing/BindingDrawer';
@@ -28,7 +29,7 @@ import { SimulatorPanel } from './simulator/SimulatorPanel';
 import { TopologyToolbar } from './TopologyToolbar';
 import { useGraphLayout } from './useGraphLayout';
 import { useHighlight } from './useHighlight';
-import { FOCUS_NEIGHBOURS_DEPTH, useFocusParam } from './useFocusParam';
+import { useFocusParam } from './useFocusParam';
 import { useReveal, useSelection } from './useSelection';
 import { useTopologyKeys } from './useTopologyKeys';
 import { useViewGraph, type FocusState } from './useViewGraph';
@@ -59,6 +60,7 @@ export function TopologyView({
   const [grouping, setGrouping] = useLocalStorage('rabbit-ui.topology.grouping', false);
   const [search, setSearch] = useState('');
   const [focus, setFocus] = useState<FocusState | null>(null);
+  const { focusDepth } = useSettings();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [hover, setHover] = useState<string | null>(null);
   const [showFindings, setShowFindings] = useState(false);
@@ -163,10 +165,10 @@ export function TopologyView({
     useCallback(
       (nodeId: string) => {
         setSearch('');
-        setFocus({ nodeId, depth: FOCUS_NEIGHBOURS_DEPTH, direction: 'both' });
+        setFocus({ nodeId, depth: focusDepth, direction: 'both' });
         select({ nodeId });
       },
-      [select],
+      [select, focusDepth],
     ),
   );
 

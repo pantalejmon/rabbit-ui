@@ -2,6 +2,16 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.31.0 – 2026-12-04
+
+- The explorer in the navigation rail opens an object on the graph instead of expanding it: one
+  click shows its details and the hops around it. The palette and the explorer have a hops picker
+  (1, 2 or 3, 2 by default, remembered).
+- Fixed: opening an object of the `/` vhost from the palette or the explorer showed the whole
+  graph without focus or details – the link's node id did not survive the router's decoding.
+- Fixed: an object hidden by a view filter (an `amq.*` exchange, the default exchange) showed
+  nothing when opened; it is now shown with its neighbours.
+
 ## 0.30.0 – 2026-12-04
 
 - Message flow on the graph: edges that carry messages show them as dots moving at the rate

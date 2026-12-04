@@ -8,6 +8,11 @@ export type PollInterval = 0 | 2000 | 5000 | 10000 | 30000;
 
 export const POLL_INTERVALS: readonly PollInterval[] = [0, 2000, 5000, 10000, 30000];
 
+/** Hops around an object opened from the palette or the explorer (docs/navigation.md). */
+export type FocusDepth = 1 | 2 | 3;
+
+export const FOCUS_DEPTHS: readonly FocusDepth[] = [1, 2, 3];
+
 interface Settings {
   theme: Theme;
   setTheme: (theme: Theme) => void;
@@ -15,6 +20,8 @@ interface Settings {
   setPollMs: (pollMs: PollInterval) => void;
   railCollapsed: boolean;
   setRailCollapsed: (collapsed: boolean) => void;
+  focusDepth: FocusDepth;
+  setFocusDepth: (depth: FocusDepth) => void;
 }
 
 const SettingsContext = createContext<Settings | null>(null);
@@ -23,6 +30,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useLocalStorage<Theme>('rabbit-ui.theme', 'dark');
   const [pollMs, setPollMs] = useLocalStorage<PollInterval>('rabbit-ui.poll', 5000);
   const [railCollapsed, setRailCollapsed] = useLocalStorage('rabbit-ui.rail-collapsed', false);
+  const [focusDepth, setFocusDepth] = useLocalStorage<FocusDepth>('rabbit-ui.focus-depth', 2);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -33,8 +41,27 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   const value = useMemo(
-    () => ({ theme, setTheme, pollMs, setPollMs, railCollapsed, setRailCollapsed }),
-    [theme, setTheme, pollMs, setPollMs, railCollapsed, setRailCollapsed],
+    () => ({
+      theme,
+      setTheme,
+      pollMs,
+      setPollMs,
+      railCollapsed,
+      setRailCollapsed,
+      // a stored value from elsewhere falls back to the default
+      focusDepth: FOCUS_DEPTHS.includes(focusDepth) ? focusDepth : 2,
+      setFocusDepth,
+    }),
+    [
+      theme,
+      setTheme,
+      pollMs,
+      setPollMs,
+      railCollapsed,
+      setRailCollapsed,
+      focusDepth,
+      setFocusDepth,
+    ],
   );
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }

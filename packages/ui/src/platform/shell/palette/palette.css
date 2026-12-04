@@ -28,6 +28,11 @@
   border-bottom-color: var(--accent);
 }
 
+.palette__hops {
+  font-size: var(--fs-11);
+  color: var(--text-2);
+}
+
 .palette__input {
   flex: 1;
   min-width: 0;

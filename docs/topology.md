@@ -264,33 +264,16 @@ The navigation rail lists the current vhost's queues and exchanges under _Explor
 object (a queue with its message count, an exchange with its type), with a name filter. Both lists
 start closed: an open list keeps the topology stream running on every page.
 
-Expanding an object shows its neighbourhood, computed from the same topology as the graph
-(`neighbours` in `packages/core/src/topology/neighbours.ts`):
+Clicking an object – or Enter on it – opens it on the topology page as the command palette does
+([navigation.md](navigation.md#command-palette)): details open, the graph focused on the hops
+around it, shown even when a view filter hides it. The number of hops is picked next to the filter
+(1, 2 or 3; the same choice as in the palette). An earlier version expanded each object into its
+neighbourhood in the list; the graph shows the same, readably.
 
-| Group                    | What it lists                                                               |
-| ------------------------ | --------------------------------------------------------------------------- |
-| Bindings in / out        | Bindings with their routing key (`headers` for a headers binding)           |
-| Alternate exchange (of)  | The exchange's alternate exchange, or the exchanges using it as one         |
-| Dead-letters to          | A queue's dead-letter exchange with the dead-letter routing key             |
-| Dead letters from        | Queues dead-lettering into an exchange                                      |
-| Dead letters arrive from | Queues whose dead letters can reach this queue, and the exchange in between |
-| Shovelled in from / to   | Shovels, with the shovel's name; remote ends show their host                |
-
-_Dead letters arrive from_ follows a queue's dead-letter edge to its exchange and that exchange's
-bindings to this queue. A direct or topic exchange is matched against the dead-letter routing key;
-with the original key, a headers or a plugin exchange it counts as possible. Through the default
-exchange a queue is reached only when the dead-letter routing key names it. The default exchange's
-implicit bindings are left out, as on the graph.
-
-The first line under an expanded object gives its type, policy and consumers and the _Show on
-graph_ link, which opens the topology page with `?focus=<node id>`: the graph focuses on the
-object and its direct neighbours and opens its details. A neighbour opens in turn in its own list.
-
-The list is one virtual list of fixed-height lines: it draws only the lines in view (24 of 1 000
-objects on a test vhost, with filtering and expanding in well under 0.1 s). It is a tree for
-assistive technology: arrows move, Right or Enter expands, Left collapses or goes up, Enter on a
-neighbour opens it and on the first line shows it on the graph, Home and End jump. On a collapsed
-rail two buttons open the rail on either list.
+The list is one virtual list of fixed-height lines: it draws only the lines in view (1 000-object
+vhosts stay fast). It is a two-level tree for assistive technology: arrows move, Right opens a
+section, Left closes it or goes from an object to its section, Enter opens, Home and End jump. On
+a collapsed rail two buttons open the rail on either list.
 
 ## Code map
 
@@ -309,4 +292,4 @@ rail two buttons open the rail on either list.
 | Live stats store, stream    | `…/topology/live/`                                                     |
 | Simulator panel             | `…/topology/simulator/`                                                |
 | Image export                | `…/topology/export/`                                                   |
-| Sidebar explorer            | `…/topology/explorer/`, `packages/core/src/topology/neighbours.ts`     |
+| Sidebar explorer            | `…/topology/explorer/`, `…/topology/useFocusParam.ts`                  |

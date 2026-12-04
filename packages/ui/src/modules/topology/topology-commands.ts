@@ -1,14 +1,7 @@
 import { ArrowRightLeft, Inbox } from 'lucide-react';
-import { exchangeId, queueId } from '@rabbit-ui/core/topology/model';
 import { brokerApi } from '@platform/api/broker.api';
 import type { Command, CommandSource } from '@platform/shell/palette/commands';
-import { sectionHref } from '@platform/shell/navigation';
-import { FOCUS_PARAM } from './useFocusParam';
-
-/** The topology page focused on one node – the same link the sidebar explorer uses. */
-function focusHref(connId: string, vhost: string, nodeId: string): string {
-  return `${sectionHref(connId, 'topology')}?${new URLSearchParams({ vhost, [FOCUS_PARAM]: nodeId })}`;
-}
+import { focusHref } from './useFocusParam';
 
 /** Queues and exchanges of the current vhost, each opening the graph focused on it. */
 export const topologyCommands: CommandSource = {
@@ -25,7 +18,7 @@ export const topologyCommands: CommandSource = {
       label: q.name,
       detail: q.type ?? 'classic',
       icon: Inbox,
-      href: focusHref(connId, vhost, queueId(vhost, q.name)),
+      href: focusHref(connId, vhost, 'queue', q.name),
     }));
     const exchangeCommands: Command[] = exchanges
       // the default exchange cannot be bound to and is hidden on the graph by default
@@ -36,7 +29,7 @@ export const topologyCommands: CommandSource = {
         label: x.name,
         detail: x.type,
         icon: ArrowRightLeft,
-        href: focusHref(connId, vhost, exchangeId(vhost, x.name)),
+        href: focusHref(connId, vhost, 'exchange', x.name),
       }));
     return [...queueCommands, ...exchangeCommands];
   },

@@ -149,6 +149,14 @@ describe('graph helpers', () => {
     expect(v.edges.some((e) => e.implicit)).toBe(false);
   });
 
+  it('shows a kept node whatever hides it – an amq.* exchange, the default one with its bindings', () => {
+    const amq = applyViewFilter(t, { keep: [X('shop', 'amq.topic')] });
+    expect(amq.nodes.map((n) => n.name)).toContain('amq.topic');
+    const def = applyViewFilter(t, { keep: [X('shop', '')] });
+    expect(def.nodes.some((n) => n.name === '')).toBe(true);
+    expect(def.edges.some((e) => e.implicit)).toBe(true);
+  });
+
   it('search keeps matches and their direct neighbours', () => {
     const v = applyViewFilter(t, { search: 'refunds' });
     expect(v.nodes.map((n) => n.name).sort()).toEqual([
