@@ -45,7 +45,8 @@ export function definitionKey(kind: DefinitionKind, o: AnyRecord): string {
   }
 }
 
-function label(kind: DefinitionKind, o: AnyRecord): string {
+/** How an item is named in lists: `name · vhost`, `source → destination [key] · vhost`, … */
+export function definitionLabel(kind: DefinitionKind, o: AnyRecord): string {
   const s = (k: string) => String(o[k] ?? '');
   switch (kind) {
     case 'vhost':
@@ -63,7 +64,10 @@ function label(kind: DefinitionKind, o: AnyRecord): string {
 }
 
 /** The fields that matter for equality (ignores runtime / version noise). */
-function shape(kind: DefinitionKind, o: AnyRecord): unknown {
+export function comparableShape(
+  kind: DefinitionKind,
+  o: AnyRecord,
+): Record<string, unknown> | null {
   const pick = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, o[k] ?? null]));
   switch (kind) {
     case 'exchange':
@@ -83,7 +87,8 @@ function shape(kind: DefinitionKind, o: AnyRecord): unknown {
   }
 }
 
-function canonical(v: unknown): string {
+/** JSON with object keys sorted, so equal values give equal strings. */
+export function canonical(v: unknown): string {
   if (Array.isArray(v)) {
     return `[${v.map(canonical).join(',')}]`;
   }
@@ -119,7 +124,7 @@ export function diffDefinitions(incoming: Definitions, current: Definitions): Di
       let status: DiffStatus = 'create';
       let detail: string | undefined;
       if (existing) {
-        if (canonical(shape(kind, o)) === canonical(shape(kind, existing))) {
+        if (canonical(comparableShape(kind, o)) === canonical(comparableShape(kind, existing))) {
           status = 'same';
         } else if (kind === 'queue' || kind === 'exchange') {
           status = 'conflict';
@@ -129,7 +134,13 @@ export function diffDefinitions(incoming: Definitions, current: Definitions): Di
           detail = 'Will be overwritten';
         }
       }
-      out.push({ kind, key, label: label(kind, o), status, ...(detail ? { detail } : {}) });
+      out.push({
+        kind,
+        key,
+        label: definitionLabel(kind, o),
+        status,
+        ...(detail ? { detail } : {}),
+      });
     }
   }
   return out;

@@ -1,0 +1,217 @@
+import type { Definitions } from '../management/resources.js';
+import { MASK, redactAmqpUri } from '../shovels/amqp-uri.js';
+import {
+  canonical,
+  comparableShape,
+  definitionKey,
+  definitionLabel,
+  type DefinitionKind,
+} from './diff.js';
+
+/** What a topology comparison looks at – users, permissions and vhosts are left out. */
+export type CompareKind = Extract<
+  DefinitionKind,
+  'exchange' | 'queue' | 'binding' | 'policy' | 'parameter'
+>;
+
+const LISTS = [
+  ['exchanges', 'exchange'],
+  ['queues', 'queue'],
+  ['bindings', 'binding'],
+  ['policies', 'policy'],
+  ['parameters', 'parameter'],
+] as const satisfies ReadonlyArray<readonly [keyof Definitions, CompareKind]>;
+
+export type CompareStatus = 'only-source' | 'only-target' | 'changed' | 'same';
+
+/**
+ * What an alignment file does with the item (docs/editing.md#compare):
+ * `import` – included, the import creates or overwrites it; `recreate` – a queue or exchange
+ * whose properties differ, which an import silently skips; `manual` – only in the target, or a
+ * parameter whose password is masked; `none` – nothing to do.
+ */
+export type CompareAction = 'import' | 'recreate' | 'manual' | 'none';
+
+type AnyRecord = Record<string, unknown>;
+
+export interface CompareItem {
+  kind: CompareKind;
+  /** `definitionKey` in the target's vhost. */
+  key: string;
+  label: string;
+  status: CompareStatus;
+  action: CompareAction;
+  /** Top-level fields that differ (`changed` only), e.g. `arguments`, `definition`. */
+  fields?: string[];
+  /** The item as each side has it (the source's already moved into the target vhost). */
+  source?: AnyRecord;
+  target?: AnyRecord;
+}
+
+/** A live side of a comparison: the topology part of a definitions export, read without it. */
+export interface TopologySnapshot {
+  definitions: Definitions;
+  /** What could not be read and why, e.g. policies without the `policymaker` tag. */
+  notes: string[];
+}
+
+/** Which vhost of each side to compare; both or neither (whole clusters). */
+export interface CompareScope {
+  sourceVhost?: string | undefined;
+  targetVhost?: string | undefined;
+}
+
+const isBuiltinExchange = (name: string) => name === '' || name.startsWith('amq.');
+
+/** Objects the broker declares for itself, e.g. federation's upstream exchange and queue. */
+const isInternal = (o: AnyRecord) => {
+  const args = o.arguments as AnyRecord | undefined;
+  return args !== undefined && 'x-internal-purpose' in args;
+};
+
+/** A classic queue may or may not carry `x-queue-type: classic` depending on how it was read. */
+function normalizeQueue(o: AnyRecord): AnyRecord {
+  const args = { ...((o.arguments as AnyRecord | undefined) ?? {}) };
+  if (args['x-queue-type'] === 'classic') {
+    delete args['x-queue-type'];
+  }
+  return { ...o, arguments: args };
+}
+
+/** Every `amqp(s)://` string inside a value with its password replaced by `***`. */
+export function redactUris(v: unknown): unknown {
+  if (typeof v === 'string') {
+    return /^amqps?:\/\//i.test(v) ? redactAmqpUri(v) : v;
+  }
+  if (Array.isArray(v)) {
+    return v.map(redactUris);
+  }
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactUris(x)]));
+  }
+  return v;
+}
+
+const hasMask = (v: unknown) => JSON.stringify(v ?? null).includes(MASK);
+
+/** The items of one side that a topology comparison looks at, in `vhost` when given. */
+function items(defs: Definitions, kind: CompareKind, list: keyof Definitions, vhost?: string) {
+  return ((defs[list] as AnyRecord[] | undefined) ?? [])
+    .filter((o) => vhost === undefined || o.vhost === vhost)
+    .filter((o) => {
+      switch (kind) {
+        case 'exchange':
+          return !isBuiltinExchange(String(o.name ?? '')) && !isInternal(o);
+        case 'queue':
+          return !isInternal(o);
+        case 'binding':
+          // the default exchange's implicit bindings are not definitions
+          return o.source !== '';
+        default:
+          return true;
+      }
+    });
+}
+
+/**
+ * What is compared – not what is exported: an alignment file keeps `x-queue-type: classic`,
+ * which matters in a vhost whose default queue type is not classic. RabbitMQ 4.2+ exports
+ * exchanges without `internal` (docs/compatibility.md); missing means not internal.
+ */
+function comparable(kind: CompareKind, o: AnyRecord): AnyRecord {
+  if (kind === 'queue') {
+    return normalizeQueue(o);
+  }
+  if (kind === 'exchange') {
+    return { ...o, internal: o.internal ?? false };
+  }
+  return kind === 'parameter' ? (redactUris(o) as AnyRecord) : o;
+}
+
+function changedFields(kind: CompareKind, a: AnyRecord, b: AnyRecord): string[] {
+  const sa = comparableShape(kind, a) ?? {};
+  const sb = comparableShape(kind, b) ?? {};
+  return Object.keys(sa).filter((f) => canonical(sa[f]) !== canonical(sb[f]));
+}
+
+/**
+ * Compares the topology of `source` (how it should be) with `target` (what is to be aligned):
+ * exchanges, queues, bindings, policies and runtime parameters. With a vhost on both sides the
+ * source's objects are compared as if they lived in the target's vhost. Passwords in parameter
+ * URIs are masked on both sides before comparing, so a live snapshot (masked) and a file (not)
+ * compare equal.
+ */
+export function compareTopology(
+  source: Definitions,
+  target: Definitions,
+  scope: CompareScope = {},
+): CompareItem[] {
+  const { sourceVhost, targetVhost } = scope;
+  if ((sourceVhost === undefined) !== (targetVhost === undefined)) {
+    throw new Error('Pick a virtual host on both sides, or on neither');
+  }
+  const out: CompareItem[] = [];
+  for (const [list, kind] of LISTS) {
+    const moved = items(source, kind, list, sourceVhost).map((o) =>
+      targetVhost === undefined ? o : { ...o, vhost: targetVhost },
+    );
+    const theirs = new Map(
+      items(target, kind, list, targetVhost).map((o) => [definitionKey(kind, o), o]),
+    );
+
+    for (const o of moved) {
+      const key = definitionKey(kind, o);
+      const t = theirs.get(key);
+      theirs.delete(key);
+      const label = definitionLabel(kind, o);
+      if (!t) {
+        out.push({
+          kind,
+          key,
+          label,
+          status: 'only-source',
+          action: hasMask(o) ? 'manual' : 'import',
+          source: o,
+        });
+        continue;
+      }
+      const fields = changedFields(kind, comparable(kind, o), comparable(kind, t));
+      if (fields.length === 0) {
+        out.push({ kind, key, label, status: 'same', action: 'none', source: o, target: t });
+        continue;
+      }
+      const action: CompareAction =
+        kind === 'queue' || kind === 'exchange' ? 'recreate' : hasMask(o) ? 'manual' : 'import';
+      out.push({ kind, key, label, status: 'changed', action, fields, source: o, target: t });
+    }
+    for (const [key, t] of theirs) {
+      out.push({
+        kind,
+        key,
+        label: definitionLabel(kind, t),
+        status: 'only-target',
+        action: 'manual',
+        target: t,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * A definitions file that, imported into the target, creates and updates what the comparison
+ * marked `import`. Deletions, queue and exchange changes (`recreate`) and masked parameters are
+ * not in it – definitions import cannot do them.
+ */
+export function alignmentDefinitions(compared: readonly CompareItem[]): Definitions {
+  const out: Record<string, AnyRecord[]> = {};
+  for (const [list, kind] of LISTS) {
+    const picked = compared
+      .filter((i) => i.kind === kind && i.action === 'import' && i.source !== undefined)
+      .map((i) => i.source!);
+    if (picked.length > 0) {
+      out[list] = picked;
+    }
+  }
+  return out as Definitions;
+}

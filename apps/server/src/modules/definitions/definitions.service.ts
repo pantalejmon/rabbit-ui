@@ -4,11 +4,25 @@ import {
   withVhost,
   type DiffItem,
 } from '@rabbit-ui/core/definitions/diff';
-import type { Definitions } from '@rabbit-ui/core/management/resources';
+import { redactUris, type TopologySnapshot } from '@rabbit-ui/core/definitions/compare';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors';
+import type { Definitions, Policy, RuntimeParameter } from '@rabbit-ui/core/management/resources';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
+
+/** The fields a definitions export has – the list endpoints return many more. */
+const EXCHANGE_COLUMNS = [
+  'name',
+  'vhost',
+  'type',
+  'durable',
+  'auto_delete',
+  'internal',
+  'arguments',
+];
+const QUEUE_COLUMNS = ['name', 'vhost', 'durable', 'auto_delete', 'exclusive', 'arguments'];
 
 export class DefinitionsService {
   constructor(
@@ -20,6 +34,60 @@ export class DefinitionsService {
   export(caller: Caller, connId: string, vhost: string | undefined): Promise<Definitions> {
     this.guard.assertAllowed(caller, connId, 'definitions.export');
     return this.registry.client(connId, caller).definitions(vhost);
+  }
+
+  /**
+   * The topology part of a definitions export, read from the list endpoints so it needs no
+   * `administrator` tag and no admin role (docs/editing.md#compare). Passwords in parameter
+   * URIs are masked; users and permissions are not included.
+   */
+  async snapshot(
+    caller: Caller,
+    connId: string,
+    vhost: string | undefined,
+  ): Promise<TopologySnapshot> {
+    const client = this.registry.client(connId, caller);
+    const notes: string[] = [];
+    const optional =
+      <T>(note: string) =>
+      (e: unknown): T[] => {
+        if (
+          isManagementApiError(e) &&
+          ['forbidden', 'unauthorized', 'not_found'].includes(e.kind)
+        ) {
+          notes.push(note);
+          return [];
+        }
+        throw e;
+      };
+    const [exchanges, queues, bindings, policies, parameters] = await Promise.all([
+      client.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
+      client.queues(vhost, { columns: QUEUE_COLUMNS }),
+      client.bindings(vhost),
+      client
+        .policies(vhost)
+        .catch(optional<Policy>('Policies are left out – this broker user may not read them.')),
+      client
+        .allParameters()
+        .catch(
+          optional<RuntimeParameter>(
+            'Runtime parameters (shovels, federation) are left out – reading them requires the "policymaker" tag.',
+          ),
+        ),
+    ]);
+    return {
+      definitions: {
+        exchanges,
+        // exclusive queues belong to a connection and are never part of a definitions export
+        queues: queues.filter((q) => q.exclusive !== true).map(({ exclusive: _e, ...q }) => q),
+        bindings: bindings.map(({ properties_key: _key, ...b }) => b),
+        policies,
+        parameters: parameters
+          .filter((p) => vhost === undefined || p.vhost === vhost)
+          .map((p) => ({ ...p, value: redactUris(p.value) })),
+      },
+      notes,
+    };
   }
 
   /** Per-vhost exports omit the `vhost` field – fill it in on both sides so they compare. */

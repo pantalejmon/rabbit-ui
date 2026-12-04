@@ -310,6 +310,11 @@ export class ManagementClient {
     return this.get<RuntimeParameter<T>[]>(path, undefined, signal);
   }
 
+  /** Runtime parameters of every component and vhost. Requires `policymaker`. */
+  allParameters(signal?: AbortSignal) {
+    return this.get<RuntimeParameter[]>('/parameters', undefined, signal);
+  }
+
   /** Requires `rabbitmq_shovel_management` and the `monitoring` tag. */
   shovels(vhost?: string, signal?: AbortSignal) {
     return this.get<ShovelStatus[]>(this.scoped('shovels', vhost), undefined, signal);

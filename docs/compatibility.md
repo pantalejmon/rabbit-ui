@@ -16,6 +16,7 @@ explains the same thing where the feature is disabled.
 | Node health                   | user tag `monitoring`                                                  |
 | Policies & runtime parameters | user tag `policymaker`                                                 |
 | Definitions export / import   | user tag `administrator`                                               |
+| Comparing topology            | `management`; runtime parameters need `policymaker`                    |
 | Publishing messages           | `write` permission on the exchange                                     |
 | Peeking / consuming messages  | `read` permission on the queue; a writable rabbit-ui connection        |
 | Reading streams               | AMQP URL on the connection + `read` permission on the stream           |
@@ -166,6 +167,9 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
 - **Quorum queues and streams reject conditional deletes** (`if-empty`, `if-unused`); the option is
   hidden for them.
 - Per-vhost definition exports omit the `vhost` field; rabbit-ui fills it in to compare them.
+- RabbitMQ 4.2+ **leaves internal exchanges out of a definitions export** but keeps their
+  bindings, so the file fails to import again (`resources_missing`, exchange not found). It also
+  exports exchanges without the `internal` field; Compare reads a missing one as `false`.
 - The binding id (`properties_key`) is returned URL-encoded by the API (`a.%23`).
 - RabbitMQ 4.x rejects transient (non-durable) non-exclusive queues by default; the queue form
   warns about it. Quorum queues and streams are always durable.

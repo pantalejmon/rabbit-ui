@@ -243,7 +243,7 @@ access:
 
 | Role       | May also                                                                          |
 | ---------- | --------------------------------------------------------------------------------- |
-| `viewer`   | see everything: topology, overview, policies, shovels, stream reader              |
+| `viewer`   | see everything: topology, overview, policies, shovels, stream reader; compare     |
 | `operator` | publish, peek, consume, move and tail messages; purge queues; shovels; federation |
 | `editor`   | create and delete exchanges, queues and bindings; policies                        |
 | `admin`    | definitions; connections; the audit log                                           |

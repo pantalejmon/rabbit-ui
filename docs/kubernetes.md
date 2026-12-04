@@ -2,10 +2,10 @@
 
 rabbit-ui ships a Helm chart in `charts/rabbit-ui`, published as an OCI chart to
 `oci://ghcr.io/pantalejmon/charts/rabbit-ui` from every release tag. The chart's `version` and
-`appVersion` are the app's version, so chart `0.18.0` runs image `0.18.0`.
+`appVersion` are the app's version, so chart `0.19.0` runs image `0.19.0`.
 
 ```sh
-helm install rabbit-ui oci://ghcr.io/pantalejmon/charts/rabbit-ui --version 0.18.0 \
+helm install rabbit-ui oci://ghcr.io/pantalejmon/charts/rabbit-ui --version 0.19.0 \
   --namespace rabbit-ui --create-namespace -f values.yaml
 ```
 
