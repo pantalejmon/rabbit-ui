@@ -25,6 +25,9 @@ beforeAll(async () => {
     if (path.endsWith('/publish')) {
       return res.end(JSON.stringify({ routed: true }));
     }
+    if (path === '/api/exchanges') {
+      return res.end('[]');
+    }
     if (path === '/api/definitions') {
       return res.end(JSON.stringify({ rabbit_version: '4.1.0' }));
     }

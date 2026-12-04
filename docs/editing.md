@@ -82,7 +82,9 @@ policy (the lower value wins). See [topology.md](topology.md#implicit-edges-and-
 ## Definitions
 
 - **Export** – the selected vhost, or the whole cluster with _All virtual hosts_, as the broker
-  returns it, downloaded as JSON.
+  returns it, downloaded as JSON. RabbitMQ 4.2+ leaves internal exchanges out of its export but
+  keeps their bindings; rabbit-ui puts them back from the exchange list
+  (`withInternalExchanges`), so the file imports again.
 - **Import preview** – the file is compared with the broker's current definitions
   (`diffDefinitions`, `packages/core/src/definitions/diff.ts`); every item is marked:
 
@@ -94,7 +96,8 @@ policy (the lower value wins). See [topology.md](topology.md#implicit-edges-and-
   | Conflict  | a queue or exchange with different properties – the broker would **keep the old one and still report success**; delete and recreate it instead |
 
   Conflicts start unselected. Per-vhost exports omit the `vhost` field; it is filled in on both
-  sides before comparing.
+  sides before comparing. An exchange without `internal` (a RabbitMQ 4.2+ export) counts as not
+  internal.
 
 - **Import** – only the selected items are sent (`selectDefinitions`), as one guarded write.
   The request body is limited to 5 MB.
@@ -117,9 +120,9 @@ lived in the target's vhost, so `staging` can be checked against `prod`.
   fields as the import preview. Built-in exchanges, the default exchange's bindings and objects
   marked `x-internal-purpose` (federation's own exchange and queue) are left out; a missing
   `x-queue-type` counts as `classic`, a missing exchange `internal` as `false` (RabbitMQ 4.2+
-  exports leave it out); URI passwords are masked on both sides first. A file exported from
-  RabbitMQ 4.2+ also lacks internal exchanges, so they show as only on the live side
-  ([compatibility.md](compatibility.md#topology-editing)).
+  exports leave it out); URI passwords are masked on both sides first. A file the broker exported
+  itself on RabbitMQ 4.2+ also lacks internal exchanges, so they show as only on the live side
+  (exports from rabbit-ui have them; [compatibility.md](compatibility.md#topology-editing)).
 
 Each item is _only in source_, _only in target_, _changed_ (with the fields that differ, both
 sides shown) or _same_, and says what aligning the target takes:

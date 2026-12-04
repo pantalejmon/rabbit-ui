@@ -168,8 +168,9 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   hidden for them.
 - Per-vhost definition exports omit the `vhost` field; rabbit-ui fills it in to compare them.
 - RabbitMQ 4.2+ **leaves internal exchanges out of a definitions export** but keeps their
-  bindings, so the file fails to import again (`resources_missing`, exchange not found). It also
-  exports exchanges without the `internal` field; Compare reads a missing one as `false`.
+  bindings, so the file fails to import again (`resources_missing`, exchange not found).
+  rabbit-ui's export puts them back from the exchange list. It also exports exchanges without the
+  `internal` field; the import preview and Compare read a missing one as `false`.
 - The binding id (`properties_key`) is returned URL-encoded by the API (`a.%23`).
 - RabbitMQ 4.x rejects transient (non-durable) non-exclusive queues by default; the queue form
   warns about it. Quorum queues and streams are always durable.
