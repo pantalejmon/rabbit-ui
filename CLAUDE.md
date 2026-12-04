@@ -69,6 +69,7 @@ same commit** — the docs are the source of truth for the intent behind the cod
 - `docs/topology.md` — how the graph is built (implicit edges, policy resolution, shovel edges), how it stays
   live (one poller per connection + vhost, SSE, `rabbitmq_event_exchange`), layout and the routing simulator.
 - `docs/shovels.md` — shovel form ⇄ parameter mapping, URI rules, masked passwords, the connectivity check.
+- `docs/federation.md` — upstreams and sets ⇄ parameters, the reserved `all` set, policies and links, link restart.
 - `docs/editing.md` — write guard, confirmations, policies preview, definitions diff and import.
 - `docs/messages.md` — publisher, templates and placeholders, peek modes and their side effects, `x-death`,
   stream reader, live tail, move and replay.
@@ -116,7 +117,7 @@ macOS, Windows and Linux and attaches them to the GitHub release of a `v*` tag (
 ## Source Tree Layout
 
 Opening any `src/` must answer **what is this app about?** — the app's modules (mirroring the menu: Overview,
-Topology, Messages, Shovels, Policies, Definitions, Connections, Audit log) and the platform that serves them.
+Topology, Messages, Shovels, Federation, Policies, Definitions, Connections, Audit log) and the platform that serves them.
 
 ```
 packages/core/src/                  apps/server/src/                 packages/ui/src/
@@ -124,15 +125,16 @@ packages/core/src/                  apps/server/src/                 packages/ui
 │                resources, …       ├── modules/                      ├── modules/
 ├── capabilities/                   │   connections/ overview/        │   overview/ connections/
 ├── connections/                    │   topology/ shovels/ messages/  │   policies/ definitions/
-├── topology/                       │   policies/ definitions/ audit/ │   shovels/   list/ editor/
-├── shovels/                        └── platform/                     │   topology/  canvas/ details/
+├── topology/                       │   federation/ policies/         │   federation/
+├── shovels/                        │   definitions/ audit/           │   shovels/   list/ editor/
+├── federation/                     └── platform/                     │   topology/  canvas/ details/
 ├── policies/                           auth/ config/ http/           │              editing/ explorer/ live/ simulator/
 ├── definitions/                        write-guard, audit-log, …     │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
 ├── messages/                                                         │   audit/
 ├── metrics/     prometheus                                           │
 │                                                                     └── platform/
-└── platform/    api-problem, access                                      shell/ ui/ api/ auth/
-                 auth-contract, audit-contract                            connections/ files/
+└── platform/    api-problem, access,                                     shell/ ui/ api/ auth/
+                 auth-contract, audit-contract, form-issue                connections/ files/
                                                                           format/ storage/ styles/
 apps/desktop/src/   main.ts, embedded-server, app-protocol, main-window, menu, window-state, navigation, updates, …
 ```

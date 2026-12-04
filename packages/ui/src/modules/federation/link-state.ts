@@ -1,0 +1,38 @@
+import type { FederationLink } from '@rabbit-ui/core/management/resources';
+import type { Tone } from '@platform/ui/tone';
+
+const TONE: Record<string, Tone> = { running: 'ok', starting: 'warn', error: 'err' };
+const LABEL: Record<string, string> = {
+  running: 'Running',
+  starting: 'Starting',
+  error: 'Error',
+  shutdown: 'Shut down',
+};
+
+export const linkTone = (link: FederationLink): Tone => TONE[link.status] ?? 'off';
+export const linkLabel = (link: FederationLink): string => LABEL[link.status] ?? link.status;
+
+/** What a link federates locally, e.g. `exchange orders`. */
+export const linkTarget = (link: FederationLink): { kind: string; name: string } =>
+  link.type === 'queue'
+    ? { kind: 'Queue', name: link.queue ?? '' }
+    : { kind: 'Exchange', name: link.exchange ?? '' };
+
+/** The worst state among an upstream's links, for one dot in a table cell. */
+export function linksSummary(links: readonly FederationLink[]): {
+  tone: Tone;
+  text: string;
+} {
+  if (links.length === 0) {
+    return { tone: 'off', text: 'No links' };
+  }
+  const failing = links.filter((l) => l.status === 'error').length;
+  const running = links.filter((l) => l.status === 'running').length;
+  if (failing > 0) {
+    return { tone: 'err', text: `${failing} of ${links.length} failing` };
+  }
+  if (running < links.length) {
+    return { tone: 'warn', text: `${running} of ${links.length} running` };
+  }
+  return { tone: 'ok', text: `${links.length} running` };
+}

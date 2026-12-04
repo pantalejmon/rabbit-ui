@@ -24,6 +24,8 @@ and turns it into:
 - **a shovel manager** with a URI builder that gets vhost encoding and TLS right, live pickers,
   connectivity checks that explain _why_ a shovel is down, restart / clone / export / import, and
   shovels drawn on the graph (M2 ✓)
+- **federation** – upstreams and upstream sets with the same URI builder, the policies that use
+  them and their links with state and restart
 
 ![Shovel editor](docs/images/shovel-editor.png)
 
@@ -89,7 +91,7 @@ pnpm dev              # server on :15680 + Vite on http://localhost:5173
 ```
 
 More in [CONTRIBUTING.md](CONTRIBUTING.md). How the features work: [topology](docs/topology.md),
-[shovels](docs/shovels.md), [editing](docs/editing.md), [messages](docs/messages.md),
+[shovels](docs/shovels.md), [federation](docs/federation.md), [editing](docs/editing.md), [messages](docs/messages.md),
 [desktop app](docs/desktop.md); changes per version in
 [CHANGELOG.md](CHANGELOG.md).
 

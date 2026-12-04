@@ -241,12 +241,12 @@ access:
     - { role: operator, groups: [support], connections: [prod-eu] }
 ```
 
-| Role       | May also                                                              |
-| ---------- | --------------------------------------------------------------------- |
-| `viewer`   | see everything: topology, overview, policies, shovels, stream reader  |
-| `operator` | publish, peek, consume, move and tail messages; purge queues; shovels |
-| `editor`   | create and delete exchanges, queues and bindings; policies            |
-| `admin`    | definitions; connections; the audit log                               |
+| Role       | May also                                                                          |
+| ---------- | --------------------------------------------------------------------------------- |
+| `viewer`   | see everything: topology, overview, policies, shovels, stream reader              |
+| `operator` | publish, peek, consume, move and tail messages; purge queues; shovels; federation |
+| `editor`   | create and delete exchanges, queues and bindings; policies                        |
+| `admin`    | definitions; connections; the audit log                                           |
 
 Each role may do everything the ones above it may. A user's role is the highest one any matching
 rule grants, never below `defaultRole`: a rule can raise a role, not lower it. A rule matches by

@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.17.0 – 2026-12-04
+
+- Federation page (part of #58): upstreams and upstream sets with a form (the shovel editor's URI
+  builder, masked passwords, the reserved `all` set and missing members explained), the policies
+  that use each upstream and its links with their state, error and a restart button. Writes need
+  the `operator` role and are audited.
+- Integration test: wait for a restarted shovel before deleting it – 3.13 otherwise keeps a ghost
+  status entry that broke the next run.
+
 ## 0.16.0 – 2026-12-04
 
 - Prometheus as a stats source (#57): a connection's `prometheusUrls` (one `rabbitmq_prometheus`

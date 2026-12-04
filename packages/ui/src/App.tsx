@@ -7,6 +7,7 @@ import { DefinitionsPage } from '@modules/definitions/DefinitionsPage';
 import { MessagesPage } from '@modules/messages/MessagesPage';
 import { OverviewPage } from '@modules/overview/OverviewPage';
 import { PoliciesPage } from '@modules/policies/PoliciesPage';
+import { FederationPage } from '@modules/federation/FederationPage';
 import { ShovelsPage } from '@modules/shovels/ShovelsPage';
 import { TopologyExplorer } from '@modules/topology/explorer/TopologyExplorer';
 import { TopologyFeedProvider } from '@modules/topology/live/TopologyFeed';
@@ -52,6 +53,7 @@ const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
   topology: TopologyPage,
   messages: MessagesPage,
   shovels: ShovelsPage,
+  federation: FederationPage,
   policies: PoliciesPage,
   definitions: DefinitionsPage,
 };

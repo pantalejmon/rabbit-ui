@@ -1,19 +1,13 @@
 import type { ShovelStatus } from '../management/resources.js';
-import { redactAmqpUri } from './amqp-uri.js';
+import { redactUriFields } from './amqp-uri.js';
 import type { ShovelValue } from './form.js';
+
+/** The parameter fields that hold broker URIs. */
+export const SHOVEL_URI_KEYS = ['src-uri', 'dest-uri'] as const;
 
 /** Copy of a parameter value with passwords in every URI replaced by `***`. */
 export function redactShovelValue(v: ShovelValue): ShovelValue {
-  const out: ShovelValue = { ...v };
-  for (const key of ['src-uri', 'dest-uri']) {
-    const u = v[key];
-    if (typeof u === 'string') {
-      out[key] = redactAmqpUri(u);
-    } else if (Array.isArray(u)) {
-      out[key] = u.map((x) => redactAmqpUri(String(x)));
-    }
-  }
-  return out;
+  return redactUriFields(v, SHOVEL_URI_KEYS);
 }
 
 export type ShovelState = 'running' | 'starting' | 'terminated' | 'pending' | 'unknown';

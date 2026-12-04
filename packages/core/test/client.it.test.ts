@@ -170,13 +170,18 @@ describe('shovel parameters against a real broker', () => {
         'src-queue': 'orders.dlq',
         'dest-queue': 'it-temp.target',
       });
-      await expect
-        .poll(async () => (await admin.shovels('shop')).find((s) => s.name === 'it-temp')?.state, {
-          timeout: 15_000,
-          interval: 500,
-        })
-        .toBe('running');
+      const settled = () =>
+        expect
+          .poll(
+            async () => (await admin.shovels('shop')).find((s) => s.name === 'it-temp')?.state,
+            { timeout: 15_000, interval: 500 },
+          )
+          .toBe('running');
+      await settled();
       await admin.restartShovel('shop', 'it-temp');
+      // Deleting a shovel while its restart still connects leaves a status entry stuck in
+      // "starting" on 3.13 (docs/compatibility.md#shovels) – and breaks the next run's list.
+      await settled();
     } finally {
       await admin.deleteParameter('shovel', 'shop', 'it-temp');
       await admin.request('DELETE', '/queues/shop/it-temp.target').catch(() => undefined);

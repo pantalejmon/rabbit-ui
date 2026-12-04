@@ -163,6 +163,23 @@ export function redactAmqpUri(uri: string): string {
   }
 }
 
+/** Copy of a parameter value with the password of every URI in `keys` replaced by `***`. */
+export function redactUriFields<T extends Record<string, unknown>>(
+  value: T,
+  keys: readonly string[],
+): T {
+  const out: Record<string, unknown> = { ...value };
+  for (const key of keys) {
+    const u = value[key];
+    if (typeof u === 'string') {
+      out[key] = redactAmqpUri(u);
+    } else if (Array.isArray(u)) {
+      out[key] = u.map((x) => redactAmqpUri(String(x)));
+    }
+  }
+  return out as T;
+}
+
 export function isLocalUri(p: AmqpUriParts): boolean {
   return p.host === '';
 }

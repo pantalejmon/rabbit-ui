@@ -10,7 +10,8 @@ explains the same thing where the feature is disabled.
 | Everything                    | `rabbitmq_management` plugin, HTTP(S) access from the rabbit-ui server |
 | Shovel status                 | `rabbitmq_shovel_management` + user tag `monitoring`                   |
 | Creating / editing shovels    | `rabbitmq_shovel` + user tag `policymaker`                             |
-| Federation                    | `rabbitmq_federation_management`                                       |
+| Federation links              | `rabbitmq_federation_management` + user tag `monitoring`               |
+| Federation upstreams and sets | `rabbitmq_federation` + user tag `policymaker`                         |
 | Live topology events (M1)     | `rabbitmq_event_exchange` + an AMQP URL on the connection              |
 | Node health                   | user tag `monitoring`                                                  |
 | Policies & runtime parameters | user tag `policymaker`                                                 |
@@ -136,8 +137,26 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
 - A shovel that is still connecting, or retrying a connection that fails, can be missing from the
   status list for seconds at a time; it is shown as _pending_.
 - Static shovels (from `rabbitmq.conf` / `advanced.config`) are read-only.
+- **Deleting a shovel while a restart still connects** (within milliseconds) crashes its
+  connection and, on 3.13, leaves a status entry stuck in _starting_ with no definition. It
+  disappears when a shovel of the same name is created and deleted again.
 - Shovels appear on the topology graph when one of their ends is in the vhost shown; the other end
   is drawn as a _remote_ node.
+
+### Federation
+
+- **The upstream set name `all` is implicit** – it means every upstream of the vhost, and a
+  parameter named `all` is ignored. rabbit-ui refuses to create one.
+- A set member naming an **upstream that does not exist is skipped silently**; listing one
+  upstream twice opens two connections but `/api/federation-links` reports one link.
+- Upstream URIs, including passwords, are stored as runtime parameters; rabbit-ui masks them as
+  for shovels. `/api/federation-links` masks credentials itself.
+- Upstreams, sets and policies need the `policymaker` tag; link status needs `monitoring` and
+  `rabbitmq_federation_management`. With only one of them the page degrades and says why.
+- Link restart (`DELETE /api/federation-links/vhost/{vhost}/{id}/{node}/restart`) answers 204;
+  the link reconnects within seconds.
+- The upstream URI must be reachable from the broker node, not from rabbit-ui; there is no
+  connectivity check for upstreams yet.
 
 ### Topology editing
 

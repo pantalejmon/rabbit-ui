@@ -7,8 +7,9 @@ import {
 } from '../src/shovels/amqp-uri.js';
 import { emptyShovelForm, shovelFormFromValue, shovelValueFromForm } from '../src/shovels/form.js';
 import { explainShovelReason } from '../src/shovels/reasons.js';
-import { hasErrors, validateShovel } from '../src/shovels/validation.js';
-import { mergeShovels, redactShovelValue } from '../src/shovels/list.js';
+import { hasErrors } from '../src/platform/form-issue.js';
+import { validateShovel } from '../src/shovels/validation.js';
+import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '../src/shovels/list.js';
 import { restoreMaskedPasswords } from '../src/shovels/secrets.js';
 
 describe('AMQP URIs', () => {
@@ -155,7 +156,7 @@ describe('secrets', () => {
   it('redacts and restores passwords', () => {
     const redacted = redactShovelValue(fixture);
     expect(redacted['dest-uri']).toBe('amqp://admin:***@rabbit-b:5672/archive');
-    const { value, unresolved } = restoreMaskedPasswords(redacted, fixture);
+    const { value, unresolved } = restoreMaskedPasswords(redacted, fixture, [], SHOVEL_URI_KEYS);
     expect(value['dest-uri']).toBe(fixture['dest-uri']);
     expect(unresolved).toEqual([]);
   });
@@ -165,14 +166,19 @@ describe('secrets', () => {
       ...redactShovelValue(fixture),
       'dest-uri': 'amqp://other:***@rabbit-b:5672/archive',
     };
-    expect(restoreMaskedPasswords(changed, fixture).unresolved).toHaveLength(1);
+    expect(restoreMaskedPasswords(changed, fixture, [], SHOVEL_URI_KEYS).unresolved).toHaveLength(
+      1,
+    );
   });
 
   it('falls back to known credentials (saved connections)', () => {
     const v = { 'src-uri': 'amqp://', 'dest-uri': 'amqps://ops:***@mq.example.com/prod' };
-    const r = restoreMaskedPasswords(v, undefined, [
-      { host: 'mq.example.com', port: 5671, username: 'ops', password: 's3c' },
-    ]);
+    const r = restoreMaskedPasswords(
+      v,
+      undefined,
+      [{ host: 'mq.example.com', port: 5671, username: 'ops', password: 's3c' }],
+      SHOVEL_URI_KEYS,
+    );
     expect(r.value['dest-uri']).toBe('amqps://ops:s3c@mq.example.com/prod');
   });
 });

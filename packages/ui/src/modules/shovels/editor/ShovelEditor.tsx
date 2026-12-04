@@ -9,7 +9,8 @@ import {
   type ShovelForm,
 } from '@rabbit-ui/core/shovels/form';
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
-import { hasErrors, validateShovel } from '@rabbit-ui/core/shovels/validation';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
+import { validateShovel } from '@rabbit-ui/core/shovels/validation';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
 import { problemText } from '@platform/api/http';
 import { useVhosts } from '@platform/connections/queries';

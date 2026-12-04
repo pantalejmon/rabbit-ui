@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import type { UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview';
+import type { FederationLink } from '@rabbit-ui/core/management/resources';
+import { problemOf, problemText } from '@platform/api/http';
+import { useCapabilities, useConnections } from '@platform/connections/queries';
+import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { usePoll } from '@platform/shell/settings';
+import { useCurrent } from '@platform/shell/useCurrent';
+import { Notice } from '@platform/ui/Notice';
+import { PageHeader } from '@platform/ui/PageHeader';
+import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import { federationApi, federationQueryKey } from './federation.api';
+import { LinksTable, UpstreamSetsTable, UpstreamsTable } from './FederationTables';
+import { UpstreamEditor } from './UpstreamEditor';
+import { UpstreamSetEditor } from './UpstreamSetEditor';
+import './federation.css';
+
+type EditorState =
+  { kind: 'upstream'; row?: UpstreamRow } | { kind: 'set'; row?: UpstreamSetRow } | null;
+
+const inVhost = (vhost: string | undefined) => (r: { vhost: string }) =>
+  vhost === undefined || r.vhost === vhost;
+
+export function FederationPage({ connId }: { connId: string }) {
+  const poll = usePoll();
+  const { vhost } = useCurrent();
+  const queryClient = useQueryClient();
+  const list = useQuery({
+    queryKey: federationQueryKey(connId),
+    queryFn: () => federationApi.list(connId),
+    refetchInterval: poll,
+    retry: false,
+  });
+  const connections = useConnections();
+  const caps = useCapabilities(connId);
+  const access = useWriteAccess(connId, 'federation.upstream.save');
+  const connection = connections.data?.find((c) => c.id === connId);
+  const pluginMissing = caps.data?.features.federation.status === 'unavailable';
+  const readOnly = !access.writable;
+  const [editor, setEditor] = useState<EditorState>(null);
+
+  const restart = useMutation({
+    mutationFn: (link: FederationLink) => federationApi.restartLink(connId, link),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: federationQueryKey(connId) }),
+  });
+
+  const upstreams = (list.data?.upstreams ?? []).filter(inVhost(vhost));
+  const sets = (list.data?.sets ?? []).filter(inVhost(vhost));
+  const links = (list.data?.links ?? []).filter(inVhost(vhost));
+  const failing = links.filter((l) => l.status === 'error').length;
+  const upstreamsByVhost = (v: string) =>
+    (list.data?.upstreams ?? []).filter((u) => u.vhost === v).map((u) => u.name);
+  const canCreate = !readOnly && list.data?.definitionsAvailable === true;
+
+  return (
+    <div className="page">
+      <PageHeader
+        title="Federation"
+        description={`${upstreams.length} ${upstreams.length === 1 ? 'upstream' : 'upstreams'}, ${links.length} ${links.length === 1 ? 'link' : 'links'}${failing ? `, ${failing} failing` : ''}. Federation copies messages from exchanges and queues of other brokers into this one, as policies ask.`}
+        actions={
+          <>
+            <button
+              className="btn"
+              onClick={() => setEditor({ kind: 'set' })}
+              disabled={!canCreate}
+              title={access.reason}
+            >
+              <Plus /> New set
+            </button>
+            <button
+              className="btn btn--primary"
+              onClick={() => setEditor({ kind: 'upstream' })}
+              disabled={!canCreate}
+              title={access.reason}
+            >
+              <Plus /> New upstream
+            </button>
+          </>
+        }
+      />
+
+      {pluginMissing && (
+        <Notice tone="warn" title="Federation is not enabled on this broker">
+          {caps.data?.features.federation.note}
+        </Notice>
+      )}
+      {list.data?.notes.map((note) => (
+        <Notice key={note} tone="warn" title={note} />
+      ))}
+      {list.isError && (
+        <ProblemNotice title="Cannot load federation" problem={problemOf(list.error)} />
+      )}
+      {restart.isError && (
+        <Notice tone="err" title="Cannot restart the link">
+          {problemText(restart.error)}
+        </Notice>
+      )}
+
+      <section className="panel">
+        <header className="panel__header">
+          <h2 className="panel__title">Upstreams</h2>
+        </header>
+        {list.isSuccess && upstreams.length === 0 ? (
+          <p className="panel__empty">
+            No upstreams yet. An upstream names another broker to federate from.
+          </p>
+        ) : (
+          <UpstreamsTable
+            rows={upstreams}
+            connections={connections.data ?? []}
+            onOpen={(row) => setEditor({ kind: 'upstream', row })}
+          />
+        )}
+      </section>
+
+      {sets.length > 0 && (
+        <section className="panel">
+          <header className="panel__header">
+            <h2 className="panel__title">Upstream sets</h2>
+          </header>
+          <UpstreamSetsTable rows={sets} onOpen={(row) => setEditor({ kind: 'set', row })} />
+        </section>
+      )}
+
+      <section className="panel">
+        <header className="panel__header">
+          <h2 className="panel__title">Links</h2>
+        </header>
+        {list.isSuccess && links.length === 0 ? (
+          <p className="panel__empty">
+            {list.data.linksAvailable
+              ? 'No links. A link starts for each exchange or queue a federation policy matches.'
+              : 'Link status is not available.'}
+          </p>
+        ) : (
+          <LinksTable
+            links={links}
+            readOnly={readOnly}
+            onRestart={(link) => restart.mutate(link)}
+          />
+        )}
+      </section>
+
+      {editor?.kind === 'upstream' && (
+        <UpstreamEditor
+          key={editor.row ? `${editor.row.vhost}/${editor.row.name}` : 'new'}
+          connId={connId}
+          connection={connection}
+          connections={connections.data ?? []}
+          row={editor.row}
+          defaultVhost={vhost ?? '/'}
+          readOnly={readOnly}
+          onClose={() => setEditor(null)}
+        />
+      )}
+      {editor?.kind === 'set' && (
+        <UpstreamSetEditor
+          key={editor.row ? `${editor.row.vhost}/${editor.row.name}` : 'new'}
+          connId={connId}
+          connection={connection}
+          row={editor.row}
+          upstreamsByVhost={upstreamsByVhost}
+          defaultVhost={vhost ?? '/'}
+          readOnly={readOnly}
+          onClose={() => setEditor(null)}
+        />
+      )}
+    </div>
+  );
+}

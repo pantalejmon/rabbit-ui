@@ -259,6 +259,30 @@ export interface Permission {
   read: string;
 }
 
+/** Entry of `/api/federation-links`: one link of a federated exchange or queue to an upstream. */
+export interface FederationLink {
+  /** Short id, with `node` it addresses the link for a restart. */
+  id: string;
+  node: string;
+  vhost: string;
+  /** The upstream parameter's name. */
+  upstream: string;
+  type: 'exchange' | 'queue';
+  /** The local federated exchange (exchange links) and the upstream's exchange. */
+  exchange?: string;
+  upstream_exchange?: string;
+  /** The local federated queue (queue links) and the upstream's queue. */
+  queue?: string;
+  upstream_queue?: string;
+  status: 'starting' | 'running' | 'error' | 'shutdown' | (string & {});
+  /** Why the link is in `error`, e.g. `unknown_host`. */
+  error?: string;
+  /** The upstream URI without credentials. */
+  uri?: string;
+  timestamp?: string;
+  local_connection?: string;
+}
+
 /** Entry of `/api/shovels` (status, not definition). */
 export interface ShovelStatus {
   name: string;
