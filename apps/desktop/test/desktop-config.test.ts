@@ -21,6 +21,13 @@ describe('desktopConfig', () => {
     expect(config.connections).toEqual([]);
   });
 
+  it('serves the UI shipped with an installed app, whatever the config file says', () => {
+    const dir = dataDir();
+    writeFileSync(join(dir, CONFIG_FILE_NAME), 'server: { uiDir: ./elsewhere }\n');
+    const config = desktopConfig({ ...options(dir), uiDir: '/opt/rabbit-ui/resources/ui' });
+    expect(config.server.uiDir).toBe('/opt/rabbit-ui/resources/ui');
+  });
+
   it('reads the config file in the data directory, but not its address or sign-in', () => {
     const dir = dataDir();
     writeFileSync(

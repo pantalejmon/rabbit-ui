@@ -24,10 +24,16 @@ function osUser(): string {
   }
 }
 
-/** Starts the rabbit-ui server inside this process, reachable by the app's window only. */
-export async function startEmbeddedServer(dataDir: string): Promise<EmbeddedServer> {
+/**
+ * Starts the rabbit-ui server inside this process, reachable by the app's window only. `uiDir`:
+ * the UI shipped with an installed app.
+ */
+export async function startEmbeddedServer(
+  dataDir: string,
+  uiDir: string | undefined,
+): Promise<EmbeddedServer> {
   const token = randomBytes(TOKEN_BYTES).toString('base64url');
-  const config = desktopConfig({ dataDir, token, user: osUser() });
+  const config = desktopConfig({ dataDir, token, user: osUser(), uiDir });
   const server = await buildApp({ config, connectionVault: await keychainVault() });
   await server.listen({ host: LOOPBACK_HOST, port: config.server.port });
   const { port } = server.server.address() as AddressInfo;

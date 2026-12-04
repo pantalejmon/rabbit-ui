@@ -73,8 +73,8 @@ same commit** — the docs are the source of truth for the intent behind the cod
 - `docs/messages.md` — publisher, templates and placeholders, peek modes and their side effects, `x-death`,
   stream reader, live tail, move and replay.
 - `docs/kubernetes.md` — Helm chart values, secrets, sessions with several replicas, network policy.
-- `docs/desktop.md` — Electron app: embedded server, `rabbit-ui://` scheme and per-start token, data directory,
-  security model of the window.
+- `docs/desktop.md` — Electron app: installers, updates and signing, embedded server, `rabbit-ui://` scheme and
+  per-start token, data directory, security model of the window.
 
 ## Build & Run Commands
 
@@ -92,12 +92,14 @@ pnpm format:check         # Prettier – CI runs it; `pnpm format` fixes
 pnpm build                # core → ui → server → desktop (the server serves packages/ui/dist)
 pnpm --filter @rabbit-ui/desktop start      # the desktop app (fetches Electron on first use)
 pnpm --filter @rabbit-ui/desktop test:e2e   # Playwright against the built app; `xvfb-run -a` without a display
+pnpm --filter @rabbit-ui/desktop package    # installers of this platform (electron-builder) into apps/desktop/release
 ```
 
 CI (`.github/workflows/ci.yml`) runs format, lint, build, typecheck, unit tests, the desktop app's end-to-end test
 and the integration tests against RabbitMQ 3.13 and every 4.x line.
 `.github/workflows/image.yml` builds the `Dockerfile` on pull requests and publishes it to GHCR from `main` and
-`v*` tags (docs/configuration.md#docker).
+`v*` tags (docs/configuration.md#docker). `.github/workflows/desktop-release.yml` builds the desktop installers on
+macOS, Windows and Linux and attaches them to the GitHub release of a `v*` tag (docs/desktop.md#releasing).
 
 ## Tech Stack
 
@@ -131,7 +133,7 @@ packages/core/src/                  apps/server/src/                 packages/ui
 └── platform/    api-problem, access                                      shell/ ui/ api/ auth/
                  auth-contract, audit-contract                            connections/ files/
                                                                           format/ storage/ styles/
-apps/desktop/src/   main.ts, embedded-server, app-protocol, main-window, menu, window-state, navigation, …
+apps/desktop/src/   main.ts, embedded-server, app-protocol, main-window, menu, window-state, navigation, updates, …
 ```
 
 - **Group by module, not by file kind.** A change to shovels belongs in one directory per package.

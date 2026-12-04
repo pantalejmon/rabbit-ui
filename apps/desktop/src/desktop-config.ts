@@ -15,6 +15,8 @@ export interface DesktopConfigOptions {
   token: string;
   /** Who the audit log names. */
   user: string;
+  /** The built UI shipped with an installed app; found by the server in a checkout. */
+  uiDir?: string;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -36,6 +38,7 @@ export function desktopConfig(options: DesktopConfigOptions): AppConfig {
     server: {
       ...base.server,
       dataDir: base.server.dataDir ?? options.dataDir,
+      uiDir: options.uiDir ?? base.server.uiDir,
       trustProxy: false,
     },
     auth: { mode: 'desktop', token: options.token, user: options.user },

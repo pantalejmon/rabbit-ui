@@ -4,18 +4,45 @@
 build. Nothing in the UI is desktop-specific – the window shows what a browser shows, with the
 server running inside the app.
 
-## Running it
+## Installers
 
-From a checkout (packaged installers come with #56):
+Each release on GitHub ([Releases](https://github.com/pantalejmon/rabbit-ui/releases)) carries:
+
+| Platform | File                                        | Notes                                         |
+| -------- | ------------------------------------------- | --------------------------------------------- |
+| macOS    | `rabbit-ui-<version>-mac-universal.dmg`     | Apple silicon and Intel in one app            |
+| Windows  | `rabbit-ui-<version>-win-x64.exe`           | Installs for the current user, asks where     |
+| Linux    | `rabbit-ui-<version>-linux-x86_64.AppImage` | Runs as is (`chmod +x`); updates itself       |
+| Linux    | `rabbit-ui-<version>-linux-amd64.deb`       | Debian, Ubuntu; install a newer one to update |
+
+The `.zip` (macOS), `.blockmap` and `latest*.yml` files next to them are what the app downloads
+when it [updates](#updates).
+
+### Unsigned builds
+
+The installers are signed only when the repository has signing certificates
+([below](#signing)). Until then the operating system warns once:
+
+- **macOS** (Gatekeeper): _“rabbit-ui” cannot be opened because Apple cannot check it for
+  malicious software_. Open it from Finder with right-click → **Open** → **Open**, or allow it in
+  **System Settings → Privacy & Security**. A new version may ask once whether rabbit-ui may use
+  its keychain entry (_rabbit-ui Safe Storage_) – choose **Always Allow**.
+- **Windows** (SmartScreen): _Windows protected your PC_. Choose **More info → Run anyway**.
+- **Linux**: no warning; an AppImage needs `chmod +x` and, on some distributions, `libfuse2`.
+
+### From a checkout
 
 ```sh
 pnpm install
 pnpm build
-pnpm --filter @rabbit-ui/desktop start   # fetches the Electron binary on first use
+pnpm --filter @rabbit-ui/desktop start      # fetches the Electron binary on first use
+pnpm --filter @rabbit-ui/desktop package    # installers of this platform into apps/desktop/release
 ```
 
 `pnpm install` does not download Electron (about 100 MB) – only the desktop app needs it, so its
 `start` and `test:e2e` scripts fetch it (`ignoredBuiltDependencies` in `pnpm-workspace.yaml`).
+`package` takes electron-builder's arguments: `--linux AppImage`, `--dir` (unpacked, no
+installer), `--mac`, `--win`. It never publishes.
 
 ## How it works
 
@@ -29,6 +56,10 @@ pnpm --filter @rabbit-ui/desktop start   # fetches the Electron binary on first 
   forwarding each request to the server and adding the token on the way, so the page never sees
   it. The origin stays the same whatever port the server gets, so `localStorage` – theme,
   filters, layout – survives restarts. Server-sent events (live topology, tail) stream through.
+- **Installed app.** electron-builder (`electron-builder.yml`) packs the compiled main process,
+  the server and its production dependencies into the app archive; the built UI lies next to
+  it in `resources/ui`, and the server is pointed there. The version is the app's version
+  (`apps/server/package.json`), set at packaging time.
 - **Shutdown.** Quitting closes the server, which ends open event streams and broker
   connections; after 3 seconds the app quits regardless, so a broker that does not answer
   cannot hold it open.
@@ -100,6 +131,40 @@ plain JSON with mode `0600`, as before.
 - One instance at a time: a second start focuses the running window instead of starting a
   second server over the same saved connections.
 
+## Updates
+
+An installed app looks for a newer release on GitHub once per start, downloads it in the
+background and installs it when the app quits; the system shows a notification when it is ready.
+Nothing about you or your brokers is sent – the app only asks GitHub for its latest release.
+Failing to check – offline, a proxy – is logged and changes nothing.
+
+- **Where:** Windows, macOS (signed builds only – macOS refuses to update an unsigned app) and
+  the Linux AppImage. A `.deb` is updated by installing the newer `.deb` (replacing a system
+  package needs root); a checkout never updates.
+- **Off:** start the app with `RABBIT_UI_AUTO_UPDATE=false` (`0`, `no` and `off` work too), for
+  example where software comes from a managed catalogue.
+- Pre-releases (`v1.2.0-rc.1`) are published as such on GitHub and are not offered as updates to
+  a stable version.
+
+## Signing
+
+The release workflow signs when these repository secrets exist, and builds unsigned otherwise:
+
+| Secret                                                     | Used for                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------- |
+| `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD`          | Developer ID Application certificate (`.p12`, base64) |
+| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | Notarization by Apple                                 |
+| `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD`      | Authenticode certificate (`.pfx`, base64)             |
+
+## Releasing
+
+Pushing a tag `v<version>` – the version in `apps/server/package.json` – runs
+`.github/workflows/desktop-release.yml`: installers are built on macOS, Windows and Linux runners
+and attached to the GitHub release of that tag, created with the tag's section of
+`CHANGELOG.md` as its notes. The container image is published from the same tag
+([configuration.md](configuration.md#docker)). Pull requests that change the packaging build
+the installers without publishing them; they stay downloadable from the run for a week.
+
 ## Window and menu
 
 The native menu has the platform's File, Edit, View and Window menus – View holds reload, zoom,
@@ -115,11 +180,18 @@ macOS apps do; elsewhere closing the window quits.
   that the UI loads signed in from `rabbit-ui://app`, the page has no Node, the CSP holds, the
   server refuses requests without the token, links leave for the system browser, the page warns
   when saved passwords cannot be encrypted, and an export imports again without secrets. Needs
-  `pnpm build` first; on Linux without a display run it under `xvfb-run -a`. CI does both.
+  `pnpm build` first; on Linux without a display run it under `xvfb-run -a`.
+  `RABBIT_UI_DESKTOP_EXECUTABLE=<path>` runs the same checks against an installed app – CI does
+  both, the second against the unpacked Linux package (`package --linux dir`).
 
 ## Limitations
 
-- No installers or auto-update yet (#56); run it from a checkout.
+- Builds are x64 on Windows and Linux; ARM there is not built yet.
+- Until the repository has signing certificates the installers are unsigned: macOS and Windows
+  warn on first start ([unsigned builds](#unsigned-builds)), and macOS builds do not update
+  themselves.
+- CI starts only the Linux package in the end-to-end test; the macOS and Windows installers are
+  built by the release workflow but not started there.
 - On Linux without GNOME Keyring or KWallet, saved passwords are protected by file permissions
   only ([saved connections](#saved-connections)).
 - Encryption with a real keychain is not covered by CI: the Linux runners have none, so the

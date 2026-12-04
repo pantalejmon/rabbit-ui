@@ -6,7 +6,8 @@ import { _electron, type ElectronApplication, type Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
-const LISTENING = /Server listening at (http:\/\/127\.0\.0\.1:\d+)/;
+/** An installed app to test instead of the checkout – CI sets it to the packaged Linux build. */
+const PACKAGED_EXECUTABLE = process.env.RABBIT_UI_DESKTOP_EXECUTABLE;
 
 let app: ElectronApplication;
 let dataDir: string;
@@ -23,37 +24,50 @@ async function captureExternalLinks(): Promise<void> {
   });
 }
 
+/**
+ * The embedded server's address, read in the main process: the server's log line may be
+ * printed before the test could listen to the output (an installed app starts quickly).
+ */
+async function embeddedServerOrigin(): Promise<string> {
+  const port = await app.evaluate(() => {
+    const handles = (process as unknown as { _getActiveHandles(): unknown[] })._getActiveHandles();
+    const server = handles.find(
+      (h): h is { address(): { port: number } } =>
+        (h as { listening?: unknown }).listening === true,
+    );
+    return server?.address().port;
+  });
+  if (port === undefined) {
+    throw new Error('the embedded server is not listening');
+  }
+  return `http://127.0.0.1:${port}`;
+}
+
 const externalLinks = () => app.evaluate(() => (globalThis as { opened?: string[] }).opened ?? []);
 
 beforeAll(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'rabbit-ui-desktop-e2e-'));
+  // --no-sandbox: CI containers have no user namespaces for Chromium's OS sandbox; the
+  // renderer is still sandboxed by Electron (no Node, context isolation)
+  const flags = ['--no-sandbox', `--user-data-dir=${dataDir}`];
   app = await _electron.launch({
-    // --no-sandbox: CI containers have no user namespaces for Chromium's OS sandbox; the
-    // renderer is still sandboxed by Electron (no Node, context isolation)
-    args: [APP_DIR, '--no-sandbox', `--user-data-dir=${dataDir}`],
+    ...(PACKAGED_EXECUTABLE
+      ? { executablePath: PACKAGED_EXECUTABLE, args: flags }
+      : { args: [APP_DIR, ...flags] }),
     env: {
       ...process.env,
       RABBIT_UI_MANAGEMENT_URL: 'http://127.0.0.1:9',
       RABBIT_UI_CONNECTION_NAME: 'Test broker',
     },
   });
-  const listening = new Promise<string>((resolve) => {
-    let output = '';
-    app.process().stdout?.on('data', (chunk: Buffer) => {
-      output += chunk.toString();
-      const match = LISTENING.exec(output);
-      if (match) {
-        resolve(match[1]!);
-      }
-    });
-  });
+  // the main process starts the server before it opens the window
   page = await app.firstWindow();
   page.on('console', (message) => {
     if (message.type() === 'error') {
       consoleErrors.push(message.text());
     }
   });
-  serverOrigin = await listening;
+  serverOrigin = await embeddedServerOrigin();
   await captureExternalLinks();
 });
 

@@ -6,3 +6,5 @@ packages:
 # scripts fetch it on first use (`pnpm --filter @rabbit-ui/desktop electron:install`).
 ignoredBuiltDependencies:
   - electron
+  # Squirrel.Windows tooling pulled in by electron-builder; the Windows installer is NSIS.
+  - electron-winstaller

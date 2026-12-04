@@ -1,9 +1,11 @@
+import { join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu, session } from 'electron';
 import { VERSION } from '@rabbit-ui/server/version';
 import { registerAppScheme, serveAppScheme } from './app-protocol.js';
 import { startEmbeddedServer, type EmbeddedServer } from './embedded-server.js';
 import { createMainWindow } from './main-window.js';
 import { buildMenu } from './menu.js';
+import { checkForUpdates } from './updates.js';
 import { WindowStateStore } from './window-state-store.js';
 
 /** Cookies, storage and cache of the window – kept between runs, apart from Electron's default. */
@@ -48,7 +50,9 @@ function closeOnQuit(server: EmbeddedServer): void {
 async function start(): Promise<void> {
   await app.whenReady();
   const dataDir = app.getPath('userData');
-  const server = await startEmbeddedServer(dataDir);
+  // installers put the UI next to the app archive (electron-builder.yml, extraResources)
+  const uiDir = app.isPackaged ? join(process.resourcesPath, 'ui') : undefined;
+  const server = await startEmbeddedServer(dataDir, uiDir);
   closeOnQuit(server);
 
   const appSession = session.fromPartition(APP_PARTITION);
@@ -75,6 +79,7 @@ async function start(): Promise<void> {
       app.quit();
     }
   });
+  checkForUpdates({ isPackaged: app.isPackaged, platform: process.platform, env: process.env });
 }
 
 // One instance: a second one would start its own server over the same saved connections.

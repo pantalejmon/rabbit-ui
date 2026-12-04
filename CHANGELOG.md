@@ -2,6 +2,16 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.15.0 – 2026-12-04
+
+- Desktop installers (#56): a `v*` tag builds a universal macOS dmg, a Windows installer, a Linux
+  AppImage and a .deb on GitHub's runners and attaches them to the GitHub release, with the
+  changelog section as release notes. Signed when signing secrets are configured; the warnings
+  of unsigned builds are documented.
+- Desktop app: updates itself from GitHub releases (Windows, signed macOS builds, AppImage) –
+  downloaded in the background, installed on quit; `RABBIT_UI_AUTO_UPDATE=false` turns it off.
+- Desktop app: an app icon; CI starts the packaged Linux app in the end-to-end test as well.
+
 ## 0.14.0 – 2026-12-04
 
 - Desktop app (#55): saved connections are encrypted with the operating system's keychain
