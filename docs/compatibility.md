@@ -40,7 +40,9 @@ access object`).
 - **Right after a broker starts**, `/api/nodes` does not report enabled plugins for a few seconds.
   Capabilities then show as _unknown_; refresh once the broker is fully up.
 - **Shovels that are still connecting may be missing from the shovel status list** for several
-  seconds (observed on 3.13). The shovel manager therefore combines definitions with status.
+  seconds (observed on 3.13). On 4.0 a shovel that cannot connect is listed (`starting`) only
+  while it tries and disappears between tries – about every other 5 seconds, and for up to 15
+  seconds after it is created. The shovel manager therefore combines definitions with status.
 - **Operator policies are not part of boot-time definitions import**, and whether they are applied
   depends on broker settings – the effective policy shown by the API may not include them.
 
@@ -120,8 +122,8 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   the broker node running the shovel, not just from rabbit-ui.
 - Shovel definitions need the `policymaker` tag, status needs `monitoring` and
   `rabbitmq_shovel_management`; with only one of them the list degrades and says why.
-- A shovel that is still connecting can be missing from the status list for several seconds; it is
-  shown as _pending_.
+- A shovel that is still connecting, or retrying a connection that fails, can be missing from the
+  status list for seconds at a time; it is shown as _pending_.
 - Static shovels (from `rabbitmq.conf` / `advanced.config`) are read-only.
 - Shovels appear on the topology graph when one of their ends is in the vhost shown; the other end
   is drawn as a _remote_ node.
