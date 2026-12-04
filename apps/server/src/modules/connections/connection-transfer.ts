@@ -23,6 +23,7 @@ export function portableConnection(c: ConnectionConfig): ConnectionInput {
     name: c.name,
     managementUrl: withoutCredentials(c.managementUrl),
     ...(c.amqpUrl !== undefined && { amqpUrl: withoutCredentials(c.amqpUrl) }),
+    ...(c.prometheusUrls !== undefined && { prometheusUrls: c.prometheusUrls }),
     environment: c.environment,
     ...(c.color !== undefined && { color: c.color }),
     readOnly: c.readOnly,

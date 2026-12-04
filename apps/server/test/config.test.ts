@@ -75,6 +75,26 @@ connections:
     ]);
   });
 
+  it('reads Prometheus URLs of the quick-start connection as a comma list', () => {
+    const c = loadConfig({
+      env: {
+        RABBIT_UI_MANAGEMENT_URL: 'http://mq:15672',
+        RABBIT_UI_PROMETHEUS_URLS: 'http://mq-1:15692, http://mq-2:15692,',
+      },
+    });
+    expect(c.connections[0]?.prometheusUrls).toEqual(['http://mq-1:15692', 'http://mq-2:15692']);
+  });
+
+  it('refuses Prometheus URLs with credentials or another scheme', () => {
+    for (const url of ['http://u:p@mq:15692', 'ftp://mq:15692', 'mq:15692']) {
+      expect(() =>
+        loadConfig({
+          env: { RABBIT_UI_MANAGEMENT_URL: 'http://mq', RABBIT_UI_PROMETHEUS_URLS: url },
+        }),
+      ).toThrow(/prometheusUrls\.0/);
+    }
+  });
+
   it('reports schema errors with paths', () => {
     const { file } = tmpFile('c.yaml', 'connections:\n  - name: x\n    environment: moon\n');
     expect(() => loadConfig({ configPath: file, env: {} })).toThrow(

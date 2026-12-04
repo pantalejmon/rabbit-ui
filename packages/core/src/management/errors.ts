@@ -123,7 +123,7 @@ const TLS_CODES = new Set([
 ]);
 
 /** Walks `cause` chains (undici wraps socket errors) to find a Node error code. */
-function findErrorCode(e: unknown, depth = 0): string | undefined {
+export function findErrorCode(e: unknown, depth = 0): string | undefined {
   if (!e || typeof e !== 'object' || depth > 5) {
     return undefined;
   }

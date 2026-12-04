@@ -158,7 +158,9 @@ export function TopologyView({
       value={{
         store,
         highlight,
-        ratesAvailable: caps.data?.features.messageRates.status === 'available',
+        ratesAvailable:
+          stream.source?.rates === 'prometheus' ||
+          caps.data?.features.messageRates.status === 'available',
       }}
     >
       <div className={editing ? 'topo topo--edit' : 'topo'}>

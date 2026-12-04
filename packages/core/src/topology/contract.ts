@@ -9,6 +9,12 @@ export interface UpdateSource {
   intervalMs: number;
   /** Why events are not used, when relevant. */
   note?: string;
+  /** Where counts come from (docs/topology.md#prometheus). */
+  stats: 'management' | 'prometheus';
+  /** Where rates come from: Prometheus has them only from RabbitMQ 4.0. */
+  rates: 'management' | 'prometheus';
+  /** Why the Prometheus endpoint could not be read – the graph shows management stats meanwhile. */
+  statsProblem?: string;
 }
 
 /** Messages on `GET /api/connections/:id/topology/stream` (server-sent events, `event:` = `type`). */

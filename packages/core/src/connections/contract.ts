@@ -23,6 +23,8 @@ export interface ConnectionSummary {
   name: string;
   managementUrl: string;
   amqpUrl?: string;
+  /** `rabbitmq_prometheus` listeners, one per node: graph stats come from there (docs/topology.md#prometheus). */
+  prometheusUrls?: string[];
   environment: EnvironmentTag;
   color?: string;
   readOnly: boolean;
@@ -41,6 +43,7 @@ export interface ConnectionInput {
   name: string;
   managementUrl: string;
   amqpUrl?: string;
+  prometheusUrls?: string[];
   environment?: EnvironmentTag;
   color?: string;
   readOnly?: boolean;

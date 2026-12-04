@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
+import { queueId } from '@rabbit-ui/core/topology/model';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.js';
@@ -42,6 +43,8 @@ const state = {
     },
   ],
   requests: [] as string[],
+  /** What the fake `rabbitmq_prometheus` endpoint answers; `undefined` → 404. */
+  metrics: undefined as string | undefined,
 };
 
 let broker: Server;
@@ -52,6 +55,10 @@ beforeAll(async () => {
   broker = createServer((req, res) => {
     const path = req.url!.split('?')[0]!;
     state.requests.push(path);
+    if (path === '/metrics/detailed' && state.metrics !== undefined) {
+      res.setHeader('content-type', 'text/plain');
+      return res.end(state.metrics);
+    }
     res.setHeader('content-type', 'application/json');
     const routes: Record<string, unknown> = {
       '/api/exchanges/v': state.exchanges,
@@ -84,13 +91,14 @@ afterEach(async () => {
 });
 afterAll(() => new Promise<void>((r) => broker.close(() => r())));
 
-async function start() {
+async function start(env: Record<string, string> = {}) {
   const config = loadConfig({
     env: {
       RABBIT_UI_MANAGEMENT_URL: brokerUrl,
       RABBIT_UI_USERNAME: 'admin',
       RABBIT_UI_PASSWORD: 'admin',
       RABBIT_UI_STATIC_DIR: '/none',
+      ...env,
     },
   });
   app = await buildApp({ config, logger: false, hub: { minIntervalMs: 20, eventDebounceMs: 5 } });
@@ -222,5 +230,88 @@ describe('topology endpoints', () => {
     while (!done) {
       done = (await reader.read()).done;
     }
+  });
+
+  describe('with Prometheus as the stats source', () => {
+    afterEach(() => {
+      state.metrics = undefined;
+    });
+
+    function q1Stats(events: TopologyStreamEvent[]) {
+      return events.flatMap((e) => (e.type === 'stats' ? [e.stats[queueId('v', 'q1')]] : []));
+    }
+
+    it('takes counts and rates from the metrics endpoint and says so', async () => {
+      let published = 0;
+      state.metrics = '';
+      const grow = setInterval(() => {
+        published += 10;
+        state.metrics = `rabbitmq_build_info{rabbitmq_version="4.1.0"} 1
+rabbitmq_detailed_queue_messages{vhost="v",queue="q1"} 42
+rabbitmq_detailed_queue_exchange_messages_published_total{vhost="v",exchange="orders",queue="q1"} ${published}
+`;
+      }, 10);
+      try {
+        const a = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
+        const address = await a.listen({ port: 0, host: '127.0.0.1' });
+        const events = await readEvents(
+          `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
+          (ev) => q1Stats(ev).some((s) => (s?.publishIn ?? 0) > 0),
+        );
+        expect(events.findLast((e) => e.type === 'source')).toMatchObject({
+          source: { stats: 'prometheus', rates: 'prometheus' },
+        });
+        // the management API says 1 message; Prometheus wins
+        expect(q1Stats(events).at(-1)).toMatchObject({ messages: 42 });
+      } finally {
+        clearInterval(grow);
+      }
+    });
+
+    it('takes only counts from RabbitMQ before 4.0, which has no traffic counters there', async () => {
+      state.metrics = `rabbitmq_build_info{rabbitmq_version="3.13.7"} 1
+rabbitmq_detailed_queue_messages{vhost="v",queue="q1"} 42
+`;
+      const a = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
+      const address = await a.listen({ port: 0, host: '127.0.0.1' });
+      const events = await readEvents(
+        `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
+        (ev) => q1Stats(ev).length >= 3,
+      );
+      expect(events.findLast((e) => e.type === 'source')).toMatchObject({
+        source: { stats: 'prometheus', rates: 'management' },
+      });
+      const last = q1Stats(events).at(-1);
+      expect(last).toMatchObject({ messages: 42 });
+      expect(last?.publishIn).toBeUndefined();
+    });
+
+    it('falls back to the management counts and reports why while the endpoint fails', async () => {
+      const a = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
+      const address = await a.listen({ port: 0, host: '127.0.0.1' });
+      const events = await readEvents(
+        `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
+        (ev) => ev.some((e) => e.type === 'source' && e.source.statsProblem !== undefined),
+      );
+      const failing = events.findLast((e) => e.type === 'source');
+      expect(failing).toMatchObject({
+        source: { stats: 'prometheus', statsProblem: expect.stringContaining('/metrics/detailed') },
+      });
+      const topology = events.find((e) => e.type === 'topology');
+      expect(
+        topology?.type === 'topology' && topology.topology.nodes.find((n) => n.name === 'q1'),
+      ).toMatchObject({ stats: { messages: 1 } });
+    });
+
+    it('reports the management API as the source without Prometheus URLs', async () => {
+      const a = await start();
+      const address = await a.listen({ port: 0, host: '127.0.0.1' });
+      const events = await readEvents(
+        `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
+        (ev) => ev.some((e) => e.type === 'source'),
+      );
+      expect(events[0]).toMatchObject({ source: { stats: 'management', rates: 'management' } });
+      expect(events[0]?.type === 'source' && events[0].source.statsProblem).toBeFalsy();
+    });
   });
 });

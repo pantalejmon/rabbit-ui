@@ -93,7 +93,7 @@ export class TopologyHub {
     const wKey = watcherKey(feed.connId, feed.caller);
     const w = this.watchers.get(wKey);
     if (w?.state.status === 'active') {
-      return { mode: 'events', intervalMs };
+      return { mode: 'events', intervalMs, ...feed.statsSource };
     }
     const note = !conn.amqpUrl
       ? 'No AMQP URL configured for this connection – structure changes are polled'
@@ -102,7 +102,7 @@ export class TopologyHub {
         : this.eventsUnavailable.has(wKey)
           ? 'rabbitmq_event_exchange is not enabled – structure changes are polled'
           : 'Connecting to the event exchange…';
-    return { mode: 'polling', intervalMs, note };
+    return { mode: 'polling', intervalMs, note, ...feed.statsSource };
   }
 
   /** True when structure changes are signalled by events, so bindings need not be polled. */

@@ -2,6 +2,7 @@ import type { ManagementClient } from '@rabbit-ui/core/management/client';
 import { detectCapabilities, type Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
 import type { ConnectionInput, ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer';
+import type { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
 import { brokerScope, type BrokerLogin, type Caller } from '../../platform/auth/caller.js';
@@ -13,7 +14,7 @@ import {
 import { AppError } from '../../platform/http/app-error.js';
 import { ConnectionStore, type SecretVault } from './connection-store.js';
 import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
-import { createClient } from './management-client-factory.js';
+import { createClient, createPrometheusClients } from './management-client-factory.js';
 
 interface Entry {
   config: ConnectionConfig;
@@ -21,6 +22,8 @@ interface Entry {
   /** Keyed by `brokerScope` – one per broker user in `auth.mode: rabbitmq`, else one. */
   clients: Map<string, ManagementClient>;
   capabilities: Map<string, { value: Capabilities; at: number }>;
+  /** Made on first use; the same for every caller – the endpoint takes no credentials. */
+  prometheus?: PrometheusClient[];
 }
 
 const CAPABILITIES_TTL_MS = 60_000;
@@ -125,6 +128,13 @@ export class ConnectionRegistry {
     );
   }
 
+  /** Clients of the connection's `rabbitmq_prometheus` listeners; none when it has no URLs. */
+  prometheusClients(id: string): PrometheusClient[] {
+    const e = this.entry(id);
+    e.prometheus ??= createPrometheusClients(e.config);
+    return e.prometheus;
+  }
+
   /** An uncached client for checking a password at sign-in – a wrong one must not be cached. */
   loginClient(id: string, login: BrokerLogin): ManagementClient {
     return createClient(
@@ -201,6 +211,7 @@ export class ConnectionRegistry {
       name: input.name,
       managementUrl: input.managementUrl,
       amqpUrl: input.amqpUrl || undefined,
+      prometheusUrls: input.prometheusUrls?.length ? input.prometheusUrls : undefined,
       environment: input.environment ?? 'other',
       color: input.color || undefined,
       readOnly: input.readOnly ?? false,
@@ -345,6 +356,7 @@ function toSummary(e: Entry): ConnectionSummary {
     name: c.name,
     managementUrl: c.managementUrl,
     amqpUrl: c.amqpUrl && redactUrl(c.amqpUrl),
+    prometheusUrls: c.prometheusUrls,
     environment: c.environment,
     color: c.color,
     readOnly: c.readOnly,

@@ -25,7 +25,8 @@ connections:
   - id: prod-eu # optional, derived from name
     name: Production EU
     managementUrl: https://rabbitmq.example.com # /api is appended; path prefixes are kept
-    amqpUrl: amqps://rabbitmq.example.com:5671 # optional, used by later features
+    amqpUrl: amqps://rabbitmq.example.com:5671 # optional: live events, shovel checks, messages
+    # prometheusUrls: [http://rabbit-1:15692, http://rabbit-2:15692] # stats from rabbitmq_prometheus
     username: rabbit-ui
     password: ${RABBITMQ_PASSWORD} # ${VAR} and ${VAR:-default} are interpolated
     # passwordFile: /var/run/secrets/rabbitmq/password
@@ -67,6 +68,7 @@ Without a config file, one connection can be defined entirely from the environme
 | `RABBIT_UI_MANAGEMENT_URL`         | Management URL (required) |
 | `RABBIT_UI_USERNAME` / `_PASSWORD` | Credentials               |
 | `RABBIT_UI_AMQP_URL`               | Optional AMQP URL         |
+| `RABBIT_UI_PROMETHEUS_URLS`        | Optional, comma-separated |
 | `RABBIT_UI_CONNECTION_NAME`        | Display name              |
 | `RABBIT_UI_ENVIRONMENT`            | `dev`, `prod`, …          |
 | `RABBIT_UI_CONNECTION_READ_ONLY`   | `true` / `false`          |
@@ -77,7 +79,7 @@ Administrators move connections between rabbit-ui installations – a server and
 laptops – with **Export** and **Import** on the Connections page
 (`GET /api/connections/export`, `POST /api/connections/import`).
 
-- **No secrets leave.** The file holds names, URLs, environments, colours, read-only flags,
+- **No secrets leave.** The file holds names, URLs (Prometheus URLs too), environments, colours, read-only flags,
   usernames and the CA file and `insecureSkipVerify` of TLS settings. Passwords, tokens,
   credentials written into a URL (`https://user:pass@…`) and client certificates and keys are
   left out. After an import, edit each new connection to give it its password or token.
@@ -303,6 +305,7 @@ Booleans from the environment accept `1`, `true`, `yes`, `on`; anything else is 
 | `name`                              | required            | Shown in the UI                                                                                       |
 | `managementUrl`                     | required            | `/api` is appended; a path prefix is kept                                                             |
 | `amqpUrl`                           | unset               | Live events, shovel checks, stream reader, live tail                                                  |
+| `prometheusUrls`                    | unset               | `rabbitmq_prometheus` listeners, one per node: graph stats ([topology](topology.md#prometheus))       |
 | `username`, `password`              | unset               | Management API credentials (`passwordFile` reads the password)                                        |
 | `token`, `tokenFile`                | unset               | OAuth 2 bearer token instead of username and password                                                 |
 | `environment`                       | `other`             | `dev`, `test`, `staging`, `prod`, `other` – colours the UI; `prod` asks to type names before deleting |

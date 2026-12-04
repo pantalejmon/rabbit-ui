@@ -7,8 +7,15 @@ import { useCanvas } from './context';
 import { NodeFrame, NodeHead } from './NodeFrame';
 import { NODE_SIZE, queueHealth, type GraphNode } from './node-model';
 
+/** Shown for a count the broker does not report – it collects no statistics, see the source. */
+const NOT_REPORTED = '–';
+const NOT_REPORTED_TITLE = 'Not reported – the broker collects no queue statistics';
+
 function compact(n: number | undefined): string {
-  const f = fmtCompact(n ?? 0);
+  if (n === undefined) {
+    return NOT_REPORTED;
+  }
+  const f = fmtCompact(n);
   return `${f.value}${f.unit}`;
 }
 
@@ -34,11 +41,18 @@ export const QueueNode = memo(function QueueNode({ data }: NodeProps<GraphNode>)
         {node.name}
       </div>
       <div className="tnode__metrics">
-        <span title="Ready and unacknowledged messages">
-          <b>{compact(total)}</b> msgs
+        <span
+          title={
+            stats?.messages === undefined ? NOT_REPORTED_TITLE : 'Ready and unacknowledged messages'
+          }
+        >
+          <b>{compact(stats?.messages)}</b> msgs
         </span>
-        <span title="Consumers" className={health === 'warn' ? 'tnode__metric--warn' : undefined}>
-          <b>{stats?.consumers ?? 0}</b> consumers
+        <span
+          title={stats?.consumers === undefined ? NOT_REPORTED_TITLE : 'Consumers'}
+          className={health === 'warn' ? 'tnode__metric--warn' : undefined}
+        >
+          <b>{stats?.consumers ?? NOT_REPORTED}</b> consumers
         </span>
         {(stats?.publishIn ?? 0) > 0 && (
           <span title="Incoming rate">

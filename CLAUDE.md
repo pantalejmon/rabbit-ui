@@ -104,7 +104,7 @@ macOS, Windows and Linux and attaches them to the GitHub release of a `v*` tag (
 ## Tech Stack
 
 - **Core** (`packages/core`): TypeScript, no runtime dependencies. Management API client, capability detection and
-  all domain logic (topology, routing, shovels, policies, definitions) as pure functions. Shared by server and UI.
+  all domain logic (topology, routing, shovels, policies, definitions, Prometheus metrics) as pure functions. Shared by server and UI.
 - **Server** (`apps/server`): Node 22, Fastify 5, zod, undici (TLS), amqplib 2 (events, shovel checks), yaml.
 - **UI** (`packages/ui`): React 19, Vite, TanStack Query, wouter, React Flow 13 (`@xyflow/react`) + ELK (in a web
   worker), lucide icons, plain CSS with design tokens.
@@ -129,6 +129,7 @@ packages/core/src/                  apps/server/src/                 packages/ui
 ├── policies/                           auth/ config/ http/           │              editing/ explorer/ live/ simulator/
 ├── definitions/                        write-guard, audit-log, …     │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
 ├── messages/                                                         │   audit/
+├── metrics/     prometheus                                           │
 │                                                                     └── platform/
 └── platform/    api-problem, access                                      shell/ ui/ api/ auth/
                  auth-contract, audit-contract                            connections/ files/
