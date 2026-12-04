@@ -41,6 +41,8 @@ and turns it into:
 - **message tools** – publisher with templates and a routing preview, queue peek that spells out
   its side effects and explains `x-death`, a non-destructive stream reader, a rate-limited live tail
   of any exchange, and moving messages (DLQ replay) with a self-deleting shovel
+- **a command palette** – `Ctrl+K` / `Cmd+K` jumps to any queue, exchange, shovel, page,
+  connection or vhost by typing a few letters ([docs/navigation.md](docs/navigation.md))
 
 It runs as a small server you start locally or deploy to Kubernetes – where it can find every
 cluster of the RabbitMQ Cluster Operator by itself and flag what the Topology Operator manages – or as a desktop app for
