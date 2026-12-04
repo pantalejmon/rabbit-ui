@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.24.0 – 2026-12-04
+
+- Graph export (#62): the image button in the topology toolbar saves the graph as shown – filters,
+  focus, grouping and clients included – as PNG or SVG, titled with connection, vhost and time.
+  The SVG is real shapes and text in the current theme's colours, for docs and slides.
+
 ## 0.23.0 – 2026-12-04
 
 - Clients on the graph (#61): the _Clients_ chip draws the applications connected to the vhost –

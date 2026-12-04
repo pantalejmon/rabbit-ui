@@ -20,7 +20,8 @@ and turns it into:
 
 - **a node graph** of exchanges, queues and bindings – including dead-letter and
   alternate-exchange edges the stock UI never draws, live stats, focus mode, grouping and a
-  **routing simulator** that shows where a routing key would go (M1 ✓)
+  **routing simulator** that shows where a routing key would go (M1 ✓), saved as PNG or SVG
+  for docs and incident reports
 - **a shovel manager** with a URI builder that gets vhost encoding and TLS right, live pickers,
   connectivity checks that explain _why_ a shovel is down, restart / clone / export / import, and
   shovels drawn on the graph (M2 ✓)

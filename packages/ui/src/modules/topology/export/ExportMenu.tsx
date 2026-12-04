@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState } from 'react';
+import { ImageDown } from 'lucide-react';
+import type { TopologyEdge } from '@rabbit-ui/core/topology/model';
+import { useConnections } from '@platform/connections/queries';
+import { downloadBlob } from '@platform/files/download';
+import { fmtDateTime } from '@platform/format/format';
+import type { GraphNode } from '../canvas/node-model';
+import type { StatsStore } from '../live/stats-store';
+import { readStyle } from './read-style';
+import { buildScene } from './scene';
+import { scenePng } from './scene-png';
+import { sceneSvg } from './scene-svg';
+
+type Format = 'png' | 'svg';
+
+/** `rabbit-ui-local-a-shop-2026-12-04T14-05.png` – safe on every file system. */
+function fileName(connId: string, vhost: string, format: Format): string {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/:/g, '-');
+  const safe = (s: string) => s.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'root';
+  return `rabbit-ui-${safe(connId)}-${safe(vhost)}-${stamp}.${format}`;
+}
+
+/** Saves the graph as it is shown – filters, grouping, focus and dragged positions included. */
+export function ExportMenu({
+  connId,
+  vhost,
+  nodes,
+  edges,
+  store,
+}: {
+  connId: string;
+  vhost: string;
+  nodes: readonly GraphNode[];
+  edges: readonly TopologyEdge[];
+  store: StatsStore;
+}) {
+  /** The menu, or the reason the last export failed – both close on Escape and outside clicks. */
+  const [popover, setPopover] = useState<'menu' | { problem: string } | null>(null);
+  const open = popover !== null;
+  const root = useRef<HTMLDivElement>(null);
+  const connections = useConnections();
+  const connectionName = connections.data?.find((c) => c.id === connId)?.name ?? connId;
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onDown = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) {
+        setPopover(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPopover(null);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const save = async (format: Format) => {
+    setPopover(null);
+    const style = readStyle(root.current?.closest<HTMLElement>('.topo') ?? document.body);
+    try {
+      const scene = buildScene({
+        nodes,
+        edges,
+        stats: (id) => store.get(id),
+        title: `${connectionName} · ${vhost} · ${fmtDateTime(new Date())}`,
+        style,
+      });
+      const blob =
+        format === 'svg'
+          ? new Blob([sceneSvg(scene)], { type: 'image/svg+xml' })
+          : await scenePng(scene);
+      downloadBlob(fileName(connId, vhost, format), blob);
+    } catch (e) {
+      setPopover({ problem: `Export failed: ${(e as Error).message}` });
+    } finally {
+      style.dispose();
+    }
+  };
+
+  return (
+    <div className="select" ref={root}>
+      <button
+        className="btn btn--ghost btn--icon btn--sm"
+        aria-haspopup="menu"
+        aria-expanded={popover === 'menu'}
+        aria-label="Export image"
+        title="Save the graph as shown as an image"
+        disabled={nodes.length === 0}
+        onClick={() => setPopover(popover === 'menu' ? null : 'menu')}
+      >
+        <ImageDown />
+      </button>
+      {popover !== null && popover !== 'menu' && (
+        <div className="menu menu--end menu--message" role="alert">
+          {popover.problem}
+        </div>
+      )}
+      {popover === 'menu' && (
+        <div className="menu menu--end" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            className="menu__item"
+            onClick={() => void save('png')}
+          >
+            <span />
+            <span>
+              PNG<small>For chats, tickets and incident reports</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu__item"
+            onClick={() => void save('svg')}
+          >
+            <span />
+            <span>
+              SVG<small>Sharp at any size, text stays editable – for docs and slides</small>
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

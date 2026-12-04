@@ -199,6 +199,8 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   consumers are drawn. At most 100 publishing channels are read per refresh – the busiest by
   messages published so far, not by current rate. A client publishing only to the default
   exchange has no publish edge while _Default exchange_ is hidden.
+- Image export: PNGs of graphs larger than about 16 M pixels are drawn smaller (browser canvas
+  limits); the SVG has no such limit but uses the viewer's fonts.
 - Rates exist per exchange and per queue, not per binding. An edge is animated when its source
   exchange routes messages _and_ its target queue receives them – an approximation.
 - The graph is per vhost. Shovels to and from other vhosts or brokers and federation upstreams are

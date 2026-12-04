@@ -13,7 +13,8 @@ import { fmtRate } from '@platform/format/format';
 
 export type GraphEdge = Edge<{ edge: TopologyEdge }, 'topology'>;
 
-function labelOf(e: TopologyEdge): string | undefined {
+/** The text on an edge: routing key, header match, consumers, rate, … */
+export function edgeLabel(e: TopologyEdge): string | undefined {
   if (e.kind === 'dead-letter') {
     return e.routingKey !== undefined
       ? `dead-letter, key ${e.routingKey || '(empty)'}`
@@ -41,6 +42,15 @@ function labelOf(e: TopologyEdge): string | undefined {
     return `${String(e.arguments['x-match'])}: ${parts.join(' ')}`;
   }
   return e.routingKey || undefined;
+}
+
+/** Bezier curvature of every edge – the image export draws the same curves. */
+export const EDGE_CURVATURE = 0.35;
+
+/** The classes that style an edge's stroke (topology.css); shovel and link state included. */
+export function edgeClassName(e: TopologyEdge): string {
+  const linkState = e.shovel?.state ?? e.federation?.status;
+  return `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}${linkState ? ` tedge--${linkState}` : ''}`;
 }
 
 export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<GraphEdge>) {
@@ -71,12 +81,12 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
     targetY,
     sourcePosition,
     targetPosition,
-    curvature: 0.35,
+    curvature: EDGE_CURVATURE,
   });
   const dim = highlight ? !highlight.edges.has(id) : false;
   const hit = highlight ? highlight.edges.has(id) : false;
-  const label = labelOf(e);
-  const cls = `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}${linkState ? ` tedge--${linkState}` : ''}`;
+  const label = edgeLabel(e);
+  const cls = edgeClassName(e);
 
   return (
     <>
