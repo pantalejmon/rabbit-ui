@@ -1,8 +1,10 @@
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Policy } from '@rabbit-ui/core/management/resources';
 import { policyMatches } from '@rabbit-ui/core/policies/policy-matches';
 import { problemText } from '@platform/api/http';
+import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { brokerApi } from '@platform/api/broker.api';
 import { useVhosts } from '@platform/connections/queries';
 import { Drawer } from '@platform/ui/Drawer';
@@ -29,6 +31,7 @@ export function PolicyEditor({
   defaultVhost,
   others,
   readOnly,
+  managedBy,
   onClose,
 }: {
   connId: string;
@@ -38,6 +41,8 @@ export function PolicyEditor({
   /** Every other policy of the same kind – for the match preview. */
   others: Policy[];
   readOnly: boolean;
+  /** The Kubernetes resource declaring the policy being edited. */
+  managedBy?: ManagedObject | undefined;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -104,6 +109,7 @@ export function PolicyEditor({
         </>
       }
     >
+      {managedBy && <ManagedNotice object={managedBy} />}
       <fieldset className="plain-fieldset" disabled={readOnly}>
         <section className="form-section">
           <div className="form-grid">

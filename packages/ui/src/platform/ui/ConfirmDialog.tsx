@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import { ManagedNotice } from '../connections/ManagedByKubernetes';
 
 export interface ConfirmOptions {
   title: string;
@@ -8,6 +10,8 @@ export interface ConfirmOptions {
   /** The user must type this (the object name) – used on production connections. */
   typeToConfirm?: string | undefined;
   danger?: boolean;
+  /** The object is declared in Kubernetes: the change may be undone by its operator. */
+  managedBy?: ManagedObject | undefined;
 }
 
 /** Modal confirmation for destructive actions. Escape and the scrim cancel. */
@@ -45,6 +49,7 @@ export function ConfirmDialog({
           <h2>{options.title}</h2>
         </div>
         <div className="modal__body">
+          {options.managedBy && <ManagedNotice object={options.managedBy} />}
           {options.body}
           {options.typeToConfirm && (
             <label className="field">

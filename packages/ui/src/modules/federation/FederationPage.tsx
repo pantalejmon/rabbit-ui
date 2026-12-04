@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import type { UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview';
+import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { FederationLink } from '@rabbit-ui/core/management/resources';
 import { problemOf, problemText } from '@platform/api/http';
 import { useCapabilities, useConnections } from '@platform/connections/queries';
+import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
 import { usePoll } from '@platform/shell/settings';
 import { useCurrent } from '@platform/shell/useCurrent';
@@ -37,6 +39,9 @@ export function FederationPage({ connId }: { connId: string }) {
   const caps = useCapabilities(connId);
   const access = useWriteAccess(connId, 'federation.upstream.save');
   const connection = connections.data?.find((c) => c.id === connId);
+  const managed = useManagedObjects(connId);
+  const managedOf = (row: UpstreamRow) =>
+    managed.get(managedKey('federation-upstream', row.vhost, row.name));
   const pluginMissing = caps.data?.features.federation.status === 'unavailable';
   const readOnly = !access.writable;
   const [editor, setEditor] = useState<EditorState>(null);
@@ -111,6 +116,7 @@ export function FederationPage({ connId }: { connId: string }) {
             rows={upstreams}
             connections={connections.data ?? []}
             onOpen={(row) => setEditor({ kind: 'upstream', row })}
+            managedOf={managedOf}
           />
         )}
       </section>
@@ -152,6 +158,7 @@ export function FederationPage({ connId }: { connId: string }) {
           row={editor.row}
           defaultVhost={vhost ?? '/'}
           readOnly={readOnly}
+          managedBy={editor.row && managedOf(editor.row)}
           onClose={() => setEditor(null)}
         />
       )}

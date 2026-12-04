@@ -11,6 +11,7 @@ import {
   type ConnectionsFile,
   type ImportConnectionsResult,
 } from '@rabbit-ui/core/connections/transfer';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MAX_PROMETHEUS_URLS } from '../../platform/config/config.js';
@@ -71,6 +72,13 @@ export function registerConnectionRoutes(
     '/api/kubernetes-discovery',
     async (): Promise<KubernetesDiscoveryStatus> =>
       discovery?.status() ?? { enabled: false, clusters: 0, notes: [] },
+  );
+  app.get<{ Params: { id: string } }>(
+    '/api/connections/:id/kubernetes-objects',
+    async (req): Promise<readonly ManagedObject[]> => {
+      registry.get(req.params.id); // 404 for an unknown connection
+      return discovery?.managedObjects(req.params.id) ?? [];
+    },
   );
   app.get('/api/connections', async (req): Promise<ConnectionSummary[]> =>
     registry.list().map((c) => ({ ...c, role: guard.roleOf(req.caller, c.id) })),

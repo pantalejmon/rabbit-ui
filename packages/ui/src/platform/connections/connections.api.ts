@@ -10,6 +10,7 @@ import type {
   ConnectionsFile,
   ImportConnectionsResult,
 } from '@rabbit-ui/core/connections/transfer';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { Vhost } from '@rabbit-ui/core/management/resources';
 import { connectionPath, request } from '../api/http';
 
@@ -31,5 +32,7 @@ export const connectionsApi = {
       'GET',
       `${connectionPath(id)}/capabilities${refresh ? '?refresh=1' : ''}`,
     ),
+  kubernetesObjects: (id: string) =>
+    request<ManagedObject[]>('GET', `${connectionPath(id)}/kubernetes-objects`),
   vhosts: (id: string) => request<Vhost[]>('GET', `${connectionPath(id)}/vhosts`),
 };

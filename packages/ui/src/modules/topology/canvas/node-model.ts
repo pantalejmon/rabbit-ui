@@ -1,3 +1,8 @@
+import {
+  managedKey,
+  resourceLabel,
+  type ManagedObject,
+} from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { Node } from '@xyflow/react';
 import type { CompareStatus } from '@rabbit-ui/core/definitions/compare';
 import type { NodeStats, TopologyNode } from '@rabbit-ui/core/topology/model';
@@ -33,7 +38,7 @@ export function queueHealth(stats: NodeStats | undefined): QueueHealth {
 export interface NodeFlag {
   label: string;
   title: string;
-  tone?: 'ok' | 'warn' | 'err';
+  tone?: 'ok' | 'warn' | 'err' | 'info';
 }
 
 /** Compare page: the side an object is on, in words – the colour alone does not say it. */
@@ -52,6 +57,20 @@ export function diffFlag(status: CompareStatus | undefined): NodeFlag | undefine
     default:
       return undefined;
   }
+}
+
+/** An object the Messaging Topology Operator declares – edits here may be undone. */
+export function managedFlag(
+  node: TopologyNode,
+  managed: ReadonlyMap<string, ManagedObject> | undefined,
+): NodeFlag | undefined {
+  if (node.kind === 'remote' || !managed) {
+    return undefined;
+  }
+  const object = managed.get(managedKey(node.kind, node.vhost, node.name));
+  return (
+    object && { label: 'Kubernetes', tone: 'info', title: `Declared by ${resourceLabel(object)}` }
+  );
 }
 
 /** Short markers for settings that change how an object behaves. */

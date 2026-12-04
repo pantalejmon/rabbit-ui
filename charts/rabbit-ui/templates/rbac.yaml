@@ -1,11 +1,13 @@
 {{- /*
-Read access for Kubernetes discovery (docs/kubernetes.md#discovery): RabbitmqClusters and the
-secrets of their default users – not needed with `auth.mode: rabbitmq`, where users sign in with
+Read access for Kubernetes discovery (docs/kubernetes.md#discovery): RabbitmqClusters, the
+Messaging Topology Operator's resources (docs/kubernetes.md#topology-operator) and the
+secrets of the clusters' default users – not needed with `auth.mode: rabbitmq`, where users sign in with
 their own broker credentials. A Role per listed namespace, or a ClusterRole for all of them.
 */ -}}
 {{- if .Values.kubernetesDiscovery.enabled }}
 {{- $name := printf "%s-discovery" (include "rabbit-ui.fullname" .) }}
-{{- $rules := list (dict "apiGroups" (list "rabbitmq.com") "resources" (list "rabbitmqclusters") "verbs" (list "get" "list")) }}
+{{- $resources := list "rabbitmqclusters" "queues" "exchanges" "bindings" "policies" "operatorpolicies" "shovels" "federations" }}
+{{- $rules := list (dict "apiGroups" (list "rabbitmq.com") "resources" $resources "verbs" (list "get" "list")) }}
 {{- if ne (dig "auth" "mode" "none" .Values.config) "rabbitmq" }}
 {{- $rules = append $rules (dict "apiGroups" (list "") "resources" (list "secrets") "verbs" (list "get")) }}
 {{- end }}

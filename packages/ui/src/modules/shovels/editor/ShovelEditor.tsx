@@ -8,11 +8,13 @@ import {
   shovelValueFromForm,
   type ShovelForm,
 } from '@rabbit-ui/core/shovels/form';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
 import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
 import { validateShovel } from '@rabbit-ui/core/shovels/validation';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
 import { problemText } from '@platform/api/http';
+import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { useVhosts } from '@platform/connections/queries';
 import { Badge } from '@platform/ui/Badge';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
@@ -51,6 +53,7 @@ export function ShovelEditor({
   cloneOf,
   defaultVhost,
   readOnly,
+  managedBy,
   onClose,
 }: {
   connId: string;
@@ -62,6 +65,8 @@ export function ShovelEditor({
   cloneOf?: ShovelRow | undefined;
   defaultVhost: string;
   readOnly: boolean;
+  /** The Kubernetes resource declaring the shovel being edited. */
+  managedBy?: ManagedObject | undefined;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -151,6 +156,7 @@ export function ShovelEditor({
     >
       <div className="shovel-editor">
         <div className="shovel-editor__form">
+          {managedBy && <ManagedNotice object={managedBy} />}
           {row && <ShovelStatus row={row} />}
           <fieldset disabled={locked} className="plain-fieldset">
             <section className="form-section">
@@ -228,6 +234,7 @@ export function ShovelEditor({
             title: `Delete shovel ${row.name}?`,
             body: <p>Messages it already moved stay where they are.</p>,
             confirmLabel: 'Delete shovel',
+            managedBy,
             typeToConfirm: requiresTypedConfirmation(connection?.environment)
               ? row.name
               : undefined,

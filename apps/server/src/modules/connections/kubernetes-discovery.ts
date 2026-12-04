@@ -5,9 +5,11 @@ import {
   type RabbitmqClusterResource,
 } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
 import type { KubernetesDiscoveryStatus } from '@rabbit-ui/core/connections/contract';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { KubeApiError, type KubeApi } from '../../platform/kubernetes/kube-api.js';
 import type { ConnectionConfig } from '../../platform/config/config.js';
 import type { ConnectionRegistry } from './connection-registry.js';
+import { listManagedObjects } from './topology-resources.js';
 
 const CLUSTERS = '/apis/rabbitmq.com/v1beta1';
 
@@ -45,12 +47,14 @@ function listError(e: unknown, namespace: string | undefined): string {
 
 /**
  * Offers every `RabbitmqCluster` of the Cluster Operator as a connection, with its default
- * user's credentials (docs/kubernetes.md#discovery). Refreshed every `intervalMs`; a failed
- * refresh keeps the connections found before.
+ * user's credentials (docs/kubernetes.md#discovery), with the objects the Messaging Topology
+ * Operator declares on them. Refreshed every `intervalMs`; a failed refresh keeps the
+ * connections found before.
  */
 export class KubernetesDiscovery {
   private timer: NodeJS.Timeout | undefined;
   private current: KubernetesDiscoveryStatus = { enabled: true, clusters: 0, notes: [] };
+  private managed: ReadonlyMap<string, readonly ManagedObject[]> = new Map();
 
   constructor(
     private readonly api: KubeApi,
@@ -61,6 +65,11 @@ export class KubernetesDiscovery {
 
   status(): KubernetesDiscoveryStatus {
     return this.current;
+  }
+
+  /** Objects of a discovered connection that the Messaging Topology Operator declares. */
+  managedObjects(connectionId: string): readonly ManagedObject[] {
+    return this.managed.get(connectionId) ?? [];
   }
 
   /** Refreshes every `intervalMs` from now on; the first refresh is the caller's to await. */
@@ -100,6 +109,9 @@ export class KubernetesDiscovery {
       }
     }
     notes.push(...this.registry.replaceDiscovered(found));
+    const managed = await listManagedObjects(this.api, this.options.namespaces);
+    this.managed = managed.byConnection;
+    notes.push(...managed.notes);
     for (const note of notes) {
       this.log.warn({ note }, 'Kubernetes discovery skipped a cluster');
     }

@@ -64,6 +64,11 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+/** The connection id of the cluster `name` in `namespace`: `k8s-<namespace>-<name>`. */
+export function discoveredConnectionId(namespace: string, name: string): string {
+  return `k8s-${slug(namespace)}-${slug(name)}`;
+}
+
 /**
  * Where to reach a cluster and how to label it. Inside Kubernetes the client service answers on
  * `<service>.<namespace>.svc`; plain listeners are used unless the cluster has only TLS ones.
@@ -87,7 +92,7 @@ export function discoveredCluster(
   const readOnly = annotations[ANNOTATION_READ_ONLY];
   const ref = cluster.status?.defaultUser?.secretReference;
   return {
-    id: `k8s-${slug(namespace)}-${slug(clusterName)}`,
+    id: discoveredConnectionId(namespace, clusterName),
     name: annotations[ANNOTATION_NAME] || `${clusterName} (${namespace})`,
     namespace,
     clusterName,

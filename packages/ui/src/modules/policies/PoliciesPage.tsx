@@ -1,3 +1,4 @@
+import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -8,6 +9,7 @@ import { brokerApi } from '@platform/api/broker.api';
 import { problemOf, problemText } from '@platform/api/http';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
 import { useCurrent } from '@platform/shell/useCurrent';
+import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { PageHeader } from '@platform/ui/PageHeader';
 import { Panel } from '@platform/ui/Panel';
@@ -42,6 +44,9 @@ export function PoliciesPage({ connId }: { connId: string }) {
     },
   });
   const kindLabel = operator ? 'operator policy' : 'policy';
+  const managed = useManagedObjects(connId);
+  const managedOf = (policy: Policy) =>
+    managed.get(managedKey(operator ? 'operator-policy' : 'policy', policy.vhost, policy.name));
 
   return (
     <div className="page">
@@ -91,6 +96,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
           canWrite={access.writable}
           onEdit={setEditing}
           onDelete={setDeleting}
+          managedOf={managedOf}
           emptyLabel={
             list.isSuccess
               ? `No ${operator ? 'operator policies' : 'policies'} ${vhost ? 'in this virtual host' : 'yet'}.`
@@ -108,6 +114,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
           defaultVhost={vhost ?? '/'}
           others={policies}
           readOnly={!access.writable}
+          managedBy={editing === 'new' ? undefined : managedOf(editing)}
           onClose={() => setEditing(null)}
         />
       )}
@@ -121,6 +128,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
               ? deleting.name
               : undefined,
             danger: true,
+            managedBy: managedOf(deleting),
           }}
           busy={remove.isPending}
           error={remove.isError ? problemText(remove.error) : undefined}

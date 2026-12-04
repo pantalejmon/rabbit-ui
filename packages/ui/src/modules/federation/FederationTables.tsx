@@ -1,8 +1,10 @@
 import { RotateCcw } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import type { PolicyUse, UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { FederationLink } from '@rabbit-ui/core/management/resources';
 import { brokerOf } from '@modules/shovels/list/describe';
+import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { linkLabel, linksSummary, linkTarget, linkTone } from './link-state';
 
@@ -35,10 +37,13 @@ export function UpstreamsTable({
   rows,
   connections,
   onOpen,
+  managedOf,
 }: {
   rows: readonly UpstreamRow[];
   connections: readonly ConnectionSummary[];
   onOpen: (row: UpstreamRow) => void;
+  /** The Kubernetes resource declaring an upstream, if any. */
+  managedOf: (row: UpstreamRow) => ManagedObject | undefined;
 }) {
   return (
     <div className="table-wrap">
@@ -66,7 +71,8 @@ export function UpstreamsTable({
                 <td>
                   <button className="link-button cell-primary" onClick={() => onOpen(row)}>
                     {row.name}
-                  </button>
+                  </button>{' '}
+                  <ManagedBadge object={managedOf(row)} />
                   <div className="cell-secondary">Virtual host {row.vhost}</div>
                 </td>
                 <td>

@@ -359,6 +359,10 @@
   background: var(--ok-soft);
   color: var(--ok);
 }
+.tnode__flag--info {
+  background: var(--info-soft);
+  color: var(--info);
+}
 
 .tnode__flag--warn {
   background: var(--warn-soft);

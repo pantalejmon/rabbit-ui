@@ -3,7 +3,7 @@ import { Handle, Position } from '@xyflow/react';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model';
 import { useCanvas } from './context';
-import { diffFlag, nodeFlags } from './node-model';
+import { diffFlag, managedFlag, nodeFlags } from './node-model';
 
 /** Card around every graph node: handles, the coloured edge, highlight and dimming. */
 export function NodeFrame({
@@ -48,23 +48,29 @@ export function NodeFrame({
 
 /** Type line with flags: "topic  AE  Internal". */
 export function NodeHead({ node, kind }: { node: TopologyNode; kind: string }) {
-  const { marks } = useCanvas();
+  const { marks, managed } = useCanvas();
   const members = isCollapsed(node) ? node.group.memberIds.length : 0;
-  const diff = diffFlag(marks?.[node.id]?.status);
+  const flags = [
+    diffFlag(marks?.[node.id]?.status),
+    managedFlag(node, managed),
+    ...nodeFlags(node),
+  ];
   return (
     <div className="tnode__head">
       <span className="tnode__kind">{kind}</span>
       {members > 0 && <span className="tnode__count">{members} objects</span>}
       <span className="tnode__flags">
-        {[...(diff ? [diff] : []), ...nodeFlags(node)].map((flag) => (
-          <span
-            key={flag.label}
-            className={flag.tone ? `tnode__flag tnode__flag--${flag.tone}` : 'tnode__flag'}
-            title={flag.title}
-          >
-            {flag.label}
-          </span>
-        ))}
+        {flags
+          .filter((flag) => flag !== undefined)
+          .map((flag) => (
+            <span
+              key={flag.label}
+              className={flag.tone ? `tnode__flag tnode__flag--${flag.tone}` : 'tnode__flag'}
+              title={flag.title}
+            >
+              {flag.label}
+            </span>
+          ))}
       </span>
     </div>
   );
