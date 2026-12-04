@@ -1,0 +1,37 @@
+.compare-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-5);
+  padding: var(--space-4);
+}
+
+.compare-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.compare-fields summary {
+  cursor: pointer;
+  margin-top: var(--space-1);
+}
+
+.compare-fields__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.compare-fields pre {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-11);
+  /* JSON keeps its lines; a long value scrolls instead of breaking mid-word */
+  white-space: pre;
+}

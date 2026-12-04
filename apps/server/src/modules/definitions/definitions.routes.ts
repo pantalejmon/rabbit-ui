@@ -20,6 +20,11 @@ export function registerDefinitionsRoutes(
     async (req) => definitions.export(req.caller, req.params.id, req.query.vhost || undefined),
   );
 
+  app.get<{ Params: { id: string }; Querystring: { vhost?: string } }>(
+    '/api/connections/:id/definitions/snapshot',
+    async (req) => definitions.snapshot(req.caller, req.params.id, req.query.vhost || undefined),
+  );
+
   app.post<{ Params: { id: string } }>('/api/connections/:id/definitions/preview', async (req) => {
     const b = parse(importBody, req.body);
     return {

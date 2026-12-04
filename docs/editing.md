@@ -99,13 +99,45 @@ policy (the lower value wins). See [topology.md](topology.md#implicit-edges-and-
 - **Import** – only the selected items are sent (`selectDefinitions`), as one guarded write.
   The request body is limited to 5 MB.
 
+## Compare
+
+The **Compare** page sets a _source_ (how it should be) against a _target_ (what to bring in
+line): each side is a saved connection with one vhost or all of them, or a definitions file. A
+vhost on one side needs a vhost on the other; then the source's objects are compared as if they
+lived in the target's vhost, so `staging` can be checked against `prod`.
+
+- **Live sides** come from `GET /api/connections/:id/definitions/snapshot`, built from the list
+  endpoints instead of a definitions export: it needs no `administrator` tag and no admin role,
+  carries no users or permissions, and masks passwords in parameter URIs. Policies and parameters
+  the broker user may not read are left out with a note. Exclusive queues are dropped, as in an
+  export. A snapshot and an export of the same vhost compare equal (integration test).
+- **Files** never leave the browser – the comparison (`compareTopology`,
+  `packages/core/src/definitions/compare.ts`) runs there.
+- **What is compared**: exchanges, queues, bindings, policies and runtime parameters, by the same
+  fields as the import preview. Built-in exchanges, the default exchange's bindings and objects
+  marked `x-internal-purpose` (federation's own exchange and queue) are left out; a missing
+  `x-queue-type` counts as `classic`; URI passwords are masked on both sides first.
+
+Each item is _only in source_, _only in target_, _changed_ (with the fields that differ, both
+sides shown) or _same_, and says what aligning the target takes:
+
+| Action   | When                                                                     |
+| -------- | ------------------------------------------------------------------------ |
+| Import   | only in source, or a changed policy or parameter – in the alignment file |
+| Recreate | a changed queue or exchange – an import would silently keep the old one  |
+| By hand  | only in target (import never deletes), or a parameter with a masked URI  |
+
+**Alignment file** downloads the _import_ items as definitions (`alignmentDefinitions`), in the
+target vhost and as the source has them (`x-queue-type: classic` kept). Import it on the
+Definitions page, which previews it once more against the broker.
+
 ## Code map
 
 | Concern                            | Where                                                      |
 | ---------------------------------- | ---------------------------------------------------------- |
 | Validation, typed confirmation     | `packages/core/src/topology/object-validation.ts`          |
 | Policy keys, matching, preview     | `packages/core/src/policies/`                              |
-| Definitions diff                   | `packages/core/src/definitions/diff.ts`                    |
+| Definitions diff, compare          | `packages/core/src/definitions/`                           |
 | Write guard                        | `apps/server/src/platform/write-guard.ts`                  |
 | Object, policy, definitions routes | `apps/server/src/modules/{topology,policies,definitions}/` |
 | Topology editing UI                | `packages/ui/src/modules/topology/editing/`                |

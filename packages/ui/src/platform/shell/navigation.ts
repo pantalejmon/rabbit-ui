@@ -1,6 +1,7 @@
 import {
   Boxes,
   FileJson,
+  GitCompare,
   History,
   Gauge,
   Globe,
@@ -26,6 +27,7 @@ export const BROKER_SECTIONS: readonly Section[] = [
   { id: 'federation', label: 'Federation', icon: Globe },
   { id: 'policies', label: 'Policies', icon: ScrollText },
   { id: 'definitions', label: 'Definitions', icon: FileJson },
+  { id: 'compare', label: 'Compare', icon: GitCompare },
 ];
 
 export const CONNECTIONS_SECTION: Section = {

@@ -70,7 +70,7 @@ same commit** — the docs are the source of truth for the intent behind the cod
   live (one poller per connection + vhost, SSE, `rabbitmq_event_exchange`), layout and the routing simulator.
 - `docs/shovels.md` — shovel form ⇄ parameter mapping, URI rules, masked passwords, the connectivity check.
 - `docs/federation.md` — upstreams and sets ⇄ parameters, the reserved `all` set, policies and links, link restart.
-- `docs/editing.md` — write guard, confirmations, policies preview, definitions diff and import.
+- `docs/editing.md` — write guard, confirmations, policies preview, definitions diff and import, topology compare.
 - `docs/messages.md` — publisher, templates and placeholders, peek modes and their side effects, `x-death`,
   stream reader, live tail, move and replay.
 - `docs/kubernetes.md` — Helm chart values, secrets, sessions with several replicas, network policy.

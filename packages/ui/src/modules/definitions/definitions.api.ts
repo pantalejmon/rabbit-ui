@@ -1,3 +1,4 @@
+import type { TopologySnapshot } from '@rabbit-ui/core/definitions/compare';
 import type { DiffItem } from '@rabbit-ui/core/definitions/diff';
 import type { Definitions } from '@rabbit-ui/core/management/resources';
 import { connectionPath, query, request } from '@platform/api/http';
@@ -5,6 +6,11 @@ import { connectionPath, query, request } from '@platform/api/http';
 export const definitionsApi = {
   export: (connId: string, vhost?: string) =>
     request<Definitions>('GET', `${connectionPath(connId)}/definitions${query({ vhost })}`),
+  snapshot: (connId: string, vhost?: string) =>
+    request<TopologySnapshot>(
+      'GET',
+      `${connectionPath(connId)}/definitions/snapshot${query({ vhost })}`,
+    ),
   preview: (connId: string, definitions: Definitions, vhost?: string) =>
     request<{ items: DiffItem[] }>('POST', `${connectionPath(connId)}/definitions/preview`, {
       definitions,

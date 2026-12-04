@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { GitCompare } from 'lucide-react';
+import { compareTopology, type CompareItem } from '@rabbit-ui/core/definitions/compare';
+import type { Definitions } from '@rabbit-ui/core/management/resources';
+import { problemOf } from '@platform/api/http';
+import { useConnections } from '@platform/connections/queries';
+import { useCurrent } from '@platform/shell/useCurrent';
+import { Notice } from '@platform/ui/Notice';
+import { PageHeader } from '@platform/ui/PageHeader';
+import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import { ALL_VHOSTS, fileDefinitions, sourceName, type CompareSource } from './compare-sources';
+import { CompareResult } from './CompareResult';
+import { definitionsApi } from './definitions.api';
+import { SourcePicker } from './SourcePicker';
+import './compare.css';
+
+interface Side {
+  definitions: Definitions;
+  notes: string[];
+}
+
+interface Result {
+  items: CompareItem[];
+  notes: string[];
+  sourceName: string;
+  targetName: string;
+  fileName: string;
+}
+
+async function load(source: CompareSource): Promise<Side> {
+  if (source.type === 'file') {
+    return { definitions: fileDefinitions(source.definitions), notes: [] };
+  }
+  return definitionsApi.snapshot(source.connId, source.vhost || undefined);
+}
+
+const vhostOf = (s: CompareSource) => (s.vhost === ALL_VHOSTS ? undefined : s.vhost);
+
+export function ComparePage({ connId }: { connId: string }) {
+  const { vhost } = useCurrent();
+  const connections = useConnections();
+  const [source, setSource] = useState<CompareSource | undefined>();
+  const [target, setTarget] = useState<CompareSource | undefined>({
+    type: 'connection',
+    connId,
+    vhost: vhost ?? ALL_VHOSTS,
+  });
+  const nameOf = (id: string) => connections.data?.find((c) => c.id === id)?.name ?? id;
+  const mixedScope =
+    source !== undefined &&
+    target !== undefined &&
+    (vhostOf(source) === undefined) !== (vhostOf(target) === undefined);
+
+  const compare = useMutation({
+    mutationFn: async ({ from, to }: { from: CompareSource; to: CompareSource }) => {
+      const [a, b] = await Promise.all([load(from), load(to)]);
+      const date = new Date().toISOString().slice(0, 10);
+      return {
+        items: compareTopology(a.definitions, b.definitions, {
+          sourceVhost: vhostOf(from),
+          targetVhost: vhostOf(to),
+        }),
+        notes: [...new Set([...a.notes, ...b.notes])],
+        sourceName: sourceName(from, nameOf),
+        targetName: sourceName(to, nameOf),
+        fileName: `align-${to.type === 'connection' ? to.connId : 'file'}-${vhostOf(to) ?? 'cluster'}-${date}.json`,
+      } satisfies Result;
+    },
+  });
+
+  return (
+    <div className="page">
+      <PageHeader
+        title="Compare"
+        description="Compare the exchanges, queues, bindings, policies and parameters of two virtual hosts, brokers or definitions files, and get a file that aligns the target."
+      />
+
+      <section className="panel">
+        <div className="compare-sides">
+          <SourcePicker
+            title="Source"
+            hint="How it should be."
+            value={source}
+            onChange={setSource}
+            connections={connections.data ?? []}
+          />
+          <SourcePicker
+            title="Target"
+            hint="What to bring in line with the source."
+            value={target}
+            onChange={setTarget}
+            connections={connections.data ?? []}
+          />
+        </div>
+        <div className="panel__footer">
+          {mixedScope && (
+            <span className="field__error">
+              Pick a virtual host on both sides, or all virtual hosts on both.
+            </span>
+          )}
+          <span style={{ flex: 1 }} />
+          <button
+            className="btn btn--primary"
+            disabled={!source || !target || mixedScope || compare.isPending}
+            onClick={() => source && target && compare.mutate({ from: source, to: target })}
+          >
+            <GitCompare /> {compare.isPending ? 'Comparing…' : 'Compare'}
+          </button>
+        </div>
+      </section>
+
+      {compare.isError && (
+        <ProblemNotice title="Cannot compare" problem={problemOf(compare.error)} />
+      )}
+      {compare.data?.notes.map((note) => (
+        <Notice key={note} tone="warn" title={note} />
+      ))}
+      {compare.data && (
+        <CompareResult
+          items={compare.data.items}
+          sourceName={compare.data.sourceName}
+          targetName={compare.data.targetName}
+          fileName={compare.data.fileName}
+        />
+      )}
+    </div>
+  );
+}

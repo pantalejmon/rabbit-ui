@@ -3,6 +3,7 @@ import { LucideProvider } from 'lucide-react';
 import { Redirect, Route, Switch } from 'wouter';
 import { AuditPage } from '@modules/audit/AuditPage';
 import { ConnectionsPage } from '@modules/connections/ConnectionsPage';
+import { ComparePage } from '@modules/definitions/ComparePage';
 import { DefinitionsPage } from '@modules/definitions/DefinitionsPage';
 import { MessagesPage } from '@modules/messages/MessagesPage';
 import { OverviewPage } from '@modules/overview/OverviewPage';
@@ -56,6 +57,7 @@ const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
   federation: FederationPage,
   policies: PoliciesPage,
   definitions: DefinitionsPage,
+  compare: ComparePage,
 };
 
 export function App() {

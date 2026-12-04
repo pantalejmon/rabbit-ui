@@ -16,6 +16,7 @@ explains the same thing where the feature is disabled.
 | Node health                   | user tag `monitoring`                                                  |
 | Policies & runtime parameters | user tag `policymaker`                                                 |
 | Definitions export / import   | user tag `administrator`                                               |
+| Comparing topology            | `management`; runtime parameters need `policymaker`                    |
 | Publishing messages           | `write` permission on the exchange                                     |
 | Peeking / consuming messages  | `read` permission on the queue; a writable rabbit-ui connection        |
 | Reading streams               | AMQP URL on the connection + `read` permission on the stream           |
