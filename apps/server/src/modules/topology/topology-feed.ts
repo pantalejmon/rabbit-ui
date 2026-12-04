@@ -1,8 +1,9 @@
 import { buildTopology, extractStats, structureKey } from '@rabbit-ui/core/topology/build';
-import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
+import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract';
 import type { Topology } from '@rabbit-ui/core/topology/model';
 import type { Caller } from '../../platform/auth/caller.js';
 import { toProblem } from '../../platform/http/problem.js';
+import { PrometheusStats } from './prometheus-stats.js';
 import type { HubOptions, TopologyHub } from './topology-hub.js';
 import { fetchRaw, toBuildInput, type RawTopology } from './topology-source.js';
 
@@ -20,6 +21,9 @@ export class TopologyFeed {
   private structureDirty = true;
   private lastStructureAt = 0;
   private failures = 0;
+  private prometheus: PrometheusStats | undefined;
+  /** The stats source subscribers were last told about, to announce only changes. */
+  private announcedStats: string | undefined;
 
   constructor(
     private readonly hub: TopologyHub,
@@ -40,6 +44,7 @@ export class TopologyFeed {
 
   add(send: Send, interval: number): () => void {
     this.subs.set(send, interval);
+    this.announcedStats = JSON.stringify(this.statsSource);
     send({ type: 'source', source: this.hub.sourceFor(this, this.interval) });
     if (this.topology) {
       send({ type: 'topology', topology: this.topology });
@@ -57,7 +62,24 @@ export class TopologyFeed {
   }
 
   announceSource() {
+    this.announcedStats = JSON.stringify(this.statsSource);
     this.broadcast({ type: 'source', source: this.hub.sourceFor(this, this.interval) });
+  }
+
+  /**
+   * Where counts and rates come from, and why Prometheus failed if it did. Asks the connection
+   * rather than the feed's reader: the first `source` event goes out before the first reading.
+   */
+  get statsSource(): Pick<UpdateSource, 'stats' | 'rates' | 'statsProblem'> {
+    if (this.hub.registry.prometheusClients(this.connId).length === 0) {
+      return { stats: 'management', rates: 'management' };
+    }
+    const problem = this.prometheus?.problem;
+    return {
+      stats: 'prometheus',
+      rates: this.prometheus?.hasRates ? 'prometheus' : 'management',
+      ...(problem !== undefined && { statsProblem: problem }),
+    };
   }
 
   stop() {
@@ -77,6 +99,19 @@ export class TopologyFeed {
     for (const send of this.subs.keys()) {
       send(e);
     }
+  }
+
+  /** Stats from the connection's Prometheus endpoints, when it has any; its URLs may change. */
+  private async withPrometheusStats(topology: Topology): Promise<Topology> {
+    const clients = this.hub.registry.prometheusClients(this.connId);
+    if (this.prometheus?.clients !== clients) {
+      this.prometheus = clients.length === 0 ? undefined : new PrometheusStats(clients, this.vhost);
+    }
+    const result = this.prometheus ? await this.prometheus.apply(topology) : topology;
+    if (JSON.stringify(this.statsSource) !== this.announcedStats) {
+      this.announceSource();
+    }
+    return result;
   }
 
   private async tick() {
@@ -103,7 +138,9 @@ export class TopologyFeed {
       if (structure) {
         this.lastStructureAt = now;
       }
-      const topology = buildTopology({ vhost: this.vhost, ...toBuildInput(this.raw) });
+      const topology = await this.withPrometheusStats(
+        buildTopology({ vhost: this.vhost, ...toBuildInput(this.raw) }),
+      );
       const key = structureKey(topology);
       if (key !== this.key) {
         this.key = key;

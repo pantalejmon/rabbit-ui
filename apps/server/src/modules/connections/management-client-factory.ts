@@ -4,6 +4,7 @@ import {
   type FetchLike,
   type ManagementAuth,
 } from '@rabbit-ui/core/management/client';
+import { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
 import { Agent, fetch as undiciFetch } from 'undici';
 import type { ConnectionConfig } from '../../platform/config/config.js';
 
@@ -28,6 +29,23 @@ export function createClient(
     ...(c.timeoutMs ? { timeoutMs: c.timeoutMs } : {}),
     ...overrides,
   });
+}
+
+/**
+ * One client per `rabbitmq_prometheus` listener of the connection. They share its TLS settings:
+ * the listeners belong to the same broker. No credentials are sent – the plugin has none by
+ * default, and the broker password must not travel to a URL it was not given for.
+ */
+export function createPrometheusClients(c: ConnectionConfig): PrometheusClient[] {
+  const fetch = tlsFetch(c);
+  return (c.prometheusUrls ?? []).map(
+    (url) =>
+      new PrometheusClient({
+        url,
+        ...(fetch && { fetch }),
+        ...(c.timeoutMs ? { timeoutMs: c.timeoutMs } : {}),
+      }),
+  );
 }
 
 function tlsFetch(c: ConnectionConfig): FetchLike | undefined {

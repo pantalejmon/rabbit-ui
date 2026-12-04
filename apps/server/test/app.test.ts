@@ -190,6 +190,31 @@ describe('server', () => {
     });
     expect(res.statusCode).toBe(403);
   });
+  it('keeps the Prometheus URLs of a UI connection and exports them', async () => {
+    const a = await app({ RABBIT_UI_DATA_DIR: mkdtempSync(join(tmpdir(), 'rabbit-ui-data-')) });
+    const payload = {
+      name: 'Metrics',
+      managementUrl: brokerUrl,
+      auth: { type: 'none' },
+      prometheusUrls: ['http://mq-1:15692', 'http://mq-2:15692/metrics'],
+    };
+    const created = await a.inject({ method: 'POST', url: '/api/connections', payload });
+    expect(created.json()).toMatchObject({ prometheusUrls: payload.prometheusUrls });
+    const exported = (await a.inject('/api/connections/export')).json<{
+      connections: { id: string; prometheusUrls?: string[] }[];
+    }>();
+    expect(exported.connections.find((c) => c.id === 'metrics')?.prometheusUrls).toEqual(
+      payload.prometheusUrls,
+    );
+
+    const withPassword = await a.inject({
+      method: 'POST',
+      url: '/api/connections',
+      payload: { ...payload, name: 'Leaky', prometheusUrls: ['http://admin:admin@mq-1:15692'] },
+    });
+    expect(withPassword.statusCode).toBe(400);
+  });
+
   it('exports every connection without a secret in it', async () => {
     const dataDir = mkdtempSync(join(tmpdir(), 'rabbit-ui-data-'));
     const a = await app({

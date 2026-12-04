@@ -14,6 +14,24 @@ import { ConfigError } from './config-error.js';
 
 const environment = z.enum(['dev', 'test', 'staging', 'prod', 'other']);
 
+/** One `rabbitmq_prometheus` listener per cluster node (docs/topology.md#prometheus). */
+export const MAX_PROMETHEUS_URLS = 32;
+
+function isPlainHttpUrl(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
+
+export const prometheusUrlsSchema = z
+  .array(
+    z.string().refine(isPlainHttpUrl, 'must be an http:// or https:// URL without credentials'),
+  )
+  .max(MAX_PROMETHEUS_URLS);
+
 const tlsSchema = z
   .object({
     caFile: z.string().optional(),
@@ -32,6 +50,7 @@ export const connectionConfigSchema = z
     name: z.string().min(1),
     managementUrl: z.string().min(1),
     amqpUrl: z.string().optional(),
+    prometheusUrls: prometheusUrlsSchema.optional(),
     username: z.string().optional(),
     password: z.string().optional(),
     passwordFile: z.string().optional(),
@@ -214,6 +233,9 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
       name: env.RABBIT_UI_CONNECTION_NAME ?? 'RabbitMQ',
       managementUrl: env.RABBIT_UI_MANAGEMENT_URL,
       amqpUrl: env.RABBIT_UI_AMQP_URL,
+      prometheusUrls: env.RABBIT_UI_PROMETHEUS_URLS?.split(',')
+        .map((u) => u.trim())
+        .filter(Boolean),
       username: env.RABBIT_UI_USERNAME,
       password: env.RABBIT_UI_PASSWORD,
       environment: env.RABBIT_UI_ENVIRONMENT ?? 'other',

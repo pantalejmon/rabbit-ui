@@ -16,6 +16,8 @@ export interface ConnectionForm {
   name: string;
   managementUrl: string;
   amqpUrl: string;
+  /** One URL per line (commas work too). */
+  prometheusUrls: string;
   environment: EnvironmentTag;
   readOnly: boolean;
   authType: AuthType;
@@ -33,6 +35,7 @@ export function connectionForm(existing: ConnectionSummary | undefined): Connect
     name: existing?.name ?? '',
     managementUrl: existing?.managementUrl ?? DEFAULT_MANAGEMENT_URL,
     amqpUrl: existing?.amqpUrl ?? '',
+    prometheusUrls: existing?.prometheusUrls?.join('\n') ?? '',
     environment: existing?.environment ?? 'dev',
     readOnly: existing?.readOnly ?? false,
     authType: existing?.auth.type ?? 'basic',
@@ -59,11 +62,17 @@ export function connectionInput(
     name: form.name,
     managementUrl: form.managementUrl,
     ...(form.amqpUrl ? { amqpUrl: form.amqpUrl } : {}),
+    prometheusUrls: urlList(form.prometheusUrls),
     environment: form.environment,
     readOnly: form.readOnly,
     auth: authOf(form),
     ...(tls ? { tls } : {}),
   };
+}
+
+/** The URLs in a field holding one per line or separated by commas. */
+export function urlList(text: string): string[] {
+  return text.split(/[\s,]+/).filter((u) => u !== '');
 }
 
 function authOf(form: ConnectionForm): ConnectionInput['auth'] {

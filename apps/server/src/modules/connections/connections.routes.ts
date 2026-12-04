@@ -12,6 +12,7 @@ import {
 } from '@rabbit-ui/core/connections/transfer';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { MAX_PROMETHEUS_URLS } from '../../platform/config/config.js';
 import { toProblem } from '../../platform/http/problem.js';
 import { parse } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
@@ -23,6 +24,7 @@ const connectionInput = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
   managementUrl: z.string().trim().min(1, 'Management URL is required').max(2000),
   amqpUrl: z.string().trim().max(2000).optional(),
+  prometheusUrls: z.array(z.string().trim().min(1).max(2000)).max(MAX_PROMETHEUS_URLS).optional(),
   environment: z.enum(['dev', 'test', 'staging', 'prod', 'other']).optional(),
   color: z.string().max(32).optional(),
   readOnly: z.boolean().optional(),

@@ -155,6 +155,19 @@ function EndpointSection({ form, update }: SectionProps) {
           placeholder="amqps://rabbitmq.example.com:5671"
         />
       </Field>
+      <Field
+        label="Prometheus URLs"
+        optional
+        hint="One rabbitmq_prometheus listener per node, usually port 15692. The graph then takes counts and rates from there."
+      >
+        <textarea
+          className="textarea input--mono"
+          rows={2}
+          value={form.prometheusUrls}
+          onChange={(e) => update({ prometheusUrls: e.target.value })}
+          placeholder="http://rabbitmq-0.example.com:15692"
+        />
+      </Field>
     </section>
   );
 }

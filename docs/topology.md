@@ -68,6 +68,49 @@ In the browser one stream per (connection, vhost) is shared by the graph and the
 (`TopologyFeedProvider`). It is open while the topology page is shown or the explorer lists
 something, and closed otherwise.
 
+## Prometheus
+
+Counts and rates normally come from the management API's statistics. Newer RabbitMQ versions
+deprecate that collection, and a broker may switch it off
+(`management_agent.disable_metrics_collector = true`): `/api/queues` then has no message counts,
+consumers or rates. A connection with **Prometheus URLs** (`prometheusUrls`, see
+[configuration.md](configuration.md#connections)) takes them from the `rabbitmq_prometheus`
+plugin instead.
+
+- **One URL per cluster node**, usually port 15692 – the plugin reports the queues of its own
+  node only. Counters of the same object from several nodes are added; for counts, the larger
+  value wins.
+- The feed reads `/metrics/detailed?vhost=…` with the families `queue_coarse_metrics`,
+  `queue_metrics`, `queue_delivery_metrics`, `exchange_metrics` and `queue_exchange_metrics` on
+  every tick (`PrometheusStats`, next to the feed), with the connection's TLS settings and **no
+  credentials**: the plugin has none by default, and the broker's password must not travel to a
+  URL it was not given for. Answers over 64 MB are refused.
+- **Rates are counter increases between two readings**, per second. The first reading has
+  counts only; an object without an earlier reading has rate 0, and a counter that went down
+  (a restarted node, a re-declared queue) counts from 0 again.
+
+| Graph field            | Prometheus metric (`rabbitmq_detailed_…`)                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| Queue messages, ready… | `queue_messages`, `queue_messages_ready`, `queue_messages_unacked`, `queue_consumers`                 |
+| Queue publish in       | sum of `queue_exchange_messages_published_total` over the exchanges routing to it                     |
+| Queue deliver          | `queue_messages_delivered_total` + `_delivered_ack_total` + `queue_get_total` + `queue_get_ack_total` |
+| Queue ack, redeliver   | `queue_messages_acked_total`, `queue_messages_redelivered_total`                                      |
+| Exchange publish in    | `exchange_messages_published_total`                                                                   |
+| Exchange publish out   | sum of `queue_exchange_messages_published_total` of the exchange                                      |
+
+- **The traffic families exist from RabbitMQ 4.0.** Older brokers answer them with nothing, and
+  missing data cannot tell an old broker from an idle one, so the feed reads the node version
+  from `rabbitmq_build_info`. Before 4.0 Prometheus gives counts only; the rates stay those of the
+  management API, if it collects them.
+- **When an endpoint cannot be read** – down, a wrong URL, a timeout – the whole reading is
+  dropped (part of a cluster's traffic would look like all of it) and the graph shows the
+  management stats meanwhile. The source indicator says so and why; the next good reading starts
+  the rates over.
+- The `source` event tells the browser where counts (`stats`) and rates (`rates`) come from and
+  why Prometheus failed (`statsProblem`); the graph shows rates when either source has them.
+- Prometheus feeds the live graph only. The one-shot `GET …/topology`, the Overview page and the
+  queue details still read the management API.
+
 ## Layout
 
 ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.ts`):
@@ -144,6 +187,7 @@ rail two buttons open the rail on either list.
 | --------------------------- | ------------------------------------------------------------------ |
 | Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/`       |
 | Pollers, events, SSE        | `apps/server/src/modules/topology/`                                |
+| Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`     |
 | Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                |
 | Nodes, edges, layout worker | `…/topology/canvas/`                                               |
 | Side panel                  | `…/topology/details/`                                              |

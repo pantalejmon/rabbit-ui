@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.16.0 – 2026-12-04
+
+- Prometheus as a stats source (#57): a connection's `prometheusUrls` (one `rabbitmq_prometheus`
+  listener per node; `RABBIT_UI_PROMETHEUS_URLS` for the quick-start connection, a field in the
+  connection form) feed the live graph's counts and rates – for brokers that do not collect
+  management statistics. Rates need RabbitMQ 4.0; on 3.13 Prometheus gives counts only. The
+  source indicator says where stats come from and why Prometheus failed when it does.
+- Graph: a queue whose broker reports no counts shows "–" instead of "0 msgs, 0 consumers".
+
 ## 0.15.1 – 2026-12-04
 
 - Integration tests: wait long enough for a retrying shovel's status on RabbitMQ 4.0, which
