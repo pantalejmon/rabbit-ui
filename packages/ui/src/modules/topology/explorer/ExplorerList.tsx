@@ -8,36 +8,14 @@ import { ExplorerRowContent } from './ExplorerRowView';
 const EXPLORER_ROW_PX = 28;
 /** Rows drawn above and below the visible ones, so fast scrolling shows no gaps. */
 const OVERSCAN_ROWS = 10;
-/** Rows kept above a row the list jumps to. */
-const JUMP_CONTEXT_ROWS = 1;
 
-function levelOf(row: ExplorerRow): number {
-  switch (row.type) {
-    case 'section':
-      return 1;
-    case 'item':
-      return 2;
-    default:
-      return 3;
-  }
-}
+const levelOf = (row: ExplorerRow) => (row.type === 'section' ? 1 : 2);
 
 /** The action a click on a row stands for – the same as Enter. */
-function clickAction(row: ExplorerRow): ExplorerAction | undefined {
-  switch (row.type) {
-    case 'section':
-      return { type: 'toggle-section', section: row.section };
-    case 'item':
-      return { type: row.expanded ? 'collapse' : 'expand', nodeId: row.node.id };
-    case 'details':
-      return { type: 'show-on-graph', nodeId: row.node.id };
-    case 'neighbour':
-      return row.node && row.node.kind !== 'remote'
-        ? { type: 'open-neighbour', nodeId: row.node.id }
-        : undefined;
-    default:
-      return undefined;
-  }
+function clickAction(row: ExplorerRow): ExplorerAction {
+  return row.type === 'section'
+    ? { type: 'toggle-section', section: row.section }
+    : { type: 'open', node: row.node };
 }
 
 /** Keeps the list's scroll offset and height, to know which rows are in view. */
@@ -86,9 +64,6 @@ export function ExplorerList({
     const bottom = el.scrollTop + el.clientHeight;
     if (top < el.scrollTop) {
       el.scrollTop = top;
-    } else if (top + EXPLORER_ROW_PX > bottom + EXPLORER_ROW_PX) {
-      // a jump (an opened neighbour): show the row near the top, with room for what it expands into
-      el.scrollTop = top - JUMP_CONTEXT_ROWS * EXPLORER_ROW_PX;
     } else if (top + EXPLORER_ROW_PX > bottom) {
       el.scrollTop = top + EXPLORER_ROW_PX - el.clientHeight;
     }
@@ -128,19 +103,15 @@ export function ExplorerList({
       <div className="explorer__canvas" style={{ height: rows.length * EXPLORER_ROW_PX }}>
         {rows.slice(first, last).map((row, i) => {
           const index = first + i;
-          const action = clickAction(row);
-          const expandable = row.type === 'section' || row.type === 'item';
           return (
             <div
               key={row.key}
               id={`${idPrefix}-${index}`}
               role="treeitem"
               aria-level={levelOf(row)}
-              aria-expanded={
-                expandable ? (row.type === 'section' ? row.open : row.expanded) : undefined
-              }
+              aria-expanded={row.type === 'section' ? row.open : undefined}
               aria-selected={index === activeIndex}
-              className={`explorer__row explorer__row--${row.type}${action ? ' explorer__row--action' : ''}`}
+              className={`explorer__row explorer__row--${row.type} explorer__row--action`}
               style={
                 {
                   top: index * EXPLORER_ROW_PX,
@@ -149,9 +120,7 @@ export function ExplorerList({
               }
               onClick={() => {
                 onActivate(row.key);
-                if (action) {
-                  onAction(action);
-                }
+                onAction(clickAction(row));
               }}
             >
               <ExplorerRowContent row={row} store={store} />

@@ -66,6 +66,11 @@ export interface ViewFilter {
   edgeKinds?: readonly EdgeKind[];
   /** Case-insensitive substring or `/regex/`. Matching nodes plus their direct neighbours are shown. */
   search?: string;
+  /**
+   * Node ids shown whatever the other filters say – the object the user asked to see, e.g. an
+   * `amq.*` exchange opened from the palette. The default exchange keeps its implicit bindings.
+   */
+  keep?: readonly string[];
 }
 
 export function compileSearch(search: string | undefined): ((s: string) => boolean) | undefined {
@@ -92,10 +97,16 @@ export function applyViewFilter(t: Topology, f: ViewFilter): Topology {
   const hideBuiltins = f.hideUnusedBuiltins ?? true;
   const kinds = f.edgeKinds ? new Set(f.edgeKinds) : undefined;
 
-  let edges = t.edges.filter((e) => (!kinds || kinds.has(e.kind)) && !(hideDefault && e.implicit));
+  const keep = new Set(f.keep);
+  let edges = t.edges.filter(
+    (e) => (!kinds || kinds.has(e.kind)) && !(hideDefault && e.implicit && !keep.has(e.source)),
+  );
   const used = new Set(edges.flatMap((e) => [e.source, e.target]));
 
   let view = filterNodes({ ...t, edges }, (n) => {
+    if (keep.has(n.id)) {
+      return true;
+    }
     if (n.kind === 'exchange' && n.name === '' && hideDefault && !used.has(n.id)) {
       return false;
     }

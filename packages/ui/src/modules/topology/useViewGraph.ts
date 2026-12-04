@@ -40,6 +40,8 @@ export function useViewGraph({
       ...filters,
       edgeKinds: EDGE_KINDS.filter((k) => !filters.hiddenEdgeKinds.includes(k)),
       search,
+      // an object opened from the palette or the explorer is shown even when a filter hides it
+      keep: focus ? [focus.nodeId] : [],
     });
     if (focus && view.nodes.some((n) => n.id === focus.nodeId)) {
       const keep = neighborhood(view, [focus.nodeId], focus.depth, focus.direction);

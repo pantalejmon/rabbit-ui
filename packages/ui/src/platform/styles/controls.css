@@ -304,6 +304,17 @@ select.input {
   white-space: nowrap;
 }
 
+.segmented--compact {
+  flex-shrink: 0;
+}
+
+.segmented--compact button {
+  height: 22px;
+  min-width: 24px;
+  justify-content: center;
+  padding: 0 var(--space-2);
+}
+
 .segmented button:hover:not(:disabled) {
   color: var(--text-1);
 }

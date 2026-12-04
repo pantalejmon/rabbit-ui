@@ -17,6 +17,14 @@ you can jump to or do from where you are:
 | Shovels       | every shovel of the connection, with its vhost and state      | the shovel list with that shovel's editor open |
 | Actions       | switch the theme, collapse or expand the navigation           | done in place                                  |
 
+**Opening a queue or exchange** shows the topology focused on it – its details open and the graph
+reduced to the hops around it – even when a view filter hides it (`amq.*`, the default exchange,
+exclusive or auto-delete queues). How many hops is picked next to the search field (1, 2 or 3,
+2 by default); the choice is remembered in the browser and shared with the explorer in the
+navigation rail. Links carry `?focus=queue:<name>` or `exchange:<name>`, not the node id: wouter
+decodes the query string once more before parsing it, which broke ids with encoded parts – every
+object of the `/` vhost.
+
 Queues and exchanges need a vhost, so they are listed only on pages that have one. They and the
 shovels are loaded when the palette opens (and cached like the rest of the app's data), so the
 footer says _Loading objects…_ for a moment on a large broker, and says so when a list could not be
