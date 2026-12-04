@@ -14,10 +14,13 @@ import type { GraphEdge } from './canvas/edges';
 import { FindingsPanel } from './canvas/FindingsPanel';
 import { TopologyCanvas } from './canvas/TopologyCanvas';
 import { DetailsPanel } from './details/DetailsPanel';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { CreateObject, type CreateKind } from './editing/CreateObject';
 import { ExportMenu } from './export/ExportMenu';
 import { BindingDrawer, type EditedBinding } from './editing/BindingDrawer';
+import { EditExchangeDrawer } from './editing/EditExchangeDrawer';
+import { EditQueueDrawer } from './editing/EditQueueDrawer';
 import { useClientLayer } from './live/useClientLayer';
 import type { TopologyStream } from './live/useTopologyStream';
 import { runSimulation, type SimulationInput } from './simulator/simulation';
@@ -62,6 +65,10 @@ export function TopologyView({
   const [simulation, setSimulation] = useState<SimulationInput>(EMPTY_SIMULATION);
   const [editMode, setEditMode] = useState(false);
   const [creating, setCreating] = useState<CreateKind | null>(null);
+  const [editingNode, setEditingNode] = useState<{
+    node: TopologyNode;
+    managedBy: ManagedObject | undefined;
+  } | null>(null);
   const [binding, setBinding] = useState<{
     source: TopologyNode;
     target: TopologyNode;
@@ -279,6 +286,7 @@ export function TopologyView({
               onSimulate={openSimulator}
               onClose={closePanel}
               onEditBinding={(source, target, existing) => setBinding({ source, target, existing })}
+              onEditNode={(node, managedBy) => setEditingNode({ node, managedBy })}
             />
           )}
           {panel === 'simulator' && view && (
@@ -303,6 +311,28 @@ export function TopologyView({
                 setCreating(null);
                 revealWhenDrawn(id);
               }}
+            />
+          )}
+          {editingNode?.node.kind === 'queue' && topology && (
+            <EditQueueDrawer
+              connId={connId}
+              node={editingNode.node}
+              topology={topology}
+              store={store}
+              environment={access.write('queue.delete').environment}
+              managedBy={editingNode.managedBy}
+              onClose={() => setEditingNode(null)}
+            />
+          )}
+          {editingNode?.node.kind === 'exchange' && topology && (
+            <EditExchangeDrawer
+              connId={connId}
+              node={editingNode.node}
+              topology={topology}
+              exchangeTypes={caps.data?.exchangeTypes ?? []}
+              environment={access.write('exchange.delete').environment}
+              managedBy={editingNode.managedBy}
+              onClose={() => setEditingNode(null)}
             />
           )}
           {binding && (

@@ -176,7 +176,9 @@ Sessions live in memory ([configuration.md](configuration.md#sessions)): a reque
 another replica is signed out. With `replicaCount` above 1, set `service.sessionAffinity:
 ClientIP` or cookie affinity on the ingress controller (for ingress-nginx:
 `nginx.ingress.kubernetes.io/affinity: cookie`). Each replica keeps its own audit page; the audit
-lines on stdout and in the file are complete.
+lines on stdout and in the file are complete. Queue and exchange edits also run on one replica, which
+reports their progress ([editing.md](editing.md#editing-queues-and-exchanges)) – the same affinity
+covers them.
 
 ## Security defaults
 

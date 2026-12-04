@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.29.0 – 2026-12-04
+
+- Queues and exchanges can be edited (_Edit queue_ / _Edit exchange_ in the side panel): type,
+  durability, arguments and name. RabbitMQ cannot change them in place, so rabbit-ui declares
+  the object again and carries over its bindings and – for a queue, through a temporary queue –
+  its messages, over AMQP or by a shovel. The drawer lists the steps and what cannot be carried
+  over, then shows their progress. Queues with consumers are refused: their unacknowledged
+  messages would be lost (docs/editing.md).
+
 ## 0.28.1 – 2026-12-04
 
 - Pages use up to 1920 px instead of 1360 px, so a Full HD screen is no longer half margins. The
