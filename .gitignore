@@ -9,3 +9,4 @@ rabbit-ui.config.yaml
 !dev/rabbit-ui.config.yaml
 .data/
 .DS_Store
+apps/desktop/release/

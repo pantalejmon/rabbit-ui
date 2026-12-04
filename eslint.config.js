@@ -11,7 +11,7 @@ const CORE_ROOT_IMPORT = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**'] },
+  { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', 'apps/desktop/release/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -47,7 +47,7 @@ export default tseslint.config(
     files: [
       'packages/core/**/*.ts',
       'apps/server/**/*.ts',
-      'apps/desktop/**/*.ts',
+      'apps/desktop/**/*.{ts,mjs}',
       'dev/**/*.{js,mjs}',
       '*.js',
     ],

@@ -45,7 +45,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       # no display on the runner: Xvfb stands in for one
-      - run: xvfb-run -a pnpm --filter @rabbit-ui/desktop test:e2e
+      - name: End-to-end, from the checkout
+        run: xvfb-run -a pnpm --filter @rabbit-ui/desktop test:e2e
+      - name: Package for Linux (unpacked)
+        run: pnpm --filter @rabbit-ui/desktop package --linux dir
+      - name: End-to-end, the packaged app
+        run: xvfb-run -a pnpm --filter @rabbit-ui/desktop test:e2e
+        env:
+          RABBIT_UI_DESKTOP_EXECUTABLE: ${{ github.workspace }}/apps/desktop/release/linux-unpacked/rabbit-ui
 
   integration:
     name: Integration · RabbitMQ ${{ matrix.rabbitmq }}

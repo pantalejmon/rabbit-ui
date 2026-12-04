@@ -1,0 +1,9 @@
+<!-- App icon: the product mark of packages/ui/src/platform/ui/Logo.tsx with the margin desktop
+     icons expect. Rendered to icon.png (1024 px) by scripts/render-icon.mjs. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-1.05 -1.05 26.1 26.1">
+  <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#c64f0b"/>
+  <path d="M8.5 9h3.5v6h3M12 9h3" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+  <rect x="5" y="7.25" width="3.5" height="3.5" rx="0.8" fill="#fff"/>
+  <rect x="15.5" y="7.25" width="3.5" height="3.5" rx="0.8" fill="none" stroke="#fff" stroke-width="1.1"/>
+  <rect x="15.5" y="13.25" width="3.5" height="3.5" rx="0.8" fill="none" stroke="#fff" stroke-width="1.1"/>
+</svg>

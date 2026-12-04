@@ -1,0 +1,115 @@
+name: Desktop release
+
+# Installers of the desktop app (docs/desktop.md#installers) for macOS, Windows and Linux. A
+# `v*` tag attaches them to a GitHub release, which is also where the app looks for updates.
+# Pull requests that change the packaging build them without publishing.
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths:
+      - apps/desktop/electron-builder.yml
+      - apps/desktop/build/**
+      - apps/desktop/scripts/**
+      - apps/desktop/package.json
+      - .github/workflows/desktop-release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Installers · ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            runner: macos-latest
+            platform: --mac
+          - name: Windows
+            runner: windows-latest
+            platform: --win
+          - name: Linux
+            runner: ubuntu-latest
+            platform: --linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The tag is the app's version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "${GITHUB_REF_NAME#v}" = "$(jq -r .version apps/server/package.json)"
+      - run: pnpm build
+      - name: Build installers
+        run: pnpm --filter @rabbit-ui/desktop package ${{ matrix.platform }}
+        env:
+          # Signing happens when these secrets exist; without them the installers are unsigned
+          # (docs/desktop.md#signing). Pull requests from forks never see them.
+          CSC_LINK: ${{ matrix.name == 'macOS' && secrets.MACOS_CERTIFICATE || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.name == 'macOS' && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
+          APPLE_ID: ${{ matrix.name == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ matrix.name == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ matrix.name == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+          WIN_CSC_LINK: ${{ matrix.name == 'Windows' && secrets.WINDOWS_CERTIFICATE || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ matrix.name == 'Windows' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
+          # no certificate: do not look for one in the runner's keychain either
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.name == 'macOS' && secrets.MACOS_CERTIFICATE != '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+            apps/desktop/release/*.blockmap
+            apps/desktop/release/latest*.yml
+
+  publish:
+    name: GitHub release
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: installers
+      - name: Release notes from the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # the section of this version: from its heading to the next one
+          awk -v v="$version" '/^## / { inside = index($0, "## " v " ") == 1; next } inside' \
+            CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: Create the release, or add the installers to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=$([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease || true)
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" installers/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" installers/* --title "rabbit-ui ${GITHUB_REF_NAME#v}" \
+              --notes-file notes.md --verify-tag $prerelease
+          fi

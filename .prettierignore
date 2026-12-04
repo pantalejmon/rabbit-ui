@@ -4,3 +4,4 @@ pnpm-lock.yaml
 dev/rabbitmq/definitions.*.json
 # Go templates, not YAML
 charts/*/templates
+apps/desktop/release
