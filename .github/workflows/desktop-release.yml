@@ -66,6 +66,9 @@ jobs:
           WIN_CSC_KEY_PASSWORD: ${{ matrix.name == 'Windows' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
           # no certificate: do not look for one in the runner's keychain either
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ matrix.name == 'macOS' && secrets.MACOS_CERTIFICATE != '' }}
+          # electron-builder skips signing in pull requests altogether, which hid a failure that only
+          # a tag build met. Take the release's path here too; forks never see the secrets.
+          CSC_FOR_PULL_REQUEST: true
       - uses: actions/upload-artifact@v4
         with:
           name: installers-${{ matrix.name }}
