@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.30.0 – 2026-12-04
+
+- Message flow on the graph: edges that carry messages show them as dots moving at the rate
+  they come – one dot per message up to about 8 a second, a steady stream above, faster as the
+  rate grows; hovering an edge shows the rate (docs/topology.md#message-flow).
+
 ## 0.29.0 – 2026-12-04
 
 - Queues and exchanges can be edited (_Edit queue_ / _Edit exchange_ in the side panel): type,

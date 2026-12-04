@@ -105,6 +105,23 @@ In the browser one stream per (connection, vhost) is shared by the graph and the
 (`TopologyFeedProvider`). It is open while the topology page is shown or the explorer lists
 something, and closed otherwise.
 
+### Message flow
+
+Edges that carry messages show them as dots moving towards the target (`canvas/flow.ts`,
+`FlowDots`), when the broker reports rates (message rates enabled, or a Prometheus source):
+
+- **How often** – a dot arrives as often as messages do, up to about 8 a second: at 0.2/s one
+  every 5 s, at 2/s two a second. Above that the dots form a steady stream (at most 16 on an
+  edge, never closer than 0.12 s) and one stands for several messages.
+- **How fast** – a dot takes 2.2 s at 1 message/s, 0.7 s less per tenfold rate, between 0.8 and
+  3 s. Rates are rounded to quarter decades, so the stats arriving every few seconds do not make
+  the dots jump. Hovering an edge shows the rate.
+- **Which rate** – brokers count per exchange and per queue, not per binding, so a binding gets at
+  most what its exchange routes out and its destination takes in (`min` of the two). A running
+  shovel moves what it takes from its queue; client edges use the publish and deliver rates.
+  Dead-letter and alternate-exchange edges have no rate.
+- With reduced motion (system setting) the edge gets a still dotted line instead.
+
 ## Prometheus
 
 Counts and rates normally come from the management API's statistics. Newer RabbitMQ versions
