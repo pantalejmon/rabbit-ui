@@ -59,7 +59,8 @@ async function publish(count: number) {
 }
 
 beforeAll(async () => {
-  await admin.createQueue(VHOST, QUEUE, { durable: false });
+  // durable: newer 4.x refuses transient non-exclusive queues (transient_nonexcl_queues)
+  await admin.createQueue(VHOST, QUEUE, { durable: true });
   await admin.purgeQueue(VHOST, QUEUE);
 });
 afterAll(() => admin.deleteQueue(VHOST, QUEUE));
