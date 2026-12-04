@@ -95,6 +95,46 @@ connections:
     }
   });
 
+  it('reads a Prometheus server with its token from a file', () => {
+    const { dir } = tmpFile('prom-token', 'pr0m\n');
+    const { file } = tmpFile(
+      'c.yaml',
+      `
+connections:
+  - name: Prod
+    managementUrl: https://mq.example.com
+    prometheusServer:
+      url: https://prometheus.example.com
+      selector: 'rabbitmq_cluster="prod"'
+      tokenFile: ${join(dir, 'prom-token')}
+`,
+    );
+    expect(loadConfig({ configPath: file, env: {} }).connections[0]?.prometheusServer).toEqual({
+      url: 'https://prometheus.example.com',
+      selector: 'rabbitmq_cluster="prod"',
+      tokenFile: join(dir, 'prom-token'),
+      token: 'pr0m',
+    });
+  });
+
+  it('refuses a Prometheus server that cannot be used as configured', () => {
+    const config = (server: string, extra = '') => {
+      const { file } = tmpFile(
+        'c.yaml',
+        `connections:\n  - name: x\n    managementUrl: http://mq\n${extra}    prometheusServer: ${server}\n`,
+      );
+      return () => loadConfig({ configPath: file, env: {} });
+    };
+    expect(config("{ url: 'http://p:9090', selector: 'job=\"a\"}) or vector(1' }")).toThrow(
+      /label matchers without braces/,
+    );
+    expect(config("{ url: 'http://u:p@p:9090' }")).toThrow(/without credentials/);
+    expect(config("{ url: 'http://p:9090', username: u, token: t }")).toThrow(/either username/);
+    expect(config("{ url: 'http://p:9090' }", '    prometheusUrls: [http://mq:15692]\n')).toThrow(
+      /not both/,
+    );
+  });
+
   it('reports schema errors with paths', () => {
     const { file } = tmpFile('c.yaml', 'connections:\n  - name: x\n    environment: moon\n');
     expect(() => loadConfig({ configPath: file, env: {} })).toThrow(

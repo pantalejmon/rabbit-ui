@@ -136,7 +136,7 @@ export class ManagementClient {
       // Some endpoints (e.g. queue purge) answer 406 to a strict JSON Accept header.
       accept: 'application/json, */*;q=0.1',
       ...this.headers,
-      ...this.authHeader(),
+      ...authHeaders(this.auth),
     };
     let body: string | undefined;
     if (options.body !== undefined) {
@@ -191,19 +191,6 @@ export class ManagementClient {
       });
     }
     return json as T;
-  }
-
-  private authHeader(): Record<string, string> {
-    switch (this.auth.type) {
-      case 'basic':
-        return {
-          authorization: 'Basic ' + base64(`${this.auth.username}:${this.auth.password}`),
-        };
-      case 'bearer':
-        return { authorization: `Bearer ${this.auth.token}` };
-      case 'none':
-        return {};
-    }
   }
 
   private get<T>(path: string, query?: RequestOptions['query'], signal?: AbortSignal) {
@@ -522,6 +509,18 @@ function tryParseJson(text: string): unknown {
     return JSON.parse(text);
   } catch {
     return undefined;
+  }
+}
+
+/** The `authorization` header for `auth` – shared with the Prometheus server client. */
+export function authHeaders(auth: ManagementAuth): Record<string, string> {
+  switch (auth.type) {
+    case 'basic':
+      return { authorization: 'Basic ' + base64(`${auth.username}:${auth.password}`) };
+    case 'bearer':
+      return { authorization: `Bearer ${auth.token}` };
+    case 'none':
+      return {};
   }
 }
 

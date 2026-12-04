@@ -1,8 +1,9 @@
 import type { FetchLike } from '../management/client.js';
 import { findErrorCode } from '../management/errors.js';
 import { DETAILED_FAMILIES } from './broker-metrics.js';
+import { PrometheusError } from './prometheus-error.js';
+import { BYTES_PER_MB, readLimited } from './read-limited.js';
 
-const BYTES_PER_MB = 1024 * 1024;
 /** Bigger answers are refused: about 100 000 queues' worth of the families requested. */
 const MAX_RESPONSE_BYTES = 64 * BYTES_PER_MB;
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -16,33 +17,6 @@ export interface PrometheusClientOptions {
   timeoutMs?: number;
   /** Custom TLS agent, tests. Defaults to global fetch. */
   fetch?: FetchLike;
-}
-
-/** The endpoint could not be read; `message` says why, for the person who configured it. */
-export class PrometheusError extends Error {
-  override readonly name = 'PrometheusError';
-}
-
-async function readLimited(res: Response, limit: number): Promise<string> {
-  const reader = res.body?.getReader();
-  if (!reader) {
-    return '';
-  }
-  const decoder = new TextDecoder();
-  let text = '';
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      return text + decoder.decode();
-    }
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw new PrometheusError(`The metrics are larger than ${limit / BYTES_PER_MB} MB`);
-    }
-    text += decoder.decode(value, { stream: true });
-  }
 }
 
 /**

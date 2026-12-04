@@ -23,6 +23,12 @@ connections:
     password: viewer
     environment: staging
     readOnly: true
+    # stats from the Prometheus server in dev/docker-compose.yml (docs/topology.md#prometheus-server)
+    prometheusServer:
+      url: http://localhost:9090
+      selector: 'rabbitmq_cluster="rabbit-a"'
+      username: rabbit-ui
+      password: rabbit-ui
 
   - id: local-b
     name: Local B (archive)

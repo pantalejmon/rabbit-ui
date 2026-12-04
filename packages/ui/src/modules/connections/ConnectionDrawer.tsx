@@ -17,6 +17,7 @@ import {
   type ConnectionForm,
 } from './connection-form';
 import { ConnectionTestResult } from './ConnectionTestResult';
+import { StatsSection } from './StatsSection';
 
 const AUTH_TYPES: readonly AuthType[] = ['basic', 'bearer', 'none'];
 
@@ -82,6 +83,7 @@ export function ConnectionDrawer({
         <IdentitySection form={form} update={update} />
         <EndpointSection form={form} update={update} />
         <AuthSection form={form} update={update} editing={!!existing} />
+        <StatsSection form={form} update={update} editing={!!existing} />
         <SafetySection form={form} update={update} />
         <button type="submit" hidden />
       </form>
@@ -153,19 +155,6 @@ function EndpointSection({ form, update }: SectionProps) {
           value={form.amqpUrl}
           onChange={(e) => update({ amqpUrl: e.target.value })}
           placeholder="amqps://rabbitmq.example.com:5671"
-        />
-      </Field>
-      <Field
-        label="Prometheus URLs"
-        optional
-        hint="One rabbitmq_prometheus listener per node, usually port 15692. The graph then takes counts and rates from there."
-      >
-        <textarea
-          className="textarea input--mono"
-          rows={2}
-          value={form.prometheusUrls}
-          onChange={(e) => update({ prometheusUrls: e.target.value })}
-          placeholder="http://rabbitmq-0.example.com:15692"
         />
       </Field>
     </section>

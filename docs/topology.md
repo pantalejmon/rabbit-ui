@@ -148,6 +148,44 @@ plugin instead.
 - Prometheus feeds the live graph only. The one-shot `GET …/topology`, the Overview page and the
   queue details still read the management API.
 
+## Prometheus server
+
+Many installations already scrape `rabbitmq_prometheus` into a Prometheus server, and some do not
+let anything else reach the broker nodes. A connection with a **Prometheus server**
+(`prometheusServer`, see [configuration.md](configuration.md#connections)) reads the same metrics
+from there with PromQL (`PromqlStats`, next to the feed) – instead of the nodes' endpoints; a
+connection has one or the other.
+
+- **Which series.** The `selector` – label matchers without braces, e.g.
+  `rabbitmq_cluster="prod-eu"` or `job="rabbitmq-prod"` – picks the cluster; every query adds it
+  and `vhost="…"`. It must match the queue and exchange series _and_ `rabbitmq_build_info`, so
+  use a label every target of the cluster has (one set in the scrape config or by relabelling).
+  `rabbitmq_cluster` on `rabbitmq_identity_info` alone is not enough. Anything but label matchers
+  is refused, so nothing else gets into a query. Empty: every RabbitMQ series on the server.
+- **Both name styles.** A server may have scraped `/metrics/detailed` (`rabbitmq_detailed_…`) or
+  `/metrics/per-object` (`rabbitmq_…`, also `/metrics` with per-object metrics on). Both are asked
+  for; when the server has both, the detailed ones are used and the others ignored, so nothing is
+  counted twice.
+- **Three queries per tick**, POSTed to `/api/v1/query`: counts (`max by (__name__, queue)`), the
+  RabbitMQ versions (`count by (rabbitmq_version) (rabbitmq_build_info{…})`) and every rate in
+  one query – `sum by (queue)` or `by (exchange)` of `rate(…[1m])`, one term per counter (two
+  counters of one queue would collide once `rate()` drops their names), labelled
+  `rabbit_ui_rate` and added up here. The graph fields are those of the table above.
+- **Rates from the first reading**: `rate()` looks at the last minute, so there is no waiting for
+  a second tick. It needs two scrapes within that minute – a scrape interval of 30 s or less – and
+  it does not count what an object received before its first scrape.
+- **Traffic needs RabbitMQ 4.0 on every node**, read from `rabbitmq_build_info` as with the nodes'
+  endpoints. No `rabbitmq_build_info` under the selector means counts only.
+- **Credentials** are the server's own – none, username and password, or a bearer token, with
+  `passwordFile` / `tokenFile` like the connection's. The broker's credentials and TLS settings are
+  never sent there: the server is another service. Its certificate is checked against the system's
+  trusted CAs (add a private CA with `NODE_EXTRA_CA_CERTS`). An edit that leaves the password or
+  token empty keeps the saved one – unless the server's address changed: then it must be entered
+  again, so a saved secret never goes to a new host.
+- **When a query fails** – unreachable, 401, a query the server refuses – the graph shows the
+  management stats and the source indicator says why, as for the nodes' endpoints. Thanos, Mimir
+  and VictoriaMetrics answer the same API.
+
 ## Layout
 
 ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.ts`):
@@ -246,6 +284,7 @@ rail two buttons open the rail on either list.
 | Clients layer               | `…/topology/clients.ts`, `apps/server/…/topology/client-source.ts`     |
 | Pollers, events, SSE        | `apps/server/src/modules/topology/`                                    |
 | Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`         |
+| Prometheus server (PromQL)  | `…/metrics/promql-*.ts`, `…/topology/promql-stats.ts`                  |
 | Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                    |
 | Nodes, edges, layout worker | `…/topology/canvas/`                                                   |
 | Side panel                  | `…/topology/details/`                                                  |

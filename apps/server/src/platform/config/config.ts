@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import { isLabelSelector } from '@rabbit-ui/core/metrics/promql-stats';
 import { OPEN_ACCESS, ROLES, type AccessPolicy } from '@rabbit-ui/core/platform/access';
 import { parsePasswordHash } from '../auth/password-hash.js';
 import {
@@ -32,6 +33,37 @@ export const prometheusUrlsSchema = z
   )
   .max(MAX_PROMETHEUS_URLS);
 
+/** Longest label selector accepted – a few matchers, not a query. */
+export const MAX_SELECTOR_LENGTH = 1000;
+
+/** docs/topology.md#prometheus-server: stats from a Prometheus server that scrapes the cluster. */
+export const prometheusServerSchema = z
+  .object({
+    url: z
+      .string()
+      .refine(isPlainHttpUrl, 'must be an http:// or https:// URL without credentials'),
+    /** Label matchers picking this cluster's series, e.g. `rabbitmq_cluster="prod-eu"`. */
+    selector: z
+      .string()
+      .max(MAX_SELECTOR_LENGTH)
+      .refine(
+        isLabelSelector,
+        'must be label matchers without braces, e.g. job="rabbitmq", cluster="prod"',
+      )
+      .default(''),
+    username: z.string().optional(),
+    password: z.string().optional(),
+    passwordFile: z.string().optional(),
+    token: z.string().optional(),
+    tokenFile: z.string().optional(),
+  })
+  .strict()
+  .refine((p) => !(p.username !== undefined && (p.token ?? p.tokenFile) !== undefined), {
+    message: 'use either username and password or a token',
+  });
+
+export type PrometheusServerConfig = z.infer<typeof prometheusServerSchema>;
+
 const tlsSchema = z
   .object({
     caFile: z.string().optional(),
@@ -51,6 +83,7 @@ export const connectionConfigSchema = z
     managementUrl: z.string().min(1),
     amqpUrl: z.string().optional(),
     prometheusUrls: prometheusUrlsSchema.optional(),
+    prometheusServer: prometheusServerSchema.optional(),
     username: z.string().optional(),
     password: z.string().optional(),
     passwordFile: z.string().optional(),
@@ -65,7 +98,10 @@ export const connectionConfigSchema = z
     timeoutMs: z.number().int().positive().optional(),
     tls: tlsSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((c) => !(c.prometheusUrls?.length && c.prometheusServer), {
+    message: 'take stats from either prometheusUrls or prometheusServer, not both',
+  });
 
 export type ConnectionConfig = z.infer<typeof connectionConfigSchema> & { id: string };
 
@@ -312,6 +348,12 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
       id,
       password: c.password ?? readSecret(c.passwordFile, baseDir),
       token: c.token ?? readSecret(c.tokenFile, baseDir),
+      prometheusServer: c.prometheusServer && {
+        ...c.prometheusServer,
+        password:
+          c.prometheusServer.password ?? readSecret(c.prometheusServer.passwordFile, baseDir),
+        token: c.prometheusServer.token ?? readSecret(c.prometheusServer.tokenFile, baseDir),
+      },
       tls: c.tls && {
         ...c.tls,
         caFile: c.tls.caFile && resolve(baseDir, c.tls.caFile),

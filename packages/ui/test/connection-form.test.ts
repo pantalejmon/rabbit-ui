@@ -40,7 +40,54 @@ describe('connection form', () => {
   });
 
   it('sends an empty list when the field is cleared, so the server drops the URLs', () => {
-    const form = { ...connectionForm(undefined), prometheusUrls: '' };
+    const form = {
+      ...connectionForm(undefined),
+      statsSource: 'nodes' as const,
+      prometheusUrls: '',
+    };
     expect(connectionInput(form, undefined).prometheusUrls).toEqual([]);
   });
+
+  it('opens on the stats source the connection has', () => {
+    expect(connectionForm(undefined).statsSource).toBe('management');
+    expect(connectionForm(SCRAPED).statsSource).toBe('server');
+  });
+
+  it('sends the Prometheus server without a secret unless one was typed', () => {
+    const form = connectionForm(SCRAPED);
+    expect(form).toMatchObject({ prometheusAuthType: 'basic', prometheusUsername: 'reader' });
+    expect(connectionInput(form, 'scraped')).toMatchObject({
+      prometheusUrls: [],
+      prometheusServer: {
+        url: 'http://prom:9090',
+        selector: 'cluster="prod"',
+        auth: { type: 'basic', username: 'reader' },
+      },
+    });
+    expect(
+      connectionInput({ ...form, prometheusSecret: 'new' }, 'scraped').prometheusServer?.auth,
+    ).toEqual({ type: 'basic', username: 'reader', password: 'new' });
+  });
+
+  it('drops every Prometheus setting when the management API is chosen', () => {
+    const form = { ...connectionForm(SCRAPED), statsSource: 'management' as const };
+    const input = connectionInput(form, 'scraped');
+    expect(input.prometheusUrls).toEqual([]);
+    expect(input.prometheusServer).toBeUndefined();
+  });
 });
+
+const SCRAPED = {
+  id: 'scraped',
+  name: 'Scraped',
+  managementUrl: 'http://mq:15672',
+  prometheusServer: {
+    url: 'http://prom:9090',
+    selector: 'cluster="prod"',
+    auth: { type: 'basic', username: 'reader' },
+  },
+  environment: 'prod',
+  readOnly: false,
+  source: 'user',
+  auth: { type: 'none' },
+} satisfies ConnectionSummary;

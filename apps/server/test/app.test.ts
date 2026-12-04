@@ -215,6 +215,64 @@ describe('server', () => {
     expect(withPassword.statusCode).toBe(400);
   });
 
+  it('keeps the Prometheus server password out of responses and exports', async () => {
+    const a = await app({ RABBIT_UI_DATA_DIR: mkdtempSync(join(tmpdir(), 'rabbit-ui-data-')) });
+    const server = {
+      url: 'http://prometheus:9090',
+      selector: 'rabbitmq_cluster="prod"',
+      auth: { type: 'basic', username: 'reader', password: 'prom-secret' },
+    };
+    const payload = { name: 'Scraped', managementUrl: brokerUrl, auth: { type: 'none' } };
+    const created = await a.inject({
+      method: 'POST',
+      url: '/api/connections',
+      payload: { ...payload, prometheusServer: server },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({
+      prometheusServer: { ...server, auth: { type: 'basic', username: 'reader' } },
+    });
+    expect(created.body).not.toContain('prom-secret');
+    const exported = await a.inject('/api/connections/export');
+    expect(exported.body).toContain('rabbitmq_cluster');
+    expect(exported.body).not.toContain('prom-secret');
+  });
+
+  it('keeps the saved Prometheus password only for the same server', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'rabbit-ui-data-'));
+    const a = await app({ RABBIT_UI_DATA_DIR: dataDir });
+    const auth = { type: 'basic', username: 'reader' };
+    const connection = (url: string, password?: string) => ({
+      name: 'Scraped',
+      managementUrl: brokerUrl,
+      auth: { type: 'none' },
+      prometheusServer: { url, auth: { ...auth, ...(password && { password }) } },
+    });
+    await a.inject({
+      method: 'POST',
+      url: '/api/connections',
+      payload: connection('http://prometheus:9090', 'prom-secret'),
+    });
+    const samePlace = await a.inject({
+      method: 'PUT',
+      url: '/api/connections/scraped',
+      payload: connection('http://prometheus:9090/prefix'),
+    });
+    expect(samePlace.statusCode).toBe(200);
+    const saved = readFileSync(join(dataDir, 'connections.json'), 'utf8');
+    expect(saved).toContain('prom-secret');
+
+    const elsewhere = await a.inject({
+      method: 'PUT',
+      url: '/api/connections/scraped',
+      payload: connection('http://attacker.example:9090'),
+    });
+    expect(elsewhere.statusCode).toBe(400);
+    expect(elsewhere.json<{ message: string }>().message).toMatch(
+      /enter its password or token again/,
+    );
+  });
+
   it('exports every connection without a secret in it', async () => {
     const dataDir = mkdtempSync(join(tmpdir(), 'rabbit-ui-data-'));
     const a = await app({

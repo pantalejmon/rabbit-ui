@@ -1,0 +1,3 @@
+# Development only: user rabbit-ui, password rabbit-ui.
+basic_auth_users:
+  rabbit-ui: $2b$10$q5Q8MNc9pU.8zsSmAovHqOsg/AF3aSuOpq42VKcUO0u2o0.yx9tk.

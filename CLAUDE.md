@@ -84,7 +84,7 @@ pnpm workspaces — root `package.json` orchestrates `packages/*` and `apps/*`.
 
 ```bash
 pnpm install
-pnpm broker:up            # two RabbitMQ brokers with a fixture topology (Docker); RABBITMQ_IMAGE=… for others
+pnpm broker:up            # two RabbitMQ brokers with a fixture topology + Prometheus (Docker); RABBITMQ_IMAGE=… for others
 pnpm dev                  # server :15680 (dev/rabbit-ui.config.yaml) + Vite :5173
 pnpm lint                 # ESLint (also enforces module boundaries and braces)
 pnpm typecheck            # tsc in every package

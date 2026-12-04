@@ -1,5 +1,6 @@
 import type { ConnectionInput } from '@rabbit-ui/core/connections/contract';
 import type { ConnectionConfig } from '../../platform/config/config.js';
+import { prometheusServerAuth } from './connection-registry.js';
 import { withoutCredentials } from './connection-urls.js';
 
 /**
@@ -24,6 +25,13 @@ export function portableConnection(c: ConnectionConfig): ConnectionInput {
     managementUrl: withoutCredentials(c.managementUrl),
     ...(c.amqpUrl !== undefined && { amqpUrl: withoutCredentials(c.amqpUrl) }),
     ...(c.prometheusUrls !== undefined && { prometheusUrls: c.prometheusUrls }),
+    ...(c.prometheusServer !== undefined && {
+      prometheusServer: {
+        url: c.prometheusServer.url,
+        selector: c.prometheusServer.selector,
+        auth: prometheusServerAuth(c.prometheusServer),
+      },
+    }),
     environment: c.environment,
     ...(c.color !== undefined && { color: c.color }),
     readOnly: c.readOnly,
