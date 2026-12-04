@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FILE_VHOST, fileVhosts } from '../src/modules/definitions/compare-sources';
 
-const queue = (name: string, vhost?: string) => ({
+const queue = (name: string, vhost: string) => ({
   name,
-  ...(vhost !== undefined && { vhost }),
+  vhost,
   durable: true,
   auto_delete: false,
   arguments: {},
@@ -17,7 +17,7 @@ describe('fileVhosts', () => {
   });
 
   it('names a per-vhost export, which records no vhost, as the file itself', () => {
-    expect(fileVhosts({ queues: [queue('a') as never] })).toEqual([FILE_VHOST]);
+    expect(fileVhosts({ queues: [{ name: 'a', durable: true } as never] })).toEqual([FILE_VHOST]);
   });
 
   it('is empty for a file without topology', () => {

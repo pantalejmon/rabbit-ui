@@ -2,6 +2,10 @@
  * The topology snapshot against the fixture broker (`pnpm broker:up`): read from the list
  * endpoints, it must compare equal to the broker's own definitions export of the same vhost –
  * otherwise comparing a live vhost with a file would show differences that are not there.
+ *
+ * It runs in a vhost of its own, a copy of the fixture's `shop`: other integration tests declare
+ * and delete objects in `shop` while they run, so a snapshot and an export read there a moment
+ * apart can differ for real.
  */
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -12,8 +16,54 @@ import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.js';
 
 const managementUrl = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
-const VHOST = 'shop';
+const FIXTURE_VHOST = 'shop';
+const VHOST = 'it-snapshot';
+const admin = new ManagementClient({
+  url: managementUrl,
+  auth: { type: 'basic', username: 'admin', password: 'admin' },
+});
 let app: FastifyInstance;
+
+/** Objects the other integration tests declare in `shop` for a moment. */
+const isTestObject = (name: string) => /^it[.-]/.test(name);
+
+/**
+ * The fixture's topology without its shovels, which would consume from `shop`, and without the
+ * other tests' objects, plus a shovel that stays inside the copy – its URI carries the password
+ * the snapshot must mask.
+ */
+async function copyFixture() {
+  const fixture = await admin.definitions(FIXTURE_VHOST);
+  const uri = `amqp://admin:admin@localhost/${VHOST}`;
+  await admin.request('PUT', `/vhosts/${VHOST}`, { body: {} });
+  await admin.importDefinitions(
+    {
+      ...fixture,
+      exchanges: (fixture.exchanges ?? []).filter((e) => !isTestObject(e.name)),
+      bindings: (fixture.bindings ?? []).filter(
+        (b) => !isTestObject(b.source) && !isTestObject(b.destination),
+      ),
+      queues: [
+        ...(fixture.queues ?? []).filter((q) => !isTestObject(q.name)),
+        { name: 'it.snap.src', durable: true, auto_delete: false, arguments: {} },
+        { name: 'it.snap.dest', durable: true, auto_delete: false, arguments: {} },
+      ] as never,
+      parameters: [
+        {
+          component: 'shovel',
+          name: 'it-snap',
+          value: {
+            'src-uri': uri,
+            'src-queue': 'it.snap.src',
+            'dest-uri': uri,
+            'dest-queue': 'it.snap.dest',
+          },
+        },
+      ] as never,
+    },
+    VHOST,
+  );
+}
 
 beforeAll(async () => {
   const config = loadConfig({
@@ -25,8 +75,12 @@ beforeAll(async () => {
     },
   });
   app = await buildApp({ config, logger: false });
+  await copyFixture();
 });
-afterAll(() => app.close());
+afterAll(async () => {
+  await admin.request('DELETE', `/vhosts/${VHOST}`).catch(() => undefined);
+  await app.close();
+});
 
 describe('topology snapshot', () => {
   it('matches the definitions export of the same vhost, in both directions', async () => {
@@ -35,11 +89,10 @@ describe('topology snapshot', () => {
     const snapshot = res.json<TopologySnapshot>();
     expect(snapshot.notes).toEqual([]);
     expect(res.body).not.toContain('admin:admin');
+    expect(JSON.stringify(snapshot.definitions.parameters)).toContain(
+      `amqp://admin:***@localhost/${VHOST}`,
+    );
 
-    const admin = new ManagementClient({
-      url: managementUrl,
-      auth: { type: 'basic', username: 'admin', password: 'admin' },
-    });
     const exported = withVhost(await admin.definitions(VHOST), VHOST);
     const scope = { sourceVhost: VHOST, targetVhost: VHOST };
     for (const items of [
