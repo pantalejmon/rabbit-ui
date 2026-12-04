@@ -36,6 +36,31 @@ export function queueHealth(stats: NodeStats | undefined): QueueHealth {
   return (stats.messages ?? 0) > 0 && (stats.consumers ?? 0) === 0 ? 'warn' : 'ok';
 }
 
+const KIND_COLOR: Record<Exclude<TopologyNode['kind'], 'remote'>, string> = {
+  exchange: '--cat-exchange',
+  queue: '--cat-queue',
+  client: '--cat-client',
+};
+/** Remote nodes take the colour of what reaches them. */
+const REMOTE_COLOR: Record<NonNullable<TopologyNode['remote']>['via'], string> = {
+  shovel: '--cat-shovel',
+  federation: '--cat-federation',
+  both: '--text-3',
+};
+const HEALTH_COLOR: Record<Exclude<QueueHealth, 'ok'>, string> = { warn: '--warn', err: '--err' };
+
+/**
+ * The colour token of a node's accent, as on the canvas – queues take their health colour when
+ * `stats` are given.
+ */
+export function nodeColorToken(node: TopologyNode, stats?: NodeStats): string {
+  if (node.kind === 'remote') {
+    return REMOTE_COLOR[node.remote?.via ?? 'shovel'];
+  }
+  const health = node.kind === 'queue' ? queueHealth(stats) : 'ok';
+  return health === 'ok' ? KIND_COLOR[node.kind] : HEALTH_COLOR[health];
+}
+
 export interface NodeFlag {
   label: string;
   title: string;

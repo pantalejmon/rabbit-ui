@@ -16,6 +16,7 @@ import { TopologyCanvas } from './canvas/TopologyCanvas';
 import { DetailsPanel } from './details/DetailsPanel';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { CreateObject, type CreateKind } from './editing/CreateObject';
+import { ExportMenu } from './export/ExportMenu';
 import { BindingDrawer } from './editing/BindingDrawer';
 import { useClientLayer } from './live/useClientLayer';
 import type { TopologyStream } from './live/useTopologyStream';
@@ -201,6 +202,17 @@ export function TopologyView({
           edgeCounts={edgeCounts(topology)}
           stream={stream}
           searchRef={searchRef}
+          exportMenu={
+            vhost && (
+              <ExportMenu
+                connId={connId}
+                vhost={vhost}
+                nodes={layout.nodes}
+                edges={view?.edges ?? []}
+                store={store}
+              />
+            )
+          }
         />
 
         <div className="topo__body">

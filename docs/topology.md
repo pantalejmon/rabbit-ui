@@ -158,7 +158,8 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
 - `GREEDY` cycle breaking: dead-letter edges close cycles (queue → DLX → DLQ).
 - Nodes the user dragged keep their position, stored per connection and vhost in
   `localStorage`. **Reset layout** in the toolbar forgets them.
-- The view fits again when focus, search or grouping change the visible set.
+- The view fits again when focus, search or grouping change the visible set, and when the clients
+  layer has loaded.
 
 ### Reducing a large graph
 
@@ -168,6 +169,24 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
   `-`, at least three members) collapse into one node with summed stats; a group expands on
   click. Grouping is off while the simulator is open.
 - **Filters** – edge kinds, the default exchange, `amq.*` and exclusive queues.
+
+### Image export
+
+The image button in the toolbar saves the graph **as it is shown** – filters, search, focus,
+grouping, the clients layer and dragged positions included – with the connection, vhost and time
+as a title. The image is drawn from the model, not captured from the screen (`topology/export/`):
+
+- `buildScene` turns the laid-out nodes and edges into positioned boxes, curves and text, with the
+  same bezier curves as the canvas. Colours come from the theme in use: tokens from the root
+  element, edge strokes from a hidden path carrying the edge's classes, so `topology.css` stays the
+  one place edges are styled. Node stats are those of the moment of export.
+- **SVG** – real shapes and text, every colour resolved, nothing external. It opens in browsers,
+  Inkscape, Figma and slide tools; the viewer's fonts are used when Inter and JetBrains Mono are
+  not installed.
+- **PNG** – drawn on a canvas with the page's fonts, at twice the size; graphs too large for a
+  browser canvas (16 384 px a side, 16 M pixels) are drawn smaller – export SVG for those.
+- Labels are always drawn (the canvas hides them when zoomed out) and sit above nodes, as on the
+  canvas – where they overlap there, they overlap in the image.
 
 ## Routing simulator
 
@@ -233,4 +252,5 @@ rail two buttons open the rail on either list.
 | Create, bind, delete        | `…/topology/editing/` – see [editing.md](editing.md)                   |
 | Live stats store, stream    | `…/topology/live/`                                                     |
 | Simulator panel             | `…/topology/simulator/`                                                |
+| Image export                | `…/topology/export/`                                                   |
 | Sidebar explorer            | `…/topology/explorer/`, `packages/core/src/topology/neighbours.ts`     |

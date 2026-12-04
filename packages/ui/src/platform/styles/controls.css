@@ -754,6 +754,17 @@ select.input {
   box-shadow: var(--shadow-pop);
 }
 
+.menu--end {
+  right: 0;
+  left: auto;
+}
+
+.menu--message {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-12);
+  color: var(--err);
+}
+
 .menu__label {
   padding: var(--space-2) var(--space-2) var(--space-1);
   font-size: var(--fs-11);

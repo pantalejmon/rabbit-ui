@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import {
   FlaskConical,
   Group,
@@ -50,12 +50,15 @@ export function TopologyToolbar({
   edgeCounts,
   stream,
   searchRef,
+  exportMenu,
 }: {
   state: ToolbarState;
   actions: ToolbarActions;
   edgeCounts: Record<EdgeKind, number>;
   stream: TopologyStream;
   searchRef: RefObject<HTMLInputElement | null>;
+  /** Saving the graph as an image – needs the laid-out nodes, which the toolbar does not hold. */
+  exportMenu?: ReactNode;
 }) {
   const { filters } = state;
   const filterToggle = (
@@ -176,6 +179,7 @@ export function TopologyToolbar({
       >
         <LayoutGrid />
       </button>
+      {exportMenu}
       <SourceIndicator stream={stream} />
     </div>
   );
