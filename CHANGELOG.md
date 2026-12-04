@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.26.2 – 2026-12-04
+
+- Desktop: the macOS installers build again without a signing certificate (the 0.26.1 release
+  stopped there and published nothing); pull requests now take the release's signing path, so
+  such a failure shows up before a tag.
+
 ## 0.26.1 – 2026-12-04
 
 - Security: editing or testing a connection keeps its saved password or token only while the
