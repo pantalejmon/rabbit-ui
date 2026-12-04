@@ -14,6 +14,7 @@ import { PageHeader } from '@platform/ui/PageHeader';
 import { Panel } from '@platform/ui/Panel';
 import { ConnectionDrawer } from './ConnectionDrawer';
 import { ConnectionsTable } from './ConnectionsTable';
+import { useConnectionsTransfer } from './ConnectionsTransfer';
 
 export function ConnectionsPage() {
   const [search, setSearch] = useSearchParams();
@@ -43,6 +44,9 @@ export function ConnectionsPage() {
   const blocked = editBlockedBy(meta.data, session.data?.role);
   const canEdit = meta.data !== undefined && blocked === undefined;
   const list = connections.data ?? [];
+  const mayManage =
+    session.data?.role === undefined || allows(session.data.role, 'connection.edit');
+  const transfer = useConnectionsTransfer(canEdit);
   const newButton = (
     <button
       className="btn btn--primary"
@@ -59,8 +63,15 @@ export function ConnectionsPage() {
       <PageHeader
         title="Connections"
         description="RabbitMQ brokers this rabbit-ui server can reach."
-        actions={newButton}
+        actions={
+          <>
+            {mayManage && transfer.buttons}
+            {newButton}
+          </>
+        }
       />
+      {transfer.notice}
+      <StorageNotices meta={meta.data} desktop={session.data?.mode === 'desktop'} />
 
       {meta.data && !meta.data.persistentConnections && canEdit && (
         <Notice tone="warn" title="Connections added here are kept in memory only">
@@ -114,6 +125,27 @@ const CONFIG_EXAMPLE = `connections:
     username: monitoring
     password: \${RABBITMQ_PASSWORD}
     environment: prod`;
+
+/** States of the saved connections the user must know about (docs/desktop.md#saved-connections). */
+function StorageNotices({ meta, desktop }: { meta: AppMeta | undefined; desktop: boolean }) {
+  return (
+    <>
+      {meta?.unreadableConnectionsFile && (
+        <Notice tone="err" title="Saved connections could not be read">
+          They were encrypted with another keychain or the file is damaged. rabbit-ui moved it to{' '}
+          <code>{meta.unreadableConnectionsFile}</code> in its data directory and started without
+          them; import an export file or add the connections again.
+        </Notice>
+      )}
+      {desktop && meta?.secretStorage === 'file' && (
+        <Notice tone="warn" title="Saved passwords are not encrypted">
+          No keychain is available, so they are kept in a file only your user can read. On Linux,
+          install and unlock GNOME Keyring or KWallet, then restart rabbit-ui.
+        </Notice>
+      )}
+    </>
+  );
+}
 
 /** Why connections cannot be added or changed here, if they cannot. */
 function editBlockedBy(meta: AppMeta | undefined, role: Role | undefined): string | undefined {

@@ -29,19 +29,19 @@ function lockDown(appSession: Electron.Session): void {
  * broker that does not answer must not keep the app from quitting.
  */
 function closeOnQuit(server: EmbeddedServer): void {
-  let closed = false;
+  let closing = false;
   app.on('will-quit', (event) => {
-    if (closed) {
+    event.preventDefault();
+    if (closing) {
       return;
     }
-    event.preventDefault();
+    closing = true;
     const deadline = new Promise<void>((resolve) => setTimeout(resolve, QUIT_TIMEOUT_MS));
     void Promise.race([server.close(), deadline])
       .catch((e: unknown) => console.error('Closing the server failed', e))
-      .finally(() => {
-        closed = true;
-        app.quit();
-      });
+      // exit, not quit: a second quit while one is under way is ignored, and the windows are
+      // closed already
+      .finally(() => app.exit(0));
   });
 }
 

@@ -32,3 +32,15 @@ export function amqpUrlForVhost(amqpUrl: string, vhost: string): string {
   u.pathname = `/${encodeURIComponent(vhost)}`;
   return u.toString();
 }
+
+/** The URL without user name and password – for an export file. */
+export function withoutCredentials(url: string): string {
+  try {
+    const u = new URL(url);
+    u.username = '';
+    u.password = '';
+    return u.toString();
+  } catch {
+    return url.replace(/:\/\/[^@/]*@/, '://');
+  }
+}

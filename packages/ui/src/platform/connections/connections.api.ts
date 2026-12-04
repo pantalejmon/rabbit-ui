@@ -5,6 +5,10 @@ import type {
   ConnectionSummary,
   TestConnectionResult,
 } from '@rabbit-ui/core/connections/contract';
+import type {
+  ConnectionsFile,
+  ImportConnectionsResult,
+} from '@rabbit-ui/core/connections/transfer';
 import type { Vhost } from '@rabbit-ui/core/management/resources';
 import { connectionPath, request } from '../api/http';
 
@@ -15,6 +19,9 @@ export const connectionsApi = {
   update: (id: string, input: ConnectionInput) =>
     request<ConnectionSummary>('PUT', connectionPath(id), input),
   remove: (id: string) => request<void>('DELETE', connectionPath(id)),
+  exportAll: () => request<ConnectionsFile>('GET', '/api/connections/export'),
+  importFile: (file: unknown) =>
+    request<ImportConnectionsResult>('POST', '/api/connections/import', file),
   test: (input: ConnectionInput) =>
     request<TestConnectionResult>('POST', '/api/connections/test', input),
   capabilities: (id: string, refresh = false) =>

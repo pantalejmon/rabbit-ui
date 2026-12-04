@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -189,5 +189,105 @@ describe('server', () => {
       payload: { name: 'x', managementUrl: brokerUrl, auth: { type: 'none' } },
     });
     expect(res.statusCode).toBe(403);
+  });
+  it('exports every connection without a secret in it', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'rabbit-ui-data-'));
+    const a = await app({
+      RABBIT_UI_DATA_DIR: dataDir,
+      RABBIT_UI_AMQP_URL: 'amqp://admin:amqp-secret@127.0.0.1:5672',
+    });
+    // the client reads the TLS files when it is built; their content does not matter here
+    for (const name of ['ca.pem', 'client.pem', 'client.key']) {
+      writeFileSync(join(dataDir, name), '');
+    }
+    const created = await a.inject({
+      method: 'POST',
+      url: '/api/connections',
+      payload: {
+        name: 'Token broker',
+        managementUrl: 'https://user:url-secret@rabbit.example.com',
+        auth: { type: 'bearer', token: 'token-secret' },
+        tls: {
+          caFile: join(dataDir, 'ca.pem'),
+          certFile: join(dataDir, 'client.pem'),
+          keyFile: join(dataDir, 'client.key'),
+        },
+      },
+    });
+    expect(created.json()).toMatchObject({ id: 'token-broker' });
+    const res = await a.inject('/api/connections/export');
+    expect(res.statusCode).toBe(200);
+    expect(res.body).not.toMatch(/password|amqp-secret|url-secret|token-secret|client\.key/);
+    expect(res.json()).toMatchObject({
+      format: 'rabbit-ui/connections',
+      version: 1,
+      connections: [
+        {
+          id: 'default',
+          auth: { type: 'basic', username: 'admin' },
+          amqpUrl: 'amqp://127.0.0.1:5672',
+        },
+        {
+          id: 'token-broker',
+          managementUrl: 'https://rabbit.example.com/',
+          auth: { type: 'bearer' },
+          tls: { caFile: join(dataDir, 'ca.pem') },
+        },
+      ],
+    });
+  });
+
+  it('imports an export file, skipping taken ids and invalid entries', async () => {
+    const a = await app();
+    const file = (await a.inject('/api/connections/export')).json();
+    const res = await a.inject({
+      method: 'POST',
+      url: '/api/connections/import',
+      payload: {
+        ...file,
+        connections: [
+          ...file.connections,
+          { name: 'Staging', managementUrl: brokerUrl, auth: { type: 'basic', username: 'u' } },
+          { name: 'Broken', managementUrl: 'not a url', auth: { type: 'none' } },
+        ],
+      },
+    });
+    expect(res.json()).toEqual({
+      added: ['Staging'],
+      skipped: [
+        { name: 'RabbitMQ', reason: 'a connection "default" exists already' },
+        { name: 'Broken', reason: expect.any(String) },
+      ],
+    });
+    expect((await a.inject('/api/connections')).json()).toContainEqual(
+      expect.objectContaining({ id: 'staging', source: 'user' }),
+    );
+  });
+
+  it('refuses files that are not a connections export, or too large', async () => {
+    const a = await app();
+    const post = (payload: object) =>
+      a.inject({ method: 'POST', url: '/api/connections/import', payload });
+    expect((await post({ connections: [] })).statusCode).toBe(400);
+    expect(
+      (await post({ format: 'rabbit-ui/connections', version: 2, connections: [] })).json(),
+    ).toMatchObject({
+      error: 'validation',
+      details: [{ path: 'version', message: expect.stringContaining('newer') }],
+    });
+    const many = Array.from({ length: 501 }, (_, i) => ({
+      name: `c${i}`,
+      managementUrl: brokerUrl,
+      auth: { type: 'none' },
+    }));
+    expect(
+      (await post({ format: 'rabbit-ui/connections', version: 1, connections: many })).statusCode,
+    ).toBe(400);
+  });
+
+  it('reports how saved connections keep their secrets', async () => {
+    expect((await (await app()).inject('/api/meta')).json()).not.toHaveProperty('secretStorage');
+    const saving = await app({ RABBIT_UI_DATA_DIR: mkdtempSync(join(tmpdir(), 'rabbit-ui-')) });
+    expect((await saving.inject('/api/meta')).json()).toMatchObject({ secretStorage: 'file' });
   });
 });

@@ -2,6 +2,18 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.14.0 – 2026-12-04
+
+- Desktop app (#55): saved connections are encrypted with the operating system's keychain
+  (Electron `safeStorage`: macOS Keychain, Windows DPAPI, GNOME Keyring or KWallet). A plain
+  file is encrypted on the first start with a keychain; a file that cannot be decrypted is moved
+  aside instead of overwritten. On Linux without a keyring the file stays plain (mode `0600`) and
+  the Connections page says so.
+- Connections: export and import (admins). The file carries no passwords, tokens, URL
+  credentials or client certificates; existing ids and invalid entries are skipped and listed.
+- Desktop app: quitting no longer hangs when the quit came from outside the app while the
+  server was closing.
+
 ## 0.13.0 – 2026-12-03
 
 - Desktop app (#54) in `apps/desktop`: Electron starts the rabbit-ui server inside the app on a
