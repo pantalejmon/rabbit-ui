@@ -4,7 +4,7 @@ import { VERSION } from '@rabbit-ui/server/version';
 import { registerAppScheme, serveAppScheme } from './app-protocol.js';
 import { startEmbeddedServer, type EmbeddedServer } from './embedded-server.js';
 import { createMainWindow } from './main-window.js';
-import { buildMenu } from './menu.js';
+import { buildMacMenu } from './menu.js';
 import { checkForUpdates } from './updates.js';
 import { WindowStateStore } from './window-state-store.js';
 
@@ -57,11 +57,12 @@ async function start(): Promise<void> {
 
   const appSession = session.fromPartition(APP_PARTITION);
   lockDown(appSession);
-  serveAppScheme(appSession, server);
-  Menu.setApplicationMenu(buildMenu(VERSION));
-
   const states = new WindowStateStore(dataDir);
-  let window = createMainWindow(appSession, states);
+  let window: BrowserWindow;
+  // macOS keeps the app running after its window closed: no window to act on then
+  serveAppScheme(appSession, server, () => (window.isDestroyed() ? undefined : window));
+  Menu.setApplicationMenu(process.platform === 'darwin' ? buildMacMenu(VERSION) : null);
+  window = createMainWindow(appSession, states);
   app.on('second-instance', () => {
     if (window.isMinimized()) {
       window.restore();

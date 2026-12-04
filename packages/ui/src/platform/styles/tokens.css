@@ -39,6 +39,9 @@
   --control-h: 32px;
   --control-h-sm: 26px;
   --topbar-h: 52px;
+  /* the desktop app's window buttons (Linux): as wide as the system's on Windows */
+  --window-button-w: 46px;
+  --window-close-fill: #c42b1c; /* white symbol 5.9:1, in both themes */
   --statusbar-h: 28px;
   --rail-w: 248px;
   --rail-w-collapsed: 56px;

@@ -165,12 +165,29 @@ and attached to the GitHub release of that tag, created with the tag's section o
 ([configuration.md](configuration.md#docker)). Pull requests that change the packaging build
 the installers without publishing them; they stay downloadable from the run for a week.
 
-## Window and menu
+## Window
 
-The native menu has the platform's File, Edit, View and Window menus – View holds reload, zoom,
-full screen and the developer tools – and Help with links to the documentation, the issue
-tracker and, outside macOS, About. On macOS the app keeps running when its window closes, as
-macOS apps do; elsewhere closing the window quits.
+The window has no system title bar: the UI's top bar takes its place, as in VS Code. Dragging
+the bar moves the window and double-clicking it maximizes; its controls (connection, vhost,
+search, theme) stay clickable. The search box in the middle opens the command palette
+([navigation.md](navigation.md)).
+
+- **Windows:** Electron draws the minimize, maximize and close buttons over the bar's end
+  (`titleBarOverlay`), so snap layouts work; the bar leaves room for them through the
+  `titlebar-area-*` CSS variables. The buttons follow the theme: the UI sets its `theme-color` to
+  the bar's colour and the main process recolours them on `did-change-theme-color`.
+- **Linux:** Electron's buttons there are a fixed 24 px wide whatever the bar's height, so the UI
+  draws its own, 46 px wide and as tall as the bar, as VS Code does. It asks the main process
+  through the app scheme – `GET rabbit-ui://app/_window` for the state (maximized or not),
+  `POST …/_window/minimize`, `…/toggle-maximize`, `…/close` – with no preload or IPC; anything
+  else under `/_window` is 404, and only the window's own page can load the scheme.
+- **Windows and Linux** have no menu; its shortcuts stay: `Ctrl+R`/`F5` reload,
+  `Ctrl+=`/`Ctrl+-`/`Ctrl+0` zoom, `F11` full screen, `F12`/`Ctrl+Shift+I` developer tools.
+  Copy and paste work without a menu.
+- **macOS:** the window buttons sit at the left of the bar, before the rail's logo; a collapsed
+  rail stays wide enough for them. The menu bar stays – macOS needs it for `Cmd+C`, `Cmd+Q` and
+  the like – with File, Edit, View, Window and Help (documentation, issue tracker). The app
+  keeps running when its window closes, as macOS apps do; elsewhere closing the window quits.
 
 ## Tests
 

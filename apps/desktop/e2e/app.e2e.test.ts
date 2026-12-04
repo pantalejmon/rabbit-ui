@@ -43,6 +43,13 @@ async function embeddedServerOrigin(): Promise<string> {
   return `http://127.0.0.1:${port}`;
 }
 
+/** Whether dragging the element moves the window (`drag`) or it takes clicks (`no-drag`). */
+const appRegion = (selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => getComputedStyle(el).getPropertyValue('-webkit-app-region'));
+
 const externalLinks = () => app.evaluate(() => (globalThis as { opened?: string[] }).opened ?? []);
 
 beforeAll(async () => {
@@ -85,6 +92,99 @@ describe('desktop app', () => {
     );
     expect(session).toMatchObject({ mode: 'desktop', role: 'admin' });
     expect(JSON.stringify(session)).not.toMatch(/token/i);
+  });
+
+  // The tests run on Linux, where the UI draws the window buttons (docs/desktop.md#window).
+  it('has its own title bar: no system frame or menu, the top bar moves the window', async () => {
+    const menu = await app.evaluate(({ Menu }) => Menu.getApplicationMenu());
+    expect(menu).toBeNull();
+    expect(await appRegion('.topbar')).toBe('drag');
+    expect(await appRegion('.topbar__search')).toBe('no-drag');
+    const search = page.getByRole('button', { name: /Go to a queue/ });
+    await search.click();
+    await expect.poll(() => page.getByRole('dialog').count()).toBe(1);
+    await page.keyboard.press('Escape');
+  });
+
+  it('draws full-size window buttons that act on the window', async () => {
+    const overlay = await page.evaluate(
+      () =>
+        (navigator as { windowControlsOverlay?: { visible: boolean } }).windowControlsOverlay
+          ?.visible,
+    );
+    expect(overlay).toBe(false);
+    // record instead of acting: a test must not close or minimize its window
+    await app.evaluate(({ BrowserWindow }) => {
+      const window = BrowserWindow.getAllWindows()[0]!;
+      const calls: string[] = [];
+      (globalThis as { windowCalls?: string[] }).windowCalls = calls;
+      window.minimize = () => void calls.push('minimize');
+      window.maximize = () => void calls.push('maximize');
+      window.close = () => void calls.push('close');
+    });
+    const calls = () =>
+      app.evaluate(() => (globalThis as { windowCalls?: string[] }).windowCalls ?? []);
+    const minimize = page.getByRole('button', { name: 'Minimize' });
+    const box = await minimize.boundingBox();
+    expect(box?.width).toBe(46);
+    expect(await appRegion('.window-controls__button')).toBe('no-drag');
+    await minimize.click();
+    await page.getByRole('button', { name: 'Maximize' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(calls).toEqual(['minimize', 'maximize', 'close']);
+  });
+
+  it('shows Restore while the window is maximized', async () => {
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]!.isMaximized = () => true;
+    });
+    await page.setViewportSize({ width: 1300, height: 800 });
+    await expect.poll(() => page.getByRole('button', { name: 'Restore' }).count()).toBe(1);
+  });
+
+  it('answers window requests only on the window path', async () => {
+    const state = await page.evaluate(() =>
+      fetch('/_window').then((r) => r.json() as Promise<unknown>),
+    );
+    expect(state).toMatchObject({ controls: true });
+    const statuses = await page.evaluate(() =>
+      Promise.all([
+        fetch('/_window/close').then((r) => r.status),
+        fetch('/_window/quit', { method: 'POST' }).then((r) => r.status),
+      ]),
+    );
+    expect(statuses).toEqual([404, 404]);
+  });
+
+  it('puts the top bar colour in theme-color, for the window buttons on Windows', async () => {
+    const themeColor = () =>
+      page.evaluate(
+        () => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content,
+      );
+    expect(await themeColor()).toBe('#16171b');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    // the built stylesheet shortens #ffffff
+    await expect.poll(themeColor).toMatch(/^#fff(fff)?$/);
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect.poll(themeColor).toBe('#16171b');
+  });
+
+  it('keeps the View menu shortcuts without a menu', async () => {
+    // a key press as the system delivers it – Playwright's would bypass before-input-event
+    const press = (keyCode: string) =>
+      app.evaluate(({ BrowserWindow }, key) => {
+        const contents = BrowserWindow.getAllWindows()[0]!.webContents;
+        contents.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers: ['control'] });
+        contents.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers: ['control'] });
+      }, keyCode);
+    const zoom = () =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]!.webContents.getZoomLevel(),
+      );
+    await press('=');
+    await expect.poll(zoom).toBeGreaterThan(0);
+    await press('0');
+    await expect.poll(zoom).toBe(0);
   });
 
   it('gives the page no Node.js or Electron', async () => {

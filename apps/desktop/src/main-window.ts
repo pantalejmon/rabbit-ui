@@ -1,9 +1,18 @@
 import { BrowserWindow, shell, type Session } from 'electron';
 import { APP_ORIGIN, externalUrl, isAppUrl } from './navigation.js';
+import { windowShortcut, type WindowAction } from './shortcuts.js';
+import { TITLE_BAR_HEIGHT_PX, titleBarOverlay } from './title-bar.js';
+import { uiDrawsWindowControls } from './window-controls.js';
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from './window-state.js';
 import type { WindowStateStore } from './window-state-store.js';
 
 const APP_TITLE = 'rabbit-ui';
+/** Size of the macOS window buttons, to centre them in the top bar. */
+const MAC_BUTTON_SIZE_PX = 14;
+/** Distance of the macOS window buttons from the window's left edge. */
+const MAC_BUTTON_INSET_PX = 16;
+/** Zoom steps of the shortcuts, as Chromium's own (level 0 is 100 %). */
+const ZOOM_STEP = 0.5;
 
 /** Links that leave the app open in the system browser; anything else is just refused. */
 function openOutside(url: string): void {
@@ -18,6 +27,7 @@ function openOutside(url: string): void {
  * to navigate away from the app or open other windows (docs/desktop.md#security).
  */
 export function createMainWindow(session: Session, states: WindowStateStore): BrowserWindow {
+  const mac = process.platform === 'darwin';
   const state = states.load();
   const window = new BrowserWindow({
     ...state,
@@ -25,6 +35,9 @@ export function createMainWindow(session: Session, states: WindowStateStore): Br
     minHeight: MIN_WINDOW_HEIGHT,
     title: APP_TITLE,
     show: false,
+    // the UI's top bar is the title bar (docs/desktop.md#window)
+    titleBarStyle: 'hidden',
+    ...titleBarOptions(),
     webPreferences: {
       session,
       contextIsolation: true,
@@ -56,6 +69,65 @@ export function createMainWindow(session: Session, states: WindowStateStore): Br
   contents.on('will-redirect', stayInApp);
   contents.on('will-attach-webview', (event) => event.preventDefault());
 
+  // The UI sets its theme-color to its top bar's colour; Electron's buttons follow the theme.
+  if (process.platform === 'win32') {
+    contents.on('did-change-theme-color', (_event, colour) => {
+      window.setTitleBarOverlay(titleBarOverlay(colour));
+    });
+  }
+  if (!mac) {
+    contents.on('before-input-event', (event, input) => {
+      const action = windowShortcut(input);
+      if (action) {
+        event.preventDefault();
+        perform(window, action);
+      }
+    });
+  }
+
   void window.loadURL(`${APP_ORIGIN}/`);
   return window;
+}
+
+/**
+ * Who draws the window buttons over the top bar: macOS its lights, Electron on Windows, the UI
+ * itself on Linux (window-controls.ts).
+ */
+function titleBarOptions(): Electron.BrowserWindowConstructorOptions {
+  if (process.platform === 'darwin') {
+    return {
+      // true: the UI learns where the lights are through the titlebar-area-* CSS variables
+      titleBarOverlay: true,
+      trafficLightPosition: {
+        x: MAC_BUTTON_INSET_PX,
+        y: Math.round((TITLE_BAR_HEIGHT_PX - MAC_BUTTON_SIZE_PX) / 2),
+      },
+    };
+  }
+  return uiDrawsWindowControls(process.platform) ? {} : { titleBarOverlay: titleBarOverlay(null) };
+}
+
+/** A window shortcut outside macOS, where the window has no menu to give them. */
+function perform(window: BrowserWindow, action: WindowAction): void {
+  const contents = window.webContents;
+  switch (action) {
+    case 'reload':
+      contents.reload();
+      return;
+    case 'zoom-in':
+      contents.setZoomLevel(contents.getZoomLevel() + ZOOM_STEP);
+      return;
+    case 'zoom-out':
+      contents.setZoomLevel(contents.getZoomLevel() - ZOOM_STEP);
+      return;
+    case 'zoom-reset':
+      contents.setZoomLevel(0);
+      return;
+    case 'toggle-full-screen':
+      window.setFullScreen(!window.isFullScreen());
+      return;
+    case 'toggle-dev-tools':
+      contents.toggleDevTools();
+      return;
+  }
 }

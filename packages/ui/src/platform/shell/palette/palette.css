@@ -108,17 +108,10 @@
 }
 
 .palette kbd,
-.palette-trigger kbd {
+.topbar__search kbd {
   padding: 0 4px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   font-size: var(--fs-11);
   color: var(--text-2);
-}
-
-.palette-trigger {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-3);
 }
