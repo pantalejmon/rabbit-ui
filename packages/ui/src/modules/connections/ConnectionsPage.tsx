@@ -15,6 +15,7 @@ import { Panel } from '@platform/ui/Panel';
 import { ConnectionDrawer } from './ConnectionDrawer';
 import { ConnectionsTable } from './ConnectionsTable';
 import { useConnectionsTransfer } from './ConnectionsTransfer';
+import { DiscoveryNotices } from './DiscoveryNotices';
 
 export function ConnectionsPage() {
   const [search, setSearch] = useSearchParams();
@@ -72,6 +73,7 @@ export function ConnectionsPage() {
       />
       {transfer.notice}
       <StorageNotices meta={meta.data} desktop={session.data?.mode === 'desktop'} />
+      <DiscoveryNotices />
 
       {meta.data && !meta.data.persistentConnections && canEdit && (
         <Notice tone="warn" title="Connections added here are kept in memory only">

@@ -34,8 +34,20 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- default (include "rabbit-ui.fullname" .) .Values.existingConfigMap -}}
 {{- end -}}
 
-{{/* The config file: the user's `config` with the address the container must listen on. */}}
+{{/*
+The config file: the user's `config` with the address the container must listen on and, when
+`kubernetesDiscovery` is on, discovery in the namespaces the chart grants access to.
+*/}}
 {{- define "rabbit-ui.config" -}}
-{{- $listen := dict "server" (dict "host" "0.0.0.0" "port" 15680) -}}
-{{- toYaml (mustMergeOverwrite (deepCopy .Values.config) $listen) -}}
+{{- $config := mustMergeOverwrite (deepCopy .Values.config) (dict "server" (dict "host" "0.0.0.0" "port" 15680)) -}}
+{{- if .Values.kubernetesDiscovery.enabled -}}
+{{- $discovery := dict "enabled" true "namespaces" .Values.kubernetesDiscovery.namespaces -}}
+{{- $config = mustMergeOverwrite $config (dict "kubernetes" (dict "discovery" $discovery)) -}}
+{{- end -}}
+{{- toYaml $config -}}
+{{- end -}}
+
+{{/* The service account token is mounted only when rabbit-ui calls the Kubernetes API. */}}
+{{- define "rabbit-ui.automountToken" -}}
+{{- or .Values.serviceAccount.automountToken .Values.kubernetesDiscovery.enabled -}}
 {{- end -}}

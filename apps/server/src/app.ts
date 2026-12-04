@@ -6,6 +6,7 @@ import { BrokerPasswordCheck } from './modules/connections/broker-password-check
 import { ConnectionRegistry } from './modules/connections/connection-registry.js';
 import type { SecretVault } from './modules/connections/connection-store.js';
 import { registerConnectionRoutes } from './modules/connections/connections.routes.js';
+import { KubernetesDiscovery } from './modules/connections/kubernetes-discovery.js';
 import { DefinitionsService } from './modules/definitions/definitions.service.js';
 import { registerDefinitionsRoutes } from './modules/definitions/definitions.routes.js';
 import { AmqpMessageService } from './modules/messages/amqp-message.service.js';
@@ -26,8 +27,10 @@ import { registerTopologyRoutes } from './modules/topology/topology.routes.js';
 import { AuditLog } from './platform/audit-log.js';
 import { registerAuth } from './platform/auth/auth.js';
 import type { AppConfig } from './platform/config/config.js';
+import { ConfigError } from './platform/config/config-error.js';
 import { sendError } from './platform/http/problem.js';
 import { registerEventStreams } from './platform/http/sse.js';
+import { KubeApi } from './platform/kubernetes/kube-api.js';
 import { serveUi } from './platform/static-ui.js';
 import { VERSION } from './platform/version.js';
 import { WriteGuard } from './platform/write-guard.js';
@@ -73,6 +76,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         'moved aside, starting without them',
     );
   }
+  const discovery = await startDiscovery(config, registry, app);
   const audit = new AuditLog({ log: app.log, file: config.server.auditFile });
   const guard = new WriteGuard({
     serverReadOnly: config.server.readOnly,
@@ -106,7 +110,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     ...(registry.unreadableFile && { unreadableConnectionsFile: registry.unreadableFile }),
   }));
 
-  registerConnectionRoutes(app, registry, guard);
+  registerConnectionRoutes(app, registry, guard, discovery);
   registerOverviewRoutes(app, registry);
   registerTopologyRoutes(app, registry, hub);
   registerObjectEditRoutes(app, new ObjectEditService(registry, guard));
@@ -132,4 +136,38 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     );
   }
   return app;
+}
+
+/** docs/kubernetes.md#discovery – the first look happens before the server listens. */
+async function startDiscovery(
+  config: AppConfig,
+  registry: ConnectionRegistry,
+  app: FastifyInstance,
+): Promise<KubernetesDiscovery | undefined> {
+  const d = config.kubernetes.discovery;
+  if (!d.enabled) {
+    return undefined;
+  }
+  let api: KubeApi;
+  try {
+    api = new KubeApi({ url: d.apiUrl, tokenFile: d.tokenFile, caFile: d.caFile });
+  } catch (e) {
+    throw new ConfigError(`kubernetes.discovery: ${(e as Error).message}`, { cause: e });
+  }
+  const discovery = new KubernetesDiscovery(
+    api,
+    registry,
+    {
+      namespaces: d.namespaces,
+      defaults: { environment: d.environment, readOnly: d.readOnly },
+      // with broker sign-in every call uses the user's own credentials
+      credentials: config.auth.mode !== 'rabbitmq',
+      intervalMs: d.intervalSeconds * 1000,
+    },
+    app.log,
+  );
+  await discovery.refresh();
+  discovery.start();
+  app.addHook('onClose', async () => discovery.stop());
+  return discovery;
 }

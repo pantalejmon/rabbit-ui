@@ -28,8 +28,11 @@ export interface ConnectionSummary {
   environment: EnvironmentTag;
   color?: string;
   readOnly: boolean;
-  /** `config` entries come from the config file / env and cannot be edited in the UI. */
-  source: 'config' | 'user';
+  /**
+   * `config` entries come from the config file / env, `kubernetes` ones are discovered
+   * `RabbitmqCluster`s (docs/kubernetes.md#discovery); neither can be edited in the UI.
+   */
+  source: 'config' | 'user' | 'kubernetes';
   auth: { type: 'basic'; username: string } | { type: 'bearer' } | { type: 'none' };
   tls?: Omit<TlsSettings, 'keyFile'> & { hasClientCert?: boolean };
   /** The signed-in user's rabbit-ui role on this connection (docs/configuration.md#access-control). */
@@ -77,4 +80,16 @@ export interface AppMeta {
    * damaged – and were moved aside under this name in the data directory.
    */
   unreadableConnectionsFile?: string;
+}
+
+/** `GET /api/kubernetes-discovery`: how the last look for `RabbitmqCluster`s went. */
+export interface KubernetesDiscoveryStatus {
+  enabled: boolean;
+  /** Clusters offered as connections after the last successful refresh. */
+  clusters: number;
+  /** Clusters left out and why, e.g. a secret the service account may not read. */
+  notes: string[];
+  /** Why the last refresh failed; the connections found before stay. */
+  error?: string;
+  lastRunAt?: string;
 }

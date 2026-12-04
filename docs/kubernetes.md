@@ -2,10 +2,10 @@
 
 rabbit-ui ships a Helm chart in `charts/rabbit-ui`, published as an OCI chart to
 `oci://ghcr.io/pantalejmon/charts/rabbit-ui` from every release tag. The chart's `version` and
-`appVersion` are the app's version, so chart `0.20.1` runs image `0.20.1`.
+`appVersion` are the app's version, so chart `0.21.0` runs image `0.21.0`.
 
 ```sh
-helm install rabbit-ui oci://ghcr.io/pantalejmon/charts/rabbit-ui --version 0.20.1 \
+helm install rabbit-ui oci://ghcr.io/pantalejmon/charts/rabbit-ui --version 0.21.0 \
   --namespace rabbit-ui --create-namespace -f values.yaml
 ```
 
@@ -88,6 +88,55 @@ ingress:
 The OIDC keys are described in [configuration.md](configuration.md#authentication), roles in
 [configuration.md](configuration.md#access-control).
 
+## Discovery
+
+With the [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview)
+installed, rabbit-ui can offer every `RabbitmqCluster` as a connection, without listing them:
+
+```yaml
+kubernetesDiscovery:
+  enabled: true
+  namespaces: [messaging, billing] # empty: every namespace
+```
+
+- **What is found.** Each `RabbitmqCluster` (`rabbitmq.com/v1beta1`) in the namespaces becomes a
+  connection with the id `k8s-<namespace>-<name>`, reached through its client service
+  (`http://<service>.<namespace>.svc:15672`, AMQP on `5672`) with the operator's default user
+  from the `<name>-default-user` secret. A cluster with only TLS listeners
+  (`spec.tls.disableNonTLSListeners`) is reached on `https://…:15671` and `amqps://…:5671`; its
+  CA must be trusted through `NODE_EXTRA_CA_CERTS` (mount it with `secretMounts`).
+- **Read-only by default.** The default user is an administrator, so discovered connections
+  refuse writes unless the cluster says otherwise. Annotations on the `RabbitmqCluster`:
+
+  | Annotation                 | Values                                    | Default                |
+  | -------------------------- | ----------------------------------------- | ---------------------- |
+  | `rabbit-ui.io/read-only`   | `true`, `false`                           | `true`                 |
+  | `rabbit-ui.io/environment` | `dev`, `test`, `staging`, `prod`, `other` | `other`                |
+  | `rabbit-ui.io/name`        | display name                              | `<name> (<namespace>)` |
+
+  The defaults themselves are `kubernetes.discovery.readOnly` and `.environment` in `config`.
+
+- **Kept current.** The list is read at start (before the server answers) and every
+  `kubernetes.discovery.intervalSeconds` (60, at least 15): new clusters appear, deleted ones
+  disappear. When a refresh fails – the API server is unreachable, a permission is missing – the
+  connections found before stay, and the Connections page says what failed. A cluster whose
+  secret cannot be read is left out with a note there.
+- **Not editable.** Discovered connections cannot be changed or removed in the UI, are not part
+  of a connections export, and never replace a connection from `connections` with the same id.
+- **Permissions.** The chart mounts the service account token and grants `get`/`list` on
+  `rabbitmqclusters` and `get` on `secrets`: a Role and RoleBinding in each listed namespace, or
+  a ClusterRole and ClusterRoleBinding when `namespaces` is empty. **The ClusterRole lets
+  rabbit-ui read every secret in the cluster** – list the namespaces wherever you can.
+- **With `auth.mode: rabbitmq`** users sign in with their own RabbitMQ accounts, so no secret is
+  read and the chart grants no access to secrets. Passwords are checked against
+  `auth.connection`, which may name a discovered connection (`k8s-messaging-orders`); the chart's
+  default config has no connection, so set it.
+
+Outside the cluster, set `kubernetes.discovery.apiUrl` (with `tokenFile` and `caFile`, or a
+`kubectl proxy` at `http://127.0.0.1:8001`); the environment variables
+`RABBIT_UI_KUBERNETES_DISCOVERY=true` and `RABBIT_UI_KUBERNETES_NAMESPACES=a,b` switch it on
+without a config file ([configuration.md](configuration.md#kubernetes)).
+
 ## Several replicas
 
 Sessions live in memory ([configuration.md](configuration.md#sessions)): a request that lands on
@@ -101,7 +150,8 @@ lines on stdout and in the file are complete.
 - The pod runs as uid 1000 with a read-only root filesystem, no capabilities, no privilege
   escalation and the `RuntimeDefault` seccomp profile. `/tmp` is an `emptyDir`; `/data` is the
   optional volume from `persistence`.
-- The service account token is not mounted – rabbit-ui does not call the Kubernetes API.
+- The service account token is not mounted unless [discovery](#discovery) is on – rabbit-ui
+  calls the Kubernetes API for nothing else.
 - `networkPolicy.enabled` admits traffic to the HTTP port only from `networkPolicy.ingressFrom`
   (everyone when empty). Egress stays open unless `networkPolicy.egress` lists rules – brokers and
   the OIDC provider can be anywhere, and DNS must stay allowed if you restrict it.
@@ -115,4 +165,5 @@ being reachable: a broker that is down is shown in the UI, not by restarting rab
 
 Pull requests lint the chart with `ct lint` and install it into a kind cluster with the image
 built from the same commit (`charts/rabbit-ui/ci/*-values.yaml`: the defaults and every optional
-resource switched on).
+resource switched on, discovery included – without the Cluster Operator in that cluster, which
+checks that the server starts anyway).

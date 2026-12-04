@@ -57,6 +57,8 @@ Relative paths are resolved against the config file's directory.
 | `RABBIT_UI_TRUST_PROXY`            | `true` / `false`                   |
 | `RABBIT_UI_AUDIT_FILE`             | Audit file (JSON Lines)            |
 | `RABBIT_UI_AUTH_MODE`              | Overrides `auth.mode`              |
+| `RABBIT_UI_KUBERNETES_DISCOVERY`   | `true` / `false`                   |
+| `RABBIT_UI_KUBERNETES_NAMESPACES`  | Comma-separated namespaces         |
 
 ### Quick-start connection
 
@@ -336,6 +338,22 @@ The [quick-start connection](#quick-start-connection) is added with the id `defa
 | `session.idleTimeoutMinutes`       | `60`                       | all but `none` | Signed out after this long without a request                   |
 | `session.maxAgeHours`              | `12`                       | all but `none` | Signed out this long after signing in                          |
 | `session.secureCookie`             | `auto`                     | all but `none` | `auto`, `always`, `never`                                      |
+
+### `kubernetes`
+
+Discovery of RabbitMQ Cluster Operator clusters as connections
+([kubernetes.md](kubernetes.md#discovery)).
+
+| Key                         | Default                | Meaning                                                                |
+| --------------------------- | ---------------------- | ---------------------------------------------------------------------- |
+| `discovery.enabled`         | `false`                | Env `RABBIT_UI_KUBERNETES_DISCOVERY`                                   |
+| `discovery.namespaces`      | `[]` – every namespace | Up to 100; env `RABBIT_UI_KUBERNETES_NAMESPACES`                       |
+| `discovery.intervalSeconds` | `60`                   | How often the list is refreshed; at least `15`                         |
+| `discovery.readOnly`        | `true`                 | For clusters without a `rabbit-ui.io/read-only` annotation             |
+| `discovery.environment`     | `other`                | For clusters without a `rabbit-ui.io/environment` annotation           |
+| `discovery.apiUrl`          | in a pod: the cluster  | Kubernetes API server, e.g. `kubectl proxy` at `http://127.0.0.1:8001` |
+| `discovery.tokenFile`       | in a pod: the account  | Bearer token, read on every request                                    |
+| `discovery.caFile`          | in a pod: the account  | CA bundle of the API server                                            |
 
 ### `access`
 

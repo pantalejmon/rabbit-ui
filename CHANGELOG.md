@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.21.0 – 2026-12-04
+
+- Kubernetes discovery (#60): with the RabbitMQ Cluster Operator, every `RabbitmqCluster` in the
+  chosen namespaces shows up as a connection with its default user – read-only unless an
+  annotation says otherwise, refreshed every minute, not editable in the UI. The Helm chart's
+  `kubernetesDiscovery` switch grants the service account the read access it needs, per
+  namespace or cluster-wide. The Connections page says when discovery fails or leaves a cluster
+  out.
+
 ## 0.20.1 – 2026-12-04
 
 - Definitions export on RabbitMQ 4.2+: the broker leaves internal exchanges out of its export but

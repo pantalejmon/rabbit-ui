@@ -2,6 +2,7 @@ import { detectCapabilities } from '@rabbit-ui/core/capabilities/capabilities';
 import type {
   ConnectionInput,
   ConnectionSummary,
+  KubernetesDiscoveryStatus,
   TestConnectionResult,
 } from '@rabbit-ui/core/connections/contract';
 import {
@@ -18,6 +19,7 @@ import { parse } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { ConnectionRegistry } from './connection-registry.js';
 import { portableConnection } from './connection-transfer.js';
+import type { KubernetesDiscovery } from './kubernetes-discovery.js';
 
 const connectionInput = z.object({
   id: z.string().optional(),
@@ -63,7 +65,13 @@ export function registerConnectionRoutes(
   app: FastifyInstance,
   registry: ConnectionRegistry,
   guard: WriteGuard,
+  discovery?: KubernetesDiscovery,
 ): void {
+  app.get(
+    '/api/kubernetes-discovery',
+    async (): Promise<KubernetesDiscoveryStatus> =>
+      discovery?.status() ?? { enabled: false, clusters: 0, notes: [] },
+  );
   app.get('/api/connections', async (req): Promise<ConnectionSummary[]> =>
     registry.list().map((c) => ({ ...c, role: guard.roleOf(req.caller, c.id) })),
   );

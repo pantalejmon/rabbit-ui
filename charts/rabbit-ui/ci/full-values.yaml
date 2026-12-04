@@ -28,3 +28,6 @@ config:
     rules:
       - role: admin
         groups: [administrator]
+# No Cluster Operator in chart-testing's cluster: discovery reports that and the server still starts.
+kubernetesDiscovery:
+  enabled: true

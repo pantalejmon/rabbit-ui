@@ -18,7 +18,7 @@ import { createClient, createPrometheusClients } from './management-client-facto
 
 interface Entry {
   config: ConnectionConfig;
-  source: 'config' | 'user';
+  source: ConnectionSummary['source'];
   /** Keyed by `brokerScope` – one per broker user in `auth.mode: rabbitmq`, else one. */
   clients: Map<string, ManagementClient>;
   capabilities: Map<string, { value: Capabilities; at: number }>;
@@ -27,6 +27,11 @@ interface Entry {
 }
 
 const CAPABILITIES_TTL_MS = 60_000;
+
+const NOT_HERE: Record<Exclude<Entry['source'], 'user'>, string> = {
+  config: 'is defined in the config file and cannot be',
+  kubernetes: 'is discovered in Kubernetes and cannot be',
+};
 /** Broker logins cached per connection, at most – the oldest are dropped first. */
 const MAX_CACHED_LOGINS = 200;
 
@@ -106,9 +111,9 @@ export class ConnectionRegistry {
     return this.store.encrypted ? 'keychain' : 'file';
   }
 
-  /** Every connection, as it goes into an export file. */
+  /** Every connection, as it goes into an export file – not the ones Kubernetes discovery finds. */
   configs(): ConnectionConfig[] {
-    return [...this.entries.values()].map((e) => e.config);
+    return [...this.entries.values()].filter((e) => e.source !== 'kubernetes').map((e) => e.config);
   }
 
   list(): ConnectionSummary[] {
@@ -257,11 +262,8 @@ export class ConnectionRegistry {
   async update(id: string, input: ConnectionInput): Promise<ConnectionSummary> {
     this.assertEditable();
     const e = this.entry(id);
-    if (e.source === 'config') {
-      throw new AppError(
-        'read_only',
-        `Connection "${id}" is defined in the config file and cannot be edited here`,
-      );
+    if (e.source !== 'user') {
+      throw new AppError('read_only', `Connection "${id}" ${NOT_HERE[e.source]} edited here`);
     }
     this.entries.set(id, newEntry(this.resolveInput({ ...input, id }), 'user'));
     await this.save();
@@ -271,11 +273,8 @@ export class ConnectionRegistry {
   async remove(id: string): Promise<void> {
     this.assertEditable();
     const e = this.entry(id);
-    if (e.source === 'config') {
-      throw new AppError(
-        'read_only',
-        `Connection "${id}" is defined in the config file and cannot be removed here`,
-      );
+    if (e.source !== 'user') {
+      throw new AppError('read_only', `Connection "${id}" ${NOT_HERE[e.source]} removed here`);
     }
     this.entries.delete(id);
     await this.save();
@@ -309,6 +308,32 @@ export class ConnectionRegistry {
       await this.save();
     }
     return result;
+  }
+
+  /**
+   * Replaces the connections discovered in Kubernetes with `found`; an unchanged one keeps its
+   * clients. Returns why some were left out – an id a configured connection already has.
+   */
+  replaceDiscovered(found: readonly ConnectionConfig[]): string[] {
+    const notes: string[] = [];
+    const ids = new Set<string>();
+    for (const config of found) {
+      const existing = this.entries.get(config.id);
+      if (existing && existing.source !== 'kubernetes') {
+        notes.push(`${config.name}: a connection "${config.id}" exists already`);
+        continue;
+      }
+      ids.add(config.id);
+      if (!existing || JSON.stringify(existing.config) !== JSON.stringify(config)) {
+        this.entries.set(config.id, newEntry(config, 'kubernetes'));
+      }
+    }
+    for (const [id, e] of this.entries) {
+      if (e.source === 'kubernetes' && !ids.has(id)) {
+        this.entries.delete(id);
+      }
+    }
+    return notes;
   }
 
   private entry(id: string): Entry {

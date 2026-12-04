@@ -3,6 +3,7 @@ import type {
   AppMeta,
   ConnectionInput,
   ConnectionSummary,
+  KubernetesDiscoveryStatus,
   TestConnectionResult,
 } from '@rabbit-ui/core/connections/contract';
 import type {
@@ -15,6 +16,7 @@ import { connectionPath, request } from '../api/http';
 export const connectionsApi = {
   meta: () => request<AppMeta>('GET', '/api/meta'),
   list: () => request<ConnectionSummary[]>('GET', '/api/connections'),
+  kubernetesDiscovery: () => request<KubernetesDiscoveryStatus>('GET', '/api/kubernetes-discovery'),
   create: (input: ConnectionInput) => request<ConnectionSummary>('POST', '/api/connections', input),
   update: (id: string, input: ConnectionInput) =>
     request<ConnectionSummary>('PUT', connectionPath(id), input),
