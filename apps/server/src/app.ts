@@ -15,6 +15,8 @@ import { registerTailRoutes } from './modules/messages/tail.routes.js';
 import { registerOverviewRoutes } from './modules/overview/overview.routes.js';
 import { PolicyService } from './modules/policies/policy.service.js';
 import { registerPolicyRoutes } from './modules/policies/policies.routes.js';
+import { FederationService } from './modules/federation/federation.service.js';
+import { registerFederationRoutes } from './modules/federation/federation.routes.js';
 import { ShovelService } from './modules/shovels/shovel.service.js';
 import { registerShovelRoutes } from './modules/shovels/shovels.routes.js';
 import { ObjectEditService } from './modules/topology/object-edit.service.js';
@@ -109,6 +111,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerTopologyRoutes(app, registry, hub);
   registerObjectEditRoutes(app, new ObjectEditService(registry, guard));
   registerShovelRoutes(app, new ShovelService(registry, guard));
+  registerFederationRoutes(app, new FederationService(registry, guard));
   registerPolicyRoutes(app, new PolicyService(registry, guard));
   registerDefinitionsRoutes(app, new DefinitionsService(registry, guard));
   const amqpMessages = new AmqpMessageService(registry, guard);

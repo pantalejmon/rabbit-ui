@@ -13,6 +13,7 @@ import type {
   Consumer,
   Definitions,
   Exchange,
+  FederationLink,
   GetBody,
   GotMessage,
   Node,
@@ -330,6 +331,19 @@ export class ManagementClient {
       apiPath`/parameters/${component}/${vhost}/${name}`,
       undefined,
       signal,
+    );
+  }
+
+  /** Requires `rabbitmq_federation_management` and the `monitoring` tag. */
+  federationLinks(vhost?: string, signal?: AbortSignal) {
+    return this.get<FederationLink[]>(this.scoped('federation-links', vhost), undefined, signal);
+  }
+
+  /** Restarts one federation link; `id` and `node` come from its `federationLinks` entry. */
+  restartFederationLink(vhost: string, id: string, node: string) {
+    return this.request<void>(
+      'DELETE',
+      apiPath`/federation-links/vhost/${vhost}/${id}/${node}/restart`,
     );
   }
 

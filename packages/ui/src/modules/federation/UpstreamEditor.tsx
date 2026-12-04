@@ -1,0 +1,214 @@
+import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'wouter';
+import { Trash2 } from 'lucide-react';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { UpstreamRow } from '@rabbit-ui/core/federation/overview';
+import {
+  emptyUpstreamForm,
+  upstreamFormFromValue,
+  upstreamValueFromForm,
+  validateUpstream,
+  type UpstreamForm,
+} from '@rabbit-ui/core/federation/upstream';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
+import { problemText } from '@platform/api/http';
+import { useVhosts } from '@platform/connections/queries';
+import { sectionHref } from '@platform/shell/navigation';
+import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
+import { Drawer } from '@platform/ui/Drawer';
+import { Field } from '@platform/ui/Field';
+import { StatusDot } from '@platform/ui/StatusDot';
+import { federationApi, federationQueryKey } from './federation.api';
+import { linkLabel, linkTarget, linkTone } from './link-state';
+import { UpstreamFields } from './UpstreamFields';
+
+export function UpstreamEditor({
+  connId,
+  connection,
+  connections,
+  row,
+  defaultVhost,
+  readOnly,
+  onClose,
+}: {
+  connId: string;
+  connection: ConnectionSummary | undefined;
+  connections: readonly ConnectionSummary[];
+  /** Existing upstream to edit; a new one without it. */
+  row?: UpstreamRow | undefined;
+  defaultVhost: string;
+  readOnly: boolean;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<UpstreamForm>(() =>
+    row
+      ? upstreamFormFromValue(row.name, row.vhost, row.definition)
+      : emptyUpstreamForm(defaultVhost),
+  );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const issues = useMemo(() => validateUpstream(form), [form]);
+  const vhosts = useVhosts(connId);
+
+  const done = async () => {
+    await queryClient.invalidateQueries({ queryKey: federationQueryKey(connId) });
+    onClose();
+  };
+  const save = useMutation({
+    mutationFn: () =>
+      federationApi.saveUpstream(connId, form.vhost, form.name.trim(), upstreamValueFromForm(form)),
+    onSuccess: done,
+  });
+  const remove = useMutation({
+    mutationFn: (r: UpstreamRow) => federationApi.removeUpstream(connId, r.vhost, r.name),
+    onSuccess: done,
+  });
+
+  return (
+    <Drawer
+      wide
+      title={row ? row.name : 'New upstream'}
+      subtitle={row && `Federation upstream in virtual host ${row.vhost}`}
+      onClose={onClose}
+      headerActions={
+        row && (
+          <button
+            className="btn btn--sm btn--danger-outline"
+            onClick={() => setConfirmingDelete(true)}
+            disabled={readOnly}
+          >
+            <Trash2 /> Delete
+          </button>
+        )
+      }
+      footer={
+        <>
+          {save.isError && <span className="field__error">{problemText(save.error)}</span>}
+          <span style={{ flex: 1 }} />
+          <button className="btn btn--ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className="btn btn--primary"
+            onClick={() => save.mutate()}
+            disabled={readOnly || hasErrors(issues) || save.isPending}
+            title={readOnly ? 'This connection is read-only' : undefined}
+          >
+            {save.isPending ? 'Saving…' : row ? 'Save upstream' : 'Create upstream'}
+          </button>
+        </>
+      }
+    >
+      <fieldset disabled={readOnly} className="plain-fieldset">
+        <section className="form-section">
+          <div className="form-grid">
+            <Field label="Name">
+              <input
+                className="input input--mono"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                disabled={!!row}
+                placeholder="from-eu"
+                autoFocus={!row}
+              />
+              <FieldIssues issues={issues} field="name" />
+            </Field>
+            <Field label="Virtual host" hint="Where the federated exchanges and queues live.">
+              <select
+                className="input input--mono"
+                value={form.vhost}
+                onChange={(e) => setForm({ ...form, vhost: e.target.value })}
+                disabled={!!row}
+              >
+                {!(vhosts.data ?? []).some((v) => v.name === form.vhost) && (
+                  <option value={form.vhost}>{form.vhost}</option>
+                )}
+                {(vhosts.data ?? []).map((v) => (
+                  <option key={v.name} value={v.name}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </section>
+        <UpstreamFields
+          form={form}
+          onChange={setForm}
+          issues={issues}
+          connId={connId}
+          connections={connections}
+        />
+      </fieldset>
+      {row && <UpstreamUsage connId={connId} row={row} />}
+
+      {confirmingDelete && row && (
+        <ConfirmDialog
+          options={{
+            title: `Delete upstream ${row.name}?`,
+            body: (
+              <p>
+                {row.links.length > 0
+                  ? `Its ${row.links.length} ${row.links.length === 1 ? 'link stops' : 'links stop'}; messages already federated stay where they are.`
+                  : 'Nothing federates from it right now.'}
+              </p>
+            ),
+            confirmLabel: 'Delete upstream',
+            typeToConfirm: requiresTypedConfirmation(connection?.environment)
+              ? row.name
+              : undefined,
+            danger: true,
+          }}
+          busy={remove.isPending}
+          error={remove.isError ? problemText(remove.error) : undefined}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => remove.mutate(row)}
+        />
+      )}
+    </Drawer>
+  );
+}
+
+/** What federates from the upstream: policies and their running links. */
+function UpstreamUsage({ connId, row }: { connId: string; row: UpstreamRow }) {
+  return (
+    <section className="form-section">
+      <h3 className="form-section__title">Used by</h3>
+      {row.policies.length === 0 ? (
+        <p className="field__hint">
+          No policy uses this upstream – federation starts once a policy sets{' '}
+          <span className="mono">federation-upstream</span> to{' '}
+          <span className="mono">{row.name}</span>, or names a set that lists it. Policies are on
+          the <Link href={sectionHref(connId, 'policies')}>Policies</Link> page.
+        </p>
+      ) : (
+        <ul className="fed-list">
+          {row.policies.map((p) => (
+            <li key={p.name}>
+              Policy <span className="mono">{p.name}</span>: {p.applyTo} matching{' '}
+              <span className="mono">{p.pattern}</span>
+              {p.viaSet !== undefined && <> via set {p.viaSet}</>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {row.links.length > 0 && (
+        <ul className="fed-list">
+          {row.links.map((link) => {
+            const target = linkTarget(link);
+            return (
+              <li key={`${link.node}/${link.id}`}>
+                <StatusDot tone={linkTone(link)} /> {target.kind}{' '}
+                <span className="mono">{target.name}</span>: {linkLabel(link)}
+                {link.error && <span className="text-err mono"> {link.error}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

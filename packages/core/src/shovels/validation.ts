@@ -1,17 +1,11 @@
 import { checkAmqpUri, parseAmqpUri } from './amqp-uri.js';
+import type { FormIssue } from '../platform/form-issue.js';
 import type { ShovelForm } from './form.js';
 
-export interface ShovelIssue {
-  /** Form path, e.g. `src.uris.0`, `dest.name`, `name`. */
-  field: string;
-  severity: 'error' | 'warning' | 'info';
-  message: string;
-}
-
 /** Validates a form. Errors block saving; warnings and info explain consequences. */
-export function validateShovel(f: ShovelForm): ShovelIssue[] {
-  const out: ShovelIssue[] = [];
-  const add = (field: string, severity: ShovelIssue['severity'], message: string) =>
+export function validateShovel(f: ShovelForm): FormIssue[] {
+  const out: FormIssue[] = [];
+  const add = (field: string, severity: FormIssue['severity'], message: string) =>
     out.push({ field, severity, message });
 
   if (!f.name.trim()) {
@@ -133,8 +127,4 @@ export function validateShovel(f: ShovelForm): ShovelIssue[] {
     /* reported above */
   }
   return out;
-}
-
-export function hasErrors(issues: readonly ShovelIssue[]): boolean {
-  return issues.some((i) => i.severity === 'error');
 }

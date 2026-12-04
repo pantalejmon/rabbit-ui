@@ -1,7 +1,7 @@
-import type { ShovelIssue } from '@rabbit-ui/core/shovels/validation';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
 
 /** Validation messages for one field (and its sub-fields). */
-export function FieldIssues({ issues, field }: { issues: readonly ShovelIssue[]; field: string }) {
+export function FieldIssues({ issues, field }: { issues: readonly FormIssue[]; field: string }) {
   const own = issues.filter((i) => i.field === field || i.field.startsWith(`${field}.`));
   return (
     <>

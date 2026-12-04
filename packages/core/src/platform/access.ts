@@ -7,9 +7,9 @@ export type Role = (typeof ROLES)[number];
 
 /**
  * The least role each guarded action needs. Everything not listed is a read and open to every
- * role. Operators work with messages and shovels, editors change the topology and its policies,
- * admins manage connections and definitions (which hold every user's password hash) and read
- * the audit log.
+ * role. Operators work with messages, shovels and federation, editors change the topology and
+ * its policies, admins manage connections and definitions (which hold every user's password
+ * hash) and read the audit log.
  */
 export const ACTION_ROLE = {
   'message.publish': 'operator',
@@ -22,6 +22,11 @@ export const ACTION_ROLE = {
   'shovel.delete': 'operator',
   'shovel.restart': 'operator',
   'shovel.check': 'operator', // opens connections from the rabbit-ui server
+  'federation.upstream.save': 'operator',
+  'federation.upstream.delete': 'operator',
+  'federation.set.save': 'operator',
+  'federation.set.delete': 'operator',
+  'federation.link.restart': 'operator',
   'exchange.create': 'editor',
   'exchange.delete': 'editor',
   'queue.create': 'editor',

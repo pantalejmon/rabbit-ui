@@ -3,6 +3,7 @@ import {
   FileJson,
   History,
   Gauge,
+  Globe,
   Mail,
   Network,
   ScrollText,
@@ -22,6 +23,7 @@ export const BROKER_SECTIONS: readonly Section[] = [
   { id: 'topology', label: 'Topology', icon: Network },
   { id: 'messages', label: 'Messages', icon: Mail },
   { id: 'shovels', label: 'Shovels', icon: Waypoints },
+  { id: 'federation', label: 'Federation', icon: Globe },
   { id: 'policies', label: 'Policies', icon: ScrollText },
   { id: 'definitions', label: 'Definitions', icon: FileJson },
 ];

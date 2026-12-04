@@ -18,7 +18,8 @@ const OBJECT_LABEL: Record<ShovelEndpointForm['target'], string> = {
   original: 'Original exchange',
 };
 
-function brokerOf(
+/** The broker a URI points at, in words: a saved connection's name, `This broker` or host:port. */
+export function brokerOf(
   uri: string | undefined,
   connections: readonly ConnectionSummary[],
 ): { broker: string; vhost: string } {

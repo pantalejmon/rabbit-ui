@@ -2,9 +2,10 @@ import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { ShovelStatus } from '@rabbit-ui/core/management/resources';
 import type { ShovelCheckResult, ShovelListResponse } from '@rabbit-ui/core/shovels/contract';
 import { shovelFormFromValue, type ShovelValue } from '@rabbit-ui/core/shovels/form';
-import { mergeShovels, redactShovelValue } from '@rabbit-ui/core/shovels/list';
+import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '@rabbit-ui/core/shovels/list';
 import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
-import { hasErrors, validateShovel } from '@rabbit-ui/core/shovels/validation';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
+import { validateShovel } from '@rabbit-ui/core/shovels/validation';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { Caller } from '../../platform/auth/caller.js';
@@ -77,6 +78,7 @@ export class ShovelService {
       submitted,
       previous,
       this.registry.knownCredentials(),
+      SHOVEL_URI_KEYS,
     );
     if (unresolved.length > 0) {
       throw new ValidationError(
@@ -132,6 +134,7 @@ export class ShovelService {
       submitted,
       previous,
       this.registry.knownCredentials(),
+      SHOVEL_URI_KEYS,
     );
     return checkShovel(this.registry.client(connId, caller), vhost, value, unresolved);
   }

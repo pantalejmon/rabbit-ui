@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import { effectiveVhost } from '@rabbit-ui/core/shovels/amqp-uri';
 import type { ShovelEndpointForm } from '@rabbit-ui/core/shovels/form';
-import type { ShovelIssue } from '@rabbit-ui/core/shovels/validation';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { EndpointBroker, pickerConnection } from './EndpointBroker';
@@ -33,7 +33,7 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
   onChange: (endpoint: E) => void;
   connId: string;
   connections: readonly ConnectionSummary[];
-  issues: readonly ShovelIssue[];
+  issues: readonly FormIssue[];
 }) {
   const set = (patch: Partial<ShovelEndpointForm>) => onChange({ ...value, ...patch });
   const uri = value.uris[0] ?? '';
@@ -52,7 +52,7 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
       <h3 className="form-section__title">{side === 'src' ? 'Source' : 'Destination'}</h3>
       <div className="form-grid">
         <EndpointBroker
-          side={side}
+          field={`${side}.uris`}
           uris={value.uris}
           onUrisChange={(uris) => set({ uris })}
           connId={connId}

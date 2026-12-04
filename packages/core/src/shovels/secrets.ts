@@ -1,5 +1,4 @@
 import { MASK, buildAmqpUri, parseAmqpUri, type AmqpUriParts } from './amqp-uri.js';
-import type { ShovelValue } from './form.js';
 
 export interface KnownCredential {
   host: string;
@@ -24,16 +23,19 @@ function samePlace(
 /**
  * The UI only ever sees URIs with `***` instead of passwords. When it sends one
  * back, put the real password in again – taken from the previously stored
- * definition (same host, port and user) or from a saved connection.
+ * definition (same host, port and user) or from a saved connection. `uriKeys`
+ * names the parameter fields that hold URIs (shovels and federation differ).
  *
  * Returns the restored value and the URIs whose password could not be restored.
  */
-export function restoreMaskedPasswords(
-  next: ShovelValue,
-  previous: ShovelValue | undefined,
-  known: readonly KnownCredential[] = [],
-): { value: ShovelValue; unresolved: string[] } {
-  const prevUris = [previous?.['src-uri'], previous?.['dest-uri']]
+export function restoreMaskedPasswords<T extends Record<string, unknown>>(
+  next: T,
+  previous: T | undefined,
+  known: readonly KnownCredential[],
+  uriKeys: readonly string[],
+): { value: T; unresolved: string[] } {
+  const prevUris = uriKeys
+    .map((key) => previous?.[key])
     .flatMap((u) => (Array.isArray(u) ? u : u === undefined ? [] : [u]))
     .map(String)
     .flatMap((u) => {
@@ -63,8 +65,8 @@ export function restoreMaskedPasswords(
     }
     return buildAmqpUri({ ...p, password });
   };
-  const value: ShovelValue = { ...next };
-  for (const key of ['src-uri', 'dest-uri']) {
+  const value: Record<string, unknown> = { ...next };
+  for (const key of uriKeys) {
     const u = next[key];
     if (typeof u === 'string') {
       value[key] = fix(u);
@@ -72,5 +74,5 @@ export function restoreMaskedPasswords(
       value[key] = u.map((x) => fix(String(x)));
     }
   }
-  return { value, unresolved };
+  return { value: value as T, unresolved };
 }

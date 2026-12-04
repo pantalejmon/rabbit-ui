@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import { effectiveVhost, isLocalUri } from '@rabbit-ui/core/shovels/amqp-uri';
-import type { ShovelIssue } from '@rabbit-ui/core/shovels/validation';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
 import { ENVIRONMENT_LABEL } from '@platform/connections/environment';
 import { useVhosts } from '@platform/connections/queries';
 import { Field } from '@platform/ui/Field';
@@ -30,19 +30,20 @@ const MODE_LABEL: Record<BrokerMode, string> = {
  * queues and exchanges for the pickers.
  */
 export function EndpointBroker({
-  side,
+  field,
   uris,
   onUrisChange,
   connId,
   connections,
   issues,
 }: {
-  side: 'src' | 'dest';
+  /** Form path of the URI list, e.g. `src.uris`; validation issues are matched by it. */
+  field: string;
   uris: string[];
   onUrisChange: (uris: string[]) => void;
   connId: string;
   connections: readonly ConnectionSummary[];
-  issues: readonly ShovelIssue[];
+  issues: readonly FormIssue[];
 }) {
   const uri = uris[0] ?? '';
   const [mode, setMode] = useState<BrokerMode>(() => brokerModeOf(uri, connections));
@@ -64,7 +65,7 @@ export function EndpointBroker({
       setUri(CUSTOM_URI_TEMPLATE);
     }
   };
-  const uriInvalid = issues.some((i) => i.field === `${side}.uris.0` && i.severity === 'error');
+  const uriInvalid = issues.some((i) => i.field === `${field}.0` && i.severity === 'error');
 
   return (
     <>
@@ -156,7 +157,7 @@ export function EndpointBroker({
           spellCheck={false}
           aria-invalid={uriInvalid}
         />
-        <FieldIssues issues={issues} field={`${side}.uris.0`} />
+        <FieldIssues issues={issues} field={`${field}.0`} />
       </Field>
 
       {uris.slice(1).map((failover, i) => (
@@ -180,7 +181,7 @@ export function EndpointBroker({
               <Trash2 />
             </button>
           </div>
-          <FieldIssues issues={issues} field={`${side}.uris.${i + 1}`} />
+          <FieldIssues issues={issues} field={`${field}.${i + 1}`} />
         </div>
       ))}
       {mode !== 'local' && (

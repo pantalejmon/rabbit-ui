@@ -1,14 +1,14 @@
 import { useMutation } from '@tanstack/react-query';
 import { Plug } from 'lucide-react';
 import type { ShovelCheckRequest, ShovelCheckResult } from '@rabbit-ui/core/shovels/contract';
-import type { ShovelIssue } from '@rabbit-ui/core/shovels/validation';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
 import { problemOf } from '@platform/api/http';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone';
 import { shovelsApi } from '../shovels.api';
 
-const SEVERITY_TONE: Record<ShovelIssue['severity'], Tone> = {
+const SEVERITY_TONE: Record<FormIssue['severity'], Tone> = {
   error: 'err',
   warning: 'warn',
   info: 'info',
@@ -21,7 +21,7 @@ const STEP_TONE: Record<ShovelCheckResult['steps'][number]['status'], Tone> = {
 };
 
 /** Validation of the form – everything except URI problems, which show under the field. */
-export function ShovelReview({ issues }: { issues: readonly ShovelIssue[] }) {
+export function ShovelReview({ issues }: { issues: readonly FormIssue[] }) {
   const errors = issues.filter((i) => i.severity === 'error');
   const advice = issues.filter((i) => i.severity !== 'error' && !i.field.includes('.uris.'));
   const shown = [...errors, ...advice];

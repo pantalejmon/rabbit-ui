@@ -1,5 +1,5 @@
 import type { ShovelForm } from '@rabbit-ui/core/shovels/form';
-import type { ShovelIssue } from '@rabbit-ui/core/shovels/validation';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
 import { Field } from '@platform/ui/Field';
 import { FieldIssues } from './FieldIssues';
 
@@ -23,7 +23,7 @@ export function DeliverySection({
 }: {
   form: ShovelForm;
   onChange: (form: ShovelForm) => void;
-  issues: readonly ShovelIssue[];
+  issues: readonly FormIssue[];
 }) {
   const setSrc = (patch: Partial<ShovelForm['src']>) =>
     onChange({ ...form, src: { ...form.src, ...patch } });
