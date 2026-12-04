@@ -130,6 +130,21 @@ sides shown) or _same_, and says what aligning the target takes:
 | Recreate | a changed queue or exchange – an import would silently keep the old one  |
 | By hand  | only in target (import never deletes), or a parameter with a masked URI  |
 
+**Graph** draws both sides as one topology (`compareGraph`,
+`packages/core/src/definitions/compare-graph.ts`) with the topology page's canvas: exchanges,
+queues, bindings, dead-letter and alternate-exchange edges and shovels, built from each side's
+definitions with the same policy resolution as the live graph. Each node and edge is _only in
+source_ (green), _only in target_ (red, dashed), _changed_ (amber) or the same; nodes also say it
+in a flag, and clicking one shows the differing properties of both sides. Where both sides have
+an object, the target's version is drawn. Unchanged objects stay for context, dimmed unless _Show
+unchanged_ is on. Nodes compare by type, flags, arguments, policy name and **effective policy**,
+so a changed policy shows on every queue it changes; edges by their ends, the dead-letter
+routing key and where the setting comes from. Built-in exchanges are drawn only where bindings
+use them, on both sides alike. Shovels are drawn, as on the live graph, only when one of their
+URIs points into the target vhost – a shovel of `shop` that reads and writes `shop` is not drawn
+when `shop` is compared with `staging`, though the list has it. Federation links are runtime
+state and not drawn; message counts are left out.
+
 **Alignment file** downloads the _import_ items as definitions (`alignmentDefinitions`), in the
 target vhost and as the source has them (`x-queue-type: classic` kept). Import it on the
 Definitions page, which previews it once more against the broker.

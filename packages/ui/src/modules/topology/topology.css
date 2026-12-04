@@ -355,6 +355,11 @@
   white-space: nowrap;
 }
 
+.tnode__flag--ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
 .tnode__flag--warn {
   background: var(--warn-soft);
   color: var(--warn);

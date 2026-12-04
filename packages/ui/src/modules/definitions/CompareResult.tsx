@@ -1,16 +1,20 @@
 import { useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, List, Network } from 'lucide-react';
 import {
   alignmentDefinitions,
   type CompareAction,
   type CompareItem,
   type CompareStatus,
 } from '@rabbit-ui/core/definitions/compare';
+import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph';
 import { downloadJson } from '@platform/files/download';
+import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone';
+import { CompareGraphView } from './CompareGraphView';
+import { FieldsDiff } from './FieldsDiff';
 
 const STATUS_TONE: Record<CompareStatus, Tone> = {
   'only-source': 'ok',
@@ -34,22 +38,24 @@ const ACTION_TEXT: Record<CompareAction, (item: CompareItem) => string> = {
   none: () => '',
 };
 
-const pick = (o: Record<string, unknown> | undefined, fields: readonly string[]) =>
-  JSON.stringify(Object.fromEntries(fields.map((f) => [f, o?.[f] ?? null])), null, 2);
+type ResultView = 'list' | 'graph';
 
-/** The comparison as a list, with the definitions file that aligns the target. */
+/** The comparison as a list or a graph, with the definitions file that aligns the target. */
 export function CompareResult({
   items,
+  graph,
   sourceName,
   targetName,
   fileName,
 }: {
   items: CompareItem[];
+  graph: CompareGraph;
   sourceName: string;
   targetName: string;
   fileName: string;
 }) {
   const [showSame, setShowSame] = useState(false);
+  const [view, setView] = useLocalStorage<ResultView>('rabbit-ui.compare.view', 'list');
   const counts = useMemo(() => {
     const c: Record<CompareStatus, number> = {
       'only-source': 0,
@@ -71,6 +77,14 @@ export function CompareResult({
       title={`${sourceName} compared with ${targetName}`}
       meta={
         <span className="badge-row">
+          <span className="segmented" role="group" aria-label="Show as">
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+              <List /> List
+            </button>
+            <button type="button" aria-pressed={view === 'graph'} onClick={() => setView('graph')}>
+              <Network /> Graph
+            </button>
+          </span>
           <Badge tone="ok">{counts['only-source']} only in source</Badge>
           <Badge tone="err">{counts['only-target']} only in target</Badge>
           <Badge tone="warn">{counts.changed} changed</Badge>
@@ -79,7 +93,9 @@ export function CompareResult({
       }
       flush
     >
-      {shown.length === 0 ? (
+      {view === 'graph' ? (
+        <CompareGraphView graph={graph} showSame={showSame} />
+      ) : shown.length === 0 ? (
         <p className="panel__empty">
           {items.length === 0
             ? 'Neither side has exchanges, queues, bindings, policies or parameters.'
@@ -112,16 +128,11 @@ export function CompareResult({
                         <summary className="text-2 small">
                           Differs in {item.fields.join(', ')}
                         </summary>
-                        <div className="compare-fields__sides">
-                          <div>
-                            <span className="text-3 small">Source</span>
-                            <pre className="mono">{pick(item.source, item.fields)}</pre>
-                          </div>
-                          <div>
-                            <span className="text-3 small">Target</span>
-                            <pre className="mono">{pick(item.target, item.fields)}</pre>
-                          </div>
-                        </div>
+                        <FieldsDiff
+                          fields={item.fields}
+                          source={item.source}
+                          target={item.target}
+                        />
                       </details>
                     )}
                   </td>

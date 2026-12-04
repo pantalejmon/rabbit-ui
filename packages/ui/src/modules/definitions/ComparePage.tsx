@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { GitCompare } from 'lucide-react';
 import { compareTopology, type CompareItem } from '@rabbit-ui/core/definitions/compare';
+import { compareGraph, type CompareGraph } from '@rabbit-ui/core/definitions/compare-graph';
 import type { Definitions } from '@rabbit-ui/core/management/resources';
 import { problemOf } from '@platform/api/http';
 import { useConnections } from '@platform/connections/queries';
@@ -22,6 +23,7 @@ interface Side {
 
 interface Result {
   items: CompareItem[];
+  graph: CompareGraph;
   notes: string[];
   sourceName: string;
   targetName: string;
@@ -56,11 +58,10 @@ export function ComparePage({ connId }: { connId: string }) {
     mutationFn: async ({ from, to }: { from: CompareSource; to: CompareSource }) => {
       const [a, b] = await Promise.all([load(from), load(to)]);
       const date = new Date().toISOString().slice(0, 10);
+      const scope = { sourceVhost: vhostOf(from), targetVhost: vhostOf(to) };
       return {
-        items: compareTopology(a.definitions, b.definitions, {
-          sourceVhost: vhostOf(from),
-          targetVhost: vhostOf(to),
-        }),
+        items: compareTopology(a.definitions, b.definitions, scope),
+        graph: compareGraph(a.definitions, b.definitions, scope),
         notes: [...new Set([...a.notes, ...b.notes])],
         sourceName: sourceName(from, nameOf),
         targetName: sourceName(to, nameOf),
@@ -119,6 +120,7 @@ export function ComparePage({ connId }: { connId: string }) {
       {compare.data && (
         <CompareResult
           items={compare.data.items}
+          graph={compare.data.graph}
           sourceName={compare.data.sourceName}
           targetName={compare.data.targetName}
           fileName={compare.data.fileName}

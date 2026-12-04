@@ -60,6 +60,7 @@ export function TopologyCanvas({
   onNodesChange,
   editing,
   handlers,
+  legend = <Legend />,
   children,
 }: {
   view: Topology | undefined;
@@ -68,6 +69,8 @@ export function TopologyCanvas({
   onNodesChange: OnNodesChange<GraphNode>;
   editing: boolean;
   handlers: CanvasHandlers;
+  /** Replaces the topology legend, e.g. with what the Compare page's colours mean. */
+  legend?: ReactNode;
   children?: ReactNode;
 }) {
   const find = (id: string | null) => view?.nodes.find((n) => n.id === id);
@@ -122,9 +125,7 @@ export function TopologyCanvas({
         style={MINIMAP_SIZE}
         ariaLabel="Overview map"
       />
-      <Panel position="bottom-left">
-        <Legend />
-      </Panel>
+      <Panel position="bottom-left">{legend}</Panel>
       {children}
     </ReactFlow>
   );

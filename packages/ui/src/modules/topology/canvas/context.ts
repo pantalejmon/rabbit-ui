@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { GraphMark } from '@rabbit-ui/core/definitions/compare-graph';
 import type { StatsStore } from '../live/stats-store';
 
 export interface Highlight {
@@ -11,6 +12,8 @@ export interface CanvasContextValue {
   /** When set, everything not in it is dimmed (simulation result, hover). */
   highlight: Highlight | null;
   ratesAvailable: boolean;
+  /** Compare page: how each node and edge differs between the two sides. */
+  marks?: Readonly<Record<string, GraphMark>>;
 }
 
 export const CanvasContext = createContext<CanvasContextValue | null>(null);
