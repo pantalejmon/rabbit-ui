@@ -2,6 +2,28 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.32.0 – 2026-12-11
+
+Ergonomics, from a hands-on review of every screen:
+
+- Topology: Enter or Space opens the focused node; streams no longer warn about messages without
+  a consumer (they keep messages for readers to come); the legend lists only the edge kinds on the
+  graph and folds into a button; "Exclusive queues" and a reset icon that reads as reset.
+- The navigation explorer shows no count until the topology has loaded, instead of 0; names sort
+  naturally (`q2` before `q10`) there and in the command palette.
+- Connection and vhost switchers: the arrow keys open and move through them, the current item is
+  marked, Escape returns to the switcher, and long lists get a filter.
+- Overview: virtual host names open their topology; "1 channel".
+- Messages: tabs keep their state when another tool is opened (the live tail still stops); the
+  dead-letter history comes first in the viewer, with the `x-first-death-*` / `x-last-death-*`
+  headers folded away; every queue that dead-letters into a DLQ is a replay button; the publisher
+  no longer warns before anything is chosen.
+- Shovels: a connection failure names the host it could not reach, in the list and the editor.
+- Read-only connections and roles without message access get one line saying why instead of
+  message tools that refuse.
+- Monospace text without ligatures – `amqp:///` and `***` look as typed; destructive buttons meet
+  4.5:1 contrast in the dark theme.
+
 ## 0.31.2 – 2026-12-11
 
 - Dependencies: prettier 3.10.2, @tanstack/react-query 5.108.5, lucide-react 1.88.0,

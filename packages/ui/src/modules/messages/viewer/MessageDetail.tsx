@@ -37,10 +37,15 @@ export function MessageDetail({ message }: { message: ViewedMessage }) {
   const keys = (Object.keys(PROPERTY_LABEL) as Array<keyof typeof PROPERTY_LABEL>).filter(
     (k) => props[k] !== undefined,
   );
-  const headers = Object.entries(props.headers ?? {}).filter(([k]) => k !== 'x-death');
+  const entries = Object.entries(props.headers ?? {}).filter(([k]) => k !== 'x-death');
+  // x-first-death-* and x-last-death-* repeat what the history above them explains
+  const isDeathHeader = (k: string) => /^x-(first|last)-death-/.test(k);
+  const headers = entries.filter(([k]) => !isDeathHeader(k));
+  const deathHeaders = entries.filter(([k]) => isDeathHeader(k));
 
   return (
     <div className="message-detail">
+      <DeathHistory headers={props.headers} />
       <PayloadView message={message} />
       <div className="message-detail__meta">
         <section>
@@ -60,21 +65,32 @@ export function MessageDetail({ message }: { message: ViewedMessage }) {
         </section>
         <section>
           <h4>Headers</h4>
-          {headers.length === 0 ? (
+          {headers.length === 0 && deathHeaders.length === 0 ? (
             <p className="field__hint">None.</p>
           ) : (
-            <dl className="kv">
-              {headers.map(([k, v]) => (
-                <Fragment key={k}>
-                  <dt className="mono">{k}</dt>
-                  <dd className="mono">{headerText(v)}</dd>
-                </Fragment>
-              ))}
-            </dl>
+            <HeaderList headers={headers} />
+          )}
+          {deathHeaders.length > 0 && (
+            <details className="message-detail__more">
+              <summary>Dead-letter headers ({deathHeaders.length})</summary>
+              <HeaderList headers={deathHeaders} />
+            </details>
           )}
         </section>
       </div>
-      <DeathHistory headers={props.headers} />
     </div>
+  );
+}
+
+function HeaderList({ headers }: { headers: Array<[string, unknown]> }) {
+  return (
+    <dl className="kv">
+      {headers.map(([k, v]) => (
+        <Fragment key={k}>
+          <dt className="mono">{k}</dt>
+          <dd className="mono">{headerText(v)}</dd>
+        </Fragment>
+      ))}
+    </dl>
   );
 }

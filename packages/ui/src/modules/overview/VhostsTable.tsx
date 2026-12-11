@@ -1,8 +1,11 @@
+import { Link } from 'wouter';
 import type { Vhost } from '@rabbit-ui/core/management/resources';
 import { fmtInt } from '@platform/format/format';
+import { sectionHref } from '@platform/shell/navigation';
 import { Badge } from '@platform/ui/Badge';
 
-export function VhostsTable({ vhosts }: { vhosts: Vhost[] | undefined }) {
+/** Each vhost opens its topology – where its messages are. */
+export function VhostsTable({ connId, vhosts }: { connId: string; vhosts: Vhost[] | undefined }) {
   return (
     <div className="table-wrap">
       <table className="table">
@@ -20,7 +23,12 @@ export function VhostsTable({ vhosts }: { vhosts: Vhost[] | undefined }) {
             <tr key={vhost.name}>
               <td>
                 <span className="cell-primary">
-                  <span className="mono">{vhost.name}</span>
+                  <Link
+                    className="link-button mono"
+                    href={`${sectionHref(connId, 'topology')}?${new URLSearchParams({ vhost: vhost.name })}`}
+                  >
+                    {vhost.name}
+                  </Link>
                   {vhost.tags?.map((tag) => (
                     <Badge key={tag}>{tag}</Badge>
                   ))}

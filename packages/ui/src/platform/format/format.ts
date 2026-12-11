@@ -91,3 +91,10 @@ export function pct(used: number | undefined, total: number | undefined): number
   }
   return Math.min(100, (used / total) * 100);
 }
+
+const NATURAL = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+/** Orders names as people read them: `q2` before `q10`, case-insensitively. */
+export function naturalCompare(a: string, b: string): number {
+  return NATURAL.compare(a, b);
+}

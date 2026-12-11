@@ -24,6 +24,14 @@ export function RoutePreview({
       </p>
     );
   }
+  if (draft.exchange === '' && draft.routingKey === '') {
+    // the untouched form: nothing chosen yet is no reason to warn
+    return (
+      <p className="route-preview route-preview--muted">
+        Pick an exchange, or a queue name as routing key, to see where the message lands.
+      </p>
+    );
+  }
   const id = exchangeId(vhost, draft.exchange);
   if (!topology.data.nodes.some((n) => n.id === id)) {
     return (

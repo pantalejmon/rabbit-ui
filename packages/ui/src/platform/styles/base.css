@@ -60,6 +60,8 @@ kbd,
 pre,
 .mono {
   font-family: var(--font-mono);
+  /* everywhere the mono font is used: its ligatures redraw `://` and `***` in URIs and masks */
+  font-variant-ligatures: none;
   font-size: 0.94em;
 }
 

@@ -30,7 +30,7 @@ export function ExplorerRowContent({ row, store }: RowProps) {
         <ChevronRight className="explorer__chevron" aria-hidden />
         <Icon aria-hidden />
         <span className="explorer__name">{SECTION_LABEL[row.section]}</span>
-        <span className="explorer__meta">{fmtInt(row.count)}</span>
+        {row.count !== undefined && <span className="explorer__meta">{fmtInt(row.count)}</span>}
       </>
     );
   }

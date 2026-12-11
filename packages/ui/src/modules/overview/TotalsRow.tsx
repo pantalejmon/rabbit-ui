@@ -26,7 +26,11 @@ export function TotalsRow({
     <section className="stats overview-totals" aria-label="Broker totals">
       {count('Queues', totals?.queues)}
       {count('Exchanges', totals?.exchanges)}
-      {count('Connections', totals?.connections, `${fmtInt(totals?.channels)} channels`)}
+      {count(
+        'Connections',
+        totals?.connections,
+        `${fmtInt(totals?.channels)} ${totals?.channels === 1 ? 'channel' : 'channels'}`,
+      )}
       {count('Consumers', totals?.consumers)}
       {count(
         'Messages',

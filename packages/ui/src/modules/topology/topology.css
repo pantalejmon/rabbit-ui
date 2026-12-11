@@ -202,6 +202,14 @@
   color: var(--text-2);
 }
 
+.topo__legend-close {
+  margin: -4px -6px -4px auto;
+}
+
+.topo__legend-toggle {
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+}
+
 .topo__legend > span {
   display: inline-flex;
   align-items: center;
@@ -389,6 +397,7 @@
 .tnode__name {
   overflow: hidden;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--fs-13);
   font-weight: 500;
   color: var(--text-1);
@@ -613,6 +622,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--fs-11);
   color: var(--text-2);
   text-overflow: ellipsis;
@@ -882,6 +892,7 @@
 .edge-list__name {
   overflow: hidden;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--fs-12);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -891,6 +902,7 @@
   max-width: 140px;
   overflow: hidden;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--fs-11);
   color: var(--text-3);
   text-overflow: ellipsis;
@@ -926,6 +938,7 @@
 
 .kv-table td {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 

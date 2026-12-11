@@ -75,10 +75,23 @@ export function MovePanel({
           </button>
         )}
         {sources.length > 1 && (
-          <p className="field__hint">
-            Several queues dead-letter into this one ({sources.join(', ')}), so there is no single
-            original. Pick the destination yourself.
-          </p>
+          <div className="move-sources">
+            <p className="field__hint">
+              Several queues dead-letter into this one, so there is no single original. Replay to:
+            </p>
+            <div className="move-sources__list">
+              {sources.map((source) => (
+                <button
+                  key={source}
+                  className="btn btn--sm"
+                  aria-pressed={destination.kind === 'queue' && destination.queue === source}
+                  onClick={() => setDestination({ kind: 'queue', queue: source })}
+                >
+                  <Undo2 /> <span className="mono">{source}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         <DestinationFields
           value={destination}

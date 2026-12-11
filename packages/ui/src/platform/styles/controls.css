@@ -42,14 +42,14 @@
 }
 
 .btn--danger {
-  background: var(--err);
-  border-color: var(--err);
+  background: var(--err-fill);
+  border-color: var(--err-fill);
   color: var(--text-on-accent);
 }
 
 .btn--danger:hover:not(:disabled) {
-  background: var(--err);
-  filter: brightness(1.08);
+  background: var(--err-fill-hover);
+  border-color: var(--err-fill-hover);
 }
 
 .btn--danger-outline:hover:not(:disabled) {
@@ -113,6 +113,7 @@
 .input--mono,
 .textarea {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--fs-12);
 }
 
@@ -788,7 +789,7 @@ select.input {
 
 .menu__item {
   display: grid;
-  grid-template-columns: 12px 1fr;
+  grid-template-columns: 12px 1fr auto;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
@@ -808,6 +809,27 @@ select.input {
 .menu__item small {
   display: block;
   font-size: var(--fs-11);
+  color: var(--text-3);
+}
+
+.menu__item[aria-selected='true'] {
+  font-weight: 500;
+}
+
+.menu__check {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.menu__filter {
+  width: 100%;
+  margin-bottom: var(--space-1);
+}
+
+.menu__empty {
+  padding: var(--space-2);
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 
@@ -1003,6 +1025,7 @@ select.input {
   background: var(--surface-2);
   border: 1px solid var(--line);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--fs-12);
   line-height: 1.6;
   color: var(--text-2);

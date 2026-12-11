@@ -1,4 +1,5 @@
 import { deathReasonLabel, deathRecords } from '@rabbit-ui/core/messages/dead-letter';
+import { fmtDateTime } from '@platform/format/format';
 
 /** `x-death` explained: where the message died, why and how often – newest first. */
 export function DeathHistory({ headers }: { headers: Record<string, unknown> | undefined }) {
@@ -29,9 +30,7 @@ export function DeathHistory({ headers }: { headers: Record<string, unknown> | u
                 {d.exchange || '(default exchange)'}
                 {d.routingKeys.length > 0 && ` / ${d.routingKeys.join(', ')}`}
               </td>
-              <td className="nowrap">
-                {d.time !== undefined ? new Date(d.time * 1000).toLocaleString() : '–'}
-              </td>
+              <td className="nowrap">{d.time !== undefined ? fmtDateTime(d.time * 1000) : '–'}</td>
             </tr>
           ))}
         </tbody>

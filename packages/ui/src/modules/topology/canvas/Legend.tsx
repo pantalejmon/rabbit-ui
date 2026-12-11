@@ -1,7 +1,35 @@
+import { Info, X } from 'lucide-react';
+import type { EdgeKind } from '@rabbit-ui/core/topology/model';
+import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { EdgeSwatch } from './EdgeSwatch';
 
-/** What the canvas colours and line styles mean; the clients layer only when it is shown. */
-export function Legend({ clients = false }: { clients?: boolean }) {
+const EDGE_ROWS: ReadonlyArray<[EdgeKind, string]> = [
+  ['binding', 'Binding'],
+  ['dead-letter', 'Dead-letter'],
+  ['alternate', 'Alternate exchange'],
+  ['shovel', 'Shovel'],
+  ['federation', 'Federation'],
+];
+
+/**
+ * What the canvas colours and line styles mean – only the edge kinds on the graph (all when
+ * `kinds` is unset), the clients layer only when it is shown. It folds into a button, per viewer.
+ */
+export function Legend({
+  clients = false,
+  kinds,
+}: {
+  clients?: boolean;
+  kinds?: ReadonlySet<EdgeKind>;
+}) {
+  const [open, setOpen] = useLocalStorage('rabbit-ui.topology.legend', true);
+  if (!open) {
+    return (
+      <button className="btn btn--sm topo__legend-toggle" onClick={() => setOpen(true)}>
+        <Info /> Legend
+      </button>
+    );
+  }
   return (
     <div className="topo__legend" aria-label="Legend">
       <span>
@@ -13,21 +41,11 @@ export function Legend({ clients = false }: { clients?: boolean }) {
       <span>
         <span className="legend-node legend-node--warn" aria-hidden /> Messages without consumer
       </span>
-      <span>
-        <EdgeSwatch kind="binding" /> Binding
-      </span>
-      <span>
-        <EdgeSwatch kind="dead-letter" /> Dead-letter
-      </span>
-      <span>
-        <EdgeSwatch kind="alternate" /> Alternate exchange
-      </span>
-      <span>
-        <EdgeSwatch kind="shovel" /> Shovel
-      </span>
-      <span>
-        <EdgeSwatch kind="federation" /> Federation
-      </span>
+      {EDGE_ROWS.filter(([kind]) => !kinds || kinds.has(kind)).map(([kind, label]) => (
+        <span key={kind}>
+          <EdgeSwatch kind={kind} /> {label}
+        </span>
+      ))}
       {clients && (
         <>
           <span>
@@ -41,6 +59,13 @@ export function Legend({ clients = false }: { clients?: boolean }) {
           </span>
         </>
       )}
+      <button
+        className="btn btn--ghost btn--icon btn--sm topo__legend-close"
+        onClick={() => setOpen(false)}
+        aria-label="Hide legend"
+      >
+        <X />
+      </button>
     </div>
   );
 }

@@ -4,7 +4,7 @@
  * Neutral surfaces and one accent: RabbitMQ orange, used sparingly – primary action, active
  * navigation, focus and selection. Semantic colours (ok / warn / err) are for state only.
  * `--accent` is for text and indicators on the background; `--accent-fill` is the deeper
- * shade behind white text (≥ 4.5:1). Category colours exist for the topology graph only.
+ * shade behind white text (≥ 4.5:1); `--err-fill` is the same for destructive buttons. Category colours exist for the topology graph only.
  */
 
 :root {
@@ -82,6 +82,8 @@
   --warn: #e3a23b;
   --warn-soft: rgba(227, 162, 59, 0.14);
   --err: #ec5b52;
+  --err-fill: #c43b32; /* white text 5.2:1 */
+  --err-fill-hover: #ad3129;
   --err-soft: rgba(236, 91, 82, 0.14);
   --info: #6b9cf0;
   --info-soft: rgba(107, 156, 240, 0.12);
@@ -139,6 +141,8 @@
   --warn: #a86a00;
   --warn-soft: rgba(168, 106, 0, 0.1);
   --err: #cf3a31;
+  --err-fill: #cf3a31; /* white text 4.9:1 */
+  --err-fill-hover: #b5322a;
   --err-soft: rgba(207, 58, 49, 0.09);
   --info: #2f6fe4;
   --info-soft: rgba(47, 111, 228, 0.08);

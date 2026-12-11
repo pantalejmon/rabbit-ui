@@ -1,3 +1,5 @@
+import { parseAmqpUri } from './amqp-uri.js';
+import type { ShovelValue } from './form.js';
 export interface ReasonExplanation {
   /** Short, human headline. */
   title: string;
@@ -5,6 +7,8 @@ export interface ReasonExplanation {
   hints: string[];
   /** Whether a connectivity check (run from rabbit-ui) can narrow it down. */
   suggestCheck: boolean;
+  /** The end the reason names, when it names one. */
+  side?: 'source' | 'destination';
 }
 
 interface Rule {
@@ -135,5 +139,29 @@ export function explainShovelReason(reason: string | undefined): ReasonExplanati
       suggestCheck: true,
     };
   }
-  return side ? { ...rule.explain, title: `${rule.explain.title} (${side})` } : rule.explain;
+  return side ? { ...rule.explain, title: `${rule.explain.title} (${side})`, side } : rule.explain;
+}
+
+/**
+ * `host:port` of the end a failure names – the first URI of that side, so the headline can say
+ * where the shovel could not get to. Undefined for a direct (local) connection or an unreadable URI.
+ */
+export function failedEndpoint(
+  definition: ShovelValue | undefined,
+  side: ReasonExplanation['side'],
+): string | undefined {
+  if (!definition || !side) {
+    return undefined;
+  }
+  const value = definition[side === 'source' ? 'src-uri' : 'dest-uri'];
+  const uri = Array.isArray(value) ? value[0] : value;
+  if (typeof uri !== 'string') {
+    return undefined;
+  }
+  try {
+    const parts = parseAmqpUri(uri);
+    return parts.host ? `${parts.host}${parts.port ? `:${parts.port}` : ''}` : undefined;
+  } catch {
+    return undefined; // the raw reason below still says what failed
+  }
 }

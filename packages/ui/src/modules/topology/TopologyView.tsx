@@ -142,6 +142,7 @@ export function TopologyView({
     const lit = (e: GraphEdge) => highlight?.edges.has(e.id) === true;
     return [...all.filter((e) => !lit(e)), ...all.filter(lit)];
   }, [view, selectedEdgeId, highlight]);
+  const edgeKinds = useMemo(() => new Set((view?.edges ?? []).map((e) => e.kind)), [view]);
 
   // the visible set changes with focus, search, grouping and clients: fit again once laid out
   // (clients count once they have loaded – the toggle alone changes nothing yet)
@@ -235,7 +236,7 @@ export function TopologyView({
             edges={edges}
             onNodesChange={layout.onNodesChange}
             editing={editing}
-            legend={<Legend clients={showClients} />}
+            legend={<Legend clients={showClients} kinds={edgeKinds} />}
             handlers={{
               onSelectNode: (nodeId) => select({ nodeId }),
               onSelectEdge: (edgeId) => select({ edgeId }),
