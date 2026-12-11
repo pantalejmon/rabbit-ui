@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNodesInitialized, useNodesState, useReactFlow } from '@xyflow/react';
+import { useNodesInitialized, useNodesState, useReactFlow, useViewportStore } from '@xyflow/react';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import type { GraphEdge } from './canvas/edges';
+import { fitTargets } from './canvas/fit-targets';
 import { computeLayout, type Positions } from './canvas/layout';
 import { NODE_SIZE, type GraphNode } from './canvas/node-model';
 
@@ -40,6 +41,8 @@ export function useGraphLayout(
   selectedNodeId: string | undefined,
 ) {
   const flow = useReactFlow<GraphNode, GraphEdge>();
+  const width = useViewportStore((s) => s.width);
+  const height = useViewportStore((s) => s.height);
   const layoutKey = useMemo(() => structureKey(view), [view]);
   // positions remember the structure they belong to; a mismatch means "laying out"
   const [layout, setLayout] = useState<{ key: string; positions: Positions }>({
@@ -104,13 +107,15 @@ export function useGraphLayout(
       return;
     }
     fitPending.current = false;
+    const targets = fitTargets(nodes, { width, height }, FIT_MIN_ZOOM);
     void flow.fitView({
       padding: FIT_PADDING,
       maxZoom: FIT_MAX_ZOOM,
       minZoom: FIT_MIN_ZOOM,
       duration: 0,
+      ...(targets && { nodes: targets }),
     });
-  }, [initialized, layingOut, nodes, flow]);
+  }, [initialized, layingOut, nodes, flow, width, height]);
 
   const refit = useCallback(() => {
     fitPending.current = true;
