@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import {
   FlaskConical,
   Group,
-  LayoutGrid,
+  RotateCcw,
   Pencil,
   Plug,
   Plus,
@@ -113,7 +113,11 @@ export function TopologyToolbar({
           'Show the default exchange and its implicit binding to every queue',
         )}
         {filterToggle('hideUnusedBuiltins', 'amq.*', 'Show amq.* exchanges without bindings')}
-        {filterToggle('hideExclusive', 'Exclusive', 'Show exclusive (connection-owned) queues')}
+        {filterToggle(
+          'hideExclusive',
+          'Exclusive queues',
+          'Show exclusive (connection-owned) queues',
+        )}
         <button
           className="chip-toggle"
           aria-pressed={filters.showClients ?? false}
@@ -177,7 +181,7 @@ export function TopologyToolbar({
         aria-label="Reset layout"
         title="Reset positions you dragged"
       >
-        <LayoutGrid />
+        <RotateCcw />
       </button>
       {exportMenu}
       <SourceIndicator stream={stream} />

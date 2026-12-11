@@ -113,6 +113,7 @@
 
 .explorer__row--item .explorer__name {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }
 
 .explorer__meta {

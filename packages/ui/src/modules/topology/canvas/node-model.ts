@@ -25,15 +25,19 @@ const HEALTHY_QUEUE_STATES: ReadonlySet<string | undefined> = new Set([
   undefined,
 ]);
 
-/** Health of a queue at a glance – drives the colour of the node's edge. */
-export function queueHealth(stats: NodeStats | undefined): QueueHealth {
+/**
+ * Health of a queue at a glance – drives the colour of the node's edge. A stream keeps its
+ * messages whether or not anyone reads them, so messages without a consumer are no warning there.
+ */
+export function queueHealth(node: TopologyNode, stats: NodeStats | undefined): QueueHealth {
   if (!stats) {
     return 'ok';
   }
   if (!HEALTHY_QUEUE_STATES.has(stats.state)) {
     return 'err';
   }
-  return (stats.messages ?? 0) > 0 && (stats.consumers ?? 0) === 0 ? 'warn' : 'ok';
+  const piling = (stats.messages ?? 0) > 0 && (stats.consumers ?? 0) === 0;
+  return piling && node.type !== 'stream' ? 'warn' : 'ok';
 }
 
 const KIND_COLOR: Record<Exclude<TopologyNode['kind'], 'remote'>, string> = {
@@ -57,7 +61,7 @@ export function nodeColorToken(node: TopologyNode, stats?: NodeStats): string {
   if (node.kind === 'remote') {
     return REMOTE_COLOR[node.remote?.via ?? 'shovel'];
   }
-  const health = node.kind === 'queue' ? queueHealth(stats) : 'ok';
+  const health = node.kind === 'queue' ? queueHealth(node, stats) : 'ok';
   return health === 'ok' ? KIND_COLOR[node.kind] : HEALTH_COLOR[health];
 }
 

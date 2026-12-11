@@ -2,7 +2,7 @@ import { ArrowRight, Copy, RotateCcw } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
-import { explainShovelReason } from '@rabbit-ui/core/shovels/reasons';
+import { explainShovelReason, failedEndpoint } from '@rabbit-ui/core/shovels/reasons';
 import { fmtInt } from '@platform/format/format';
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
@@ -101,7 +101,11 @@ export function ShovelsTable({
                     {STATE_LABEL[row.state]}
                   </span>
                   {explanation && (
-                    <div className="cell-secondary text-err">{explanation.title}</div>
+                    <div className="cell-secondary text-err">
+                      {explanation.title}
+                      {failedEndpoint(row.definition, explanation.side) &&
+                        ` – ${failedEndpoint(row.definition, explanation.side)}`}
+                    </div>
                   )}
                 </td>
                 <td>

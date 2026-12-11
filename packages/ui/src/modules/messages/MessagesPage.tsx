@@ -1,3 +1,4 @@
+import { Fragment, useState } from 'react';
 import { useSearchParams } from 'wouter';
 import { PageHeader } from '@platform/ui/PageHeader';
 import { useRequiredVhost } from '@platform/shell/useRequiredVhost';
@@ -30,11 +31,16 @@ export function MessagesPage({ connId }: { connId: string }) {
   const tab: Tab = isTab(requested) ? requested : 'publish';
   const exchange = search.get('exchange') ?? undefined;
   const queue = search.get('queue') ?? undefined;
-  const selectTab = (next: Tab) =>
+  // tabs stay mounted once opened, so a peek result or a draft survives a look at another tool
+  const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set([tab]));
+  const selectTab = (next: Tab) => {
+    setVisited((v) => new Set([...v, next]));
     setSearch((params) => {
       params.set('tab', next);
       return params;
     });
+  };
+  const mounted = TABS.filter((t) => t.id === tab || visited.has(t.id));
 
   return (
     <div className="page">
@@ -58,14 +64,22 @@ export function MessagesPage({ connId }: { connId: string }) {
         }
       />
       {vhost && (
-        <TabPanel
-          key={`${connId}\0${vhost}\0${tab}`}
-          tab={tab}
-          connId={connId}
-          vhost={vhost}
-          exchange={exchange}
-          queue={queue}
-        />
+        <Fragment key={`${connId}\0${vhost}`}>
+          {mounted.map((t) =>
+            // the live tail stops when its tab is left: it holds a queue on the broker
+            t.id === 'tail' && tab !== 'tail' ? null : (
+              <div key={t.id} role="tabpanel" hidden={t.id !== tab}>
+                <TabPanel
+                  tab={t.id}
+                  connId={connId}
+                  vhost={vhost}
+                  exchange={exchange}
+                  queue={queue}
+                />
+              </div>
+            ),
+          )}
+        </Fragment>
       )}
     </div>
   );

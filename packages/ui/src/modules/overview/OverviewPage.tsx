@@ -89,7 +89,7 @@ export function OverviewPage({ connId }: { connId: string }) {
             meta={vhosts.data && `${vhosts.data.length}`}
             flush
           >
-            <VhostsTable vhosts={vhosts.data} />
+            <VhostsTable connId={connId} vhosts={vhosts.data} />
           </Panel>
           <Panel title="Capabilities" flush>
             {caps.isError ? (

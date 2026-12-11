@@ -6,6 +6,10 @@ open an AMQP connection (the connection's AMQP URL, pointed at the vhost). Every
 the broker runs through the write guard. Broker quirks are in
 [compatibility.md](compatibility.md#messages).
 
+The tools are tabs of one page (`?tab=`). A tab stays as it was when another one is opened – a
+draft, peeked messages, stream pages – until the vhost or connection changes. The live tail is the
+exception: leaving its tab stops it, since it holds a queue on the broker.
+
 ## Publisher
 
 The form (`MessageDraft`, `packages/core/src/messages/draft.ts`) holds:
@@ -146,7 +150,8 @@ or to an exchange (with an optional routing key; empty keeps each message's own)
   means it failed – the reason is explained and the shovel can be removed from the same panel.
 - **Replay to original**: on a dead-letter queue the panel offers the queue the messages came
   from when exactly one queue's dead-letter exchange reaches it (`deadLetterSources`). With
-  several candidates it lists them and leaves the choice to the user.
+  several candidates it offers one replay button per queue and leaves the choice to the user –
+  the message's `x-death` (first in the peek viewer) names the queue it died in.
 
 Moving confirms; on `prod` the user types the source queue name.
 

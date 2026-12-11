@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Search } from 'lucide-react';
-import type { Topology } from '@rabbit-ui/core/topology/model';
 import { FocusDepthPicker } from '@platform/shell/FocusDepthPicker';
 import { useSettings } from '@platform/shell/settings';
 import type { RailState } from '@platform/shell/Shell';
@@ -64,8 +63,6 @@ export function TopologyExplorer({ rail }: { rail: RailState }) {
   );
 }
 
-const EMPTY: Topology = { vhost: null, nodes: [], edges: [], warnings: [], generatedAt: '' };
-
 function ExplorerBody({
   connId,
   vhost,
@@ -82,10 +79,7 @@ function ExplorerBody({
   const [filter, setFilter] = useState('');
   const [activeKey, setActiveKey] = useState<string>();
 
-  const rows = useMemo(
-    () => explorerRows(topology ?? EMPTY, { open, filter }),
-    [topology, open, filter],
-  );
+  const rows = useMemo(() => explorerRows(topology, { open, filter }), [topology, open, filter]);
 
   const run = (action: ExplorerAction) => {
     switch (action.type) {

@@ -1,5 +1,6 @@
 import { ArrowRightLeft, Inbox } from 'lucide-react';
 import { brokerApi } from '@platform/api/broker.api';
+import { naturalCompare } from '@platform/format/format';
 import type { Command, CommandSource } from '@platform/shell/palette/commands';
 import { focusHref } from './useFocusParam';
 
@@ -12,15 +13,18 @@ export const topologyCommands: CommandSource = {
       brokerApi.queues(connId, vhost),
       brokerApi.exchanges(connId, vhost),
     ]);
-    const queueCommands: Command[] = queues.map((q) => ({
-      id: `queue:${q.name}`,
-      group: 'Queues',
-      label: q.name,
-      detail: q.type ?? 'classic',
-      icon: Inbox,
-      href: focusHref(connId, vhost, 'queue', q.name),
-    }));
-    const exchangeCommands: Command[] = exchanges
+    const queueCommands: Command[] = [...queues]
+      .sort((a, b) => naturalCompare(a.name, b.name))
+      .map((q) => ({
+        id: `queue:${q.name}`,
+        group: 'Queues',
+        label: q.name,
+        detail: q.type ?? 'classic',
+        icon: Inbox,
+        href: focusHref(connId, vhost, 'queue', q.name),
+      }));
+    const exchangeCommands: Command[] = [...exchanges]
+      .sort((a, b) => naturalCompare(a.name, b.name))
       // the default exchange cannot be bound to and is hidden on the graph by default
       .filter((x) => x.name !== '')
       .map((x) => ({

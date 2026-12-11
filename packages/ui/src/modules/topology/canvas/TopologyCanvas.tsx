@@ -82,6 +82,14 @@ export function TopologyCanvas({
       }}
       onEdgeClick={(_e, edge) => handlers.onSelectEdge(edge.id)}
       onPaneClick={handlers.onClearSelection}
+      // React Flow makes nodes focusable; Enter or Space opens one like a click does
+      onKeyDown={(e) => {
+        const id = (e.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset.id;
+        if (id && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          handlers.onSelectNode(id);
+        }
+      }}
       onNodeMouseEnter={(_e, n) => handlers.onHover(n.id)}
       onNodeMouseLeave={() => handlers.onHover(null)}
       onNodeDragStop={(_e, n) => handlers.onMoveNode(n.id, n.position)}

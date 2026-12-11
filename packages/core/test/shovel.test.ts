@@ -6,7 +6,7 @@ import {
   redactAmqpUri,
 } from '../src/shovels/amqp-uri.js';
 import { emptyShovelForm, shovelFormFromValue, shovelValueFromForm } from '../src/shovels/form.js';
-import { explainShovelReason } from '../src/shovels/reasons.js';
+import { explainShovelReason, failedEndpoint } from '../src/shovels/reasons.js';
 import { hasErrors } from '../src/platform/form-issue.js';
 import { validateShovel } from '../src/shovels/validation.js';
 import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '../src/shovels/list.js';
@@ -223,5 +223,26 @@ describe('explainShovelReason', () => {
     ).toMatch(/Authentication/);
     expect(explainShovelReason('{error,econnrefused}')!.title).toMatch(/refused/);
     expect(explainShovelReason('failed to set up topology')!.title).toMatch(/missing/);
+  });
+});
+
+describe('failedEndpoint', () => {
+  const definition = {
+    'src-uri': 'amqp://',
+    'dest-uri': ['amqps://u:***@mq.example.com:5671/shop', 'amqp://other'],
+  };
+
+  it("names host and port of the failing side's first URI", () => {
+    expect(failedEndpoint(definition, 'destination')).toBe('mq.example.com:5671');
+  });
+
+  it('names nothing for a direct connection, an unnamed side or no definition', () => {
+    expect(failedEndpoint(definition, 'source')).toBeUndefined();
+    expect(failedEndpoint(definition, undefined)).toBeUndefined();
+    expect(failedEndpoint(undefined, 'destination')).toBeUndefined();
+  });
+
+  it('names nothing for a URI it cannot read', () => {
+    expect(failedEndpoint({ 'dest-uri': 'not a uri' }, 'destination')).toBeUndefined();
   });
 });

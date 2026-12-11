@@ -1,42 +1,96 @@
+import type { ReactNode } from 'react';
 import { Link } from 'wouter';
 import { ArrowRightLeft, Inbox, Radio, ScrollText, Send } from 'lucide-react';
+import type { GuardedAction } from '@rabbit-ui/core/platform/access';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { useAccess } from '@platform/connections/useWriteAccess';
 import { sectionHref } from '@platform/shell/navigation';
 
-/** Shortcuts into the Messages page, pre-filled for this exchange or queue. */
+interface MessageLink {
+  /** Unset: reading changes nothing and needs no write access. */
+  action?: GuardedAction;
+  params: Record<string, string>;
+  icon: ReactNode;
+  label: string;
+}
+
+function linksFor(node: TopologyNode): MessageLink[] {
+  if (node.kind === 'exchange') {
+    return node.internal
+      ? []
+      : [
+          {
+            action: 'message.publish',
+            params: { tab: 'publish', exchange: node.name },
+            icon: <Send />,
+            label: 'Publish a message here',
+          },
+          {
+            action: 'message.tail',
+            params: { tab: 'tail', exchange: node.name },
+            icon: <Radio />,
+            label: 'Live tail',
+          },
+        ];
+  }
+  if (node.type === 'stream') {
+    // reading a stream changes nothing, so it is offered even where writes are not
+    return [
+      {
+        params: { tab: 'stream', queue: node.name },
+        icon: <ScrollText />,
+        label: 'Read stream',
+      },
+    ];
+  }
+  return [
+    {
+      action: 'message.peek',
+      params: { tab: 'peek', queue: node.name },
+      icon: <Inbox />,
+      label: 'Peek messages',
+    },
+    {
+      action: 'message.move',
+      params: { tab: 'move', queue: node.name },
+      icon: <ArrowRightLeft />,
+      label: 'Move messages',
+    },
+  ];
+}
+
+/**
+ * Shortcuts into the Messages page, pre-filled for this exchange or queue – only those the user
+ * may run here; when none is left, one line says why instead of offering actions that refuse.
+ */
 export function MessageLinks({ connId, node }: { connId: string; node: TopologyNode }) {
+  const access = useAccess(connId);
   if (node.missing || (node.kind !== 'exchange' && node.kind !== 'queue')) {
     return null;
   }
+  const all = linksFor(node);
+  const allowed = all.filter((l) => !l.action || access.write(l.action).writable);
+  if (all.length === 0) {
+    return null;
+  }
+  if (allowed.length === 0) {
+    const guarded = all.find((l) => l.action)?.action;
+    const reason = guarded && access.write(guarded).reason;
+    return reason ? (
+      <div className="topo__panel-actions">
+        <p className="field__hint">{reason} – no message tools here.</p>
+      </div>
+    ) : null;
+  }
   const href = (params: Record<string, string>) =>
     `${sectionHref(connId, 'messages')}?${new URLSearchParams({ vhost: node.vhost, ...params })}`;
-
-  if (node.kind === 'exchange') {
-    return node.internal ? null : (
-      <div className="topo__panel-actions">
-        <Link className="btn btn--sm" href={href({ tab: 'publish', exchange: node.name })}>
-          <Send /> Publish a message here
-        </Link>
-        <Link className="btn btn--sm" href={href({ tab: 'tail', exchange: node.name })}>
-          <Radio /> Live tail
-        </Link>
-      </div>
-    );
-  }
-  return node.type === 'stream' ? (
+  return (
     <div className="topo__panel-actions">
-      <Link className="btn btn--sm" href={href({ tab: 'stream', queue: node.name })}>
-        <ScrollText /> Read stream
-      </Link>
-    </div>
-  ) : (
-    <div className="topo__panel-actions">
-      <Link className="btn btn--sm" href={href({ tab: 'peek', queue: node.name })}>
-        <Inbox /> Peek messages
-      </Link>
-      <Link className="btn btn--sm" href={href({ tab: 'move', queue: node.name })}>
-        <ArrowRightLeft /> Move messages
-      </Link>
+      {allowed.map((l) => (
+        <Link key={l.label} className="btn btn--sm" href={href(l.params)}>
+          {l.icon} {l.label}
+        </Link>
+      ))}
     </div>
   );
 }

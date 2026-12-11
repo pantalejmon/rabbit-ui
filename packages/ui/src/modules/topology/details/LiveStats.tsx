@@ -10,14 +10,14 @@ export function QueueStats({ node, store }: { node: TopologyNode; store: StatsSt
   const stats = useNodeStats(store, node.id);
   useStatsVersion(store);
   const history = store.historyOf(node.id);
-  const health = queueHealth(stats);
+  const health = queueHealth(node, stats);
   return (
     <PanelSection
       title="Live"
       meta={
         stats?.state && (
           <>
-            <StatusDot tone={health} /> {stats.state}
+            <StatusDot tone={health === 'err' ? 'err' : 'ok'} /> {stats.state}
           </>
         )
       }

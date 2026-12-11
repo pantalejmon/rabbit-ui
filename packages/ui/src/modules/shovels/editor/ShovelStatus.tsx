@@ -1,5 +1,5 @@
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
-import { explainShovelReason } from '@rabbit-ui/core/shovels/reasons';
+import { explainShovelReason, failedEndpoint } from '@rabbit-ui/core/shovels/reasons';
 import { fmtInt } from '@platform/format/format';
 import { Notice } from '@platform/ui/Notice';
 import { Stat } from '@platform/ui/Stat';
@@ -10,6 +10,7 @@ const count = (n: number | undefined) => (n === undefined ? '—' : fmtInt(n));
 export function ShovelStatus({ row }: { row: ShovelRow }) {
   const status = row.status;
   const explanation = row.state === 'terminated' ? explainShovelReason(status?.reason) : undefined;
+  const endpoint = failedEndpoint(row.definition, explanation?.side);
   return (
     <>
       {status && (
@@ -24,7 +25,10 @@ export function ShovelStatus({ row }: { row: ShovelRow }) {
         </div>
       )}
       {explanation && (
-        <Notice tone="err" title={explanation.title}>
+        <Notice
+          tone="err"
+          title={endpoint ? `${explanation.title} – ${endpoint}` : explanation.title}
+        >
           <ul className="hint-list">
             {explanation.hints.map((hint) => (
               <li key={hint}>{hint}</li>

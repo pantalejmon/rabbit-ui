@@ -1,4 +1,5 @@
 import { displayName, type Topology, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { naturalCompare } from '@platform/format/format';
 
 export type ExplorerSection = 'queues' | 'exchanges';
 
@@ -6,7 +7,14 @@ export const EXPLORER_SECTIONS: readonly ExplorerSection[] = ['queues', 'exchang
 
 /** One line of the explorer. Every line has the same height, which keeps the list virtual. */
 export type ExplorerRow =
-  | { type: 'section'; key: string; section: ExplorerSection; count: number; open: boolean }
+  | {
+      type: 'section';
+      key: string;
+      section: ExplorerSection;
+      /** Unknown until the topology has loaded – not 0. */
+      count: number | undefined;
+      open: boolean;
+    }
   | { type: 'item'; key: string; node: TopologyNode };
 
 export interface ExplorerState {
@@ -18,7 +26,7 @@ const SECTION_KIND = { queues: 'queue', exchanges: 'exchange' } as const;
 
 /** User objects by name, then the built-in exchanges (the default exchange and `amq.*`). */
 function byName(a: TopologyNode, b: TopologyNode): number {
-  return Number(a.builtin) - Number(b.builtin) || displayName(a).localeCompare(displayName(b));
+  return Number(a.builtin) - Number(b.builtin) || naturalCompare(displayName(a), displayName(b));
 }
 
 /**
@@ -26,11 +34,11 @@ function byName(a: TopologyNode, b: TopologyNode): number {
  * An object opens on the graph (docs/topology.md#explorer); remote shovel endpoints are not
  * listed.
  */
-export function explorerRows(t: Topology, state: ExplorerState): ExplorerRow[] {
+export function explorerRows(t: Topology | undefined, state: ExplorerState): ExplorerRow[] {
   const needle = state.filter.trim().toLowerCase();
   const rows: ExplorerRow[] = [];
   for (const section of EXPLORER_SECTIONS) {
-    const items = t.nodes
+    const items = (t?.nodes ?? [])
       .filter(
         (n) =>
           n.kind === SECTION_KIND[section] &&
@@ -39,7 +47,7 @@ export function explorerRows(t: Topology, state: ExplorerState): ExplorerRow[] {
       )
       .sort(byName);
     const open = state.open[section];
-    rows.push({ type: 'section', key: section, section, count: items.length, open });
+    rows.push({ type: 'section', key: section, section, count: t && items.length, open });
     if (open) {
       rows.push(...items.map((node) => ({ type: 'item', key: node.id, node }) as const));
     }

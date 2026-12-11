@@ -76,8 +76,10 @@ function ConnectionSwitcher({ current }: { current: ConnectionSummary | undefine
         leading={current && <EnvDot connection={current} />}
         value={current?.name ?? 'No connection'}
         sub={current ? hostOf(current.managementUrl) : 'Select a broker'}
+        selected={current?.id}
         options={(connections.data ?? []).map((c) => ({
           value: c.id,
+          text: `${c.name} ${hostOf(c.managementUrl)} ${c.environment}`,
           label: c.name,
           hint: `${hostOf(c.managementUrl)} · ${c.environment}`,
           marker: <EnvDot connection={c} />,
@@ -121,8 +123,9 @@ function VhostSwitcher({ connId }: { connId: string }) {
       menuLabel="Virtual hosts"
       value={vhost ?? 'All virtual hosts'}
       sub="Virtual host"
+      selected={vhost ?? ''}
       options={[
-        { value: '', label: 'All virtual hosts' },
+        { value: '', text: 'All virtual hosts', label: 'All virtual hosts' },
         ...(vhosts.data ?? []).map((v) => ({
           value: v.name,
           label: <span className="mono">{v.name}</span>,

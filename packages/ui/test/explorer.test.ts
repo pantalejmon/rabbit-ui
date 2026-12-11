@@ -143,3 +143,27 @@ describe('focus links', () => {
     expect(focusNodeId('q:%2F/x', 'v')).toBeUndefined();
   });
 });
+
+describe('explorer before the topology loads', () => {
+  it('shows no count rather than 0', () => {
+    expect(explorerRows(undefined, state())[0]).toMatchObject({
+      type: 'section',
+      section: 'queues',
+      count: undefined,
+    });
+  });
+
+  it('lists names in natural order', () => {
+    const t: Topology = {
+      vhost: V,
+      nodes: ['q10', 'q2', 'Q1'].map((n) => node('queue', n)),
+      edges: [],
+      warnings: [],
+      generatedAt: '',
+    };
+    const names = explorerRows(t, state({ open: { queues: true, exchanges: false } })).flatMap(
+      (r) => (r.type === 'item' ? [r.node.name] : []),
+    );
+    expect(names).toEqual(['Q1', 'q2', 'q10']);
+  });
+});

@@ -49,6 +49,7 @@ key and a loader, handed to the shell from `App.tsx`, so the shell does not impo
 | ------------------ | -------- | -------------------------------------------------------------------- |
 | `Ctrl+K` / `Cmd+K` | anywhere | opens or closes the command palette                                  |
 | `/`                | topology | focuses the search                                                   |
+| `Enter` / `Space`  | topology | opens the focused node (`Tab` moves between nodes) like a click      |
 | `Escape`           | topology | leaves a field, then closes the details panel, then clears the focus |
 | `Escape`           | overlays | closes the palette, a drawer, a menu or a dialog                     |
 
