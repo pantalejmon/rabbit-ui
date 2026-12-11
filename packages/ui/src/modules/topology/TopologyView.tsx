@@ -20,6 +20,7 @@ import { useSettings } from '@platform/shell/settings';
 import { CreateObject, type CreateKind } from './editing/CreateObject';
 import { ExportMenu } from './export/ExportMenu';
 import { BindingDrawer, type EditedBinding } from './editing/BindingDrawer';
+import { BindingPicker, type BindingEnd } from './editing/BindingPicker';
 import { EditExchangeDrawer } from './editing/EditExchangeDrawer';
 import { EditQueueDrawer } from './editing/EditQueueDrawer';
 import { useClientLayer } from './live/useClientLayer';
@@ -76,6 +77,9 @@ export function TopologyView({
     target: TopologyNode;
     existing?: EditedBinding;
   } | null>(null);
+  const [bindingPick, setBindingPick] = useState<{ fixed: TopologyNode; end: BindingEnd } | null>(
+    null,
+  );
   const showClients = filters.showClients ?? false;
   const clients = useClientLayer(connId, vhost, stream.topology, showClients);
   const topology = clients.topology;
@@ -163,6 +167,7 @@ export function TopologyView({
 
   useFocusParam(
     topology,
+    focus?.nodeId,
     useCallback(
       (nodeId: string) => {
         setSearch('');
@@ -171,6 +176,7 @@ export function TopologyView({
       },
       [select, focusDepth],
     ),
+    useCallback(() => setFocus(null), []),
   );
 
   const warnings = topology?.warnings ?? [];
@@ -290,6 +296,7 @@ export function TopologyView({
               onClose={closePanel}
               onEditBinding={(source, target, existing) => setBinding({ source, target, existing })}
               onEditNode={(node, managedBy) => setEditingNode({ node, managedBy })}
+              onAddBinding={(fixed, end) => setBindingPick({ fixed, end })}
             />
           )}
           {panel === 'simulator' && view && (
@@ -336,6 +343,18 @@ export function TopologyView({
               environment={access.write('exchange.delete').environment}
               managedBy={editingNode.managedBy}
               onClose={() => setEditingNode(null)}
+            />
+          )}
+          {bindingPick && topology && (
+            <BindingPicker
+              topology={topology}
+              fixed={bindingPick.fixed}
+              end={bindingPick.end}
+              onPick={(source, target) => {
+                setBindingPick(null);
+                setBinding({ source, target });
+              }}
+              onClose={() => setBindingPick(null)}
             />
           )}
           {binding && (

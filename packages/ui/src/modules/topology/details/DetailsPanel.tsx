@@ -13,6 +13,8 @@ import {
 import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import type { Access } from '@platform/connections/useWriteAccess';
+import type { BindingEnd } from '../editing/BindingPicker';
+import { canEndBinding, canStartBinding } from '../canvas/connection-rules';
 import { Badge, type BadgeTone } from '@platform/ui/Badge';
 import type { EditedBinding } from '../editing/BindingDrawer';
 import { DangerZone } from '../editing/DangerZone';
@@ -119,6 +121,7 @@ export function DetailsPanel({
   onClose,
   onEditBinding,
   onEditNode,
+  onAddBinding,
   access,
 }: {
   access: Access;
@@ -134,6 +137,7 @@ export function DetailsPanel({
   onClose: () => void;
   onEditBinding: (source: TopologyNode, target: TopologyNode, binding: EditedBinding) => void;
   onEditNode: (node: TopologyNode, managedBy: ManagedObject | undefined) => void;
+  onAddBinding: (fixed: TopologyNode, end: BindingEnd) => void;
 }) {
   const byId = new Map(topology.nodes.map((n) => [n.id, n]));
   const node = nodeId ? byId.get(nodeId) : undefined;
@@ -193,6 +197,14 @@ export function DetailsPanel({
           onFocus={onFocus}
           onSelectNode={onSelectNode}
           onSimulate={onSimulate}
+          bind={
+            access.write('binding.create').writable
+              ? {
+                  fromHere: canStartBinding(node) ? () => onAddBinding(node, 'source') : undefined,
+                  toHere: canEndBinding(node) ? () => onAddBinding(node, 'target') : undefined,
+                }
+              : undefined
+          }
           edit={
             nodeEditable(node, access)
               ? { onEdit: () => onEditNode(node, declaredBy), refusal: nodeEditRefusal(node) }

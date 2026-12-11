@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import type { FederationLink, Queue, ShovelStatus } from '../src/management/resources.js';
+import { attentionOf } from '../src/overview/attention.js';
+
+const queue = (name: string, patch: Partial<Queue> = {}): Queue =>
+  ({
+    name,
+    vhost: 'shop',
+    type: 'classic',
+    state: 'running',
+    messages_ready: 0,
+    consumers: 1,
+    ...patch,
+  }) as Queue;
+
+describe('attentionOf', () => {
+  it('lists queues with ready messages and no consumer, most messages first', () => {
+    const a = attentionOf({
+      queues: [
+        queue('few', { messages_ready: 3, consumers: 0 }),
+        queue('many', { messages_ready: 900, consumers: 0 }),
+        queue('consumed', { messages_ready: 50, consumers: 2 }),
+        queue('empty', { consumers: 0 }),
+      ],
+      shovels: undefined,
+      federationLinks: undefined,
+    });
+    expect(a.piling.items.map((q) => q.name)).toEqual(['many', 'few']);
+    expect(a.piling.total).toBe(2);
+  });
+
+  it('leaves streams out: they keep their messages for readers to come', () => {
+    const a = attentionOf({
+      queues: [queue('audit', { type: 'stream', messages_ready: 7000, consumers: 0 })],
+      shovels: undefined,
+      federationLinks: undefined,
+    });
+    expect(a.piling.total).toBe(0);
+  });
+
+  it('cuts every list at the limit but counts them all', () => {
+    const queues = Array.from({ length: 15 }, (_, i) =>
+      queue(`q${i}`, { messages_ready: i + 1, consumers: 0 }),
+    );
+    const a = attentionOf({ queues, shovels: undefined, federationLinks: undefined }, 10);
+    expect(a.piling.items).toHaveLength(10);
+    expect(a.piling.total).toBe(15);
+  });
+
+  it('lists queues that are not running, terminated shovels and failing links', () => {
+    const a = attentionOf({
+      queues: [queue('crashed', { state: 'crashed' }), queue('fine', { state: 'idle' })],
+      shovels: [
+        {
+          name: 'broken',
+          vhost: 'shop',
+          type: 'dynamic',
+          state: 'terminated',
+          reason: 'failed to connect',
+        },
+        { name: 'ok', vhost: 'shop', type: 'dynamic', state: 'running' },
+      ] as ShovelStatus[],
+      federationLinks: [
+        {
+          id: '1',
+          node: 'n',
+          vhost: 'shop',
+          upstream: 'eu',
+          type: 'exchange',
+          exchange: 'orders',
+          status: 'error',
+          error: 'unknown_host',
+        },
+        {
+          id: '2',
+          node: 'n',
+          vhost: 'shop',
+          upstream: 'us',
+          type: 'exchange',
+          exchange: 'orders',
+          status: 'starting',
+        },
+      ] as FederationLink[],
+    });
+    expect(a.down.items).toEqual([{ vhost: 'shop', name: 'crashed', state: 'crashed' }]);
+    expect(a.shovels.items).toEqual([
+      { vhost: 'shop', name: 'broken', reason: 'failed to connect' },
+    ]);
+    expect(a.federation?.items).toEqual([
+      { vhost: 'shop', upstream: 'eu', object: 'orders', status: 'error', error: 'unknown_host' },
+    ]);
+  });
+
+  it('has no federation list when the broker cannot report links', () => {
+    expect(
+      attentionOf({ queues: [], shovels: [], federationLinks: undefined }).federation,
+    ).toBeUndefined();
+  });
+});

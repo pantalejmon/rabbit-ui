@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
 import type { StatsStore } from '../live/stats-store';
@@ -27,6 +27,7 @@ export function NodeDetails({
   onSelectNode,
   onSimulate,
   edit,
+  bind,
 }: {
   connId: string;
   node: TopologyNode;
@@ -39,6 +40,8 @@ export function NodeDetails({
   onSimulate: (exchangeId: string) => void;
   /** Present when the user may edit the node; `refusal` says why it cannot be edited now. */
   edit?: { onEdit: () => void; refusal: string | undefined } | undefined;
+  /** New bindings from or to this node, where the user may create them. */
+  bind?: { fromHere?: (() => void) | undefined; toHere?: (() => void) | undefined } | undefined;
 }) {
   const group = isCollapsed(node) ? node.group : undefined;
   const hasPolicy =
@@ -49,16 +52,28 @@ export function NodeDetails({
   return (
     <>
       <FocusControls node={node} focus={focus} onFocus={onFocus} onSimulate={onSimulate} />
-      {edit && (
-        <section className="topo__section">
-          <button
-            className="btn btn--sm"
-            onClick={edit.onEdit}
-            disabled={edit.refusal !== undefined}
-          >
-            <Pencil /> Edit {node.kind}
-          </button>
-          {edit.refusal && <p className="field__hint">{edit.refusal}</p>}
+      {(edit || bind?.fromHere || bind?.toHere) && (
+        <section className="topo__section topo__panel-actions">
+          {edit && (
+            <button
+              className="btn btn--sm"
+              onClick={edit.onEdit}
+              disabled={edit.refusal !== undefined}
+            >
+              <Pencil /> Edit {node.kind}
+            </button>
+          )}
+          {bind?.fromHere && (
+            <button className="btn btn--sm" onClick={bind.fromHere}>
+              <Plus /> Bind to…
+            </button>
+          )}
+          {bind?.toHere && (
+            <button className="btn btn--sm" onClick={bind.toHere}>
+              <Plus /> Bind from an exchange…
+            </button>
+          )}
+          {edit?.refusal && <p className="field__hint">{edit.refusal}</p>}
         </section>
       )}
       {!group && <MessageLinks connId={connId} node={node} />}

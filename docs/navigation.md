@@ -2,6 +2,19 @@
 
 How to get around without the mouse: the command palette and the keyboard shortcuts.
 
+## Needs attention
+
+The Overview page opens with what someone should look at, worst first, each a link to where it is:
+queues that are not running, terminated shovels, failing federation links, and queues with ready
+messages but no consumer – the most messages first, streams left out (they keep their messages for
+readers to come). Ten of each kind at most, with a count of the rest.
+
+The server works the list out (`GET /api/connections/:id/attention`, `core/overview/attention.ts`)
+from every queue of the broker with six columns, so the browser gets a few hundred bytes even on a
+large broker. That read takes about 0.5 s on 6 000 queues, so the list refreshes every 15 s at
+most, whatever the refresh setting. Shovels and federation links are left out when the user or the
+broker cannot list them.
+
 ## Command palette
 
 `Ctrl+K` (`Cmd+K` on macOS), or the search box in the middle of the top bar, opens a search over everything
@@ -24,6 +37,12 @@ exclusive or auto-delete queues). How many hops is picked next to the search fie
 navigation rail. Links carry `?focus=queue:<name>` or `exchange:<name>`, not the node id: wouter
 decodes the query string once more before parsing it, which broke ids with encoded parts – every
 object of the `/` vhost.
+
+**The focus lives in the URL.** `?focus=` stays while the object is focused and changes with it –
+focusing another one from its panel adds a history entry, clearing the focus removes the
+parameter – so a focused view can be shared, survives a reload, and Back steps through what was
+looked at (`useFocusParam.ts`: whichever of URL and page changed last wins). The hop count is not
+in the URL.
 
 Queues and exchanges need a vhost, so they are listed only on pages that have one. They and the
 shovels are loaded when the palette opens (and cached like the rest of the app's data), so the
