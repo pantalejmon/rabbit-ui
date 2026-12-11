@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.33.2 – 2026-12-11
+
+- Dependencies: typescript-eslint 8.75.0, @fontsource-variable/inter and jetbrains-mono 5.3.1,
+  @tanstack/react-query 5.108.7, lucide-react 1.89.0, vite 8.4.2; CI on actions/setup-node 7,
+  actions/setup-python 7, actions/upload-artifact and download-artifact 7,
+  docker/setup-buildx-action 4 and azure/setup-helm 5.
+
 ## 0.33.1 – 2026-12-11
 
 - README: a new introduction, the current status and a gallery of fresh screenshots – topology,
