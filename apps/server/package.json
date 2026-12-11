@@ -1,6 +1,6 @@
 {
   "name": "@rabbit-ui/server",
-  "version": "0.31.1",
+  "version": "0.31.2",
   "description": "rabbit-ui backend: serves the UI and talks to RabbitMQ on its behalf",
   "license": "MIT",
   "type": "module",
@@ -47,7 +47,7 @@
     "amqplib": "^2.4.3",
     "fastify": "^5.12.8",
     "openid-client": "^6.9.1",
-    "undici": "^8.14.0",
+    "undici": "^8.14.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
