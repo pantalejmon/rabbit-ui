@@ -190,6 +190,7 @@
 }
 
 .topo__legend {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
@@ -202,8 +203,14 @@
   color: var(--text-2);
 }
 
+.topo__legend--closable {
+  padding-right: calc(var(--space-3) + 24px);
+}
+
 .topo__legend-close {
-  margin: -4px -6px -4px auto;
+  position: absolute;
+  top: 2px;
+  right: 2px;
 }
 
 .topo__legend-toggle {

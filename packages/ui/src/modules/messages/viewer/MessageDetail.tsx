@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { Fragment } from 'react';
 import type { MessageProperties } from '@rabbit-ui/core/management/resources';
 import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
@@ -72,7 +73,10 @@ export function MessageDetail({ message }: { message: ViewedMessage }) {
           )}
           {deathHeaders.length > 0 && (
             <details className="message-detail__more">
-              <summary>Dead-letter headers ({deathHeaders.length})</summary>
+              <summary>
+                <ChevronRight className="summary-chevron" aria-hidden />
+                Dead-letter headers ({deathHeaders.length})
+              </summary>
               <HeaderList headers={deathHeaders} />
             </details>
           )}

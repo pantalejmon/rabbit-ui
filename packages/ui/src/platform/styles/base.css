@@ -116,3 +116,27 @@ pre,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* disclosure: a drawn chevron (.summary-chevron) instead of the browser's triangle glyph */
+summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform 120ms var(--ease);
+}
+
+details[open] > summary .summary-chevron {
+  transform: rotate(90deg);
+}

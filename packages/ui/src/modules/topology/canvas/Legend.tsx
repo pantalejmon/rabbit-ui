@@ -31,7 +31,7 @@ export function Legend({
     );
   }
   return (
-    <div className="topo__legend" aria-label="Legend">
+    <div className="topo__legend topo__legend--closable" aria-label="Legend">
       <span>
         <span className="legend-node legend-node--exchange" aria-hidden /> Exchange
       </span>

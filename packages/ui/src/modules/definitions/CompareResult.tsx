@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, List, Network } from 'lucide-react';
+import { Download, List, Network, ChevronRight } from 'lucide-react';
 import {
   alignmentDefinitions,
   type CompareAction,
@@ -126,6 +126,7 @@ export function CompareResult({
                     {item.fields && (
                       <details className="compare-fields">
                         <summary className="text-2 small">
+                          <ChevronRight className="summary-chevron" aria-hidden />
                           Differs in {item.fields.join(', ')}
                         </summary>
                         <FieldsDiff

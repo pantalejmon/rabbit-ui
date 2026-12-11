@@ -76,7 +76,11 @@ export function MessageLinks({ connId, node }: { connId: string; node: TopologyN
   if (allowed.length === 0) {
     const guarded = all.find((l) => l.action)?.action;
     const reason = guarded && access.write(guarded).reason;
-    return reason ? <p className="field__hint">{reason} – no message tools here.</p> : null;
+    return reason ? (
+      <div className="topo__panel-actions">
+        <p className="field__hint">{reason} – no message tools here.</p>
+      </div>
+    ) : null;
   }
   const href = (params: Record<string, string>) =>
     `${sectionHref(connId, 'messages')}?${new URLSearchParams({ vhost: node.vhost, ...params })}`;
