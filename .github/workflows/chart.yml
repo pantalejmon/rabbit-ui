@@ -34,7 +34,7 @@ jobs:
               exit 1
             fi
           done
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
@@ -61,7 +61,7 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - name: Package and push
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
