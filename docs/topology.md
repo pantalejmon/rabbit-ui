@@ -215,6 +215,10 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
   `localStorage`. **Reset layout** in the toolbar forgets them.
 - The view fits again when focus, search or grouping change the visible set, and when the clients
   layer has loaded.
+- **The first view of a graph too big to read whole** (it would need less than 15 % zoom) starts
+  where the flow starts – the node nearest the top-left corner and what fits around it at 15 % –
+  rather than at the middle of the layout, which on a large graph is mostly empty space
+  (`canvas/fit-targets.ts`). _Fit view_ still shows the whole graph.
 
 ### Reducing a large graph
 

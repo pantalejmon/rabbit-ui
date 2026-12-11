@@ -8,6 +8,9 @@ One version for the whole app (`apps/server/package.json`). Newest first.
   @vitejs/plugin-react 6.3.1, vite 8.4.1, undici 8.14.1; CI on actions/checkout 7,
   actions/setup-node 6 and pnpm/action-setup 6. Dependabot no longer proposes major updates of
   `@types/node`, which follow the oldest supported Node (22).
+- Topology: the first view of a large graph (about 1 000 queues and more) showed an empty canvas –
+  it was centred on the middle of the layout, which has no nodes. It now starts at the top-left,
+  where the flow starts.
 
 ## 0.31.1 – 2026-12-04
 
