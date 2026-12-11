@@ -2,6 +2,16 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.33.0 – 2026-12-11
+
+- Overview: **Needs attention** – queues not running, terminated shovels, failing federation
+  links and queues with ready messages but no consumer, worst first, each a link to the graph or
+  editor. Worked out on the server, so a large broker sends a few hundred bytes.
+- Topology: **bind from the side panel** – _Bind to…_ / _Bind from an exchange…_ pick the other end
+  from a filtered list (Enter picks the first), for the keyboard and for objects far apart.
+- Topology: **the focus is in the URL** – a focused view can be shared and reloaded, and Back steps
+  through what was looked at.
+
 ## 0.32.0 – 2026-12-11
 
 Ergonomics, from a hands-on review of every screen:

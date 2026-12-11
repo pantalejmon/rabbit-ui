@@ -8,6 +8,7 @@ import { PageHeader } from '@platform/ui/PageHeader';
 import { Panel } from '@platform/ui/Panel';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { Skeleton } from '@platform/ui/Skeleton';
+import { AttentionPanel } from './AttentionPanel';
 import { BrokerPanel } from './BrokerPanel';
 import { NodesTable } from './NodesTable';
 import { overviewApi } from './overview.api';
@@ -67,6 +68,7 @@ export function OverviewPage({ connId }: { connId: string }) {
           ratesAvailable={c?.features.messageRates.status === 'available'}
         />
         <div className="overview-grid">
+          <AttentionPanel connId={connId} />
           <Panel
             className="overview-grid__wide"
             title="Nodes"

@@ -1,0 +1,96 @@
+import { useMemo, useState } from 'react';
+import { ArrowRightLeft, Inbox } from 'lucide-react';
+import { displayName, type Topology, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { naturalCompare } from '@platform/format/format';
+import { Drawer } from '@platform/ui/Drawer';
+import { canBind } from '../canvas/connection-rules';
+
+/** Listed at most – typing narrows the rest. */
+const MAX_LISTED = 100;
+
+/** Which end of the new binding is already known. */
+export type BindingEnd = 'source' | 'target';
+
+/**
+ * The other end of a new binding, picked from a list – the way to bind without dragging across
+ * the canvas, from the keyboard or between objects far apart (docs/editing.md#bindings).
+ */
+export function BindingPicker({
+  topology,
+  fixed,
+  end,
+  onPick,
+  onClose,
+}: {
+  topology: Topology;
+  fixed: TopologyNode;
+  /** `source`: `fixed` is the exchange the binding starts at; `target`: where it ends. */
+  end: BindingEnd;
+  onPick: (source: TopologyNode, target: TopologyNode) => void;
+  onClose: () => void;
+}) {
+  const [filter, setFilter] = useState('');
+  const candidates = useMemo(
+    () =>
+      topology.nodes
+        .filter((n) => (end === 'source' ? canBind(fixed, n) : canBind(n, fixed)))
+        .sort((a, b) => naturalCompare(displayName(a), displayName(b))),
+    [topology, fixed, end],
+  );
+  const needle = filter.trim().toLowerCase();
+  const matching = needle
+    ? candidates.filter((n) => displayName(n).toLowerCase().includes(needle))
+    : candidates;
+  const shown = matching.slice(0, MAX_LISTED);
+  const pick = (other: TopologyNode) =>
+    end === 'source' ? onPick(fixed, other) : onPick(other, fixed);
+
+  return (
+    <Drawer
+      title="New binding"
+      subtitle={
+        end === 'source'
+          ? `From ${displayName(fixed)} (${fixed.type}) to…`
+          : `From an exchange to ${fixed.kind} ${displayName(fixed)}`
+      }
+      onClose={onClose}
+    >
+      <form
+        className="form-section"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (shown[0]) {
+            pick(shown[0]);
+          }
+        }}
+      >
+        <input
+          className="input"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder={end === 'source' ? 'Queue or exchange name' : 'Exchange name'}
+          aria-label={end === 'source' ? 'Find the destination' : 'Find the source exchange'}
+          autoFocus
+        />
+        <p className="field__hint">
+          {matching.length === 0
+            ? 'Nothing matches.'
+            : matching.length > MAX_LISTED
+              ? `${MAX_LISTED} of ${matching.length} shown – type to narrow. Enter picks the first.`
+              : 'Enter picks the first one.'}
+        </p>
+      </form>
+      <ul className="edge-list" aria-label="Candidates">
+        {shown.map((n) => (
+          <li key={n.id}>
+            <button onClick={() => pick(n)}>
+              {n.kind === 'queue' ? <Inbox aria-hidden /> : <ArrowRightLeft aria-hidden />}
+              <span className="edge-list__name mono">{displayName(n)}</span>
+              <span className="text-3 small">{n.type}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Drawer>
+  );
+}

@@ -49,6 +49,11 @@ Edit mode is switched on in the topology toolbar (only on writable connections).
   card the binding may end on is outlined while dragging, and it can be dropped anywhere on the
   card. The drawer asks for the routing key (or headers arguments). The default exchange cannot
   be a binding source, as in RabbitMQ. Outside edit mode the cards show no connection dots.
+- **Bind from the side panel** – _Bind to…_ on an exchange, _Bind from an exchange…_ on a queue or
+  an exchange: a list of every object the binding may end (or start) at, filtered by typing, Enter
+  picks the first (`editing/BindingPicker.tsx`). Then the same drawer as after a drag. This works
+  from the keyboard and between objects far apart on a large graph; it needs the right to create
+  bindings.
 - **Edit a binding** – _Edit binding_ in the binding's side panel (clicking its label selects
   it); it needs the right to create and to delete bindings. See [Bindings](#bindings).
 - **Edit a queue or exchange** – _Edit queue_ / _Edit exchange_ in the node's side panel. See

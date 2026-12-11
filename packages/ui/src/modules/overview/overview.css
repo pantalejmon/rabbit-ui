@@ -64,3 +64,40 @@
     grid-column: auto;
   }
 }
+
+.attention-list {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.attention-list__row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, max-content) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.attention-list__row:hover {
+  background: var(--surface-hover);
+}
+
+.attention-list__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attention-list__detail {
+  justify-self: end;
+  color: var(--text-2);
+  font-size: var(--fs-12);
+}
+
+.attention-list__more {
+  padding: var(--space-2) var(--space-3);
+}

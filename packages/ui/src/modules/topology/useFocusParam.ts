@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'wouter';
 import { exchangeId, queueId, type Topology } from '@rabbit-ui/core/topology/model';
 import { sectionHref } from '@platform/shell/navigation';
@@ -35,31 +35,61 @@ export function focusNodeId(value: string, vhost: string): string | undefined {
   return kind === 'exchange' ? exchangeId(vhost, name) : undefined;
 }
 
+/** The `?focus=` value of a node: `queue:<name>` or `exchange:<name>`; other kinds have none. */
+function focusValue(topology: Topology, nodeId: string): string | undefined {
+  const node = topology.nodes.find((n) => n.id === nodeId);
+  return node && (node.kind === 'queue' || node.kind === 'exchange')
+    ? `${node.kind}:${node.name}`
+    : undefined;
+}
+
 /**
- * Hands a `?focus=` node to `onFocus` once the topology has arrived, then drops the parameter so
- * that clearing the focus is not undone by the URL.
+ * Keeps the focused node and `?focus=` in step, both ways: a link, a reload or Back focuses
+ * what the URL names; focusing or clearing on the page writes the URL (a history entry each),
+ * so an investigation can be shared, reloaded and stepped back through. Whichever side changed
+ * since the last run wins – that is what keeps a cleared focus from coming back from the URL.
  */
 export function useFocusParam(
   topology: Topology | undefined,
+  focusedNodeId: string | undefined,
   onFocus: (nodeId: string) => void,
+  onClear: () => void,
 ): void {
   const [params, setParams] = useSearchParams();
   const value = params.get(FOCUS_PARAM);
+  const focused = topology && focusedNodeId ? focusValue(topology, focusedNodeId) : undefined;
+  const last = useRef<{ value: string | null; focused: string | undefined }>({
+    value: null,
+    focused: undefined,
+  });
 
   useEffect(() => {
-    if (value === null || !topology) {
+    if (!topology) {
       return;
     }
-    const nodeId = focusNodeId(value, topology.vhost ?? '');
-    if (nodeId !== undefined && topology.nodes.some((n) => n.id === nodeId)) {
-      onFocus(nodeId);
-    }
-    setParams(
-      (current) => {
-        current.delete(FOCUS_PARAM);
+    const previous = last.current;
+    last.current = { value, focused };
+    if (value !== previous.value) {
+      if (value === (focused ?? null)) {
+        return;
+      }
+      if (value === null) {
+        onClear();
+        return;
+      }
+      const nodeId = focusNodeId(value, topology.vhost ?? '');
+      if (nodeId !== undefined && topology.nodes.some((n) => n.id === nodeId)) {
+        onFocus(nodeId);
+      }
+    } else if (focused !== previous.focused && (focused ?? null) !== value) {
+      setParams((current) => {
+        if (focused === undefined) {
+          current.delete(FOCUS_PARAM);
+        } else {
+          current.set(FOCUS_PARAM, focused);
+        }
         return current;
-      },
-      { replace: true },
-    );
-  }, [value, topology, onFocus, setParams]);
+      });
+    }
+  }, [value, focused, topology, onFocus, onClear, setParams]);
 }

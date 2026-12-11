@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors';
+import { attentionOf, type Attention } from '@rabbit-ui/core/overview/attention';
 import { parse } from '../../platform/http/validation.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 
@@ -13,6 +15,21 @@ const VHOST_COLUMNS = [
   'default_queue_type',
   'cluster_state',
 ];
+
+/** What the attention list reads of each queue – all vhosts, so keep it small. */
+const ATTENTION_QUEUE_COLUMNS = ['name', 'vhost', 'type', 'state', 'messages_ready', 'consumers'];
+
+/** Shovels and federation are optional: missing plugins and user tags mean "nothing to show". */
+const unlessUnavailable = <T>(p: Promise<T>): Promise<T | undefined> =>
+  p.catch((e: unknown) => {
+    if (
+      isManagementApiError(e) &&
+      (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
+    ) {
+      return undefined;
+    }
+    throw e;
+  });
 
 const vhostQuery = z.object({ vhost: z.string().optional() });
 const objectQuery = z.object({ vhost: z.string(), name: z.string() });
@@ -41,6 +58,17 @@ export function registerOverviewRoutes(app: FastifyInstance, registry: Connectio
   app.get<ByConnection>('/api/connections/:id/bindings', async (req) =>
     registry.client(req.params.id, req.caller).bindings(vhostOf(req.query)),
   );
+
+  /** Queues piling up or down, failed shovels and federation links – worst first, a few each. */
+  app.get<ByConnection>('/api/connections/:id/attention', async (req): Promise<Attention> => {
+    const c = registry.client(req.params.id, req.caller);
+    const [queues, shovels, federationLinks] = await Promise.all([
+      c.queues(undefined, { columns: ATTENTION_QUEUE_COLUMNS }),
+      unlessUnavailable(c.shovels()),
+      unlessUnavailable(c.federationLinks()),
+    ]);
+    return attentionOf({ queues, shovels, federationLinks });
+  });
 
   app.get<ByConnection>('/api/connections/:id/queue', async (req) => {
     const q = parse(objectQuery, req.query);
