@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.33.1 – 2026-12-11
+
+- README: a new introduction, the current status and a gallery of fresh screenshots – topology,
+  overview with _Needs attention_, routing simulator, dead letters, command palette, shovel editor
+  and the light theme.
+
 ## 0.33.0 – 2026-12-11
 
 - Overview: **Needs attention** – queues not running, terminated shovels, failing federation
