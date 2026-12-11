@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.31.2 – 2026-12-11
+
+- Dependencies: prettier 3.10.2, @tanstack/react-query 5.108.5, lucide-react 1.88.0,
+  @vitejs/plugin-react 6.3.1, vite 8.4.1, undici 8.14.1; CI on actions/checkout 7,
+  actions/setup-node 6 and pnpm/action-setup 6. Dependabot no longer proposes major updates of
+  `@types/node`, which follow the oldest supported Node (22).
+
 ## 0.31.1 – 2026-12-04
 
 - Desktop: a portable Windows build next to the installer
