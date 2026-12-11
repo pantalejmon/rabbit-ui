@@ -35,7 +35,7 @@ jobs:
             fi
           done
       - uses: azure/setup-helm@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
       - uses: helm/chart-testing-action@v2
