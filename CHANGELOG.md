@@ -2,6 +2,11 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.7 – 2026-12-12
+
+- README: an animated walkthrough (overview → graph → selected queue → routing simulator → command palette)
+  replaces the still topology screenshot; `dev/record-flow.mjs` records it again after UI changes.
+
 ## 0.37.6 – 2026-12-12
 
 - Code quality: the UI modules follow the rules too, and ESLint now enforces them on every TypeScript file
