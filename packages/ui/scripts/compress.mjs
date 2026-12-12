@@ -2,9 +2,11 @@
 // compressing on every request (@fastify/static preCompressed; docs/configuration.md#docker).
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
-const DIST = new URL('../dist/', import.meta.url).pathname;
+// fileURLToPath, not .pathname: on Windows that is /D:/… and breaks the path
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 /** Fonts and images are compressed already; source maps are only fetched by devtools. */
 const COMPRESSIBLE = /\.(js|css|html|svg|json|txt)$/;
 /** Below this, the headers outweigh the saving. */
