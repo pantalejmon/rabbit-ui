@@ -44,8 +44,11 @@ object of the `/` vhost.
 **The focus lives in the URL.** `?focus=` stays while the object is focused and changes with it –
 focusing another one from its panel adds a history entry, clearing the focus removes the
 parameter – so a focused view can be shared, survives a reload, and Back steps through what was
-looked at (`useFocusParam.ts`: whichever of URL and page changed last wins). The hop count is not
-in the URL.
+looked at (`useFocusParam.ts`: whichever of URL and page changed last wins). `&hops=` carries the
+depth next to it, so a shared link shows the same neighbourhood; a new depth for the same object
+replaces the history entry rather than adding one, and a link without `hops` opens the readable
+depth above. _Copy link_ in the side panel's header copies the link to the selected queue or
+exchange, with the depth when it is the focused one.
 
 Queues and exchanges need a vhost, so they are listed only on pages that have one. They and the
 shovels are loaded when the palette opens (and cached like the rest of the app's data), so the
@@ -74,5 +77,8 @@ key and a loader, handed to the shell from `App.tsx`, so the shell does not impo
 | `Enter` / `Space`  | topology | opens the focused node (`Tab` moves between nodes) like a click      |
 | `Escape`           | topology | leaves a field, then closes the details panel, then clears the focus |
 | `Escape`           | overlays | closes the palette, a drawer, a menu or a dialog                     |
+| `Tab` on a page    | anywhere | the first stop is _Skip to content_, which jumps past the navigation |
 
-The palette's shortcut works in text fields too – `Ctrl+K` is not a typing key there.
+The palette's shortcut works in text fields too – `Ctrl+K` is not a typing key there. A
+confirmation opened from a drawer takes `Escape` first (capture phase), so the drawer and the
+form in it stay open.

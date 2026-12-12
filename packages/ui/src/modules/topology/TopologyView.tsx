@@ -180,13 +180,15 @@ export function TopologyView({
 
   useFocusParam(
     topology,
-    focus?.nodeId,
+    focus ?? undefined,
     useCallback(
-      (nodeId: string) => {
+      (nodeId: string, hops: number | undefined) => {
         setSearch('');
-        // a link opens the deepest readable focus up to the preferred one
+        // the link's depth, else the deepest readable focus up to the preferred one
         const sizes = topology ? neighborhoodSizes(topology, nodeId, focusDepth) : [];
-        setFocus({ nodeId, depth: readableDepth(sizes, focusDepth), direction: 'both' });
+        const depth =
+          hops === undefined ? readableDepth(sizes, focusDepth) : Math.min(hops, MAX_FOCUS_DEPTH);
+        setFocus({ nodeId, depth, direction: 'both' });
         select({ nodeId });
       },
       [select, focusDepth, topology],
@@ -285,6 +287,7 @@ export function TopologyView({
               onShowAll={() => setFocus(null)}
               clients={clients.layer}
               clientsProblem={clients.problem}
+              onUndoReset={layout.undoReset}
             />
             {showFindings && warnings.length > 0 && (
               <Panel position="top-right">

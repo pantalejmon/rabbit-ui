@@ -163,6 +163,9 @@ The policies page lists user and operator policies per vhost. The editor:
   highest priority among those matching in the same vhost – so a match that another policy
   overrides is shown with the winner's name. The preview uses a topology snapshot up to 15 s old.
 
+A row opens the editor; _Delete_ sits in the editor's header, with the same confirmation as
+everywhere (the object's name typed on `prod`), as on the shovel and federation pages.
+
 Definitions of two policies are never merged; operator policies cap numeric limits of the user
 policy (the lower value wins). See [topology.md](topology.md#implicit-edges-and-policy-resolution).
 

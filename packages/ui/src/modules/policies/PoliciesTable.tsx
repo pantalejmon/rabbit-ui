@@ -1,4 +1,3 @@
-import { Trash2 } from 'lucide-react';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { Policy } from '@rabbit-ui/core/management/resources';
 import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches';
@@ -10,9 +9,7 @@ import { APPLY_TO_LABEL } from './policy-definition';
 export function PoliciesTable({
   policies,
   matchesOf,
-  canWrite,
   onEdit,
-  onDelete,
   emptyLabel,
   managedOf,
 }: {
@@ -21,9 +18,7 @@ export function PoliciesTable({
   managedOf: (policy: Policy) => ManagedObject | undefined;
   /** Undefined while the topology of the policy's vhost is loading. */
   matchesOf: (policy: Policy) => PolicyMatchRow[] | undefined;
-  canWrite: boolean;
   onEdit: (policy: Policy) => void;
-  onDelete: (policy: Policy) => void;
   emptyLabel: string;
 }) {
   if (policies.length === 0) {
@@ -43,9 +38,6 @@ export function PoliciesTable({
             <th className="r">Priority</th>
             <th>Definition</th>
             <th className="r">Applied to</th>
-            <th>
-              <span className="sr-only">Actions</span>
-            </th>
           </tr>
         </thead>
         <tbody>
@@ -54,9 +46,7 @@ export function PoliciesTable({
               key={`${policy.vhost}/${policy.name}`}
               policy={policy}
               matches={matchesOf(policy)}
-              canWrite={canWrite}
               onEdit={onEdit}
-              onDelete={onDelete}
               managed={managedOf(policy)}
             />
           ))}
@@ -69,17 +59,13 @@ export function PoliciesTable({
 function PolicyRow({
   policy,
   matches,
-  canWrite,
   onEdit,
-  onDelete,
   managed,
 }: {
   policy: Policy;
   managed: ManagedObject | undefined;
   matches: PolicyMatchRow[] | undefined;
-  canWrite: boolean;
   onEdit: (policy: Policy) => void;
-  onDelete: (policy: Policy) => void;
 }) {
   const applied = matches?.filter((m) => m.applied).length ?? 0;
   const overridden = (matches?.length ?? 0) - applied;
@@ -107,17 +93,6 @@ function PolicyRow({
       <td className="r num">
         {matches === undefined ? <Skeleton width="2ch" /> : applied}
         {overridden > 0 && <div className="cell-secondary text-warn">{overridden} overridden</div>}
-      </td>
-      <td className="r" onClick={(e) => e.stopPropagation()}>
-        <button
-          className="btn btn--ghost btn--icon btn--sm"
-          aria-label={`Delete ${policy.name}`}
-          title={canWrite ? 'Delete' : undefined}
-          disabled={!canWrite}
-          onClick={() => onDelete(policy)}
-        >
-          <Trash2 />
-        </button>
       </td>
     </tr>
   );

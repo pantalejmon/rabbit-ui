@@ -90,6 +90,7 @@ page's refresh interval, not through the live feed: clients come and go without 
 - Without the `monitoring` tag the broker lists only the user's own connections; the canvas
   says so.
 - Edges are drawn only to objects in the graph: a client's other vhosts are not shown.
+- With no client connected the canvas says so, rather than leaving the chip looking broken.
 
 ## Staying live
 
@@ -242,7 +243,8 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
   5 000-queue test vhost the first frame comes after ~2 s instead of ~22 s, almost all of which
   was layout; the whole graph would be 93 000 × 135 000 px.
 - Nodes the user dragged keep their position, stored per connection and vhost in
-  `localStorage`. **Reset layout** in the toolbar forgets them.
+  `localStorage`. **Reset layout** in the toolbar forgets them; for 8 seconds a banner offers
+  _Undo_, which puts them back.
 - The view fits again when focus, search or grouping change the visible set, and when the clients
   layer has loaded.
 - **The first view of a graph too big to read whole** (it would need less than 15 % zoom) starts

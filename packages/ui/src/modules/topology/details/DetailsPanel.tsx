@@ -23,6 +23,8 @@ import type { StatsStore } from '../live/stats-store';
 import type { FocusState } from '../useViewGraph';
 import { EdgeDetails, endpointName } from './EdgeDetails';
 import { NodeDetails } from './NodeDetails';
+import { focusHref } from '../useFocusParam';
+import { CopyLinkButton } from './CopyLinkButton';
 import { SidePanel } from './SidePanel';
 
 const EDGE_TONE: Record<TopologyEdge['kind'], BadgeTone | undefined> = {
@@ -194,7 +196,27 @@ export function DetailsPanel({
   );
 
   return (
-    <SidePanel label="Details" header={header} onClose={onClose}>
+    <SidePanel
+      label="Details"
+      header={header}
+      actions={
+        node &&
+        (node.kind === 'queue' || node.kind === 'exchange') &&
+        !node.missing &&
+        !isCollapsed(node) && (
+          <CopyLinkButton
+            href={focusHref(
+              connId,
+              node.vhost,
+              node.kind,
+              node.name,
+              focus?.nodeId === node.id ? focus.depth : undefined,
+            )}
+          />
+        )
+      }
+      onClose={onClose}
+    >
       {declaredBy && <ManagedNotice object={declaredBy} />}
       {node && (
         <NodeDetails

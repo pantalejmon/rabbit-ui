@@ -1,5 +1,5 @@
 import { Panel } from '@xyflow/react';
-import { Pencil } from 'lucide-react';
+import { Pencil, Undo2 } from 'lucide-react';
 import type { ClientLayer } from '@rabbit-ui/core/topology/clients';
 import { problemText } from '@platform/api/http';
 import { fmtInt } from '@platform/format/format';
@@ -14,11 +14,21 @@ function clientsNotices(clients: ClientLayer | undefined, problem: unknown): str
   if (!clients) {
     return [];
   }
+  // with nothing connected, which publishers could not be drawn does not matter
+  const none = clients.clients.length === 0;
   const notices: string[] = [];
+  if (none) {
+    notices.push(
+      'No clients are connected to this virtual host right now; they appear here as they connect.',
+    );
+  }
   if (clients.ownConnectionsOnly) {
     notices.push(
       "Only this user's own clients are drawn: seeing all of them needs the monitoring tag.",
     );
+  }
+  if (none) {
+    return notices;
   }
   if (clients.publishers === 'detailed-rates-off') {
     notices.push(
@@ -42,6 +52,7 @@ export function CanvasBanners({
   clientsProblem,
   autoGrouped,
   onShowAllObjects,
+  onUndoReset,
 }: {
   editing: boolean;
   focus: FocusState | null;
@@ -51,9 +62,11 @@ export function CanvasBanners({
   onShowAllObjects?: () => void;
   clients?: ClientLayer | undefined;
   clientsProblem?: unknown;
+  /** Set for a few seconds after _Reset layout_ discarded dragged positions. */
+  onUndoReset?: (() => void) | undefined;
 }) {
   const notices = clientsNotices(clients, clientsProblem);
-  if (!editing && !focus && autoGrouped === undefined && notices.length === 0) {
+  if (!editing && !focus && autoGrouped === undefined && !onUndoReset && notices.length === 0) {
     return null;
   }
   return (
@@ -79,6 +92,14 @@ export function CanvasBanners({
           Double-click a group, search or press {PALETTE_MODIFIER} K to open single objects.
           <button className="btn btn--ghost btn--sm" onClick={onShowAllObjects}>
             Show all objects
+          </button>
+        </div>
+      )}
+      {onUndoReset && (
+        <div className="topo__banner" role="status">
+          Dragged positions reset.
+          <button className="btn btn--ghost btn--sm" onClick={onUndoReset}>
+            <Undo2 /> Undo
           </button>
         </div>
       )}

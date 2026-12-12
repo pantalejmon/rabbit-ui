@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.35.3 – 2026-12-12
+
+- Messages: the templates bar stays on one line at 1 280 px (#133).
+- Policies: a row opens the editor and _Delete_ moves into it, as on the other list pages.
+- Escape in a confirmation opened from a drawer closes only the confirmation, not the drawer too.
+- Topology: _Reset layout_ offers _Undo_ for a few seconds; the clients layer says when no
+  client is connected; _Copy link_ in the side panel, and `&hops=` next to `?focus=` (#135).
+- A _Skip to content_ link is the first Tab stop on every page (#135).
+
 ## 0.35.2 – 2026-12-12
 
 - Topology side panel: live figures come first and editing comes last; a queue with a length

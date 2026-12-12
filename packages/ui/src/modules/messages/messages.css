@@ -74,12 +74,17 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* the two fields give up width first, so the bar stays on one line at 1280 px */
 .templates-bar > select {
-  width: 200px;
+  flex: 3 1 160px;
+  min-width: 0;
+  max-width: 240px;
 }
 
 .templates-bar > input {
-  width: 180px;
+  flex: 2 1 110px;
+  min-width: 0;
+  max-width: 220px;
 }
 
 .templates-bar__spacer {
