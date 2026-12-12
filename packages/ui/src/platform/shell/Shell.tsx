@@ -50,6 +50,17 @@ export function Shell({
       data-rail={railCollapsed || narrow ? 'collapsed' : 'expanded'}
       style={{ '--env-band': band } as CSSProperties}
     >
+      {/* ~26 Tab stops of navigation come before the page (#135) */}
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <Sidebar
         connId={connId}
         canCollapse={!narrow}
@@ -60,7 +71,9 @@ export function Shell({
         }
       />
       <Topbar current={current} onOpenPalette={() => setPaletteOpen(true)} />
-      <main className="main">{children}</main>
+      <main className="main" id="main" tabIndex={-1}>
+        {children}
+      </main>
       <StatusBar connection={current} />
       {paletteOpen && (
         <CommandPalette sources={commandSources} onClose={() => setPaletteOpen(false)} />

@@ -58,7 +58,7 @@ export function TemplatesBar({
           }
         }}
       >
-        <option value="">{templates.length ? 'Load a template…' : 'No saved templates'}</option>
+        <option value="">{templates.length ? 'Load a template…' : 'No templates'}</option>
         {templates.map((t) => (
           <option key={t.name} value={t.name}>
             {t.name}

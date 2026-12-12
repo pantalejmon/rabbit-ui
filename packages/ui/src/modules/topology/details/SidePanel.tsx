@@ -5,11 +5,14 @@ import { X } from 'lucide-react';
 export function SidePanel({
   label,
   header,
+  actions,
   onClose,
   children,
 }: {
   label: string;
   header: ReactNode;
+  /** Small buttons beside the close button. */
+  actions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -17,6 +20,7 @@ export function SidePanel({
     <aside className="topo__panel" aria-label={label}>
       <header className="topo__panel-head">
         <div className="topo__panel-title">{header}</div>
+        {actions}
         <button
           className="btn btn--ghost btn--icon btn--sm"
           onClick={onClose}

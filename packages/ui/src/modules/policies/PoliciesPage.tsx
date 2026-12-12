@@ -40,6 +40,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
     mutationFn: (policy: Policy) => policiesApi.remove(connId, policy.vhost, policy.name, operator),
     onSuccess: async () => {
       setDeleting(null);
+      setEditing(null);
       await queryClient.invalidateQueries({ queryKey: ['policies', connId] });
     },
   });
@@ -93,9 +94,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
             const topology = topologyOf(policy.vhost);
             return topology && policyMatches(policy, policies, topology);
           }}
-          canWrite={access.writable}
           onEdit={setEditing}
-          onDelete={setDeleting}
           managedOf={managedOf}
           emptyLabel={
             list.isSuccess
@@ -116,6 +115,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
           readOnly={!access.writable}
           managedBy={editing === 'new' ? undefined : managedOf(editing)}
           onClose={() => setEditing(null)}
+          onDelete={editing === 'new' ? undefined : () => setDeleting(editing)}
         />
       )}
       {deleting && (

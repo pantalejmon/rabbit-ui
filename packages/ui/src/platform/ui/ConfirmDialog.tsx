@@ -30,13 +30,15 @@ export function ConfirmDialog({
 }) {
   const [typed, setTyped] = useState('');
   useEffect(() => {
+    // capture phase, stopped: Escape cancels only this dialog, not the drawer it was opened from
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.stopPropagation();
         onCancel();
       }
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [onCancel]);
 
   const confirmed = !options.typeToConfirm || typed === options.typeToConfirm;

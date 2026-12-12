@@ -1,6 +1,7 @@
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import type { Policy } from '@rabbit-ui/core/management/resources';
 import { policyMatches } from '@rabbit-ui/core/policies/policy-matches';
 import { problemText } from '@platform/api/http';
@@ -33,6 +34,7 @@ export function PolicyEditor({
   readOnly,
   managedBy,
   onClose,
+  onDelete,
 }: {
   connId: string;
   operator: boolean;
@@ -44,6 +46,8 @@ export function PolicyEditor({
   /** The Kubernetes resource declaring the policy being edited. */
   managedBy?: ManagedObject | undefined;
   onClose: () => void;
+  /** Asks to delete the policy being edited. */
+  onDelete?: (() => void) | undefined;
 }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(existing?.name ?? '');
@@ -92,6 +96,18 @@ export function PolicyEditor({
       title={existing ? `Edit ${existing.name}` : `New ${kindLabel}`}
       subtitle={existing && `Virtual host ${existing.vhost}`}
       onClose={onClose}
+      headerActions={
+        existing &&
+        onDelete && (
+          <button
+            className="btn btn--sm btn--danger-outline"
+            onClick={onDelete}
+            disabled={readOnly}
+          >
+            <Trash2 /> Delete
+          </button>
+        )
+      }
       footer={
         <>
           {save.isError && <span className="field__error">{problemText(save.error)}</span>}

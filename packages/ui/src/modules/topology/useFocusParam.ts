@@ -5,6 +5,8 @@ import { sectionHref } from '@platform/shell/navigation';
 
 /** `?focus=queue:<name>` or `exchange:<name>` – how the explorer and the palette link here. */
 const FOCUS_PARAM = 'focus';
+/** `&hops=2` – the focus depth, so a shared link shows the same neighbourhood. */
+const HOPS_PARAM = 'hops';
 
 /**
  * The topology page focused on a queue or exchange. Kind and name rather than the node id: the
@@ -16,8 +18,12 @@ export function focusHref(
   vhost: string,
   kind: 'queue' | 'exchange',
   name: string,
+  hops?: number,
 ): string {
   const params = new URLSearchParams({ vhost, [FOCUS_PARAM]: `${kind}:${name}` });
+  if (hops !== undefined) {
+    params.set(HOPS_PARAM, String(hops));
+  }
   return `${sectionHref(connId, 'topology')}?${params.toString()}`;
 }
 
@@ -35,6 +41,12 @@ export function focusNodeId(value: string, vhost: string): string | undefined {
   return kind === 'exchange' ? exchangeId(vhost, name) : undefined;
 }
 
+/** A positive whole number of hops, or undefined for a missing or malformed value. */
+function parseHops(value: string | null): number | undefined {
+  const hops = value === null ? NaN : Number(value);
+  return Number.isInteger(hops) && hops > 0 ? hops : undefined;
+}
+
 /** The `?focus=` value of a node: `queue:<name>` or `exchange:<name>`; other kinds have none. */
 function focusValue(topology: Topology, nodeId: string): string | undefined {
   const node = topology.nodes.find((n) => n.id === nodeId);
@@ -43,24 +55,36 @@ function focusValue(topology: Topology, nodeId: string): string | undefined {
     : undefined;
 }
 
+interface Snapshot {
+  value: string | null;
+  hops: number | undefined;
+  focused: string | undefined;
+  depth: number | undefined;
+}
+
 /**
- * Keeps the focused node and `?focus=` in step, both ways: a link, a reload or Back focuses
- * what the URL names; focusing or clearing on the page writes the URL (a history entry each),
- * so an investigation can be shared, reloaded and stepped back through. Whichever side changed
- * since the last run wins – that is what keeps a cleared focus from coming back from the URL.
+ * Keeps the focus and `?focus=` / `&hops=` in step, both ways: a link, a reload or Back focuses
+ * what the URL names (`hops` undefined when the link has none); focusing another object or
+ * clearing writes the URL as a history entry, so an investigation can be shared, reloaded and
+ * stepped back through, while a new depth for the same object replaces the entry. Whichever side
+ * changed since the last run wins – that is what keeps a cleared focus from coming back.
  */
 export function useFocusParam(
   topology: Topology | undefined,
-  focusedNodeId: string | undefined,
-  onFocus: (nodeId: string) => void,
+  focus: { nodeId: string; depth: number } | undefined,
+  onFocus: (nodeId: string, hops: number | undefined) => void,
   onClear: () => void,
 ): void {
   const [params, setParams] = useSearchParams();
   const value = params.get(FOCUS_PARAM);
-  const focused = topology && focusedNodeId ? focusValue(topology, focusedNodeId) : undefined;
-  const last = useRef<{ value: string | null; focused: string | undefined }>({
+  const hops = parseHops(params.get(HOPS_PARAM));
+  const focused = topology && focus ? focusValue(topology, focus.nodeId) : undefined;
+  const depth = focused === undefined ? undefined : focus?.depth;
+  const last = useRef<Snapshot>({
     value: null,
+    hops: undefined,
     focused: undefined,
+    depth: undefined,
   });
 
   useEffect(() => {
@@ -68,9 +92,10 @@ export function useFocusParam(
       return;
     }
     const previous = last.current;
-    last.current = { value, focused };
-    if (value !== previous.value) {
-      if (value === (focused ?? null)) {
+    last.current = { value, hops, focused, depth };
+    const inStep = value === (focused ?? null) && hops === depth;
+    if (value !== previous.value || hops !== previous.hops) {
+      if (inStep || (value === focused && hops === undefined)) {
         return;
       }
       if (value === null) {
@@ -79,17 +104,22 @@ export function useFocusParam(
       }
       const nodeId = focusNodeId(value, topology.vhost ?? '');
       if (nodeId !== undefined && topology.nodes.some((n) => n.id === nodeId)) {
-        onFocus(nodeId);
+        onFocus(nodeId, hops);
       }
-    } else if (focused !== previous.focused && (focused ?? null) !== value) {
-      setParams((current) => {
-        if (focused === undefined) {
-          current.delete(FOCUS_PARAM);
-        } else {
-          current.set(FOCUS_PARAM, focused);
-        }
-        return current;
-      });
+    } else if ((focused !== previous.focused || depth !== previous.depth) && !inStep) {
+      setParams(
+        (current) => {
+          if (focused === undefined || depth === undefined) {
+            current.delete(FOCUS_PARAM);
+            current.delete(HOPS_PARAM);
+          } else {
+            current.set(FOCUS_PARAM, focused);
+            current.set(HOPS_PARAM, String(depth));
+          }
+          return current;
+        },
+        { replace: focused !== undefined && focused === value },
+      );
     }
-  }, [value, focused, topology, onFocus, onClear, setParams]);
+  }, [value, hops, focused, depth, topology, onFocus, onClear, setParams]);
 }

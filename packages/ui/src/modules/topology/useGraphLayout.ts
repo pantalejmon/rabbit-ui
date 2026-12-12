@@ -25,6 +25,8 @@ const FIT_INSET_Y_PX = 24 + 64;
 const FIT_MAX_ZOOM = 1.1;
 const FIT_MIN_ZOOM = 0.15;
 const REFIT_DURATION_MS = 250;
+/** How long _Undo_ is offered after resetting dragged positions. */
+const RESET_UNDO_MS = 8000;
 
 /** Identifies the structure a layout was computed for: nodes and edges, not their stats. */
 function structureKey(view: Topology | undefined): string {
@@ -56,6 +58,15 @@ export function useGraphLayout(
     positions: new Map(),
   });
   const [manual, setManual] = useLocalStorage<Record<string, Position>>(storageKey, {});
+  // dragged positions before the last reset, while it can still be undone
+  const [beforeReset, setBeforeReset] = useState<Record<string, Position> | null>(null);
+  useEffect(() => {
+    if (!beforeReset) {
+      return;
+    }
+    const timer = setTimeout(() => setBeforeReset(null), RESET_UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [beforeReset]);
   const fitPending = useRef(true);
   const layingOut = layout.key !== layoutKey;
 
@@ -149,8 +160,17 @@ export function useGraphLayout(
     fitNextLayout,
     savePosition: (id: string, position: Position) => setManual({ ...manual, [id]: position }),
     resetPositions: () => {
+      setBeforeReset(Object.keys(manual).length > 0 ? manual : null);
       setManual({});
       refit();
     },
+    /** Present for a few seconds after a reset that discarded dragged positions. */
+    undoReset: beforeReset
+      ? () => {
+          setManual(beforeReset);
+          setBeforeReset(null);
+          refit();
+        }
+      : undefined,
   };
 }
