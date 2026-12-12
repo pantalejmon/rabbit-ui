@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import {
   displayName,
   type Topology,
@@ -123,6 +124,8 @@ export function DetailsPanel({
   onEditNode,
   onAddBinding,
   focusSizes,
+  editing,
+  onStartEditing,
   access,
 }: {
   access: Access;
@@ -141,6 +144,10 @@ export function DetailsPanel({
   onAddBinding: (fixed: TopologyNode, end: BindingEnd) => void;
   /** Objects a focus of 1–3 hops around the selected node shows, on the whole graph. */
   focusSizes?: readonly number[] | undefined;
+  /** Changing, binding, purging and deleting are offered in edit mode only (docs/editing.md). */
+  editing: boolean;
+  /** Turns edit mode on – set when the user may edit and it is off. */
+  onStartEditing?: (() => void) | undefined;
 }) {
   const byId = new Map(topology.nodes.map((n) => [n.id, n]));
   const node = nodeId ? byId.get(nodeId) : undefined;
@@ -202,7 +209,7 @@ export function DetailsPanel({
           onSimulate={onSimulate}
           focusSizes={focusSizes}
           bind={
-            access.write('binding.create').writable
+            editing && access.write('binding.create').writable
               ? {
                   fromHere: canStartBinding(node) ? () => onAddBinding(node, 'source') : undefined,
                   toHere: canEndBinding(node) ? () => onAddBinding(node, 'target') : undefined,
@@ -210,7 +217,7 @@ export function DetailsPanel({
               : undefined
           }
           edit={
-            nodeEditable(node, access)
+            editing && nodeEditable(node, access)
               ? { onEdit: () => onEditNode(node, declaredBy), refusal: nodeEditRefusal(node) }
               : undefined
           }
@@ -224,22 +231,37 @@ export function DetailsPanel({
           target={target}
           onSelectNode={onSelectNode}
           onEdit={
-            editable && propertiesKey !== undefined
+            editing && editable && propertiesKey !== undefined
               ? () => onEditBinding(source, target, { edge, propertiesKey })
               : undefined
           }
         />
       )}
-      <DangerZone
-        connId={connId}
-        environment={access.write('queue.purge').environment}
-        node={node}
-        edge={edge}
-        byId={byId}
-        managedBy={declaredBy}
-        allowed={(action) => access.write(action).writable}
-        onDone={onClose}
-      />
+      {editing ? (
+        <DangerZone
+          connId={connId}
+          environment={access.write('queue.purge').environment}
+          node={node}
+          edge={edge}
+          byId={byId}
+          managedBy={declaredBy}
+          allowed={(action) => access.write(action).writable}
+          onDone={onClose}
+        />
+      ) : (
+        onStartEditing &&
+        ((node && (node.kind === 'queue' || node.kind === 'exchange') && !node.missing) ||
+          edge?.kind === 'binding') && (
+          <section className="topo__section topo__panel-actions">
+            <button className="btn btn--sm" onClick={onStartEditing}>
+              <Pencil /> Turn on Edit
+            </button>
+            <p className="field__hint">
+              Changing, binding, purging and deleting are offered in edit mode.
+            </p>
+          </section>
+        )
+      )}
     </SidePanel>
   );
 }

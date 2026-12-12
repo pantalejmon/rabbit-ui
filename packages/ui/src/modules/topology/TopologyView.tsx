@@ -323,6 +323,8 @@ export function TopologyView({
               onEditNode={(node, managedBy) => setEditingNode({ node, managedBy })}
               onAddBinding={(fixed, end) => setBindingPick({ fixed, end })}
               focusSizes={focusSizes}
+              editing={editing}
+              onStartEditing={canEdit && !editing ? () => setEditMode(true) : undefined}
             />
           )}
           {panel === 'simulator' && view && (
