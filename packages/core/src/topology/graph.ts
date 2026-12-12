@@ -49,6 +49,36 @@ export function neighborhood(
   return seen;
 }
 
+/** How many nodes a focus of 1, 2, … `maxDepth` hops around `start` shows, the start included. */
+export function neighborhoodSizes(
+  t: Pick<Topology, 'edges'>,
+  start: string,
+  maxDepth: number,
+  direction: Direction = 'both',
+): number[] {
+  const sizes: number[] = [];
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    sizes.push(neighborhood(t, [start], depth, direction).size);
+  }
+  return sizes;
+}
+
+/** A focus larger than this is no longer readable at a glance. */
+export const READABLE_FOCUS_NODES = 40;
+
+/**
+ * The deepest focus up to `preferred` hops that stays readable – at least one hop, which shows
+ * the node and its direct neighbours however many they are.
+ */
+export function readableDepth(sizes: readonly number[], preferred: number): number {
+  for (let depth = Math.min(preferred, sizes.length); depth > 1; depth--) {
+    if ((sizes[depth - 1] ?? 0) <= READABLE_FOCUS_NODES) {
+      return depth;
+    }
+  }
+  return 1;
+}
+
 /** Keeps nodes matching `keep` and the edges between them. */
 export function filterNodes(t: Topology, keep: (n: TopologyNode) => boolean): Topology {
   const nodes = t.nodes.filter(keep);

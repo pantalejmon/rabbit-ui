@@ -122,6 +122,7 @@ export function DetailsPanel({
   onEditBinding,
   onEditNode,
   onAddBinding,
+  focusSizes,
   access,
 }: {
   access: Access;
@@ -138,6 +139,8 @@ export function DetailsPanel({
   onEditBinding: (source: TopologyNode, target: TopologyNode, binding: EditedBinding) => void;
   onEditNode: (node: TopologyNode, managedBy: ManagedObject | undefined) => void;
   onAddBinding: (fixed: TopologyNode, end: BindingEnd) => void;
+  /** Objects a focus of 1–3 hops around the selected node shows, on the whole graph. */
+  focusSizes?: readonly number[] | undefined;
 }) {
   const byId = new Map(topology.nodes.map((n) => [n.id, n]));
   const node = nodeId ? byId.get(nodeId) : undefined;
@@ -197,6 +200,7 @@ export function DetailsPanel({
           onFocus={onFocus}
           onSelectNode={onSelectNode}
           onSimulate={onSimulate}
+          focusSizes={focusSizes}
           bind={
             access.write('binding.create').writable
               ? {

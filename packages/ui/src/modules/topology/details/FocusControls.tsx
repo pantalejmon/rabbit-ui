@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, FlaskConical } from 'lucide-react';
 import type { Direction } from '@rabbit-ui/core/topology/graph';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { fmtInt } from '@platform/format/format';
 import type { FocusState } from '../useViewGraph';
 import { PanelSection } from './SidePanel';
 
@@ -15,11 +16,14 @@ const DIRECTIONS: ReadonlyArray<{ value: Direction; label: string; icon: typeof 
 /** Show only the neighbourhood of a node, a number of hops in one or both directions. */
 export function FocusControls({
   node,
+  sizes,
   focus,
   onFocus,
   onSimulate,
 }: {
   node: TopologyNode;
+  /** Objects a focus of 1, 2 and 3 hops shows – on the whole graph, not the focused part. */
+  sizes: readonly number[] | undefined;
   focus: FocusState | null;
   onFocus: (focus: FocusState | null) => void;
   onSimulate: (exchangeId: string) => void;
@@ -47,6 +51,12 @@ export function FocusControls({
               }
             >
               {depth} {depth === 1 ? 'hop' : 'hops'}
+              {sizes?.[depth - 1] !== undefined && (
+                <span className="focus-count" aria-label={`, ${sizes[depth - 1]} objects`}>
+                  {' '}
+                  {fmtInt(sizes[depth - 1])}
+                </span>
+              )}
             </button>
           ))}
         </div>

@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { applyViewFilter, neighborhood } from '../src/topology/graph.js';
+import {
+  applyViewFilter,
+  neighborhood,
+  neighborhoodSizes,
+  readableDepth,
+} from '../src/topology/graph.js';
 import { buildTopology, extractStats, structureKey } from '../src/topology/build.js';
 import { collapseGroups, suggestGroups } from '../src/topology/grouping.js';
-import { exchangeId as X, parseNodeId, queueId as Q } from '../src/topology/model.js';
+import {
+  exchangeId as X,
+  parseNodeId,
+  queueId as Q,
+  type TopologyEdge,
+} from '../src/topology/model.js';
 import { matchPolicy, mergePolicyDefinitions } from '../src/policies/matching.js';
 import { fixture } from './topology.fixture.js';
 import { mergeShovels } from '../src/shovels/list.js';
@@ -334,5 +344,25 @@ describe('federation edges', () => {
     const sources = tf.edges.filter((x) => x.kind === 'federation').map((x) => x.source);
     expect(sources).toHaveLength(2);
     expect(new Set(sources).size).toBe(1);
+  });
+});
+
+describe('focus depth', () => {
+  // a fan-out: one exchange to 50 queues, one of which dead-letters to a DLX and its queue
+  const edges = [
+    ...Array.from({ length: 50 }, (_, i) => ({ source: 'x', target: `q${i}` })),
+    { source: 'q0', target: 'dlx' },
+    { source: 'dlx', target: 'dlq' },
+  ] as TopologyEdge[];
+
+  it('counts the nodes each depth shows', () => {
+    expect(neighborhoodSizes({ edges }, 'q0', 3)).toEqual([3, 53, 53]);
+  });
+
+  it('steps down to the deepest readable focus, at least one hop', () => {
+    expect(readableDepth([3, 53, 53], 2)).toBe(1);
+    expect(readableDepth([3, 5, 9], 2)).toBe(2);
+    expect(readableDepth([3, 5, 9], 3)).toBe(3);
+    expect(readableDepth([60, 90, 99], 3)).toBe(1);
   });
 });
