@@ -125,7 +125,7 @@ export class FederationService {
     return previous === undefined;
   }
 
-  async removeUpstream(caller: Caller, connId: string, vhost: string, name: string) {
+  async removeUpstream(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
     // Only for the audit entry – the delete itself decides what fails.
     const previous = await this.stored<UpstreamValue>(caller, connId, UPSTREAM, vhost, name).catch(
       () => undefined,
@@ -169,7 +169,7 @@ export class FederationService {
     return previous === undefined;
   }
 
-  async removeSet(caller: Caller, connId: string, vhost: string, name: string) {
+  async removeSet(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
     const previous = await this.stored(caller, connId, UPSTREAM_SET, vhost, name).catch(
       () => undefined,
     );
@@ -183,7 +183,13 @@ export class FederationService {
     );
   }
 
-  async restartLink(caller: Caller, connId: string, vhost: string, node: string, id: string) {
+  async restartLink(
+    caller: Caller,
+    connId: string,
+    vhost: string,
+    node: string,
+    id: string,
+  ): Promise<void> {
     await this.guard.write(caller, connId, 'federation.link.restart', { vhost, name: id }, () =>
       this.registry.client(connId, caller).restartFederationLink(vhost, id, node),
     );

@@ -43,7 +43,11 @@ export function toProblem(error: unknown): { status: number; body: ApiProblem } 
 }
 
 /** Fastify error handler: every error leaves as an `ApiProblem`; only unexpected ones are logged. */
-export function sendError(reply: FastifyReply, error: unknown, log: FastifyBaseLogger) {
+export function sendError(
+  reply: FastifyReply,
+  error: unknown,
+  log: FastifyBaseLogger,
+): FastifyReply {
   const { status, body } = toProblem(error);
   if (status >= 500 && body.error === 'internal') {
     log.error({ err: error }, 'unhandled error');

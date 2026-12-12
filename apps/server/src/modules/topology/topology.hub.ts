@@ -172,7 +172,7 @@ export class TopologyHub {
     }
   }
 
-  async close() {
+  async close(): Promise<void> {
     for (const feed of this.feeds.values()) {
       feed.stop();
     }

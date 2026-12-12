@@ -1,3 +1,4 @@
+import type { TopologyInput } from '@rabbit-ui/core/topology/build';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Queue } from '@rabbit-ui/core/management/resources';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
@@ -78,7 +79,7 @@ const EXCHANGE_COLUMNS = [
   'message_stats.publish_out_details.rate',
 ];
 
-export function toBuildInput(raw: RawTopology) {
+export function toBuildInput(raw: RawTopology): Omit<TopologyInput, 'vhost'> {
   const { shovelDefs, shovelStatus, ...rest } = raw;
   const shovels = shovelDefs || shovelStatus ? mergeShovels(shovelDefs, shovelStatus) : undefined;
   return { ...rest, shovels };

@@ -43,7 +43,7 @@ export class TopologyFeed {
     private readonly opts: HubOptions,
   ) {}
 
-  get empty() {
+  get empty(): boolean {
     return this.subs.size === 0;
   }
 
@@ -65,12 +65,12 @@ export class TopologyFeed {
   }
 
   /** Structure may have changed – refresh soon. */
-  invalidate() {
+  invalidate(): void {
     this.structureDirty = true;
     this.schedule(this.opts.eventDebounceMs);
   }
 
-  announceSource() {
+  announceSource(): void {
     this.announcedStats = JSON.stringify(this.statsSource);
     this.broadcast({ type: 'source', source: this.hub.sourceFor(this, this.interval) });
   }
@@ -92,7 +92,7 @@ export class TopologyFeed {
     };
   }
 
-  stop() {
+  stop(): void {
     this.stopped = true;
     clearTimeout(this.timer);
   }

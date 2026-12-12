@@ -3,8 +3,22 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
+import { fileNameRule } from './eslint/file-name.rule.js';
 
 /** Core has no package root: import the file that defines the thing. */
+/** Packages already following the code-quality rules of CLAUDE.md; the list grows until it is everything. */
+const QUALITY_RULES_FILES = ['apps/server/**/*.ts'];
+/** Function files that become classes in the next step and keep their names until then. */
+const AWAITING_CLASSES = [
+  'apps/server/src/modules/connections/management-client-factory.ts',
+  'apps/server/src/modules/connections/topology-resources.ts',
+  'apps/server/src/modules/messages/stream-reader.ts',
+  'apps/server/src/modules/shovels/shovel-check.ts',
+  'apps/server/src/modules/topology/amqp-queue-mover.ts',
+  'apps/server/src/modules/topology/client-source.ts',
+  'apps/server/src/modules/topology/topology-source.ts',
+];
+
 const CORE_ROOT_IMPORT = {
   regex: '^@rabbit-ui/core$',
   message: 'Import from the defining file, e.g. @rabbit-ui/core/topology/build.',
@@ -24,6 +38,21 @@ export default tseslint.config(
       curly: ['error', 'all'],
       'no-restricted-imports': ['error', { patterns: [CORE_ROOT_IMPORT] }],
     },
+  },
+  {
+    // CLAUDE.md#code-style--design-rules: names, boundary types, file names
+    files: QUALITY_RULES_FILES,
+    plugins: { local: { rules: { 'file-name': fileNameRule } } },
+    rules: {
+      'id-length': ['error', { min: 2, exceptions: ['_'], properties: 'never' }],
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      '@typescript-eslint/no-extraneous-class': 'error',
+      'local/file-name': 'error',
+    },
+  },
+  {
+    files: AWAITING_CLASSES,
+    rules: { 'local/file-name': 'off' },
   },
   {
     // platform/ is what every module uses; it must never depend on a module
@@ -50,6 +79,7 @@ export default tseslint.config(
       'apps/desktop/**/*.{ts,mjs}',
       'packages/ui/scripts/**/*.mjs',
       'dev/**/*.{js,mjs}',
+      'eslint/**/*.js',
       '*.js',
     ],
     languageOptions: { globals: globals.node },
