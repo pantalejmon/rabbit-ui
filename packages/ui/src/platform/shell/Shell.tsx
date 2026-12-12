@@ -1,24 +1,19 @@
+import { envColor, isGuardedEnvironment } from '@platform/connections/environment.logic';
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { envColor, isGuardedEnvironment } from '@platform/connections/environment';
-import { useConnections } from '@platform/connections/queries';
+import { useConnections } from '@platform/connections/useConnections';
 import { CommandPalette } from './palette/CommandPalette';
-import type { CommandSource } from './palette/commands';
+import type { CommandSource } from './palette/commands.dto';
 import { usePaletteShortcut } from './palette/usePaletteShortcut';
-import { useSettings } from './settings';
+import type { RailState } from './shell.dto';
 import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
 import { Topbar } from './Topbar';
 import { useCurrent } from './useCurrent';
 import { useMediaQuery } from './useMediaQuery';
+import { useSettings } from './useSettings';
+import type { JSX } from 'react';
 
 const NARROW_SCREEN = '(max-width: 760px)';
-
-/** How the navigation rail is shown – for what a module puts into it. */
-export interface RailState {
-  collapsed: boolean;
-  /** False on narrow screens, where the rail stays collapsed. */
-  canExpand: boolean;
-}
 
 export function Shell({
   children,
@@ -30,12 +25,12 @@ export function Shell({
   railExtra?: (rail: RailState) => ReactNode;
   /** What modules add to the command palette – their queues, shovels, … */
   commandSources?: readonly CommandSource[];
-}) {
+}): JSX.Element {
   const { railCollapsed } = useSettings();
   const narrow = useMediaQuery(NARROW_SCREEN);
   const { connId } = useCurrent();
   const connections = useConnections();
-  const current = connections.data?.find((c) => c.id === connId);
+  const current = connections.data?.find((connection) => connection.id === connId);
   const [paletteOpen, setPaletteOpen] = useState(false);
   usePaletteShortcut(() => setPaletteOpen((open) => !open));
   // a coloured band along the top marks connections where a mistake hurts
@@ -54,8 +49,8 @@ export function Shell({
       <a
         className="skip-link"
         href="#main"
-        onClick={(e) => {
-          e.preventDefault();
+        onClick={(event) => {
+          event.preventDefault();
           document.getElementById('main')?.focus();
         }}
       >

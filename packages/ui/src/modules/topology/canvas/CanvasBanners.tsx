@@ -1,8 +1,8 @@
 import { Panel } from '@xyflow/react';
 import { Pencil, Undo2 } from 'lucide-react';
 import type { ClientLayer } from '@rabbit-ui/core/topology/clients.dto';
-import { problemText } from '@platform/api/http';
-import { fmtInt } from '@platform/format/format';
+import { problemText } from '@platform/api/http.util';
+import { fmtInt } from '@platform/format/format.util';
 import { PALETTE_MODIFIER } from '@platform/shell/palette/usePaletteShortcut';
 import type { FocusState } from '../useViewGraph';
 

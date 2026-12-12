@@ -12,7 +12,7 @@ import {
   RECREATE_TEMP_MARK,
   referencesTo,
 } from '@rabbit-ui/core/topology/recreate.logic';
-import { fmtInt } from '@platform/format/format';
+import { fmtInt } from '@platform/format/format.util';
 import type { StatsStore } from '../live/stats-store';
 import { useNodeStats } from '../live/stats-store';
 import { topologyApi } from '../topology.api';

@@ -6,6 +6,7 @@ import {
 } from '@rabbit-ui/core/platform/auth-contract.constants';
 import type { OidcFailure } from '@rabbit-ui/core/platform/auth-contract.dto';
 import { AuthCardHeader } from './AuthCardHeader';
+import type { JSX } from 'react';
 
 const FAILURE_TEXT: Record<OidcFailure, (provider: string) => string> = {
   denied: () =>
@@ -19,7 +20,7 @@ const isFailure = (value: string | null): value is OidcFailure =>
   value !== null && value in FAILURE_TEXT;
 
 /** `oidc`: a link to the provider. It is a plain navigation – the provider's page takes over. */
-export function OidcSignIn({ providerName }: { providerName: string }) {
+export function OidcSignIn({ providerName }: { providerName: string }): JSX.Element {
   const search = new URLSearchParams(useSearch());
   const failure = search.get(AUTH_ERROR_PARAM);
   search.delete(AUTH_ERROR_PARAM);

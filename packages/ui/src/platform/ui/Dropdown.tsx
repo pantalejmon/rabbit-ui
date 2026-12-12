@@ -1,14 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronsUpDown } from 'lucide-react';
-
-export interface DropdownOption {
-  value: string;
-  label: ReactNode;
-  hint?: ReactNode;
-  marker?: ReactNode;
-  /** What the filter matches; the value when unset. */
-  text?: string;
-}
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { DropdownOption } from './dropdown.dto';
+import type { JSX } from 'react';
 
 /** Longer lists get a filter above them. */
 const FILTER_FROM_OPTIONS = 8;
@@ -36,7 +29,7 @@ export function Dropdown({
   menuLabel?: string;
   /** The current option's value: marked, and focused when the menu opens. */
   selected?: string;
-}) {
+}): JSX.Element {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const root = useRef<HTMLDivElement>(null);
@@ -44,7 +37,7 @@ export function Dropdown({
   const withFilter = options.length > FILTER_FROM_OPTIONS;
   const needle = filter.trim().toLowerCase();
   const shown = needle
-    ? options.filter((o) => (o.text ?? o.value).toLowerCase().includes(needle))
+    ? options.filter((option) => (option.text ?? option.value).toLowerCase().includes(needle))
     : options;
 
   const toggle = (next: boolean) => {
@@ -62,13 +55,13 @@ export function Dropdown({
       : (root.current?.querySelector<HTMLButtonElement>('.menu__item[aria-selected="true"]') ??
         root.current?.querySelector<HTMLButtonElement>('.menu__item'));
     start?.focus();
-    const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) {
+    const onDown = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
         setOpen(false);
         trigger.current?.focus();
       }
@@ -81,16 +74,16 @@ export function Dropdown({
     };
   }, [open, withFilter]);
 
-  const moveFocus = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
+  const moveFocus = (event: React.KeyboardEvent) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       return;
     }
-    e.preventDefault();
+    event.preventDefault();
     const items = [
       ...(root.current?.querySelectorAll<HTMLButtonElement>('.menu .menu__item') ?? []),
     ];
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
-    const step = e.key === 'ArrowDown' ? 1 : -1;
+    const step = event.key === 'ArrowDown' ? 1 : -1;
     items[(current + step + items.length) % items.length]?.focus();
   };
 
@@ -104,9 +97,9 @@ export function Dropdown({
         aria-label={label}
         ref={trigger}
         onClick={() => toggle(!open)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && !open) {
-            e.preventDefault();
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' && !open) {
+            event.preventDefault();
             toggle(true);
           }
         }}
@@ -125,30 +118,30 @@ export function Dropdown({
             <input
               className="input menu__filter"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(event) => setFilter(event.target.value)}
               placeholder="Filter"
               aria-label={`Filter ${menuLabel?.toLowerCase() ?? 'options'}`}
             />
           )}
-          {shown.map((o) => (
+          {shown.map((dropdownOption) => (
             <button
-              key={o.value}
+              key={dropdownOption.value}
               type="button"
               role="option"
-              aria-selected={o.value === selected}
+              aria-selected={dropdownOption.value === selected}
               className="menu__item"
               onClick={() => {
-                onSelect(o.value);
+                onSelect(dropdownOption.value);
                 setOpen(false);
                 trigger.current?.focus();
               }}
             >
-              <span>{o.marker}</span>
+              <span>{dropdownOption.marker}</span>
               <span>
-                {o.label}
-                {o.hint && <small>{o.hint}</small>}
+                {dropdownOption.label}
+                {dropdownOption.hint && <small>{dropdownOption.hint}</small>}
               </span>
-              {o.value === selected && <Check className="menu__check" aria-hidden />}
+              {dropdownOption.value === selected && <Check className="menu__check" aria-hidden />}
             </button>
           ))}
           {shown.length === 0 && <div className="menu__empty">Nothing matches</div>}

@@ -1,7 +1,7 @@
 import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
 import type { ClientLayer } from '@rabbit-ui/core/topology/clients.dto';
 import type { RecreateJob } from '@rabbit-ui/core/topology/recreate.dto';
-import { connectionPath, query, request } from '@platform/api/http';
+import { connectionPath, query, request } from '@platform/api/http.util';
 
 export interface ExchangeDraft {
   type: string;

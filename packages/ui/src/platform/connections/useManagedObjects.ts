@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { managedIndex } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import { managedIndex } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { connectionsApi } from './connections.api';
-import { useConnections } from './queries';
+import { useConnections } from './useConnections';
 
 /** The server reads the resources about once a minute (docs/kubernetes.md#topology-operator). */
 const MANAGED_OBJECTS_STALE_MS = 30_000;
@@ -17,7 +17,8 @@ const NONE: ReadonlyMap<string, ManagedObject> = new Map();
 export function useManagedObjects(connId: string | undefined): ReadonlyMap<string, ManagedObject> {
   const connections = useConnections();
   const discovered =
-    connections.data?.find((c) => c.id === connId)?.source === 'kubernetes' && !!connId;
+    connections.data?.find((connection) => connection.id === connId)?.source === 'kubernetes' &&
+    !!connId;
   const query = useQuery({
     queryKey: ['kubernetes-objects', connId],
     queryFn: () => connectionsApi.kubernetesObjects(connId!),

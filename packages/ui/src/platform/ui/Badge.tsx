@@ -1,8 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { Tone } from './tone';
-
-/** `off` renders the neutral badge. */
-export type BadgeTone = Tone | 'accent';
+import type { BadgeTone } from './badge.dto';
+import type { JSX } from 'react';
 
 export function Badge({
   tone,
@@ -16,7 +14,7 @@ export function Badge({
   title?: string;
   style?: CSSProperties;
   className?: string;
-}) {
+}): JSX.Element {
   const classes = ['badge', tone && tone !== 'off' && `badge--${tone}`, className]
     .filter(Boolean)
     .join(' ');

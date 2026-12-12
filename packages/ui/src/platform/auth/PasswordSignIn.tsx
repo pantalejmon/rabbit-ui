@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogIn } from 'lucide-react';
-import { problemText } from '@platform/api/http';
+import { problemText } from '@platform/api/http.util';
 import { Field } from '@platform/ui/Field';
 import { authApi } from './auth.api';
 import { AuthCardHeader } from './AuthCardHeader';
-import { replaceSession } from './session';
+import { replaceSession } from './session.logic';
+import type { JSX } from 'react';
 
 /**
  * `basic`: checked by the rabbit-ui server. `rabbitmq` (`brokerAccount`): checked by RabbitMQ,
  * and the session then acts as that broker user.
  */
-export function PasswordSignIn({ brokerAccount = false }: { brokerAccount?: boolean }) {
+export function PasswordSignIn({
+  brokerAccount = false,
+}: {
+  brokerAccount?: boolean;
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -23,8 +28,8 @@ export function PasswordSignIn({ brokerAccount = false }: { brokerAccount?: bool
   return (
     <form
       className="auth-card"
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSubmit={(event) => {
+        event.preventDefault();
         login.mutate({ username, password });
       }}
     >
@@ -43,7 +48,7 @@ export function PasswordSignIn({ brokerAccount = false }: { brokerAccount?: bool
           autoFocus
           required
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          onChange={(event) => setUsername(event.target.value)}
         />
       </Field>
       <Field label="Password">
@@ -54,7 +59,7 @@ export function PasswordSignIn({ brokerAccount = false }: { brokerAccount?: bool
           autoComplete="current-password"
           required
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
         />
       </Field>
       {login.isError && (

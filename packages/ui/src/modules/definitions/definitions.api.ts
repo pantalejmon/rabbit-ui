@@ -1,7 +1,7 @@
 import type { TopologySnapshot } from '@rabbit-ui/core/definitions/compare.dto';
 import type { DiffItem } from '@rabbit-ui/core/definitions/diff.dto';
 import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
-import { connectionPath, query, request } from '@platform/api/http';
+import { connectionPath, query, request } from '@platform/api/http.util';
 
 export const definitionsApi = {
   export: (connId: string, vhost?: string) =>

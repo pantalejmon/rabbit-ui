@@ -1,6 +1,6 @@
 import { CSRF_HEADER } from '@rabbit-ui/core/platform/auth-contract.constants';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
-import { ApiError } from './api-error';
+import { ApiError } from './api.error';
 
 /** The signed-in session's CSRF token, sent with every request that is not a GET. */
 let csrfToken: string | undefined;
@@ -10,7 +10,11 @@ export function setCsrfToken(token: string | undefined): void {
 }
 
 /** JSON request to the rabbit-ui server. Throws `ApiError` for anything but 2xx. */
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<TResult>(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<TResult> {
   const headers: Record<string, string> = {};
   if (body !== undefined) {
     headers['content-type'] = 'application/json';
@@ -29,7 +33,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     throw new ApiError(0, { error: 'network', message: 'The rabbit-ui server is not reachable' });
   }
   if (res.status === 204) {
-    return undefined as T;
+    return undefined as TResult;
   }
   const json = (await res.json().catch(() => undefined)) as unknown;
   if (!res.ok) {
@@ -38,7 +42,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
       (json as ApiProblem | undefined) ?? { error: 'internal', message: `HTTP ${res.status}` },
     );
   }
-  return json as T;
+  return json as TResult;
 }
 
 /** `/api/connections/<id>` with the id encoded. */
@@ -54,23 +58,25 @@ export function query(params: Record<string, string | undefined>): string {
       search.set(key, value);
     }
   }
-  const s = search.toString();
-  return s ? `?${s}` : '';
+  const queryString = search.toString();
+  return queryString ? `?${queryString}` : '';
 }
 
 /** Any error as an `ApiProblem`, for display. */
-export function problemOf(e: unknown): ApiProblem {
-  if (e instanceof ApiError) {
-    return e.problem;
+export function problemOf(error: unknown): ApiProblem {
+  if (error instanceof ApiError) {
+    return error.problem;
   }
-  return { error: 'internal', message: e instanceof Error ? e.message : String(e) };
+  return { error: 'internal', message: error instanceof Error ? error.message : String(error) };
 }
 
 /** Validation details (`{ path, message }[]`) joined for a one-line error, or the message. */
-export function problemText(e: unknown): string {
-  const p = problemOf(e);
-  const details = Array.isArray(p.details)
-    ? (p.details as Array<{ message?: string }>).map((d) => d.message).filter(Boolean)
+export function problemText(error: unknown): string {
+  const apiProblem = problemOf(error);
+  const details = Array.isArray(apiProblem.details)
+    ? (apiProblem.details as Array<{ message?: string }>)
+        .map((issue) => issue.message)
+        .filter(Boolean)
     : [];
-  return details.length > 0 ? details.join(' · ') : p.message;
+  return details.length > 0 ? details.join(' · ') : apiProblem.message;
 }

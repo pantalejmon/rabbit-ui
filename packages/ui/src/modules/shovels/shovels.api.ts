@@ -4,7 +4,7 @@ import type {
   ShovelListResponse,
 } from '@rabbit-ui/core/shovels/contract.dto';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
-import { connectionPath, request } from '@platform/api/http';
+import { connectionPath, request } from '@platform/api/http.util';
 
 const shovel = (connId: string, vhost: string, name: string) =>
   `${connectionPath(connId)}/shovels/${encodeURIComponent(vhost)}/${encodeURIComponent(name)}`;

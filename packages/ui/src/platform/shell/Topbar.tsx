@@ -1,18 +1,21 @@
-import { useLocation, useSearchParams } from 'wouter';
-import { Lock, Moon, Plus, Search, Sun } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import { UserMenu } from '@platform/auth/UserMenu';
 import { EnvironmentBadge } from '@platform/connections/EnvironmentBadge';
-import { envColor } from '@platform/connections/environment';
-import { useConnections, useMeta, useVhosts } from '@platform/connections/queries';
-import { fmtInt } from '@platform/format/format';
+import { envColor } from '@platform/connections/environment.logic';
+import { fmtInt } from '@platform/format/format.util';
 import { Badge } from '@platform/ui/Badge';
 import { Dropdown } from '@platform/ui/Dropdown';
-import { DEFAULT_SECTION, sectionHref } from './navigation';
-import { PALETTE_MODIFIER } from './palette/usePaletteShortcut';
-import { useSettings } from './settings';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import { Lock, Moon, Plus, Search, Sun } from 'lucide-react';
+import { useLocation, useSearchParams } from 'wouter';
+import { useConnections } from '@platform/connections/useConnections';
+import { useMeta } from '@platform/connections/useMeta';
+import { useVhosts } from '@platform/connections/useVhosts';
 import { WindowControls } from './WindowControls';
+import { DEFAULT_SECTION, sectionHref } from './navigation.logic';
+import { PALETTE_MODIFIER } from './palette/usePaletteShortcut';
 import { useCurrent } from './useCurrent';
+import { useSettings } from './useSettings';
+import type { JSX } from 'react';
 
 export function Topbar({
   current,
@@ -20,7 +23,7 @@ export function Topbar({
 }: {
   current: ConnectionSummary | undefined;
   onOpenPalette: () => void;
-}) {
+}): JSX.Element {
   const meta = useMeta();
   const readOnly = meta.data?.readOnly || current?.readOnly;
   return (
@@ -77,12 +80,12 @@ function ConnectionSwitcher({ current }: { current: ConnectionSummary | undefine
         value={current?.name ?? 'No connection'}
         sub={current ? hostOf(current.managementUrl) : 'Select a broker'}
         selected={current?.id}
-        options={(connections.data ?? []).map((c) => ({
-          value: c.id,
-          text: `${c.name} ${hostOf(c.managementUrl)} ${c.environment}`,
-          label: c.name,
-          hint: `${hostOf(c.managementUrl)} · ${c.environment}`,
-          marker: <EnvDot connection={c} />,
+        options={(connections.data ?? []).map((connection) => ({
+          value: connection.id,
+          text: `${connection.name} ${hostOf(connection.managementUrl)} ${connection.environment}`,
+          label: connection.name,
+          hint: `${hostOf(connection.managementUrl)} · ${connection.environment}`,
+          marker: <EnvDot connection={connection} />,
         }))}
         onSelect={(id) => navigate(sectionHref(id, section ?? DEFAULT_SECTION))}
         footer={(close) => (
@@ -126,10 +129,10 @@ function VhostSwitcher({ connId }: { connId: string }) {
       selected={vhost ?? ''}
       options={[
         { value: '', text: 'All virtual hosts', label: 'All virtual hosts' },
-        ...(vhosts.data ?? []).map((v) => ({
-          value: v.name,
-          label: <span className="mono">{v.name}</span>,
-          hint: `${fmtInt(v.messages ?? 0)} messages${v.default_queue_type ? ` · ${v.default_queue_type} queues` : ''}`,
+        ...(vhosts.data ?? []).map((vhost) => ({
+          value: vhost.name,
+          label: <span className="mono">{vhost.name}</span>,
+          hint: `${fmtInt(vhost.messages ?? 0)} messages${vhost.default_queue_type ? ` · ${vhost.default_queue_type} queues` : ''}`,
         })),
       ]}
       onSelect={(selected) =>

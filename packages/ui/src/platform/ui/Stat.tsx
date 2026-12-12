@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { JSX } from 'react';
 
 export function Stat({
   label,
@@ -12,7 +13,7 @@ export function Stat({
   unit?: string | undefined;
   sub?: ReactNode;
   aside?: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <div className="stat">
       <div className="stat__label">

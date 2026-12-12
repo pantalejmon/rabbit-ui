@@ -1,26 +1,26 @@
-import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'wouter';
-import { Inbox, ScrollText } from 'lucide-react';
+import { brokerApi } from '@platform/api/broker.api';
+import { problemText } from '@platform/api/http.util';
+import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { sectionHref } from '@platform/shell/navigation.logic';
+import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
+import { Field } from '@platform/ui/Field';
+import { Notice } from '@platform/ui/Notice';
+import { Panel } from '@platform/ui/Panel';
 import { MAX_PEEK_COUNT } from '@rabbit-ui/core/messages/contract.constants';
+import type { PeekMode } from '@rabbit-ui/core/messages/peek.dto';
 import {
   deliveryLimitOf,
   peekSideEffects,
   peekUnsupported,
 } from '@rabbit-ui/core/messages/peek.logic';
-import type { PeekMode } from '@rabbit-ui/core/messages/peek.dto';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
-import { brokerApi } from '@platform/api/broker.api';
-import { problemText } from '@platform/api/http';
-import { useCapabilities } from '@platform/connections/queries';
-import { useWriteAccess } from '@platform/connections/useWriteAccess';
-import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
-import { Field } from '@platform/ui/Field';
-import { Notice } from '@platform/ui/Notice';
-import { Panel } from '@platform/ui/Panel';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Inbox, ScrollText } from 'lucide-react';
+import { useState } from 'react';
+import { useSearchParams } from 'wouter';
+import { useCapabilities } from '@platform/connections/useCapabilities';
 import { messagesApi } from '../messages.api';
 import { MessageList } from '../viewer/MessageList';
-import { sectionHref } from '@platform/shell/navigation';
 import { QueuePicker } from '../viewer/QueuePicker';
 import { SideEffects } from './SideEffects';
 

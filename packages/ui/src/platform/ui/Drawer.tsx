@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import type { JSX } from 'react';
 
 /** Side sheet for editors. Closes on Escape and on the scrim. */
 export function Drawer({
@@ -21,10 +22,10 @@ export function Drawer({
   /** No body padding – for editors with their own columns. */
   flush?: boolean;
   headerActions?: ReactNode;
-}) {
+}): JSX.Element {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
         onClose();
       }
     };

@@ -1,5 +1,5 @@
 import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
-import type { Tone } from '@platform/ui/tone';
+import type { Tone } from '@platform/ui/tone.dto';
 
 const TONE: Record<string, Tone> = { running: 'ok', starting: 'warn', error: 'err' };
 const LABEL: Record<string, string> = {

@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { validateQueue } from '@rabbit-ui/core/topology/object-validation.logic';
 import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments.dto';
-import { problemText } from '@platform/api/http';
+import { problemText } from '@platform/api/http.util';
 import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';
 import { topologyApi } from '../topology.api';

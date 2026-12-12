@@ -1,18 +1,19 @@
-import { useRef, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { Download, Upload } from 'lucide-react';
-import type { DiffItem } from '@rabbit-ui/core/definitions/diff.dto';
-import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
-import { problemOf, problemText } from '@platform/api/http';
-import { useAccess, useWriteAccess } from '@platform/connections/useWriteAccess';
+import { problemOf, problemText } from '@platform/api/http.util';
+import { useWriteAccess } from '@platform/connections/useWriteAccess';
+import { downloadJson } from '@platform/files/download.util';
 import { useCurrent } from '@platform/shell/useCurrent';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Notice } from '@platform/ui/Notice';
 import { PageHeader } from '@platform/ui/PageHeader';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import type { DiffItem } from '@rabbit-ui/core/definitions/diff.dto';
+import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
+import { useMutation } from '@tanstack/react-query';
+import { Download, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useAccess } from '@platform/connections/useAccess';
 import { definitionsApi } from './definitions.api';
-import { downloadJson } from '@platform/files/download';
 import { ImportPreview, itemKey } from './ImportPreview';
 
 interface UploadedFile {

@@ -1,28 +1,28 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'wouter';
-import { Trash2 } from 'lucide-react';
+import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
+import { problemText } from '@platform/api/http.util';
+import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
+import { sectionHref } from '@platform/shell/navigation.logic';
+import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
+import { Drawer } from '@platform/ui/Drawer';
+import { Field } from '@platform/ui/Field';
+import { StatusDot } from '@platform/ui/StatusDot';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import type { UpstreamRow } from '@rabbit-ui/core/federation/overview.dto';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import type { UpstreamForm } from '@rabbit-ui/core/federation/upstream.dto';
 import {
   emptyUpstreamForm,
   upstreamFormFromValue,
   upstreamValueFromForm,
   validateUpstream,
 } from '@rabbit-ui/core/federation/upstream.logic';
-import type { UpstreamForm } from '@rabbit-ui/core/federation/upstream.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
-import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
-import { problemText } from '@platform/api/http';
-import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
-import { useVhosts } from '@platform/connections/queries';
-import { sectionHref } from '@platform/shell/navigation';
-import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
-import { Drawer } from '@platform/ui/Drawer';
-import { Field } from '@platform/ui/Field';
-import { StatusDot } from '@platform/ui/StatusDot';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'wouter';
+import { useVhosts } from '@platform/connections/useVhosts';
 import { federationApi, federationQueryKey } from './federation.api';
 import { linkLabel, linkTarget, linkTone } from './link-state';
 import { UpstreamFields } from './UpstreamFields';

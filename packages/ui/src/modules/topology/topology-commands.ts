@@ -1,8 +1,8 @@
 import { ArrowRightLeft, Inbox } from 'lucide-react';
 import { brokerApi } from '@platform/api/broker.api';
-import { naturalCompare } from '@platform/format/format';
-import type { Command, CommandSource } from '@platform/shell/palette/commands';
+import { naturalCompare } from '@platform/format/format.util';
 import { focusHref } from './useFocusParam';
+import type { Command, CommandSource } from '@platform/shell/palette/commands.dto';
 
 /** Queues and exchanges of the current vhost, each opening the graph focused on it. */
 export const topologyCommands: CommandSource = {

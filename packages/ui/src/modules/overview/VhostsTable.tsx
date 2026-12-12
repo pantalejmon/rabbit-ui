@@ -1,7 +1,7 @@
 import { Link } from 'wouter';
 import type { Vhost } from '@rabbit-ui/core/management/resources.dto';
-import { fmtInt } from '@platform/format/format';
-import { sectionHref } from '@platform/shell/navigation';
+import { fmtInt } from '@platform/format/format.util';
+import { sectionHref } from '@platform/shell/navigation.logic';
 import { Badge } from '@platform/ui/Badge';
 
 /** Each vhost opens its topology – where its messages are. */

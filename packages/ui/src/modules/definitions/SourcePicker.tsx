@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
-import { FileUp } from 'lucide-react';
+import { Field } from '@platform/ui/Field';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
-import { useVhosts } from '@platform/connections/queries';
-import { Field } from '@platform/ui/Field';
+import { FileUp } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useVhosts } from '@platform/connections/useVhosts';
 import { ALL_VHOSTS, FILE_VHOST, fileVhosts, type CompareSource } from './compare-sources';
 
 /** Picks one side of a comparison: a connection and vhost, or a definitions file. */

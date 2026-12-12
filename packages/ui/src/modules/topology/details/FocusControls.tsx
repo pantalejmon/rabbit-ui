@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowLeftRight, ArrowRight, FlaskConical } from 'lucide-react';
 import type { Direction } from '@rabbit-ui/core/topology/graph.dto';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { fmtInt } from '@platform/format/format';
+import { fmtInt } from '@platform/format/format.util';
 import type { FocusState } from '../useViewGraph';
 import { PanelSection } from './SidePanel';
 

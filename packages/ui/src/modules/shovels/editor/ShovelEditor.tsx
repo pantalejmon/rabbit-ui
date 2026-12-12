@@ -1,34 +1,34 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
-import {
-  emptyShovelForm,
-  shovelFormFromValue,
-  shovelValueFromForm,
-} from '@rabbit-ui/core/shovels/form.logic';
-import type { ShovelForm } from '@rabbit-ui/core/shovels/form.dto';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
-import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
-import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
-import { validateShovel } from '@rabbit-ui/core/shovels/validation.logic';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
-import { problemText } from '@platform/api/http';
+import { problemText } from '@platform/api/http.util';
 import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
-import { useVhosts } from '@platform/connections/queries';
 import { Badge } from '@platform/ui/Badge';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';
 import { StatusDot } from '@platform/ui/StatusDot';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
+import type { ShovelForm } from '@rabbit-ui/core/shovels/form.dto';
+import {
+  emptyShovelForm,
+  shovelFormFromValue,
+  shovelValueFromForm,
+} from '@rabbit-ui/core/shovels/form.logic';
+import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
+import { validateShovel } from '@rabbit-ui/core/shovels/validation.logic';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { RotateCcw, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useVhosts } from '@platform/connections/useVhosts';
+import { localUri } from '../endpoint-uri';
+import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state';
+import { shovelsApi } from '../shovels.api';
 import { DefinitionPreview } from './DefinitionPreview';
 import { DeliverySection } from './DeliverySection';
 import { EndpointEditor } from './EndpointEditor';
-import { localUri } from '../endpoint-uri';
 import { FieldIssues } from './FieldIssues';
-import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state';
 import { ConnectivityCheck, ShovelReview } from './ShovelReview';
-import { shovelsApi } from '../shovels.api';
 import { ShovelStatus } from './ShovelStatus';
 
 function initialForm(

@@ -4,7 +4,7 @@ import { Play, Radio, Square } from 'lucide-react';
 import { tailBinding, tailPatternHint } from '@rabbit-ui/core/messages/tail.logic';
 import { brokerApi } from '@platform/api/broker.api';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
-import { fmtTime } from '@platform/format/format';
+import { fmtTime } from '@platform/format/format.util';
 import { Field } from '@platform/ui/Field';
 import { Panel } from '@platform/ui/Panel';
 import { useAmqpAccess } from '../useAmqpAccess';

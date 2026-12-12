@@ -1,18 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
-import { ManagedNotice } from '../connections/ManagedByKubernetes';
-
-export interface ConfirmOptions {
-  title: string;
-  body?: ReactNode;
-  confirmLabel: string;
-  /** The user must type this (the object name) – used on production connections. */
-  typeToConfirm?: string | undefined;
-  danger?: boolean;
-  /** The object is declared in Kubernetes: the change may be undone by its operator. */
-  managedBy?: ManagedObject | undefined;
-}
+import { useEffect, useState } from 'react';
+import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
+import type { ConfirmOptions } from './confirm-dialog.dto';
+import type { JSX } from 'react';
 
 /** Modal confirmation for destructive actions. Escape and the scrim cancel. */
 export function ConfirmDialog({
@@ -27,13 +17,13 @@ export function ConfirmDialog({
   onCancel: () => void;
   busy?: boolean;
   error?: string | undefined;
-}) {
+}): JSX.Element {
   const [typed, setTyped] = useState('');
   useEffect(() => {
     // capture phase, stopped: Escape cancels only this dialog, not the drawer it was opened from
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
         onCancel();
       }
     };
@@ -64,7 +54,7 @@ export function ConfirmDialog({
               <input
                 className="input input--mono"
                 value={typed}
-                onChange={(e) => setTyped(e.target.value)}
+                onChange={(event) => setTyped(event.target.value)}
                 autoFocus
               />
             </label>

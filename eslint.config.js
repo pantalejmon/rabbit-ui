@@ -11,6 +11,7 @@ const QUALITY_RULES_FILES = [
   'apps/server/**/*.ts',
   'packages/core/**/*.ts',
   'apps/desktop/**/*.ts',
+  'packages/ui/src/platform/**/*.{ts,tsx}',
 ];
 
 const CORE_ROOT_IMPORT = {

@@ -1,11 +1,5 @@
 import { useRoute, useSearchParams } from 'wouter';
-
-export interface Current {
-  connId: string | undefined;
-  section: string | undefined;
-  /** Selected virtual host; undefined means all. */
-  vhost: string | undefined;
-}
+import type { Current } from './current.dto';
 
 /** Current connection, section and vhost from the URL (`/c/:conn/:section?vhost=`). */
 export function useCurrent(): Current {

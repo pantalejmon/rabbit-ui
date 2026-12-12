@@ -8,7 +8,7 @@ import type {
   StreamReadRequest,
   StreamReadResult,
 } from '@rabbit-ui/core/messages/contract.dto';
-import { connectionPath, request } from '@platform/api/http';
+import { connectionPath, request } from '@platform/api/http.util';
 
 export const messagesApi = {
   publish: (connId: string, req: PublishRequest) =>

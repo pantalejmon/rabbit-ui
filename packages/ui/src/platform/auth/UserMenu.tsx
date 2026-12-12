@@ -1,13 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut, UserRound } from 'lucide-react';
 import { authApi } from './auth.api';
-import { replaceSession, useSession } from './session';
+import { replaceSession } from './session.logic';
+import { useSession } from './useSession';
+import type { JSX } from 'react';
 
 /**
  * Who is signed in and a way out. Renders nothing in mode `none`, nor in the desktop app, whose
  * window is signed in for as long as it is open.
  */
-export function UserMenu() {
+export function UserMenu(): JSX.Element | null {
   const queryClient = useQueryClient();
   const session = useSession();
   const logout = useMutation({

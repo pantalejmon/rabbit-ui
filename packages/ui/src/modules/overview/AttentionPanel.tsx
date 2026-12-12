@@ -1,17 +1,17 @@
-import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'wouter';
-import { CircleAlert, Globe, Inbox, Waypoints } from 'lucide-react';
-import type { Attention } from '@rabbit-ui/core/overview/attention.dto';
 import { shovelKey } from '@modules/shovels/list/ShovelsTable';
 import { focusHref } from '@modules/topology/useFocusParam';
-import { problemOf } from '@platform/api/http';
-import { fmtInt } from '@platform/format/format';
-import { sectionHref } from '@platform/shell/navigation';
-import { usePoll } from '@platform/shell/settings';
+import { problemOf } from '@platform/api/http.util';
+import { fmtInt } from '@platform/format/format.util';
+import { sectionHref } from '@platform/shell/navigation.logic';
 import { Panel } from '@platform/ui/Panel';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';
+import type { Attention } from '@rabbit-ui/core/overview/attention.dto';
+import { useQuery } from '@tanstack/react-query';
+import { CircleAlert, Globe, Inbox, Waypoints } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link } from 'wouter';
+import { usePoll } from '@platform/shell/usePoll';
 import { overviewApi } from './overview.api';
 
 /** The list reads every queue of the broker (~0.5 s on 6 000 queues): not more often than this. */

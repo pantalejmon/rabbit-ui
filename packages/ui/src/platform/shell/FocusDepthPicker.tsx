@@ -1,10 +1,12 @@
-import { FOCUS_DEPTHS, useSettings } from './settings';
+import { FOCUS_DEPTHS } from './settings.constants';
+import { useSettings } from './useSettings';
+import type { JSX } from 'react';
 
 /**
  * How many hops around it the graph shows an object opened from the palette or the explorer.
  * Remembered per viewer.
  */
-export function FocusDepthPicker({ onPick }: { onPick?: () => void }) {
+export function FocusDepthPicker({ onPick }: { onPick?: () => void }): JSX.Element {
   const { focusDepth, setFocusDepth } = useSettings();
   return (
     <div

@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Minus, Square, X } from 'lucide-react';
-import { useSession } from '@platform/auth/session';
+import { useEffect } from 'react';
+import { useSession } from '@platform/auth/useSession';
+import type { JSX } from 'react';
 
 /**
  * The window buttons of the desktop app on Linux, where Electron's own are a fixed 24 px wide
@@ -25,7 +26,7 @@ async function fetchWindowState(): Promise<WindowState> {
   return { controls: state?.controls === true, maximized: state?.maximized === true };
 }
 
-export function WindowControls() {
+export function WindowControls(): JSX.Element | null {
   const session = useSession();
   const queryClient = useQueryClient();
   const desktop = session.data?.mode === 'desktop';

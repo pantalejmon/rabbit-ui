@@ -1,7 +1,8 @@
 import type { Capabilities, Feature } from '@rabbit-ui/core/capabilities/capabilities.dto';
 import { Skeleton } from '@platform/ui/Skeleton';
 import { StatusDot } from '@platform/ui/StatusDot';
-import type { Tone } from '@platform/ui/tone';
+import type { Tone } from '@platform/ui/tone.dto';
+import type { JSX } from 'react';
 
 const STATUS_TONE: Record<Feature['status'], Tone> = {
   available: 'ok',
@@ -15,7 +16,7 @@ const STATUS_LABEL: Record<Feature['status'], string> = {
 };
 
 /** What rabbit-ui can do on this broker, with the reason when a feature is missing. */
-export function CapabilityList({ caps }: { caps: Capabilities | undefined }) {
+export function CapabilityList({ caps }: { caps: Capabilities | undefined }): JSX.Element {
   if (!caps) {
     return (
       <div className="capability-list">

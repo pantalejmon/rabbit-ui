@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.5 – 2026-12-12
+
+- Code quality: the UI's `platform/` follows the rules – one hook per file (`useMeta`, `useSettings`, …),
+  types in `*.dto.ts` (component props included), files named by role, no single-letter names, explicit
+  return types. No behaviour change.
+
 ## 0.37.4 – 2026-12-12
 
 - Code quality: the desktop app follows the rules – `EmbeddedServer` and `KeychainVault` are classes, types in

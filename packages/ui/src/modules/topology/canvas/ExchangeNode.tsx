@@ -2,7 +2,7 @@ import { memo } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
-import { fmtRate } from '@platform/format/format';
+import { fmtRate } from '@platform/format/format.util';
 import { useNodeStats } from '../live/stats-store';
 import { useCanvas } from './context';
 import { NodeFrame, NodeHead } from './NodeFrame';

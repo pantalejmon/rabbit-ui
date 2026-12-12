@@ -1,20 +1,21 @@
-import { useQuery } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
-import { problemOf } from '@platform/api/http';
+import { problemOf } from '@platform/api/http.util';
 import { CapabilityList } from '@platform/connections/CapabilityList';
-import { useCapabilities, useVhosts } from '@platform/connections/queries';
-import { usePoll } from '@platform/shell/settings';
 import { PageHeader } from '@platform/ui/PageHeader';
 import { Panel } from '@platform/ui/Panel';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { Skeleton } from '@platform/ui/Skeleton';
+import { useQuery } from '@tanstack/react-query';
+import { RefreshCw } from 'lucide-react';
+import { useCapabilities } from '@platform/connections/useCapabilities';
+import { useVhosts } from '@platform/connections/useVhosts';
+import { usePoll } from '@platform/shell/usePoll';
 import { AttentionPanel } from './AttentionPanel';
 import { BrokerPanel } from './BrokerPanel';
 import { NodesTable } from './NodesTable';
 import { overviewApi } from './overview.api';
+import './overview.css';
 import { TotalsRow } from './TotalsRow';
 import { VhostsTable } from './VhostsTable';
-import './overview.css';
 
 export function OverviewPage({ connId }: { connId: string }) {
   const poll = usePoll();

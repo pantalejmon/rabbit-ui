@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { JSX } from 'react';
 
 export function Meter({
   percent,
@@ -11,7 +12,7 @@ export function Meter({
   limitPercent?: number | undefined;
   label: ReactNode;
   level?: 'ok' | 'warn' | 'err' | undefined;
-}) {
+}): JSX.Element {
   return (
     <div className="meter" data-level={level}>
       <div

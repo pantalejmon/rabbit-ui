@@ -1,5 +1,5 @@
 import { StatusDot } from '@platform/ui/StatusDot';
-import type { Tone } from '@platform/ui/tone';
+import type { Tone } from '@platform/ui/tone.dto';
 import type { StreamStatus, TopologyStream } from '../live/useTopologyStream';
 
 const STATUS_TONE: Record<StreamStatus, Tone> = {

@@ -6,7 +6,7 @@ import {
   fmtInt,
   fmtRate,
   pct,
-} from '../src/platform/format/format';
+} from '../src/platform/format/format.util';
 
 describe('format', () => {
   it('integers use thin-space grouping', () => expect(fmtInt(1234567)).toBe('1 234 567'));

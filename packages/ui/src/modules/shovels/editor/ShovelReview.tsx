@@ -3,10 +3,10 @@ import { useMutation } from '@tanstack/react-query';
 import { Plug } from 'lucide-react';
 import type { ShovelCheckRequest, ShovelCheckResult } from '@rabbit-ui/core/shovels/contract.dto';
 import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
-import { problemOf } from '@platform/api/http';
+import { problemOf } from '@platform/api/http.util';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';
-import type { Tone } from '@platform/ui/tone';
+import type { Tone } from '@platform/ui/tone.dto';
 import { shovelsApi } from '../shovels.api';
 
 const SEVERITY_TONE: Record<FormIssue['severity'], Tone> = {

@@ -55,10 +55,12 @@ export const fileNameRule = {
           )
           .map((statement) => statement.declaration.id.name);
         const report = (message) => context.report({ node: program, message });
-        if (ECOSYSTEM.some((pattern) => pattern.test(name))) {
-          return;
-        }
-        if (exportedClasses.length > 1) {
+        // tests, components, hooks and entry points keep their ecosystem's names; the rules on
+        // types still apply to them
+        const ecosystem = ECOSYSTEM.some((pattern) => pattern.test(name));
+        if (ecosystem) {
+          // named by their ecosystem
+        } else if (exportedClasses.length > 1) {
           report(`One class per file: ${exportedClasses.join(', ')}.`);
         } else if (exportedClasses.length === 1) {
           const expected = classFileName(exportedClasses[0]);
