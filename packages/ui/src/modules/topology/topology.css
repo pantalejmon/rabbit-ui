@@ -856,9 +856,19 @@
   color: var(--text-2);
 }
 
-.sparkline {
+.sparkline__chart {
+  display: block;
   width: 100%;
   height: 48px;
+}
+
+.sparkline__scale {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
 }
 
 .sparkline__area {
@@ -1027,4 +1037,15 @@
   margin-left: 2px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
+}
+
+.length-limit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.length-limit p {
+  margin: 0;
 }

@@ -53,42 +53,11 @@ export function NodeDetails({
     .join(', ');
   return (
     <>
-      <FocusControls
-        node={node}
-        sizes={focusSizes}
-        focus={focus}
-        onFocus={onFocus}
-        onSimulate={onSimulate}
-      />
-      {(edit || bind?.fromHere || bind?.toHere) && (
-        <section className="topo__section topo__panel-actions">
-          {edit && (
-            <button
-              className="btn btn--sm"
-              onClick={edit.onEdit}
-              disabled={edit.refusal !== undefined}
-            >
-              <Pencil /> Edit {node.kind}
-            </button>
-          )}
-          {bind?.fromHere && (
-            <button className="btn btn--sm" onClick={bind.fromHere}>
-              <Plus /> Bind to…
-            </button>
-          )}
-          {bind?.toHere && (
-            <button className="btn btn--sm" onClick={bind.toHere}>
-              <Plus /> Bind from an exchange…
-            </button>
-          )}
-          {edit?.refusal && <p className="field__hint">{edit.refusal}</p>}
-        </section>
-      )}
-      {!group && <MessageLinks connId={connId} node={node} />}
       {node.kind === 'queue' && !group && <QueueStats node={node} store={store} />}
       {node.kind === 'exchange' && !node.missing && !group && (
         <ExchangeStats node={node} store={store} />
       )}
+      {!group && <MessageLinks connId={connId} node={node} />}
       {group && (
         <PanelSection title="Group members" meta={group.memberIds.length}>
           <ul className="edge-list">
@@ -116,6 +85,13 @@ export function NodeDetails({
         otherEnd={(e) => e.target}
         onSelectNode={onSelectNode}
       />
+      <FocusControls
+        node={node}
+        sizes={focusSizes}
+        focus={focus}
+        onFocus={onFocus}
+        onSimulate={onSimulate}
+      />
       <RemoteEndpoint node={node} />
       {node.client && <ClientProperties client={node.client} />}
       {!group && !node.missing && !node.remote && !node.client && <NodeProperties node={node} />}
@@ -129,6 +105,30 @@ export function NodeDetails({
         />
       )}
       {node.kind === 'queue' && !group && <ConsumersSection connId={connId} node={node} />}
+      {(edit || bind?.fromHere || bind?.toHere) && (
+        <section className="topo__section topo__panel-actions">
+          {edit && (
+            <button
+              className="btn btn--sm"
+              onClick={edit.onEdit}
+              disabled={edit.refusal !== undefined}
+            >
+              <Pencil /> Edit {node.kind}
+            </button>
+          )}
+          {bind?.fromHere && (
+            <button className="btn btn--sm" onClick={bind.fromHere}>
+              <Plus /> Bind to…
+            </button>
+          )}
+          {bind?.toHere && (
+            <button className="btn btn--sm" onClick={bind.toHere}>
+              <Plus /> Bind from an exchange…
+            </button>
+          )}
+          {edit?.refusal && <p className="field__hint">{edit.refusal}</p>}
+        </section>
+      )}
     </>
   );
 }
