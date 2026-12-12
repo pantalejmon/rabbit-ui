@@ -4,9 +4,9 @@ import { ScrollText } from 'lucide-react';
 import {
   MAX_STREAM_READ_COUNT,
   MAX_STREAM_SCAN,
-  type StreamReadStop,
-} from '@rabbit-ui/core/messages/contract';
-import type { StreamMessage, StreamOffset } from '@rabbit-ui/core/messages/stream';
+} from '@rabbit-ui/core/messages/contract.constants';
+import type { StreamReadStop } from '@rabbit-ui/core/messages/contract.dto';
+import type { StreamMessage, StreamOffset } from '@rabbit-ui/core/messages/stream.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { problemText } from '@platform/api/http';
 import { fmtInt } from '@platform/format/format';

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { DiffItem, DiffStatus } from '@rabbit-ui/core/definitions/diff';
+import type { DiffItem, DiffStatus } from '@rabbit-ui/core/definitions/diff.dto';
 import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
 import { StatusDot } from '@platform/ui/StatusDot';

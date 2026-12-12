@@ -1,5 +1,5 @@
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
-import type { EditIssue } from '@rabbit-ui/core/topology/object-validation';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
 import { Field } from '@platform/ui/Field';
 import { EditIssues } from './EditIssues';
 import { RawArguments } from './RawArguments';

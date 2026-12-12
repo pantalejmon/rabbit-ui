@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import type { Arguments } from '@rabbit-ui/core/management/resources';
-import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
-import { topicMatches } from '@rabbit-ui/core/topology/routing';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { topicMatches } from '@rabbit-ui/core/topology/routing.logic';
 import { problemText } from '@platform/api/http';
 import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';

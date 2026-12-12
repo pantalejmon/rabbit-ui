@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import { Badge } from '@platform/ui/Badge';
 import { ENVIRONMENT_LABEL, envColor } from './environment';
 

@@ -1,4 +1,5 @@
-import { buildAmqpUri, type AmqpUriParts } from '@rabbit-ui/core/shovels/amqp-uri';
+import { buildAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import type { AmqpUriParts } from '@rabbit-ui/core/shovels/amqp-uri.dto';
 import { Field } from '@platform/ui/Field';
 import { defaultPort, safeParse } from '../endpoint-uri';
 

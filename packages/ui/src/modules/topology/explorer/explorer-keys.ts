@@ -1,4 +1,4 @@
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import type { ExplorerRow, ExplorerSection } from './explorer-rows';
 
 /** What a key press in the explorer does. */

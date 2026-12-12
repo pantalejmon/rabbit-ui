@@ -1,4 +1,4 @@
-import type { EnvironmentTag } from '@rabbit-ui/core/connections/contract';
+import type { EnvironmentTag } from '@rabbit-ui/core/connections/contract.dto';
 
 export const ENVIRONMENTS: EnvironmentTag[] = ['dev', 'test', 'staging', 'prod', 'other'];
 

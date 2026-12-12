@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { alignmentDefinitions, compareTopology } from '../src/definitions/compare.js';
-import type { Definitions } from '../src/management/resources.js';
+import { alignmentDefinitions, compareTopology } from '../src/definitions/compare.logic.js';
+import type { Definitions } from '../src/management/resources.dto.js';
 
 const exchange = (name: string, vhost = 'shop', extra = {}) => ({
   name,
@@ -29,7 +29,7 @@ const binding = (source: string, destination: string, vhost = 'shop') => ({
 });
 
 const statusOf = (items: ReturnType<typeof compareTopology>) =>
-  Object.fromEntries(items.map((i) => [i.label, [i.status, i.action]]));
+  Object.fromEntries(items.map((item) => [item.label, [item.status, item.action]]));
 
 describe('compareTopology', () => {
   it('sorts items into only-source, only-target, changed and same', () => {

@@ -1,4 +1,4 @@
-import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract';
+import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract.dto';
 import { request } from '@platform/api/http';
 
 export const requestsApi = {

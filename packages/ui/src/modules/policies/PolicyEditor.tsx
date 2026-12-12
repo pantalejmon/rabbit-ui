@@ -1,9 +1,9 @@
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
-import type { Policy } from '@rabbit-ui/core/management/resources';
-import { policyMatches } from '@rabbit-ui/core/policies/policy-matches';
+import type { Policy } from '@rabbit-ui/core/management/resources.dto';
+import { policyMatches } from '@rabbit-ui/core/policies/policy-matches.logic';
 import { problemText } from '@platform/api/http';
 import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { brokerApi } from '@platform/api/broker.api';

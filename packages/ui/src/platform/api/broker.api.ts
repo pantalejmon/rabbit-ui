@@ -1,5 +1,5 @@
-import type { Exchange, Queue } from '@rabbit-ui/core/management/resources';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { Exchange, Queue } from '@rabbit-ui/core/management/resources.dto';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { connectionPath, query, request } from './http';
 
 export interface ConsumerDetail {

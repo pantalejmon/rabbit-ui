@@ -1,11 +1,16 @@
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { ShovelStatus } from '@rabbit-ui/core/management/resources';
-import type { ShovelCheckResult, ShovelListResponse } from '@rabbit-ui/core/shovels/contract';
-import { shovelFormFromValue, type ShovelValue } from '@rabbit-ui/core/shovels/form';
-import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '@rabbit-ui/core/shovels/list';
-import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
-import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
-import { validateShovel } from '@rabbit-ui/core/shovels/validation';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type { ShovelStatus } from '@rabbit-ui/core/management/resources.dto';
+import type { ShovelCheckResult, ShovelListResponse } from '@rabbit-ui/core/shovels/contract.dto';
+import { shovelFormFromValue } from '@rabbit-ui/core/shovels/form.logic';
+import type { ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
+import {
+  mergeShovels,
+  redactShovelValue,
+  SHOVEL_URI_KEYS,
+} from '@rabbit-ui/core/shovels/list.logic';
+import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets.logic';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
+import { validateShovel } from '@rabbit-ui/core/shovels/validation.logic';
 import { ValidationError } from '../../platform/http/validation.error.js';
 import type { WriteGuard } from '../../platform/write.guard.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';

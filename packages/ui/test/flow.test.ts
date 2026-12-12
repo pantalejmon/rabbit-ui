@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TopologyEdge } from '@rabbit-ui/core/topology/model';
+import type { TopologyEdge } from '@rabbit-ui/core/topology/model.dto';
 import { edgeRate, flowAnimation, roundedRate } from '../src/modules/topology/canvas/flow';
 
 const edge = (kind: TopologyEdge['kind'], extra: Partial<TopologyEdge> = {}): TopologyEdge => ({

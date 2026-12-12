@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import type { UpstreamSetRow } from '@rabbit-ui/core/federation/overview';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import type { UpstreamSetRow } from '@rabbit-ui/core/federation/overview.dto';
 import {
   emptyUpstreamSetForm,
   upstreamSetFormFromValue,
   upstreamSetValueFromForm,
   validateUpstreamSet,
-  type UpstreamSetForm,
-  type UpstreamSetMember,
-} from '@rabbit-ui/core/federation/upstream-set';
-import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+} from '@rabbit-ui/core/federation/upstream-set.logic';
+import type {
+  UpstreamSetForm,
+  UpstreamSetMember,
+} from '@rabbit-ui/core/federation/upstream-set.dto';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
 import { problemText } from '@platform/api/http';
 import { useVhosts } from '@platform/connections/queries';

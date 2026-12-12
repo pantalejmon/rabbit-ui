@@ -1,6 +1,9 @@
-import { headersFromRows, type MessageDraft } from '@rabbit-ui/core/messages/draft';
-import { displayName, exchangeId, type Topology } from '@rabbit-ui/core/topology/model';
-import { simulateRoute, type HeaderValue } from '@rabbit-ui/core/topology/routing';
+import { headersFromRows } from '@rabbit-ui/core/messages/draft.logic';
+import type { MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
+import { displayName, exchangeId } from '@rabbit-ui/core/topology/model.logic';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
+import { simulateRoute } from '@rabbit-ui/core/topology/routing.logic';
+import type { HeaderValue } from '@rabbit-ui/core/topology/routing.dto';
 import { useTopologySnapshot } from '../useTopologySnapshot';
 
 /** Where `draft` would land on `topology` – shared by the preview and the publish result. */

@@ -1,4 +1,4 @@
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import type { PrometheusServerConfig } from '../../platform/config/config.dto.js';
 
 /** How the Prometheus server is signed in to, without the secret. */

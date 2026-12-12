@@ -1,9 +1,9 @@
-import type { Binding, Exchange, Policy, Queue } from '../src/management/resources.js';
+import type { Binding, Exchange, Policy, Queue } from '../src/management/resources.dto.js';
 
-const V = 'shop';
-const x = (name: string, type: string, extra: Partial<Exchange> = {}): Exchange => ({
+const VHOST = 'shop';
+const exchange = (name: string, type: string, extra: Partial<Exchange> = {}): Exchange => ({
   name,
-  vhost: V,
+  vhost: VHOST,
   type,
   durable: true,
   auto_delete: false,
@@ -11,16 +11,16 @@ const x = (name: string, type: string, extra: Partial<Exchange> = {}): Exchange 
   arguments: {},
   ...extra,
 });
-const q = (name: string, extra: Partial<Queue> = {}): Queue => ({
+const queue = (name: string, extra: Partial<Queue> = {}): Queue => ({
   name,
-  vhost: V,
+  vhost: VHOST,
   durable: true,
   auto_delete: false,
   arguments: {},
   type: 'classic',
   ...extra,
 });
-const b = (
+const binding = (
   source: string,
   destination: string,
   routing_key = '',
@@ -31,7 +31,7 @@ const b = (
   destination,
   routing_key,
   destination_type,
-  vhost: V,
+  vhost: VHOST,
   arguments: args,
   properties_key: routing_key || '~',
 });
@@ -39,61 +39,61 @@ const b = (
 /** Mirrors dev/rabbitmq/definitions.a.json (shop vhost). */
 export const fixture = {
   exchanges: [
-    x('', 'direct'),
-    x('amq.topic', 'topic'),
-    x('orders', 'topic', { arguments: { 'alternate-exchange': 'orders.unrouted' } }),
-    x('orders.unrouted', 'fanout'),
-    x('orders.dlx', 'fanout'),
-    x('payments', 'direct', { policy: 'orders-ae' }),
-    x('notifications', 'fanout'),
-    x('audit', 'topic', { internal: true }),
-    x('events.headers', 'headers'),
-    x('hash', 'x-consistent-hash'),
+    exchange('', 'direct'),
+    exchange('amq.topic', 'topic'),
+    exchange('orders', 'topic', { arguments: { 'alternate-exchange': 'orders.unrouted' } }),
+    exchange('orders.unrouted', 'fanout'),
+    exchange('orders.dlx', 'fanout'),
+    exchange('payments', 'direct', { policy: 'orders-ae' }),
+    exchange('notifications', 'fanout'),
+    exchange('audit', 'topic', { internal: true }),
+    exchange('events.headers', 'headers'),
+    exchange('hash', 'x-consistent-hash'),
   ],
   queues: [
-    q('orders.created', {
+    queue('orders.created', {
       type: 'quorum',
       arguments: { 'x-queue-type': 'quorum', 'x-dead-letter-exchange': 'orders.dlx' },
       messages: 3,
       consumers: 0,
     }),
-    q('orders.shipped'),
-    q('orders.unrouted'),
-    q('orders.dlq'),
-    q('payments.incoming', { type: 'quorum' }),
-    q('payments.refunds', {
+    queue('orders.shipped'),
+    queue('orders.unrouted'),
+    queue('orders.dlq'),
+    queue('payments.incoming', { type: 'quorum' }),
+    queue('payments.refunds', {
       policy: 'payments-dlx',
       effective_policy_definition: { 'dead-letter-exchange': 'orders.dlx' },
     }),
-    q('notifications.email'),
-    q('notifications.sms'),
-    q('audit.log', { type: 'stream' }),
-    q('events.eu'),
-    q('broken', { arguments: { 'x-dead-letter-exchange': 'gone' } }),
+    queue('notifications.email'),
+    queue('notifications.sms'),
+    queue('audit.log', { type: 'stream' }),
+    queue('events.eu'),
+    queue('broken', { arguments: { 'x-dead-letter-exchange': 'gone' } }),
   ],
   bindings: [
-    b('orders', 'orders.created', 'order.created'),
-    b('orders', 'orders.shipped', 'order.*.shipped'),
-    b('orders', 'audit', '#', 'exchange'),
-    b('orders.unrouted', 'orders.unrouted'),
-    b('orders.dlx', 'orders.dlq'),
-    b('payments', 'payments.incoming', 'payment.incoming'),
-    b('payments', 'payments.refunds', 'payment.refund'),
-    b('notifications', 'notifications.email'),
-    b('notifications', 'notifications.sms'),
-    b('audit', 'audit.log', '#'),
-    b('events.headers', 'events.eu', '', 'queue', {
+    binding('orders', 'orders.created', 'order.created'),
+    binding('orders', 'orders.shipped', 'order.*.shipped'),
+    binding('orders', 'audit', '#', 'exchange'),
+    binding('orders.unrouted', 'orders.unrouted'),
+    binding('orders.dlx', 'orders.dlq'),
+    binding('payments', 'payments.incoming', 'payment.incoming'),
+    binding('payments', 'payments.refunds', 'payment.refund'),
+    binding('notifications', 'notifications.email'),
+    binding('notifications', 'notifications.sms'),
+    binding('audit', 'audit.log', '#'),
+    binding('events.headers', 'events.eu', '', 'queue', {
       'x-match': 'any',
       region: 'eu',
       country: 'pl',
     }),
-    b('hash', 'orders.dlq', '1'),
-    b('', 'orders.created', 'orders.created'),
-    b('', 'orders.dlq', 'orders.dlq'),
+    binding('hash', 'orders.dlq', '1'),
+    binding('', 'orders.created', 'orders.created'),
+    binding('', 'orders.dlq', 'orders.dlq'),
   ],
   policies: [
     {
-      vhost: V,
+      vhost: VHOST,
       name: 'payments-dlx',
       pattern: '^payments\\.',
       'apply-to': 'queues',
@@ -101,7 +101,7 @@ export const fixture = {
       definition: { 'dead-letter-exchange': 'orders.dlx' },
     },
     {
-      vhost: V,
+      vhost: VHOST,
       name: 'orders-ae',
       pattern: '^payments$',
       'apply-to': 'exchanges',

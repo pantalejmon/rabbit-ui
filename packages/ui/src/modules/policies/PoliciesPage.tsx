@@ -1,10 +1,10 @@
-import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator';
+import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
 import { useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import type { Policy } from '@rabbit-ui/core/management/resources';
-import { policyMatches } from '@rabbit-ui/core/policies/policy-matches';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+import type { Policy } from '@rabbit-ui/core/management/resources.dto';
+import { policyMatches } from '@rabbit-ui/core/policies/policy-matches.logic';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { brokerApi } from '@platform/api/broker.api';
 import { problemOf, problemText } from '@platform/api/http';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';

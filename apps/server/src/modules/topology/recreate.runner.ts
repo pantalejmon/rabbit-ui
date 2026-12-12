@@ -1,8 +1,8 @@
-import { canonical } from '@rabbit-ui/core/definitions/diff';
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move';
-import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
-import type { BindingSpec, RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate';
+import { canonical } from '@rabbit-ui/core/definitions/diff.logic';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move.logic';
+import type { ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
+import type { BindingSpec, RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate.dto';
 import type { WriteGuard } from '../../platform/write.guard.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import { AmqpQueueMover } from './amqp-queue.mover.js';

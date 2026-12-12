@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Activity } from 'lucide-react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import { useCapabilities } from '@platform/connections/queries';
 import { fmtTime } from '@platform/format/format';
 import { RequestsDrawer } from '@platform/requests/RequestsDrawer';

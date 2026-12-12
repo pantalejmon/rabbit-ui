@@ -1,5 +1,5 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
-import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract.dto';
 import { authApi } from './auth.api';
 
 const SESSION_ROOT = 'auth';

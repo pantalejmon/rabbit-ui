@@ -1,4 +1,4 @@
-import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
+import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import { Notice } from './Notice';
 
 /** What to check for each kind of failure – shown under the message. */

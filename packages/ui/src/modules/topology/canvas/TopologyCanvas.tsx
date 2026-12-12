@@ -8,8 +8,8 @@ import {
   type OnNodesChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
-import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { canBind } from './connection-rules';
 import { edgeTypes, type GraphEdge } from './edges';
 import { Legend } from './Legend';

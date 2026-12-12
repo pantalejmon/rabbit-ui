@@ -1,16 +1,9 @@
 import { Pencil } from 'lucide-react';
-import {
-  displayName,
-  type Topology,
-  type TopologyEdge,
-  type TopologyNode,
-} from '@rabbit-ui/core/topology/model';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
-import {
-  bindingKey,
-  managedKey,
-  type ManagedObject,
-} from '@rabbit-ui/core/kubernetes/topology-operator';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import type { Topology, TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import { bindingKey, managedKey } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import type { Access } from '@platform/connections/useWriteAccess';

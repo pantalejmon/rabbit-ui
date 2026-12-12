@@ -1,9 +1,11 @@
 import {
   managedObject,
   TOPOLOGY_RESOURCES,
-  type ManagedObject,
-  type TopologyResource,
-} from '@rabbit-ui/core/kubernetes/topology-operator';
+} from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import type {
+  ManagedObject,
+  TopologyResource,
+} from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { KubeApiError } from '../../platform/kubernetes/kube-api.error.js';
 import { type KubeApi } from '../../platform/kubernetes/kube.api.js';
 import type { ManagedObjects } from './managed-objects.dto.js';

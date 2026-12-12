@@ -1,14 +1,13 @@
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { GuardedAction } from '@rabbit-ui/core/platform/access';
-import { validateExchange, validateQueue } from '@rabbit-ui/core/topology/object-validation';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type { GuardedAction } from '@rabbit-ui/core/platform/access.dto';
+import { validateExchange, validateQueue } from '@rabbit-ui/core/topology/object-validation.logic';
 import {
   bindingSpecs,
   exchangeRecreatePlan,
   queueRecreatePlan,
   recreateTempName,
-  type RecreateJob,
-  type RecreateStep,
-} from '@rabbit-ui/core/topology/recreate';
+} from '@rabbit-ui/core/topology/recreate.logic';
+import type { RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate.dto';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import { AppError } from '../../platform/http/app.error.js';
 import { ValidationError } from '../../platform/http/validation.error.js';

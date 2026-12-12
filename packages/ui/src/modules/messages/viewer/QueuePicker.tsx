@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Queue } from '@rabbit-ui/core/management/resources';
+import type { Queue } from '@rabbit-ui/core/management/resources.dto';
 import { Field } from '@platform/ui/Field';
 
 /** Free-text queue name with suggestions, and a one-line summary of the chosen queue. */

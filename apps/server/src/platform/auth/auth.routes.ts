@@ -1,5 +1,7 @@
-import { roleFor, type AccessPolicy } from '@rabbit-ui/core/platform/access';
-import { CSRF_HEADER, type SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import { roleFor } from '@rabbit-ui/core/platform/access.logic';
+import type { AccessPolicy } from '@rabbit-ui/core/platform/access.dto';
+import { CSRF_HEADER } from '@rabbit-ui/core/platform/auth-contract.constants';
+import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract.dto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig } from '../config/auth-config.dto.js';

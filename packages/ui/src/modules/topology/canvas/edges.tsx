@@ -6,7 +6,7 @@ import {
   type Edge,
   type EdgeProps,
 } from '@xyflow/react';
-import type { TopologyEdge } from '@rabbit-ui/core/topology/model';
+import type { TopologyEdge } from '@rabbit-ui/core/topology/model.dto';
 import { useCanvas } from './context';
 import { edgeRate, flowAnimation } from './flow';
 import { FlowDots } from './FlowDots';

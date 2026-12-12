@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Download, Upload } from 'lucide-react';
-import type { DiffItem } from '@rabbit-ui/core/definitions/diff';
-import type { Definitions } from '@rabbit-ui/core/management/resources';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+import type { DiffItem } from '@rabbit-ui/core/definitions/diff.dto';
+import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { problemOf, problemText } from '@platform/api/http';
 import { useAccess, useWriteAccess } from '@platform/connections/useWriteAccess';
 import { useCurrent } from '@platform/shell/useCurrent';

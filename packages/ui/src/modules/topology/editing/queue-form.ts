@@ -1,11 +1,7 @@
-import type { Arguments } from '@rabbit-ui/core/management/resources';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
-import {
-  coerceArg,
-  QUEUE_ARGS,
-  type ArgSpec,
-  type QueueKind,
-} from '@rabbit-ui/core/topology/queue-arguments';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { coerceArg, QUEUE_ARGS } from '@rabbit-ui/core/topology/queue-arguments.logic';
+import type { ArgSpec, QueueKind } from '@rabbit-ui/core/topology/queue-arguments.dto';
 import { parseArguments, type ArgumentRow } from './raw-arguments';
 
 /** What the queue form edits: known arguments as fields (`values`), the rest as raw lines. */

@@ -1,9 +1,6 @@
-import type { Topology } from '@rabbit-ui/core/topology/model';
-import {
-  simulateRoute,
-  type HeaderValue,
-  type RouteResult,
-} from '@rabbit-ui/core/topology/routing';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
+import { simulateRoute } from '@rabbit-ui/core/topology/routing.logic';
+import type { HeaderValue, RouteResult } from '@rabbit-ui/core/topology/routing.dto';
 
 export interface SimulationInput {
   exchangeId: string;

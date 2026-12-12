@@ -1,10 +1,6 @@
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import {
-  buildAmqpUri,
-  isLocalUri,
-  parseAmqpUri,
-  type AmqpUriParts,
-} from '@rabbit-ui/core/shovels/amqp-uri';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import { buildAmqpUri, isLocalUri, parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import type { AmqpUriParts } from '@rabbit-ui/core/shovels/amqp-uri.dto';
 
 /** How an endpoint's broker is chosen in the editor. */
 export type BrokerMode = 'local' | 'connection' | 'custom';

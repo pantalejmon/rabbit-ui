@@ -1,13 +1,14 @@
-import { detectCapabilities, type Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
+import { detectCapabilities } from '@rabbit-ui/core/capabilities/capabilities.logic';
+import type { Capabilities } from '@rabbit-ui/core/capabilities/capabilities.dto';
 import type {
   ConnectionInput,
   ConnectionSummary,
   PrometheusServerInput,
-} from '@rabbit-ui/core/connections/contract';
-import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer';
-import type { ManagementClient } from '@rabbit-ui/core/management/client';
-import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
-import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
+} from '@rabbit-ui/core/connections/contract.dto';
+import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer.dto';
+import type { ManagementClient } from '@rabbit-ui/core/management/management.client';
+import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets.dto';
 import type { BrokerLogin, Caller } from '../../platform/auth/caller.dto.js';
 import { brokerScope } from '../../platform/auth/caller.logic.js';
 import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.dto.js';

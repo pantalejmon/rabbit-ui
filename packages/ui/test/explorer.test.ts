@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  exchangeId,
-  queueId,
-  type Topology,
-  type TopologyNode,
-} from '@rabbit-ui/core/topology/model';
+import { exchangeId, queueId } from '@rabbit-ui/core/topology/model.logic';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { explorerKeyAction } from '../src/modules/topology/explorer/explorer-keys';
 import { explorerRows, type ExplorerState } from '../src/modules/topology/explorer/explorer-rows';
 import { focusHref, focusNodeId } from '../src/modules/topology/useFocusParam';

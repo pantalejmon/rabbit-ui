@@ -1,6 +1,6 @@
 import { Link } from 'wouter';
 import { Undo2 } from 'lucide-react';
-import { deathReasonLabel, deathRecords } from '@rabbit-ui/core/messages/dead-letter';
+import { deathReasonLabel, deathRecords } from '@rabbit-ui/core/messages/dead-letter.logic';
 import { fmtDateTime } from '@platform/format/format';
 
 /** `x-death` explained: where the message died, why and how often – newest first. */

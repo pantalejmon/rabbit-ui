@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { FolderOpen } from 'lucide-react';
-import { failed, type RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
+import { failed } from '@rabbit-ui/core/platform/requests-contract.logic';
+import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract.dto';
 import { problemOf, problemText } from '@platform/api/http';
 import { useMeta } from '@platform/connections/queries';
 import { fmtInt, fmtTime } from '@platform/format/format';

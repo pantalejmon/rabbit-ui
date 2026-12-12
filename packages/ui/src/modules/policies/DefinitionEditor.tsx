@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
-import type { PolicyKeySpec } from '@rabbit-ui/core/policies/policy-keys';
+import type { PolicyKeySpec } from '@rabbit-ui/core/policies/policy-keys.dto';
 import { specOf, type DefinitionRow } from './policy-definition';
 
 /** Key/value editor for a policy definition with the keys RabbitMQ understands. */

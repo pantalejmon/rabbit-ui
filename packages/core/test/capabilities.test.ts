@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveTags, evaluateCapabilities } from '../src/capabilities/capabilities.js';
-import type { Overview } from '../src/management/resources.js';
+import { effectiveTags, evaluateCapabilities } from '../src/capabilities/capabilities.logic.js';
+import type { Overview } from '../src/management/resources.dto.js';
 
 const overview: Overview = {
   rabbitmq_version: '4.1.0',
@@ -33,47 +33,49 @@ describe('effectiveTags', () => {
 
 describe('evaluateCapabilities', () => {
   it('administrator with all plugins gets everything', () => {
-    const c = evaluateCapabilities({
+    const capabilities = evaluateCapabilities({
       overview,
       whoami: { name: 'a', tags: ['administrator'] },
       plugins: ALL,
     });
-    const unavailable = Object.values(c.features).filter((f) => f.status !== 'available');
+    const unavailable = Object.values(capabilities.features).filter(
+      (feature) => feature.status !== 'available',
+    );
     expect(unavailable).toEqual([]);
   });
 
   it('management-only user: no nodes, no shovel status, explains why', () => {
-    const c = evaluateCapabilities({
+    const capabilities = evaluateCapabilities({
       overview,
       whoami: { name: 'dev', tags: 'management' },
       plugins: null,
       shovelProbe: 'unknown',
     });
-    expect(c.user.tags).toEqual(['management']);
-    expect(c.features['topology.read'].status).toBe('available');
-    expect(c.features.nodes.status).toBe('unavailable');
-    expect(c.features['shovels.status'].note).toMatch(/monitoring/);
-    expect(c.features.events.status).toBe('unknown');
+    expect(capabilities.user.tags).toEqual(['management']);
+    expect(capabilities.features['topology.read'].status).toBe('available');
+    expect(capabilities.features.nodes.status).toBe('unavailable');
+    expect(capabilities.features['shovels.status'].note).toMatch(/monitoring/);
+    expect(capabilities.features.events.status).toBe('unknown');
   });
 
   it('missing plugin is reported as such', () => {
-    const c = evaluateCapabilities({
+    const capabilities = evaluateCapabilities({
       overview,
       whoami: { name: 'a', tags: ['administrator'] },
       plugins: ['rabbitmq_management'],
     });
-    expect(c.features['shovels.manage']).toMatchObject({
+    expect(capabilities.features['shovels.manage']).toMatchObject({
       status: 'unavailable',
       note: 'Plugin rabbitmq_shovel is not enabled',
     });
   });
 
   it('detects disabled metrics collection', () => {
-    const c = evaluateCapabilities({
+    const capabilities = evaluateCapabilities({
       overview: { ...overview, disable_stats: true },
       whoami: { name: 'a', tags: ['administrator'] },
       plugins: ALL,
     });
-    expect(c.features.messageRates.status).toBe('unavailable');
+    expect(capabilities.features.messageRates.status).toBe('unavailable');
   });
 });

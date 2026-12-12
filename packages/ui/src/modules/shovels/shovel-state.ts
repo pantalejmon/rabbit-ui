@@ -1,4 +1,4 @@
-import type { ShovelState } from '@rabbit-ui/core/shovels/list';
+import type { ShovelState } from '@rabbit-ui/core/shovels/list.dto';
 import type { Tone } from '@platform/ui/tone';
 
 export const STATE_TONE: Record<ShovelState, Tone> = {

@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { federationOverview } from '../src/federation/overview.js';
+import { federationOverview } from '../src/federation/overview.logic.js';
 import {
   emptyUpstreamSetForm,
   setUpstreams,
   upstreamSetFormFromValue,
   upstreamSetValueFromForm,
   validateUpstreamSet,
-} from '../src/federation/upstream-set.js';
+} from '../src/federation/upstream-set.logic.js';
 import {
   emptyUpstreamForm,
   upstreamFormFromValue,
   upstreamValueFromForm,
   validateUpstream,
-} from '../src/federation/upstream.js';
-import type { FederationLink, Policy } from '../src/management/resources.js';
-import { hasErrors } from '../src/platform/form-issue.js';
+} from '../src/federation/upstream.logic.js';
+import type { FederationLink, Policy } from '../src/management/resources.dto.js';
+import { hasErrors } from '../src/platform/form-issue.logic.js';
 
 const STORED = {
   uri: 'amqp://fed:secret@rabbit-a:5672/shop',
@@ -71,7 +71,7 @@ describe('validateUpstream', () => {
 
   it('requires a name and a URI, and reports URIs that cannot be parsed', () => {
     const issues = validateUpstream({ ...valid, name: ' ', uris: [''] });
-    expect(issues.map((i) => i.field)).toEqual(['name', 'uris']);
+    expect(issues.map((issue) => issue.field)).toEqual(['name', 'uris']);
     expect(validateUpstream({ ...valid, uris: ['http://h'] })).toContainEqual(
       expect.objectContaining({ field: 'uris.0', severity: 'error' }),
     );
@@ -79,10 +79,9 @@ describe('validateUpstream', () => {
 
   it('refuses numbers below their minimum and fractions', () => {
     const issues = validateUpstream({ ...valid, maxHops: 0, prefetchCount: 1.5, messageTtl: 0 });
-    expect(issues.filter((i) => i.severity === 'error').map((i) => i.field)).toEqual([
-      'prefetchCount',
-      'maxHops',
-    ]);
+    expect(
+      issues.filter((issue) => issue.severity === 'error').map((issue) => issue.field),
+    ).toEqual(['prefetchCount', 'maxHops']);
   });
 
   it('warns that no-ack loses messages in flight', () => {
@@ -117,10 +116,9 @@ describe('upstream sets', () => {
 
   it('refuses the reserved name "all" and an empty set', () => {
     const issues = validateUpstreamSet({ ...emptyUpstreamSetForm(), name: 'all' }, ['a']);
-    expect(issues.filter((i) => i.severity === 'error').map((i) => i.field)).toEqual([
-      'name',
-      'members',
-    ]);
+    expect(
+      issues.filter((issue) => issue.severity === 'error').map((issue) => issue.field),
+    ).toEqual(['name', 'members']);
   });
 
   it('warns about unknown and repeated upstreams', () => {
@@ -129,7 +127,7 @@ describe('upstream sets', () => {
       { name: 's', vhost: '/', members: [member('a'), member('ghost'), member('a')] },
       ['a'],
     );
-    expect(issues.map((i) => [i.field, i.severity])).toEqual([
+    expect(issues.map((issue) => [issue.field, issue.severity])).toEqual([
       ['members.1.upstream', 'warning'],
       ['members.2.upstream', 'warning'],
     ]);
@@ -179,7 +177,7 @@ describe('federationOverview', () => {
   });
 
   it('sorts upstreams by vhost and name and masks their passwords', () => {
-    expect(overview.upstreams.map((u) => `${u.vhost}/${u.name}`)).toEqual([
+    expect(overview.upstreams.map((upstream) => `${upstream.vhost}/${upstream.name}`)).toEqual([
       '//from-a',
       '//from-c',
       'other/from-a',
@@ -193,14 +191,14 @@ describe('federationOverview', () => {
       { name: 'via-set', pattern: '^via-set$', applyTo: 'exchanges', viaSet: 'pair' },
       { name: 'via-all', pattern: '^via-all$', applyTo: 'exchanges', viaSet: 'all' },
     ]);
-    expect(overview.upstreams[1]?.policies.map((p) => p.name)).toEqual(['via-all']);
-    expect(overview.upstreams[2]?.policies.map((p) => p.name)).toEqual(['elsewhere']);
+    expect(overview.upstreams[1]?.policies.map((policy) => policy.name)).toEqual(['via-all']);
+    expect(overview.upstreams[2]?.policies.map((policy) => policy.name)).toEqual(['elsewhere']);
   });
 
   it('gives each upstream its sets and its links, per vhost', () => {
     expect(overview.upstreams[0]).toMatchObject({ sets: ['pair'], links: [{ id: 'l1' }] });
     expect(overview.upstreams[1]).toMatchObject({ sets: [], links: [] });
-    expect(overview.upstreams[2]?.links.map((l) => l.id)).toEqual(['l2']);
+    expect(overview.upstreams[2]?.links.map((link) => link.id)).toEqual(['l2']);
   });
 
   it('lists the policies of a set and the upstreams it names that do not exist', () => {

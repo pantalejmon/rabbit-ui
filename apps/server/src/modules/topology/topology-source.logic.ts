@@ -1,6 +1,6 @@
-import type { Queue } from '@rabbit-ui/core/management/resources';
-import { mergeShovels } from '@rabbit-ui/core/shovels/list';
-import type { TopologyInput } from '@rabbit-ui/core/topology/build';
+import type { Queue } from '@rabbit-ui/core/management/resources.dto';
+import { mergeShovels } from '@rabbit-ui/core/shovels/list.logic';
+import type { TopologyInput } from '@rabbit-ui/core/topology/build.dto';
 import type { RawTopology } from './topology-source.dto.js';
 
 /**

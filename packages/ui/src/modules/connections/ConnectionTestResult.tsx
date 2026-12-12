@@ -1,4 +1,4 @@
-import type { TestConnectionResult } from '@rabbit-ui/core/connections/contract';
+import type { TestConnectionResult } from '@rabbit-ui/core/connections/contract.dto';
 import { CapabilityList } from '@platform/connections/CapabilityList';
 import { Notice } from '@platform/ui/Notice';
 import { Panel } from '@platform/ui/Panel';

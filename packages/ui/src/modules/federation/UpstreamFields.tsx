@@ -1,6 +1,6 @@
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import type { UpstreamForm } from '@rabbit-ui/core/federation/upstream';
-import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import type { UpstreamForm } from '@rabbit-ui/core/federation/upstream.dto';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { EndpointBroker } from '@modules/shovels/editor/EndpointBroker';
 import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
 import { Field } from '@platform/ui/Field';

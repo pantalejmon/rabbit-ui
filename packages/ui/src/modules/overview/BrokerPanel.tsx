@@ -1,5 +1,5 @@
-import type { Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
-import type { Overview } from '@rabbit-ui/core/management/resources';
+import type { Capabilities } from '@rabbit-ui/core/capabilities/capabilities.dto';
+import type { Overview } from '@rabbit-ui/core/management/resources.dto';
 import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
 

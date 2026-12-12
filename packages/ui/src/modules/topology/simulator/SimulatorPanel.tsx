@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { displayName, type Topology } from '@rabbit-ui/core/topology/model';
-import type { RouteResult } from '@rabbit-ui/core/topology/routing';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
+import type { RouteResult } from '@rabbit-ui/core/topology/routing.dto';
 import { Badge } from '@platform/ui/Badge';
 import { Field } from '@platform/ui/Field';
 import { StatusDot } from '@platform/ui/StatusDot';

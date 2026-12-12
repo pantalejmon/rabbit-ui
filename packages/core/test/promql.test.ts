@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { PrometheusError } from '../src/metrics/prometheus-error.js';
-import type { Sample } from '../src/metrics/prometheus-text.js';
-import { PromqlClient } from '../src/metrics/promql-client.js';
-import { isLabelSelector, promqlQueries, statsFromPromql } from '../src/metrics/promql-stats.js';
-import { exchangeId, queueId } from '../src/topology/model.js';
+import { PrometheusError } from '../src/metrics/prometheus.error.js';
+import { PromqlClient } from '../src/metrics/promql.client.js';
+import {
+  isLabelSelector,
+  promqlQueries,
+  statsFromPromql,
+} from '../src/metrics/promql-stats.logic.js';
+import { exchangeId, queueId } from '../src/topology/model.logic.js';
+import type { Sample } from '../src/metrics/prometheus-text.dto.js';
 
 const sample = (name: string, labels: Record<string, string>, value: number): Sample => ({
   name,
@@ -32,31 +36,31 @@ describe('isLabelSelector', () => {
 
 describe('promqlQueries', () => {
   it('narrows every query to the vhost and the selector', () => {
-    const q = promqlQueries('cluster="prod"', 'shop');
-    expect(q.counts).toContain('vhost="shop", cluster="prod"');
-    expect(q.rates).toContain('vhost="shop", cluster="prod"');
-    expect(q.versions).toBe(
+    const queries = promqlQueries('cluster="prod"', 'shop');
+    expect(queries.counts).toContain('vhost="shop", cluster="prod"');
+    expect(queries.rates).toContain('vhost="shop", cluster="prod"');
+    expect(queries.versions).toBe(
       'count by (rabbitmq_version) ({__name__=~"rabbitmq_build_info", cluster="prod"})',
     );
   });
 
   it('keeps a vhost name with quotes and backslashes inside its string', () => {
-    const q = promqlQueries('', 'a"b\\c');
-    expect(q.counts).toContain('vhost="a\\"b\\\\c"');
-    expect(q.counts).not.toContain(', }');
+    const queries = promqlQueries('', 'a"b\\c');
+    expect(queries.counts).toContain('vhost="a\\"b\\\\c"');
+    expect(queries.counts).not.toContain(', }');
   });
 
   it('takes rates over a minute, one term per counter', () => {
-    const q = promqlQueries('', '/');
-    expect(q.rates).toContain('[1m]');
-    expect(q.rates).toContain('"rabbitmq_detailed_:deliver:queue_get_total"');
-    expect(q.rates).toContain('"rabbitmq_:routed:queue_exchange_messages_published_total"');
+    const queries = promqlQueries('', '/');
+    expect(queries.rates).toContain('[1m]');
+    expect(queries.rates).toContain('"rabbitmq_detailed_:deliver:queue_get_total"');
+    expect(queries.rates).toContain('"rabbitmq_:routed:queue_exchange_messages_published_total"');
   });
 });
 
 describe('statsFromPromql', () => {
-  const Q = queueId('shop', 'orders');
-  const X = exchangeId('shop', 'orders');
+  const QUEUE_ID = queueId('shop', 'orders');
+  const EXCHANGE_ID = exchangeId('shop', 'orders');
 
   it('reads counts and rates per object, adding the counters of one rate', () => {
     const { stats, traffic } = statsFromPromql(
@@ -89,8 +93,14 @@ describe('statsFromPromql', () => {
       'shop',
     );
     expect(traffic).toBe(true);
-    expect(stats.get(Q)).toEqual({ messages: 4, consumers: 2, deliver: 2.5, ack: 2, publishIn: 3 });
-    expect(stats.get(X)).toEqual({ publishIn: 3, publishOut: 3 });
+    expect(stats.get(QUEUE_ID)).toEqual({
+      messages: 4,
+      consumers: 2,
+      deliver: 2.5,
+      ack: 2,
+      publishIn: 3,
+    });
+    expect(stats.get(EXCHANGE_ID)).toEqual({ publishIn: 3, publishOut: 3 });
   });
 
   it('takes a series without an exchange label for the default exchange', () => {
@@ -105,7 +115,7 @@ describe('statsFromPromql', () => {
       'shop',
     );
     expect(stats.get(exchangeId('shop', ''))).toEqual({ publishOut: 1 });
-    expect(stats.get(Q)).toEqual({ publishIn: 1 });
+    expect(stats.get(QUEUE_ID)).toEqual({ publishIn: 1 });
   });
 
   it('prefers the detailed names when the server has both, instead of counting twice', () => {
@@ -123,7 +133,7 @@ describe('statsFromPromql', () => {
       },
       'shop',
     );
-    expect(stats.get(Q)).toEqual({ messages: 4, ack: 2 });
+    expect(stats.get(QUEUE_ID)).toEqual({ messages: 4, ack: 2 });
   });
 
   it('reads the per-object names when only those were scraped', () => {
@@ -135,7 +145,7 @@ describe('statsFromPromql', () => {
       },
       'shop',
     );
-    expect(stats.get(Q)).toEqual({ messages: 9 });
+    expect(stats.get(QUEUE_ID)).toEqual({ messages: 9 });
   });
 
   it('gives counts only unless every node runs 4.0 or later', () => {
@@ -148,9 +158,9 @@ describe('statsFromPromql', () => {
       [sample('', { rabbitmq_version: '3.13.7' }, 1), ...V4],
       [sample('', {}, 1)],
     ]) {
-      const r = statsFromPromql({ ...answers, versions }, 'shop');
-      expect(r.traffic).toBe(false);
-      expect(r.stats.get(Q)).toEqual({ messages: 4 });
+      const reading = statsFromPromql({ ...answers, versions }, 'shop');
+      expect(reading.traffic).toBe(false);
+      expect(reading.stats.get(QUEUE_ID)).toEqual({ messages: 4 });
     }
   });
 
@@ -183,19 +193,19 @@ describe('PromqlClient', () => {
   });
 
   it('posts the query with the credentials and returns the series', async () => {
-    const f = answering(
+    const stub = answering(
       200,
       vector([{ metric: { __name__: 'up', job: 'rabbitmq' }, value: [1, '1'] }]),
     );
     const client = new PromqlClient({
       url: 'https://prom.example/prefix/',
       auth: { type: 'bearer', token: 't0k' },
-      fetch: f.fetch,
+      fetch: stub.fetch,
     });
     await expect(client.query('up')).resolves.toEqual([
       { name: 'up', labels: { job: 'rabbitmq' }, value: 1 },
     ]);
-    const { url, init } = f.requests[0]!;
+    const { url, init } = stub.requests[0]!;
     expect(url).toBe('https://prom.example/prefix/api/v1/query');
     expect(init?.method).toBe('POST');
     expect(init?.body).toBe('query=up');
@@ -239,7 +249,7 @@ describe('PromqlClient', () => {
         auth: { type: 'none' },
         fetch: answering(status, body).fetch,
       });
-      const error = await client.query('up').catch((e: unknown) => e);
+      const error = await client.query('up').catch((error: unknown) => error);
       expect(error).toBeInstanceOf(PrometheusError);
       expect((error as Error).message).toMatch(/is it a Prometheus server\?/);
     }

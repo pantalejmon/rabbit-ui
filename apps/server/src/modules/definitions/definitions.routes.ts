@@ -1,4 +1,4 @@
-import type { Definitions } from '@rabbit-ui/core/management/resources';
+import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { parse } from '../../platform/http/validation.util.js';

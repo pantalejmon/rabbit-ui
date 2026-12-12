@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TailedMessage, TailEvent } from '@rabbit-ui/core/messages/tail';
+import type { TailedMessage, TailEvent } from '@rabbit-ui/core/messages/tail.dto';
 import { messagesApi } from '../messages.api';
 
 /** Messages kept in the browser; older ones are dropped from the bottom. */

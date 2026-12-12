@@ -1,6 +1,6 @@
-import { buildTopology } from '@rabbit-ui/core/topology/build';
-import type { UpdateSource } from '@rabbit-ui/core/topology/contract';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import { buildTopology } from '@rabbit-ui/core/topology/build.logic';
+import type { UpdateSource } from '@rabbit-ui/core/topology/contract.dto';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import { brokerScope } from '../../platform/auth/caller.logic.js';

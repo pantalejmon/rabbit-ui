@@ -1,4 +1,4 @@
-import type { AccessPolicy } from '@rabbit-ui/core/platform/access';
+import type { AccessPolicy } from '@rabbit-ui/core/platform/access.dto';
 import type { z } from 'zod';
 import type { AuthConfig } from './auth-config.dto.js';
 import type {

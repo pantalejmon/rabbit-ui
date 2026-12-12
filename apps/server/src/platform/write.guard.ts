@@ -1,10 +1,5 @@
-import {
-  ACTION_ROLE,
-  allows,
-  roleFor,
-  type GuardedAction,
-  type Role,
-} from '@rabbit-ui/core/platform/access';
+import { ACTION_ROLE, allows, roleFor } from '@rabbit-ui/core/platform/access.logic';
+import type { GuardedAction, Role } from '@rabbit-ui/core/platform/access.dto';
 import type { Caller } from './auth/caller.dto.js';
 import { AppError } from './http/app.error.js';
 import type { AuditChange, WriteGuardOptions } from './write-guard.dto.js';

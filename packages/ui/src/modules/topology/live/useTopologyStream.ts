@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
-import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
+import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract.dto';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { connectionPath, query } from '@platform/api/http';
 import { StatsStore } from './stats-store';
 

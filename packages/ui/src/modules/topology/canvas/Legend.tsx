@@ -1,5 +1,5 @@
 import { Info, X } from 'lucide-react';
-import type { EdgeKind } from '@rabbit-ui/core/topology/model';
+import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { EdgeSwatch } from './EdgeSwatch';
 

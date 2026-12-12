@@ -1,5 +1,5 @@
-import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
-import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
+import type { ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
+import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
 import { problemText } from '@platform/api/http';
 
 /** File format of a shovel export: the parameter values, passwords masked by the server. */

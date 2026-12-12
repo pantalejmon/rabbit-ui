@@ -1,4 +1,5 @@
-import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { EdgeSwatch } from '../canvas/EdgeSwatch';
 import { PanelSection } from './SidePanel';
 

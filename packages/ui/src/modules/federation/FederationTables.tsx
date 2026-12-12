@@ -1,8 +1,12 @@
 import { RotateCcw } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import type { PolicyUse, UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
-import type { FederationLink } from '@rabbit-ui/core/management/resources';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import type {
+  PolicyUse,
+  UpstreamRow,
+  UpstreamSetRow,
+} from '@rabbit-ui/core/federation/overview.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
 import { brokerOf } from '@modules/shovels/list/describe';
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { StatusDot } from '@platform/ui/StatusDot';

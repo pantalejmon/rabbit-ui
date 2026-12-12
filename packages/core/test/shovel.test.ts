@@ -4,13 +4,17 @@ import {
   checkAmqpUri,
   parseAmqpUri,
   redactAmqpUri,
-} from '../src/shovels/amqp-uri.js';
-import { emptyShovelForm, shovelFormFromValue, shovelValueFromForm } from '../src/shovels/form.js';
-import { explainShovelReason, failedEndpoint } from '../src/shovels/reasons.js';
-import { hasErrors } from '../src/platform/form-issue.js';
-import { validateShovel } from '../src/shovels/validation.js';
-import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '../src/shovels/list.js';
-import { restoreMaskedPasswords } from '../src/shovels/secrets.js';
+} from '../src/shovels/amqp-uri.logic.js';
+import {
+  emptyShovelForm,
+  shovelFormFromValue,
+  shovelValueFromForm,
+} from '../src/shovels/form.logic.js';
+import { explainShovelReason, failedEndpoint } from '../src/shovels/reasons.logic.js';
+import { hasErrors } from '../src/platform/form-issue.logic.js';
+import { validateShovel } from '../src/shovels/validation.logic.js';
+import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '../src/shovels/list.logic.js';
+import { restoreMaskedPasswords } from '../src/shovels/secrets.logic.js';
 
 describe('AMQP URIs', () => {
   it('parses all parts', () => {
@@ -65,9 +69,9 @@ describe('AMQP URIs', () => {
   });
 
   it('warns about the classic mistakes', () => {
-    const msgs = (u: string) =>
-      checkAmqpUri(u)
-        .map((w) => w.message)
+    const msgs = (uri: string) =>
+      checkAmqpUri(uri)
+        .map((uriWarning) => uriWarning.message)
         .join(' | ');
     expect(msgs('amqp://u:p@h/')).toMatch(/EMPTY name/);
     expect(msgs('amqp://h')).toMatch(/No credentials/);
@@ -129,17 +133,21 @@ describe('shovel form', () => {
       'dest-uri': 'amqp://',
       'dest-queue': 'q',
     });
-    expect(validateShovel(loop).find((i) => i.severity === 'error')?.message).toMatch(/loop/);
+    expect(validateShovel(loop).find((issue) => issue.severity === 'error')?.message).toMatch(
+      /loop/,
+    );
     const ok = shovelFormFromValue('outbox', 'shop', fixture);
     expect(hasErrors(validateShovel(ok))).toBe(false);
     const noAck = { ...ok, ackMode: 'no-ack' as const };
     expect(
-      validateShovel(noAck).some((i) => i.field === 'ackMode' && i.severity === 'warning'),
+      validateShovel(noAck).some(
+        (issue) => issue.field === 'ackMode' && issue.severity === 'warning',
+      ),
     ).toBe(true);
   });
 
   it('queue-length delete-after needs a queue', () => {
-    const f = shovelFormFromValue('x', '/', {
+    const shovelForm = shovelFormFromValue('x', '/', {
       'src-uri': 'amqp://',
       'src-exchange': 'e',
       'src-delete-after': 'queue-length',
@@ -147,7 +155,9 @@ describe('shovel form', () => {
       'dest-queue': 'q',
     });
     expect(
-      validateShovel(f).some((i) => i.field === 'src.deleteAfter' && i.severity === 'error'),
+      validateShovel(shovelForm).some(
+        (issue) => issue.field === 'src.deleteAfter' && issue.severity === 'error',
+      ),
     ).toBe(true);
   });
 });
@@ -172,14 +182,14 @@ describe('secrets', () => {
   });
 
   it('falls back to known credentials (saved connections)', () => {
-    const v = { 'src-uri': 'amqp://', 'dest-uri': 'amqps://ops:***@mq.example.com/prod' };
-    const r = restoreMaskedPasswords(
-      v,
+    const value = { 'src-uri': 'amqp://', 'dest-uri': 'amqps://ops:***@mq.example.com/prod' };
+    const restored = restoreMaskedPasswords(
+      value,
       undefined,
       [{ host: 'mq.example.com', port: 5671, username: 'ops', password: 's3c' }],
       SHOVEL_URI_KEYS,
     );
-    expect(r.value['dest-uri']).toBe('amqps://ops:s3c@mq.example.com/prod');
+    expect(restored.value['dest-uri']).toBe('amqps://ops:s3c@mq.example.com/prod');
   });
 });
 
@@ -195,7 +205,7 @@ describe('mergeShovels', () => {
         { name: 's', vhost: '/', type: 'static', state: 'running' },
       ],
     );
-    expect(rows.map((r) => [r.name, r.state, r.type])).toEqual([
+    expect(rows.map((row) => [row.name, row.state, row.type])).toEqual([
       ['s', 'running', 'static'],
       ['a', 'running', 'dynamic'],
       ['b', 'pending', 'dynamic'],
@@ -212,10 +222,10 @@ describe('mergeShovels', () => {
 
 describe('explainShovelReason', () => {
   it('explains the generic 4.x connection failure and names the side', () => {
-    const e = explainShovelReason('failed to connect to destination')!;
-    expect(e.title).toBe('Cannot connect (destination)');
-    expect(e.hints.join(' ')).toMatch(/password/);
-    expect(e.suggestCheck).toBe(true);
+    const reasonExplanation = explainShovelReason('failed to connect to destination')!;
+    expect(reasonExplanation.title).toBe('Cannot connect (destination)');
+    expect(reasonExplanation.hints.join(' ')).toMatch(/password/);
+    expect(reasonExplanation.suggestCheck).toBe(true);
   });
   it('recognises Erlang terms from older versions', () => {
     expect(

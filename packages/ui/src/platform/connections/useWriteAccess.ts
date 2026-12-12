@@ -1,5 +1,6 @@
-import { ACTION_ROLE, allows, type GuardedAction } from '@rabbit-ui/core/platform/access';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import { ACTION_ROLE, allows } from '@rabbit-ui/core/platform/access.logic';
+import type { GuardedAction } from '@rabbit-ui/core/platform/access.dto';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import { useConnections, useMeta } from './queries';
 
 export interface WriteAccess {

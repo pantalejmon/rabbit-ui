@@ -1,5 +1,5 @@
-import type { StreamReadRequest, StreamReadResult } from '@rabbit-ui/core/messages/contract';
-import { tailBinding } from '@rabbit-ui/core/messages/tail';
+import type { StreamReadRequest, StreamReadResult } from '@rabbit-ui/core/messages/contract.dto';
+import { tailBinding } from '@rabbit-ui/core/messages/tail.logic';
 import { AppError } from '../../platform/http/app.error.js';
 import { ValidationError } from '../../platform/http/validation.error.js';
 import type { WriteGuard } from '../../platform/write.guard.js';

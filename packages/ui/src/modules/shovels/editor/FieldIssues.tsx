@@ -1,4 +1,4 @@
-import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 
 /** Validation messages for one field (and its sub-fields). */
 export function FieldIssues({ issues, field }: { issues: readonly FormIssue[]; field: string }) {

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { MoveResult } from '@rabbit-ui/core/messages/contract';
-import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
-import { explainShovelReason } from '@rabbit-ui/core/shovels/reasons';
+import type { MoveResult } from '@rabbit-ui/core/messages/contract.dto';
+import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
+import { explainShovelReason } from '@rabbit-ui/core/shovels/reasons.logic';
 import { problemText } from '@platform/api/http';
 import { brokerApi } from '@platform/api/broker.api';
 import { Notice } from '@platform/ui/Notice';

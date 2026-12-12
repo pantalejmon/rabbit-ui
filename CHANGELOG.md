@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.3 – 2026-12-12
+
+- Code quality: `packages/core` follows the rules too – types in `*.dto.ts`, domain functions in `*.logic.ts`,
+  classes in their own files (`management.client.ts`, `stream.page.ts`, …), no single-letter names, explicit
+  types on exported functions. Server and UI import from the new paths. No behaviour change.
+
 ## 0.37.2 – 2026-12-12
 
 - Server: classes where state, dependencies or a multi-step procedure call for one – one `AmqpSession` for

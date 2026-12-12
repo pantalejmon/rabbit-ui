@@ -1,4 +1,4 @@
-import type { Overview } from '@rabbit-ui/core/management/resources';
+import type { Overview } from '@rabbit-ui/core/management/resources.dto';
 import { fmtCompact, fmtInt, fmtRate } from '@platform/format/format';
 import { Skeleton } from '@platform/ui/Skeleton';
 import { Stat } from '@platform/ui/Stat';

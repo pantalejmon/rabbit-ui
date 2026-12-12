@@ -1,4 +1,4 @@
-import type { StreamFilter } from '@rabbit-ui/core/messages/stream';
+import type { StreamFilter } from '@rabbit-ui/core/messages/stream.dto';
 import { Field } from '@platform/ui/Field';
 
 export interface FilterInput {

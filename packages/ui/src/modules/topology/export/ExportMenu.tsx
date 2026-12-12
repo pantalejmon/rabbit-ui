@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageDown } from 'lucide-react';
-import type { TopologyEdge } from '@rabbit-ui/core/topology/model';
+import type { TopologyEdge } from '@rabbit-ui/core/topology/model.dto';
 import { useConnections } from '@platform/connections/queries';
 import { downloadBlob } from '@platform/files/download';
 import { fmtDateTime } from '@platform/format/format';

@@ -1,4 +1,4 @@
-import type { StreamOffset } from '@rabbit-ui/core/messages/stream';
+import type { StreamOffset } from '@rabbit-ui/core/messages/stream.dto';
 import { Field } from '@platform/ui/Field';
 
 type OffsetKind = StreamOffset['kind'];

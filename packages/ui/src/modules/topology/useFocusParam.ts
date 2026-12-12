@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'wouter';
-import { exchangeId, queueId, type Topology } from '@rabbit-ui/core/topology/model';
+import { exchangeId, queueId } from '@rabbit-ui/core/topology/model.logic';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { sectionHref } from '@platform/shell/navigation';
 
 /** `?focus=queue:<name>` or `exchange:<name>` – how the explorer and the palette link here. */

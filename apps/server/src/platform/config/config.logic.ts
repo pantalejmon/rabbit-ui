@@ -1,4 +1,4 @@
-import { OPEN_ACCESS } from '@rabbit-ui/core/platform/access';
+import { OPEN_ACCESS } from '@rabbit-ui/core/platform/access.logic';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';

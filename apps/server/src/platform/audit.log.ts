@@ -1,4 +1,4 @@
-import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
+import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract.dto';
 import { closeSync, openSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import type { AuditLogOptions } from './audit-log.dto.js';

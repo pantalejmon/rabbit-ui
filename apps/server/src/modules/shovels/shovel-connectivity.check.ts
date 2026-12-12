@@ -1,10 +1,7 @@
-import type { ManagementClient } from '@rabbit-ui/core/management/client';
-import type { ShovelCheckResult, ShovelCheckStep } from '@rabbit-ui/core/shovels/contract';
-import {
-  shovelFormFromValue,
-  type ShovelEndpointForm,
-  type ShovelValue,
-} from '@rabbit-ui/core/shovels/form';
+import type { ManagementClient } from '@rabbit-ui/core/management/management.client';
+import type { ShovelCheckResult, ShovelCheckStep } from '@rabbit-ui/core/shovels/contract.dto';
+import { shovelFormFromValue } from '@rabbit-ui/core/shovels/form.logic';
+import type { ShovelEndpointForm, ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
 import { ShovelEndpointCheck } from './shovel-endpoint.check.js';
 
 const REMOTE_NOTE =

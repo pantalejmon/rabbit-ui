@@ -4,11 +4,12 @@
  * (dev/prometheus/prometheus.yml). Override with RABBIT_UI_IT_PROMQL_URL.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ManagementClient } from '../src/management/client.js';
-import { versionAtLeast } from '../src/management/version.js';
-import { PromqlClient } from '../src/metrics/promql-client.js';
-import { promqlQueries, statsFromPromql, type PromqlStats } from '../src/metrics/promql-stats.js';
-import { queueId } from '../src/topology/model.js';
+import { ManagementClient } from '../src/management/management.client.js';
+import { versionAtLeast } from '../src/management/version.util.js';
+import { PromqlClient } from '../src/metrics/promql.client.js';
+import { promqlQueries, statsFromPromql } from '../src/metrics/promql-stats.logic.js';
+import { queueId } from '../src/topology/model.logic.js';
+import type { PromqlStats } from '../src/metrics/promql-stats.dto.js';
 
 const managementUrl = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const promqlUrl = process.env.RABBIT_UI_IT_PROMQL_URL ?? 'http://localhost:9090';
@@ -28,11 +29,11 @@ const SCRAPE_WAIT_MS = 40_000;
 const POLL_MS = 1000;
 
 async function read(selector: string, vhost: string): Promise<PromqlStats> {
-  const q = promqlQueries(selector, vhost);
+  const queries = promqlQueries(selector, vhost);
   const [counts, rates, versions] = await Promise.all([
-    prometheus.query(q.counts),
-    prometheus.query(q.rates),
-    prometheus.query(q.versions),
+    prometheus.query(queries.counts),
+    prometheus.query(queries.rates),
+    prometheus.query(queries.versions),
   ]);
   return statsFromPromql({ counts, rates, versions }, vhost);
 }
@@ -40,24 +41,24 @@ async function read(selector: string, vhost: string): Promise<PromqlStats> {
 async function readUntil(
   selector: string,
   vhost: string,
-  done: (s: PromqlStats) => boolean,
+  done: (reading: PromqlStats) => boolean,
 ): Promise<PromqlStats> {
   const deadline = Date.now() + SCRAPE_WAIT_MS;
   for (;;) {
-    const s = await read(selector, vhost);
-    if (done(s) || Date.now() > deadline) {
-      return s;
+    const reading = await read(selector, vhost);
+    if (done(reading) || Date.now() > deadline) {
+      return reading;
     }
-    await new Promise((r) => setTimeout(r, POLL_MS));
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
 
 async function publish(count: number) {
-  for (let i = 0; i < count; i++) {
+  for (let index = 0; index < count; index++) {
     await admin.publish(VHOST, '', {
       properties: {},
       routing_key: QUEUE,
-      payload: `m${i}`,
+      payload: `m${index}`,
       payload_encoding: 'string',
     });
   }
@@ -75,12 +76,12 @@ describe('Prometheus server', () => {
     async () => {
       await publish(PUBLISHED);
       const id = queueId(VHOST, QUEUE);
-      const s = await readUntil(
+      const result = await readUntil(
         'rabbitmq_cluster="rabbit-a"',
         VHOST,
-        (x) => x.stats.get(id)?.messages === PUBLISHED,
+        (reading) => reading.stats.get(id)?.messages === PUBLISHED,
       );
-      expect(s.stats.get(id)).toMatchObject({
+      expect(result.stats.get(id)).toMatchObject({
         messages: PUBLISHED,
         ready: PUBLISHED,
         consumers: 0,
@@ -96,16 +97,16 @@ describe('Prometheus server', () => {
       const id = queueId(VHOST, QUEUE);
       // rate() sees increases between scrapes only: the first test's messages made the series
       await publish(PUBLISHED);
-      const s = await readUntil(
+      const result = await readUntil(
         'rabbitmq_cluster="rabbit-a"',
         VHOST,
-        (x) => !x.traffic || (x.stats.get(id)?.publishIn ?? 0) > 0,
+        (reading) => !reading.traffic || (reading.stats.get(id)?.publishIn ?? 0) > 0,
       );
-      expect(s.traffic).toBe(versionAtLeast(version, '4.0.0'));
-      if (!s.traffic) {
+      expect(result.traffic).toBe(versionAtLeast(version, '4.0.0'));
+      if (!result.traffic) {
         ctx.skip();
       }
-      expect(s.stats.get(id)?.publishIn).toBeGreaterThan(0);
+      expect(result.stats.get(id)?.publishIn).toBeGreaterThan(0);
     },
     SCRAPE_WAIT_MS + 5000,
   );
@@ -114,15 +115,17 @@ describe('Prometheus server', () => {
     "reads the per-object names of the other cluster's fixture queue",
     async () => {
       const id = queueId('archive', 'archive.all');
-      const s = await readUntil('rabbitmq_cluster="rabbit-b"', 'archive', (x) => x.stats.has(id));
-      expect(s.stats.get(id)).toHaveProperty('messages');
+      const result = await readUntil('rabbitmq_cluster="rabbit-b"', 'archive', (reading) =>
+        reading.stats.has(id),
+      );
+      expect(result.stats.get(id)).toHaveProperty('messages');
     },
     SCRAPE_WAIT_MS + 5000,
   );
 
   it('narrows to the selected cluster', async () => {
-    const s = await read('rabbitmq_cluster="rabbit-b"', VHOST);
-    expect(s.stats.has(queueId(VHOST, QUEUE))).toBe(false);
+    const reading = await read('rabbitmq_cluster="rabbit-b"', VHOST);
+    expect(reading.stats.has(queueId(VHOST, QUEUE))).toBe(false);
   });
 
   it('explains a server that wants credentials', async () => {

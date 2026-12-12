@@ -1,15 +1,15 @@
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { ManagementClient } from '@rabbit-ui/core/management/client';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type { ManagementClient } from '@rabbit-ui/core/management/management.client';
 import {
   DEFAULT_PORTS,
   effectiveVhost,
   isLocalUri,
   parseAmqpUri,
   redactAmqpUri,
-  type AmqpUriParts,
-} from '@rabbit-ui/core/shovels/amqp-uri';
-import type { ShovelCheckStep } from '@rabbit-ui/core/shovels/contract';
-import type { ShovelEndpointForm } from '@rabbit-ui/core/shovels/form';
+} from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import type { AmqpUriParts } from '@rabbit-ui/core/shovels/amqp-uri.dto';
+import type { ShovelCheckStep } from '@rabbit-ui/core/shovels/contract.dto';
+import type { ShovelEndpointForm } from '@rabbit-ui/core/shovels/form.dto';
 import { AmqpSession } from '../../platform/amqp/amqp.session.js';
 import { classifyConnectError } from './connect-error.logic.js';
 

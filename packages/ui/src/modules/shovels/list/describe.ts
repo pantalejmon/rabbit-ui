@@ -1,7 +1,8 @@
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import { effectiveVhost, isLocalUri } from '@rabbit-ui/core/shovels/amqp-uri';
-import { shovelFormFromValue, type ShovelEndpointForm } from '@rabbit-ui/core/shovels/form';
-import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import { effectiveVhost, isLocalUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import { shovelFormFromValue } from '@rabbit-ui/core/shovels/form.logic';
+import type { ShovelEndpointForm } from '@rabbit-ui/core/shovels/form.dto';
+import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
 import { connectionForUri, safeParse } from '../endpoint-uri';
 
 export interface EndpointSummary {

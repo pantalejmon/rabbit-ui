@@ -1,4 +1,4 @@
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 
 export type CommandFormat = 'json' | 'rabbitmqctl' | 'curl';
 

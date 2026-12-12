@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedStats } from '../src/topology/stats-delta.js';
+import { changedStats } from '../src/topology/stats-delta.logic.js';
 
 describe('changedStats', () => {
   it('sends only the nodes whose figures changed', () => {

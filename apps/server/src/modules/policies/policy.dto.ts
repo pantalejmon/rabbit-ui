@@ -1,4 +1,4 @@
-import type { Policy } from '@rabbit-ui/core/management/resources';
+import type { Policy } from '@rabbit-ui/core/management/resources.dto';
 
 export type PolicyDraft = Omit<Policy, 'name' | 'vhost'>;
 

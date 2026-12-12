@@ -31,6 +31,7 @@ test('file-name rule', () => {
       { filename: 'src/PolicyEditor.tsx', code: 'export function PolicyEditor() { return null; }' },
       { filename: 'src/useFocusParam.ts', code: 'export function useFocusParam() {}' },
       { filename: 'test/auth.test.ts', code: 'const value = 1;' },
+      { filename: 'test/topology.fixture.ts', code: 'export const fixture = {};' },
       { filename: 'src/main.ts', code: 'export const x = 1;' },
     ],
     invalid: [

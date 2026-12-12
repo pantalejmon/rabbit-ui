@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowRightLeft, Undo2 } from 'lucide-react';
-import { deadLetterSources, type MoveDestination } from '@rabbit-ui/core/messages/move';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+import { deadLetterSources } from '@rabbit-ui/core/messages/move.logic';
+import type { MoveDestination } from '@rabbit-ui/core/messages/move.dto';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { brokerApi } from '@platform/api/broker.api';
 import { problemText } from '@platform/api/http';
 import { useCapabilities } from '@platform/connections/queries';

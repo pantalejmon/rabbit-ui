@@ -1,4 +1,5 @@
-import { displayName, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { PanelSection } from './SidePanel';
 
 const yesNo = (value: boolean | undefined): string => (value ? 'Yes' : 'No');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import { COMMAND_FORMAT_LABEL, shovelCommand, type CommandFormat } from './shovel-commands';
 
 const FORMATS: readonly CommandFormat[] = ['json', 'rabbitmqctl', 'curl'];

@@ -4,7 +4,7 @@ import type {
   HeaderRow,
   HeaderType,
   MessageDraft,
-} from '@rabbit-ui/core/messages/draft';
+} from '@rabbit-ui/core/messages/draft.dto';
 
 const TYPES: readonly HeaderType[] = ['string', 'number', 'boolean'];
 

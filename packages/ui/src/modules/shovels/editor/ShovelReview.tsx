@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Plug } from 'lucide-react';
-import type { ShovelCheckRequest, ShovelCheckResult } from '@rabbit-ui/core/shovels/contract';
-import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
+import type { ShovelCheckRequest, ShovelCheckResult } from '@rabbit-ui/core/shovels/contract.dto';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { problemOf } from '@platform/api/http';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';

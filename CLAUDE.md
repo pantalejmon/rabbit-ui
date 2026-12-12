@@ -144,13 +144,13 @@ apps/desktop/src/   main.ts, embedded-server, app-protocol, main-window, menu, w
 - **`platform/` is what every module uses** and what has no place in the menu (shell, UI kit, HTTP plumbing,
   config, connections registry).
 - **Import across a module boundary via aliases** (UI: `@modules/*`, `@platform/*`); imports inside a module stay
-  relative. Core is imported by its file path (`@rabbit-ui/core/topology/build`) — there is no package root.
+  relative. Core is imported by its file path (`@rabbit-ui/core/topology/build.logic`) — there is no package root.
 - **Enforced by ESLint, not by memory**: `platform/**` importing a module is a lint error in server and UI.
 - **Subdirectories inside a module only when earned** (roughly 8+ files) — flat before that.
 
 ## Architecture
 
-- **Every broker call goes through `@rabbit-ui/core/management/client`.** The UI never calls RabbitMQ; the server
+- **Every broker call goes through `@rabbit-ui/core/management/management.client`.** The UI never calls RabbitMQ; the server
   never builds Management API URLs by hand.
 - **Core is pure.** Domain functions take API resources and return plain data — no I/O, no clock reads except
   where a timestamp is the output. That is what makes them testable with fixtures.
@@ -206,7 +206,8 @@ A file is named after what it holds: `name.role.ts`, the name in kebab-case. Enf
   | `.routes.ts`    | Fastify route registration – thin, calls a service                |
   | `.api.ts`       | the UI's HTTP client for one area                                 |
   | `.worker.ts`    | a web worker entry                                                |
-  | `.test.ts`      | tests: the source file's name plus `.test.ts`                     |
+  | `.test.ts`      | tests: named after the file or the feature they test              |
+  | `.fixture.ts`   | test data shared by several tests                                 |
 
 - **Exceptions that follow their ecosystem:** React components are `PascalCase.tsx`, hooks `useThing.ts`, entry
   points `main.ts(x)`, `app.ts` and `App.tsx`, tool config files (`vite.config.ts`).

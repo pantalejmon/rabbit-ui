@@ -1,5 +1,5 @@
-import type { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
-import type { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
+import type { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus.client';
+import type { PromqlClient } from '@rabbit-ui/core/metrics/promql.client';
 
 /** Where a connection's graph stats come from besides the management API (docs/topology.md#prometheus). */
 export type PrometheusSource =

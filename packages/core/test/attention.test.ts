@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FederationLink, Queue, ShovelStatus } from '../src/management/resources.js';
-import { attentionOf } from '../src/overview/attention.js';
+import type { FederationLink, Queue, ShovelStatus } from '../src/management/resources.dto.js';
+import { attentionOf } from '../src/overview/attention.logic.js';
 
 const queue = (name: string, patch: Partial<Queue> = {}): Queue =>
   ({
@@ -15,7 +15,7 @@ const queue = (name: string, patch: Partial<Queue> = {}): Queue =>
 
 describe('attentionOf', () => {
   it('lists queues with ready messages and no consumer, most messages first', () => {
-    const a = attentionOf({
+    const attention = attentionOf({
       queues: [
         queue('few', { messages_ready: 3, consumers: 0 }),
         queue('many', { messages_ready: 900, consumers: 0 }),
@@ -25,30 +25,30 @@ describe('attentionOf', () => {
       shovels: undefined,
       federationLinks: undefined,
     });
-    expect(a.piling.items.map((q) => q.name)).toEqual(['many', 'few']);
-    expect(a.piling.total).toBe(2);
+    expect(attention.piling.items.map((item) => item.name)).toEqual(['many', 'few']);
+    expect(attention.piling.total).toBe(2);
   });
 
   it('leaves streams out: they keep their messages for readers to come', () => {
-    const a = attentionOf({
+    const attention = attentionOf({
       queues: [queue('audit', { type: 'stream', messages_ready: 7000, consumers: 0 })],
       shovels: undefined,
       federationLinks: undefined,
     });
-    expect(a.piling.total).toBe(0);
+    expect(attention.piling.total).toBe(0);
   });
 
   it('cuts every list at the limit but counts them all', () => {
-    const queues = Array.from({ length: 15 }, (_, i) =>
-      queue(`q${i}`, { messages_ready: i + 1, consumers: 0 }),
+    const queues = Array.from({ length: 15 }, (_, index) =>
+      queue(`q${index}`, { messages_ready: index + 1, consumers: 0 }),
     );
-    const a = attentionOf({ queues, shovels: undefined, federationLinks: undefined }, 10);
-    expect(a.piling.items).toHaveLength(10);
-    expect(a.piling.total).toBe(15);
+    const attention = attentionOf({ queues, shovels: undefined, federationLinks: undefined }, 10);
+    expect(attention.piling.items).toHaveLength(10);
+    expect(attention.piling.total).toBe(15);
   });
 
   it('lists queues that are not running, terminated shovels and failing links', () => {
-    const a = attentionOf({
+    const attention = attentionOf({
       queues: [queue('crashed', { state: 'crashed' }), queue('fine', { state: 'idle' })],
       shovels: [
         {
@@ -82,11 +82,11 @@ describe('attentionOf', () => {
         },
       ] as FederationLink[],
     });
-    expect(a.down.items).toEqual([{ vhost: 'shop', name: 'crashed', state: 'crashed' }]);
-    expect(a.shovels.items).toEqual([
+    expect(attention.down.items).toEqual([{ vhost: 'shop', name: 'crashed', state: 'crashed' }]);
+    expect(attention.shovels.items).toEqual([
       { vhost: 'shop', name: 'broken', reason: 'failed to connect' },
     ]);
-    expect(a.federation?.items).toEqual([
+    expect(attention.federation?.items).toEqual([
       { vhost: 'shop', upstream: 'eu', object: 'orders', status: 'error', error: 'unknown_host' },
     ]);
   });

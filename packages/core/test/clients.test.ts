@@ -1,20 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { ChannelDetail, Connection, Consumer } from '../src/management/resources.js';
-import { clientLayer, withClients, type ClientLayerInput } from '../src/topology/clients.js';
-import {
-  clientId,
-  exchangeId,
-  queueId,
-  type Topology,
-  type TopologyNode,
-} from '../src/topology/model.js';
+import type { ChannelDetail, Connection, Consumer } from '../src/management/resources.dto.js';
+import { clientLayer, withClients } from '../src/topology/clients.logic.js';
+import { clientId, exchangeId, queueId } from '../src/topology/model.logic.js';
+import type { ClientLayerInput } from '../src/topology/clients.dto.js';
+import type { Topology, TopologyNode } from '../src/topology/model.dto.js';
 
-const V = 'shop';
+const VHOST = 'shop';
 
 function connection(name: string, extra: Partial<Connection> = {}): Connection {
   return {
     name,
-    vhost: V,
+    vhost: VHOST,
     user: 'app',
     peer_host: '10.0.0.7',
     type: 'network',
@@ -25,7 +21,7 @@ function connection(name: string, extra: Partial<Connection> = {}): Connection {
 function consumer(queue: string, connectionName: string, prefetch: number): Consumer {
   return {
     consumer_tag: `${queue}-${connectionName}-${prefetch}`,
-    queue: { name: queue, vhost: V },
+    queue: { name: queue, vhost: VHOST },
     channel_details: { name: `${connectionName} (1)`, connection_name: connectionName },
     ack_required: true,
     exclusive: false,
@@ -36,11 +32,13 @@ function consumer(queue: string, connectionName: string, prefetch: number): Cons
 function publisher(connectionName: string, exchange: string, rate: number): ChannelDetail {
   return {
     name: `${connectionName} (2)`,
-    vhost: V,
+    vhost: VHOST,
     user: 'app',
     number: 2,
     connection_details: { name: connectionName, peer_host: '10.0.0.7' },
-    publishes: [{ exchange: { name: exchange, vhost: V }, stats: { publish_details: { rate } } }],
+    publishes: [
+      { exchange: { name: exchange, vhost: VHOST }, stats: { publish_details: { rate } } },
+    ],
   };
 }
 
@@ -71,7 +69,7 @@ describe('clientLayer', () => {
         ],
       }),
     );
-    expect(layer.clients.map((c) => [c.name, c.connections])).toEqual([
+    expect(layer.clients.map((client) => [client.name, client.connections])).toEqual([
       ['audit', 1],
       ['billing', 2],
     ]);
@@ -102,7 +100,7 @@ describe('clientLayer', () => {
       }),
     );
     expect(layer.consumes).toEqual([
-      { vhost: V, client: 'w', queue: 'q', consumers: 2, prefetch: 15 },
+      { vhost: VHOST, client: 'w', queue: 'q', consumers: 2, prefetch: 15 },
     ]);
   });
 
@@ -114,7 +112,7 @@ describe('clientLayer', () => {
       const layer = clientLayer(
         input({
           connections: [connection('c1', named('w'))],
-          consumers: order.map((p) => consumer('q', 'c1', p)),
+          consumers: order.map((prefetch) => consumer('q', 'c1', prefetch)),
         }),
       );
       expect(layer.consumes[0]?.prefetch).toBe(0);
@@ -128,15 +126,15 @@ describe('clientLayer', () => {
         channels: [publisher('c1', 'orders', 2), publisher('c2', 'orders', 3)],
       }),
     );
-    expect(layer.publishes).toEqual([{ vhost: V, client: 'w', exchange: 'orders', rate: 5 }]);
+    expect(layer.publishes).toEqual([{ vhost: VHOST, client: 'w', exchange: 'orders', rate: 5 }]);
   });
 });
 
 function node(kind: 'exchange' | 'queue', name: string): TopologyNode {
   return {
-    id: kind === 'exchange' ? exchangeId(V, name) : queueId(V, name),
+    id: kind === 'exchange' ? exchangeId(VHOST, name) : queueId(VHOST, name),
     kind,
-    vhost: V,
+    vhost: VHOST,
     name,
     type: kind === 'exchange' ? 'topic' : 'classic',
     durable: true,
@@ -149,7 +147,7 @@ function node(kind: 'exchange' | 'queue', name: string): TopologyNode {
 
 describe('withClients', () => {
   const topology: Topology = {
-    vhost: V,
+    vhost: VHOST,
     nodes: [node('exchange', 'orders'), node('queue', 'q')],
     edges: [],
     warnings: [],
@@ -164,12 +162,14 @@ describe('withClients', () => {
         channels: [publisher('c1', 'orders', 1)],
       }),
     );
-    const t = withClients(topology, layer);
-    const client = clientId(V, 'w');
-    expect(t.nodes.find((n) => n.id === client)).toMatchObject({ kind: 'client' });
-    expect(t.edges.map((e) => [e.kind, e.source, e.target])).toEqual([
-      ['consume', queueId(V, 'q'), client],
-      ['publish', client, exchangeId(V, 'orders')],
+    const extended = withClients(topology, layer);
+    const client = clientId(VHOST, 'w');
+    expect(extended.nodes.find((topologyNode) => topologyNode.id === client)).toMatchObject({
+      kind: 'client',
+    });
+    expect(extended.edges.map((edge) => [edge.kind, edge.source, edge.target])).toEqual([
+      ['consume', queueId(VHOST, 'q'), client],
+      ['publish', client, exchangeId(VHOST, 'orders')],
     ]);
   });
 

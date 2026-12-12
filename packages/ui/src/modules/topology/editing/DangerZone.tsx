@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Eraser, Trash2, Unlink } from 'lucide-react';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
-import type { GuardedAction } from '@rabbit-ui/core/platform/access';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
-import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import type { GuardedAction } from '@rabbit-ui/core/platform/access.dto';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { problemOf } from '@platform/api/http';
 import { ConfirmDialog, type ConfirmOptions } from '@platform/ui/ConfirmDialog';
 import { PanelSection } from '../details/SidePanel';

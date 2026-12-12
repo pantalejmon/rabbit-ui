@@ -5,7 +5,7 @@ models. Limits and broker quirks are in [compatibility.md](compatibility.md#topo
 
 ## Building the graph
 
-`buildTopology` (`packages/core/src/topology/build.ts`) is a pure function from Management API
+`buildTopology` (`packages/core/src/topology/build.logic.ts`) is a pure function from Management API
 resources to `{ nodes, edges, warnings }`:
 
 | Node / edge           | Comes from                                                                        |
@@ -37,7 +37,7 @@ the ones the stock UI never shows. Each edge records its **origin** – `argumen
   `missing-target` warning: messages sent there are dropped.
 
 - For the length limit, **the lower of argument and policy wins** (`x-max-length` against
-  `max-length`, `queueLengthLimit` in `…/topology/queue-limits.ts`). The queue's side panel shows
+  `max-length`, `queueLengthLimit` in `…/topology/queue-limits.logic.ts`). The queue's side panel shows
   ready messages against it as a meter (amber from 70 %, red from 90 %) and names where the limit
   comes from. Byte limits have no meter: the queue list carries no byte counts per tick.
 
@@ -49,14 +49,14 @@ start at zero and print the range under the chart; a flat series draws a line, n
 
 ### Shovel edges
 
-`addShovels` (`topology/shovel-edges.ts`) adds every shovel whose source or destination is in the
+`addShovels` (`topology/shovel-edges.logic.ts`) adds every shovel whose source or destination is in the
 vhost shown. Shovels are read for all vhosts, because a shovel defined in one vhost may read from
 or write to another. The end outside the vhost is drawn as a _remote_ node with its host and
 vhost. When the user may not read the definition, the endpoints come from the redacted status.
 
 ### Federation edges
 
-`addFederationLinks` (`topology/federation-edges.ts`) draws every federation link of the vhost
+`addFederationLinks` (`topology/federation-edges.logic.ts`) draws every federation link of the vhost
 shown (`GET /api/federation-links/{vhost}`, polled every tick like shovel status) as an edge from
 the upstream's exchange or queue to the local one it federates into. The upstream object is a
 _remote_ node placed by the link's URI, which the broker returns without credentials; an upstream
@@ -69,7 +69,7 @@ neutral grey when both do. See [federation.md](federation.md).
 
 ## Clients
 
-The **Clients** chip adds the applications connected to the vhost (`topology/clients.ts`, served
+The **Clients** chip adds the applications connected to the vhost (`topology/clients.logic.ts`, served
 by `GET /api/connections/:id/topology/clients`). The layer is read on demand and refreshed at the
 page's refresh interval, not through the live feed: clients come and go without topology events.
 
@@ -287,7 +287,7 @@ as a title. The image is drawn from the model, not captured from the screen (`to
 
 ## Routing simulator
 
-`simulateRoute` (`topology/routing.ts`) answers "where would this message go":
+`simulateRoute` (`topology/routing.logic.ts`) answers "where would this message go":
 
 - `direct`, `fanout`, `topic` (`*` one word, `#` zero or more) and `headers` (`x-match` `all` /
   `any` and the `-with-x` variants) exchanges;
@@ -321,19 +321,19 @@ a collapsed rail two buttons open the rail on either list.
 
 ## Code map
 
-| Concern                     | Where                                                                    |
-| --------------------------- | ------------------------------------------------------------------------ |
-| Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/`             |
-| Shovel and federation edges | `…/topology/shovel-edges.ts`, `federation-edges.ts`, `remote-nodes.ts`   |
-| Clients layer               | `…/topology/clients.ts`, `apps/server/…/topology/client-layer.source.ts` |
-| Pollers, events, SSE        | `apps/server/src/modules/topology/`                                      |
-| Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`           |
-| Prometheus server (PromQL)  | `…/metrics/promql-*.ts`, `…/topology/promql-stats.ts`                    |
-| Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                      |
-| Nodes, edges, layout worker | `…/topology/canvas/`                                                     |
-| Side panel                  | `…/topology/details/`                                                    |
-| Create, bind, delete        | `…/topology/editing/` – see [editing.md](editing.md)                     |
-| Live stats store, stream    | `…/topology/live/`                                                       |
-| Simulator panel             | `…/topology/simulator/`                                                  |
-| Image export                | `…/topology/export/`                                                     |
-| Sidebar explorer            | `…/topology/explorer/`, `…/topology/useFocusParam.ts`                    |
+| Concern                     | Where                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/`                             |
+| Shovel and federation edges | `…/topology/shovel-edges.logic.ts`, `federation-edges.logic.ts`, `remote-nodes.logic.ts` |
+| Clients layer               | `…/topology/clients.logic.ts`, `apps/server/…/topology/client-layer.source.ts`           |
+| Pollers, events, SSE        | `apps/server/src/modules/topology/`                                                      |
+| Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`                           |
+| Prometheus server (PromQL)  | `…/metrics/promql-*.ts`, `…/topology/promql-stats.ts`                                    |
+| Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                                      |
+| Nodes, edges, layout worker | `…/topology/canvas/`                                                                     |
+| Side panel                  | `…/topology/details/`                                                                    |
+| Create, bind, delete        | `…/topology/editing/` – see [editing.md](editing.md)                                     |
+| Live stats store, stream    | `…/topology/live/`                                                                       |
+| Simulator panel             | `…/topology/simulator/`                                                                  |
+| Image export                | `…/topology/export/`                                                                     |
+| Sidebar explorer            | `…/topology/explorer/`, `…/topology/useFocusParam.ts`                                    |

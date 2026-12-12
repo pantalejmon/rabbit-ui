@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import { effectiveVhost, isLocalUri } from '@rabbit-ui/core/shovels/amqp-uri';
-import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import { effectiveVhost, isLocalUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { ENVIRONMENT_LABEL } from '@platform/connections/environment';
 import { useVhosts } from '@platform/connections/queries';
 import { Field } from '@platform/ui/Field';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { exchangeArgumentsOf, exchangeFormOf } from '../src/modules/topology/editing/exchange-form';
 import { queueDraftOf, queueFormOf } from '../src/modules/topology/editing/queue-form';
 

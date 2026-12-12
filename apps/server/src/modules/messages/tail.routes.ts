@@ -1,4 +1,4 @@
-import type { TailEvent } from '@rabbit-ui/core/messages/tail';
+import type { TailEvent } from '@rabbit-ui/core/messages/tail.dto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { toProblem } from '../../platform/http/problem.logic.js';

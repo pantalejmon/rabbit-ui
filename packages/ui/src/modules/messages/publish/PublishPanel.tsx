@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
-import { MAX_PUBLISH_BATCH } from '@rabbit-ui/core/messages/contract';
+import { MAX_PUBLISH_BATCH } from '@rabbit-ui/core/messages/contract.constants';
+import { emptyDraft, toPublishBody, validateDraft } from '@rabbit-ui/core/messages/draft.logic';
+import type { MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
 import {
-  emptyDraft,
-  toPublishBody,
-  validateDraft,
-  type MessageDraft,
-} from '@rabbit-ui/core/messages/draft';
-import { renderBatch, renderDraft, unknownPlaceholders } from '@rabbit-ui/core/messages/templates';
+  renderBatch,
+  renderDraft,
+  unknownPlaceholders,
+} from '@rabbit-ui/core/messages/templates.logic';
 import { problemText } from '@platform/api/http';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';

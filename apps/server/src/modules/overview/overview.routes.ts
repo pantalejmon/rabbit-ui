@@ -1,5 +1,6 @@
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import { attentionOf, type Attention } from '@rabbit-ui/core/overview/attention';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import { attentionOf } from '@rabbit-ui/core/overview/attention.logic';
+import type { Attention } from '@rabbit-ui/core/overview/attention.dto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { parse } from '../../platform/http/validation.util.js';

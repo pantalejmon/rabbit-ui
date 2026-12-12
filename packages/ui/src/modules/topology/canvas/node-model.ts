@@ -1,11 +1,8 @@
-import {
-  managedKey,
-  resourceLabel,
-  type ManagedObject,
-} from '@rabbit-ui/core/kubernetes/topology-operator';
+import { managedKey, resourceLabel } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { Node } from '@xyflow/react';
-import type { CompareStatus } from '@rabbit-ui/core/definitions/compare';
-import type { NodeStats, TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { CompareStatus } from '@rabbit-ui/core/definitions/compare.dto';
+import type { NodeStats, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 
 export const NODE_SIZE = {
   exchange: { width: 220, height: 64 },

@@ -5,12 +5,13 @@ import {
   snapshotFromSamples,
   statsFromSnapshots,
   withMetrics,
-  type MetricsSnapshot,
-} from '../src/metrics/broker-metrics.js';
-import { PrometheusClient } from '../src/metrics/prometheus-client.js';
-import { PrometheusError } from '../src/metrics/prometheus-error.js';
-import { parsePrometheusText } from '../src/metrics/prometheus-text.js';
-import { exchangeId, queueId, type TopologyNode } from '../src/topology/model.js';
+} from '../src/metrics/broker-metrics.logic.js';
+import { PrometheusClient } from '../src/metrics/prometheus.client.js';
+import { PrometheusError } from '../src/metrics/prometheus.error.js';
+import { parsePrometheusText } from '../src/metrics/prometheus-text.util.js';
+import { exchangeId, queueId } from '../src/topology/model.logic.js';
+import type { MetricsSnapshot } from '../src/metrics/broker-metrics.dto.js';
+import type { TopologyNode } from '../src/topology/model.dto.js';
 
 const SCRAPE = `# TYPE rabbitmq_detailed_queue_messages_ready gauge
 rabbitmq_detailed_queue_messages_ready{vhost="shop",queue="orders"} 3
@@ -37,7 +38,7 @@ function snapshot(text: string, at: number): MetricsSnapshot {
 function grown(by: number): string {
   return SCRAPE.replace(
     /_total\{([^}]*)\} (\d+)/g,
-    (_m, labels: string, n: string) => `_total{${labels}} ${Number(n) + by}`,
+    (_m, labels: string, count: string) => `_total{${labels}} ${Number(count) + by}`,
   );
 }
 
@@ -57,10 +58,9 @@ describe('parsePrometheusText', () => {
   });
 
   it('reads infinities and skips values that are not numbers', () => {
-    expect(parsePrometheusText('a +Inf\nb -Inf\nc NaN\nd abc').map((s) => s.value)).toEqual([
-      Infinity,
-      -Infinity,
-    ]);
+    expect(
+      parsePrometheusText('a +Inf\nb -Inf\nc NaN\nd abc').map((sample) => sample.value),
+    ).toEqual([Infinity, -Infinity]);
   });
 
   it('skips malformed lines instead of failing the scrape', () => {
@@ -144,8 +144,12 @@ describe('statsFromSnapshots', () => {
         ),
       isBrokerMetric,
     );
-    const s = snapshotFromSamples(twoNodes, 'shop', 0);
-    expect(s.queues.get(ORDERS)).toMatchObject({ ready: 5, published: 420, deliverGet: 210 });
+    const metricsSnapshot = snapshotFromSamples(twoNodes, 'shop', 0);
+    expect(metricsSnapshot.queues.get(ORDERS)).toMatchObject({
+      ready: 5,
+      published: 420,
+      deliverGet: 210,
+    });
   });
 });
 
@@ -166,12 +170,12 @@ describe('withMetrics', () => {
     }) as TopologyNode;
 
   it('puts Prometheus stats over management stats', () => {
-    const [q] = withMetrics(
+    const [queueNode] = withMetrics(
       [node(ORDERS, 'queue', { stats: { messages: 1, state: 'running' } })],
       new Map([[ORDERS, { messages: 4, publishIn: 2 }]]),
       true,
     );
-    expect(q?.stats).toEqual({
+    expect(queueNode?.stats).toEqual({
       messages: 4,
       state: 'running',
       publishIn: 2,
@@ -182,8 +186,8 @@ describe('withMetrics', () => {
   });
 
   it('shows idle nodes with rates of 0 once rates are known', () => {
-    const [x] = withMetrics([node(IN, 'exchange')], new Map(), true);
-    expect(x?.stats).toEqual({ publishIn: 0, publishOut: 0 });
+    const [exchangeNode] = withMetrics([node(IN, 'exchange')], new Map(), true);
+    expect(exchangeNode?.stats).toEqual({ publishIn: 0, publishOut: 0 });
   });
 
   it('leaves nodes alone before rates are known, and never touches missing or remote nodes', () => {
@@ -194,7 +198,7 @@ describe('withMetrics', () => {
 
   it('drops stats of objects that are not in the graph', () => {
     const out = withMetrics([node(IN, 'exchange')], new Map([[ORDERS, { messages: 4 }]]), false);
-    expect(out.map((n) => n.id)).toEqual([IN]);
+    expect(out.map((node) => node.id)).toEqual([IN]);
     expect(out[0]?.stats).toBeUndefined();
   });
 });
@@ -210,10 +214,10 @@ describe('PrometheusClient', () => {
   };
 
   it('asks one vhost for the families the graph needs', async () => {
-    const f = answering(200, SCRAPE);
-    const client = new PrometheusClient({ url: 'http://rabbit:15692/metrics/', fetch: f.fetch });
+    const stub = answering(200, SCRAPE);
+    const client = new PrometheusClient({ url: 'http://rabbit:15692/metrics/', fetch: stub.fetch });
     await expect(client.detailed('/')).resolves.toBe(SCRAPE);
-    const url = new URL(f.urls[0]!);
+    const url = new URL(stub.urls[0]!);
     expect(url.origin + url.pathname).toBe('http://rabbit:15692/metrics/detailed');
     expect(url.searchParams.get('vhost')).toBe('/');
     expect(url.searchParams.getAll('family')).toContain('queue_exchange_metrics');
@@ -243,7 +247,7 @@ describe('PrometheusClient', () => {
       url: 'http://rabbit:15692',
       fetch: () => Promise.reject(refused),
     });
-    const error = await client.detailed('/').catch((e: unknown) => e);
+    const error = await client.detailed('/').catch((error: unknown) => error);
     expect(error).toBeInstanceOf(PrometheusError);
     expect((error as Error).message).toBe('Cannot reach http://rabbit:15692 (ECONNREFUSED)');
   });

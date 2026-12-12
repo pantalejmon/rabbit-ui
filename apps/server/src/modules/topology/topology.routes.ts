@@ -1,4 +1,4 @@
-import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
+import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract.dto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { openEventStream } from '../../platform/http/sse.util.js';

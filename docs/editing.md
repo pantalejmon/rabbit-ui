@@ -9,7 +9,7 @@ follow the same rules and are described in [shovels.md](shovels.md). Broker quir
 Every write goes through `WriteGuard.write` (`apps/server/src/platform/write.guard.ts`):
 
 1. **The role is enforced on the server.** Each action needs a least role (`ACTION_ROLE` in
-   `packages/core/src/platform/access.ts`); a lower one is refused with `access_denied` before
+   `packages/core/src/platform/access.logic.ts`); a lower one is refused with `access_denied` before
    the broker is called ([access control](configuration.md#access-control)).
 2. **Read-only is enforced on the server.** The server-wide `readOnly` flag and the
    connection's `readOnly` flag both reject the write with `read_only` before the broker is
@@ -25,7 +25,7 @@ which holds every broker user's password hash, and the shovel connectivity check
 
 Each write the guard runs is recorded once, whether it worked or not
 (`apps/server/src/platform/audit.log.ts`, entry shape in
-`packages/core/src/platform/audit-contract.ts`): time, user, connection, vhost, action, target,
+`packages/core/src/platform/audit-contract.dto.ts`): time, user, connection, vhost, action, target,
 result and duration, and for policies and shovels the object **before and after**. Shovel URIs are
 recorded with `***` for passwords, as everywhere else.
 
@@ -43,7 +43,7 @@ Edit mode is switched on in the topology toolbar (only on writable connections).
 
 - **Create exchange / queue** – drawers with type-aware forms: queue type (classic, quorum,
   stream), common arguments as fields and the rest as raw arguments. `validateQueue` and
-  `validateExchange` (`packages/core/src/topology/object-validation.ts`) run in the browser while
+  `validateExchange` (`packages/core/src/topology/object-validation.logic.ts`) run in the browser while
   typing and again on the server.
 - **Bind** – drag from the dot on an exchange's right edge to a queue or another exchange: every
   card the binding may end on is outlined while dragging, and it can be dropped anywhere on the
@@ -73,7 +73,7 @@ name included (a new name renames), and lists what saving will do. The server
 everything before the first write – the rights for every step, the form, that a new name is
 free – then runs the steps in the background; the drawer follows `GET …/edits/:job`. Each step is
 a write through `WriteGuard` with its own audit line. The plan is pure
-(`packages/core/src/topology/recreate.ts`):
+(`packages/core/src/topology/recreate.logic.ts`):
 
 - **Queue, same name** – a temporary queue `<name>.rabbit-ui-edit-<time>` with the new settings
   gets the bindings, the old queue loses them, its messages move over, it is deleted and
@@ -155,11 +155,11 @@ properties silently does nothing, and one with different properties fails with
 
 The policies page lists user and operator policies per vhost. The editor:
 
-- offers the definition keys valid for the chosen `apply-to` (`policies/policy-keys.ts`);
+- offers the definition keys valid for the chosen `apply-to` (`policies/policy-keys.constants.ts`);
   operator policies accept only their subset;
 - validates the pattern as a regular expression (also on the server);
 - previews **which objects the policy matches and whether it wins** (`policyMatches`,
-  `packages/core/src/policies/policy-matches.ts`). Only one policy applies to an object – the
+  `packages/core/src/policies/policy-matches.logic.ts`). Only one policy applies to an object – the
   highest priority among those matching in the same vhost – so a match that another policy
   overrides is shown with the winner's name. The preview uses a topology snapshot up to 15 s old.
 
@@ -176,7 +176,7 @@ policy (the lower value wins). See [topology.md](topology.md#implicit-edges-and-
   keeps their bindings; rabbit-ui puts them back from the exchange list
   (`withInternalExchanges`), so the file imports again.
 - **Import preview** – the file is compared with the broker's current definitions
-  (`diffDefinitions`, `packages/core/src/definitions/diff.ts`); every item is marked:
+  (`diffDefinitions`, `packages/core/src/definitions/diff.logic.ts`); every item is marked:
 
   | Status    | Meaning                                                                                                                                        |
   | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -205,7 +205,7 @@ lived in the target's vhost, so `staging` can be checked against `prod`.
   the broker user may not read are left out with a note. Exclusive queues are dropped, as in an
   export. A snapshot and an export of the same vhost compare equal (integration test).
 - **Files** never leave the browser – the comparison (`compareTopology`,
-  `packages/core/src/definitions/compare.ts`) runs there.
+  `packages/core/src/definitions/compare.logic.ts`) runs there.
 - **What is compared**: exchanges, queues, bindings, policies and runtime parameters, by the same
   fields as the import preview. Built-in exchanges, the default exchange's bindings and objects
   marked `x-internal-purpose` (federation's own exchange and queue) are left out; a missing
@@ -224,7 +224,7 @@ sides shown) or _same_, and says what aligning the target takes:
 | By hand  | only in target (import never deletes), or a parameter with a masked URI  |
 
 **Graph** draws both sides as one topology (`compareGraph`,
-`packages/core/src/definitions/compare-graph.ts`) with the topology page's canvas: exchanges,
+`packages/core/src/definitions/compare-graph.logic.ts`) with the topology page's canvas: exchanges,
 queues, bindings, dead-letter and alternate-exchange edges and shovels, built from each side's
 definitions with the same policy resolution as the live graph. Each node and edge is _only in
 source_ (green), _only in target_ (red, dashed), _changed_ (amber) or the same; nodes also say it
@@ -244,13 +244,13 @@ Definitions page, which previews it once more against the broker.
 
 ## Code map
 
-| Concern                            | Where                                                                                     |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| Validation, typed confirmation     | `packages/core/src/topology/object-validation.ts`                                         |
-| Policy keys, matching, preview     | `packages/core/src/policies/`                                                             |
-| Definitions diff, compare          | `packages/core/src/definitions/`                                                          |
-| Write guard                        | `apps/server/src/platform/write.guard.ts`                                                 |
-| Object, policy, definitions routes | `apps/server/src/modules/{topology,policies,definitions}/`                                |
-| Queue and exchange edits           | `packages/core/src/topology/recreate.ts`, `apps/server/src/modules/topology/recreate*.ts` |
-| Topology editing UI                | `packages/ui/src/modules/topology/editing/`                                               |
-| Policies, definitions UI           | `packages/ui/src/modules/{policies,definitions}/`                                         |
+| Concern                            | Where                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Validation, typed confirmation     | `packages/core/src/topology/object-validation.logic.ts`                                         |
+| Policy keys, matching, preview     | `packages/core/src/policies/`                                                                   |
+| Definitions diff, compare          | `packages/core/src/definitions/`                                                                |
+| Write guard                        | `apps/server/src/platform/write.guard.ts`                                                       |
+| Object, policy, definitions routes | `apps/server/src/modules/{topology,policies,definitions}/`                                      |
+| Queue and exchange edits           | `packages/core/src/topology/recreate.logic.ts`, `apps/server/src/modules/topology/recreate*.ts` |
+| Topology editing UI                | `packages/ui/src/modules/topology/editing/`                                                     |
+| Policies, definitions UI           | `packages/ui/src/modules/{policies,definitions}/`                                               |

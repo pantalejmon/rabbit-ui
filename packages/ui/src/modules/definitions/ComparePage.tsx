@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { GitCompare } from 'lucide-react';
-import { compareTopology, type CompareItem } from '@rabbit-ui/core/definitions/compare';
-import { compareGraph, type CompareGraph } from '@rabbit-ui/core/definitions/compare-graph';
-import type { Definitions } from '@rabbit-ui/core/management/resources';
+import { compareTopology } from '@rabbit-ui/core/definitions/compare.logic';
+import type { CompareItem } from '@rabbit-ui/core/definitions/compare.dto';
+import { compareGraph } from '@rabbit-ui/core/definitions/compare-graph.logic';
+import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph.dto';
+import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
 import { problemOf } from '@platform/api/http';
 import { useConnections } from '@platform/connections/queries';
 import { useCurrent } from '@platform/shell/useCurrent';

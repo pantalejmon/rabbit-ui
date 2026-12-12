@@ -1,11 +1,8 @@
-import {
-  ManagementClient,
-  type FetchLike,
-  type ManagementAuth,
-} from '@rabbit-ui/core/management/client';
-import { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
-import { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
-import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
+import { ManagementClient } from '@rabbit-ui/core/management/management.client';
+import type { FetchLike, ManagementAuth } from '@rabbit-ui/core/management/client.dto';
+import { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus.client';
+import { PromqlClient } from '@rabbit-ui/core/metrics/promql.client';
+import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract.dto';
 import { readFileSync } from 'node:fs';
 import { Agent, fetch as undiciFetch } from 'undici';
 import type { ConnectionConfig } from '../../platform/config/config.dto.js';

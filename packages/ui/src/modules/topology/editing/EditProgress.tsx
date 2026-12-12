@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Circle, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
-import type { RecreateJob, StepState } from '@rabbit-ui/core/topology/recreate';
+import type { RecreateJob, StepState } from '@rabbit-ui/core/topology/recreate.dto';
 import { problemOf } from '@platform/api/http';
 import { fmtInt } from '@platform/format/format';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';

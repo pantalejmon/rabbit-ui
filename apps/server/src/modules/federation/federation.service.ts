@@ -1,20 +1,20 @@
-import type { FederationListResponse } from '@rabbit-ui/core/federation/contract';
-import { federationOverview } from '@rabbit-ui/core/federation/overview';
+import type { FederationListResponse } from '@rabbit-ui/core/federation/contract.dto';
+import { federationOverview } from '@rabbit-ui/core/federation/overview.logic';
 import {
   upstreamSetFormFromValue,
   upstreamSetValueFromForm,
   validateUpstreamSet,
-} from '@rabbit-ui/core/federation/upstream-set';
+} from '@rabbit-ui/core/federation/upstream-set.logic';
 import {
   UPSTREAM_URI_KEYS,
   upstreamFormFromValue,
   validateUpstream,
-  type UpstreamValue,
-} from '@rabbit-ui/core/federation/upstream';
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
-import { redactUriFields } from '@rabbit-ui/core/shovels/amqp-uri';
-import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
+} from '@rabbit-ui/core/federation/upstream.logic';
+import type { UpstreamValue } from '@rabbit-ui/core/federation/upstream.dto';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
+import { redactUriFields } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets.logic';
 import { ValidationError } from '../../platform/http/validation.error.js';
 import type { WriteGuard } from '../../platform/write.guard.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';

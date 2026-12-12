@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { CircleAlert, Globe, Inbox, Waypoints } from 'lucide-react';
-import type { Attention } from '@rabbit-ui/core/overview/attention';
+import type { Attention } from '@rabbit-ui/core/overview/attention.dto';
 import { shovelKey } from '@modules/shovels/list/ShovelsTable';
 import { focusHref } from '@modules/topology/useFocusParam';
 import { problemOf } from '@platform/api/http';

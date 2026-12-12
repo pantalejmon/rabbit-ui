@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Handle, Position, useConnection } from '@xyflow/react';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { canBind } from './connection-rules';
 import { useCanvas } from './context';
 import { diffFlag, managedFlag, nodeFlags, type GraphNode } from './node-model';

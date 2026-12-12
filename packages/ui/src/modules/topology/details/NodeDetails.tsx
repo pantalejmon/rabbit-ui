@@ -1,6 +1,6 @@
 import { Pencil, Plus } from 'lucide-react';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
-import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import type { StatsStore } from '../live/stats-store';
 import type { FocusState } from '../useViewGraph';
 import { ArgumentsTable } from './ArgumentsTable';

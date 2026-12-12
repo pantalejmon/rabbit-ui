@@ -1,4 +1,4 @@
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 
 /** Puts stats from a Prometheus source onto the management API's topology, once per tick. */
 export interface StatsReader {

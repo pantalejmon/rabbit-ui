@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import type { UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview';
-import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator';
-import type { FederationLink } from '@rabbit-ui/core/management/resources';
+import type { UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview.dto';
+import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
 import { problemOf, problemText } from '@platform/api/http';
 import { useCapabilities, useConnections } from '@platform/connections/queries';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';

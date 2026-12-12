@@ -1,4 +1,4 @@
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { StatusDot } from '@platform/ui/StatusDot';
 
 /** Problems found in the topology (missing targets, cycles …); clicking one selects the object. */

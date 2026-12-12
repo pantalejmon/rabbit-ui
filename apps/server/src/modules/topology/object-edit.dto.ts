@@ -1,5 +1,5 @@
-import type { Arguments } from '@rabbit-ui/core/management/resources';
-import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
+import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments.dto';
 
 export interface ExchangeDraft {
   type: string;

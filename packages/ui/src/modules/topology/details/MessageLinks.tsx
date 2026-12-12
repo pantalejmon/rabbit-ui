@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'wouter';
 import { ArrowRightLeft, Inbox, Radio, ScrollText, Send } from 'lucide-react';
-import type { GuardedAction } from '@rabbit-ui/core/platform/access';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { GuardedAction } from '@rabbit-ui/core/platform/access.dto';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { useAccess } from '@platform/connections/useWriteAccess';
 import { sectionHref } from '@platform/shell/navigation';
 

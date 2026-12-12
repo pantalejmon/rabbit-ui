@@ -1,6 +1,7 @@
-import type { Arguments } from '@rabbit-ui/core/management/resources';
-import { POLICY_KEYS, type PolicyKeySpec } from '@rabbit-ui/core/policies/policy-keys';
-import { coerceArg } from '@rabbit-ui/core/topology/queue-arguments';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
+import { POLICY_KEYS } from '@rabbit-ui/core/policies/policy-keys.constants';
+import type { PolicyKeySpec } from '@rabbit-ui/core/policies/policy-keys.dto';
+import { coerceArg } from '@rabbit-ui/core/topology/queue-arguments.logic';
 
 export const APPLY_TO = [
   'queues',

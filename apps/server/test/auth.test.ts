@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract.dto';
 import { buildApp } from '../src/app.js';
 import { LoginThrottle } from '../src/platform/auth/login.throttle.js';
 import {

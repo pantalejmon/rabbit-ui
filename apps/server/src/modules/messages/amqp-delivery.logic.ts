@@ -1,6 +1,6 @@
 import type { Message } from 'amqplib';
-import type { MessageProperties } from '@rabbit-ui/core/management/resources';
-import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
+import type { MessageProperties } from '@rabbit-ui/core/management/resources.dto';
+import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 
 /** UTF-8 sequences are at most this long; a cut may split one. */
 const MAX_UTF8_SEQUENCE_BYTES = 4;

@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Fragment } from 'react';
-import type { MessageProperties } from '@rabbit-ui/core/management/resources';
-import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
+import type { MessageProperties } from '@rabbit-ui/core/management/resources.dto';
+import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 import { DeathHistory } from './DeathHistory';
 import { PayloadView } from './PayloadView';
 

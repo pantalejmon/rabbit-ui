@@ -1,5 +1,5 @@
-import { CSRF_HEADER } from '@rabbit-ui/core/platform/auth-contract';
-import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
+import { CSRF_HEADER } from '@rabbit-ui/core/platform/auth-contract.constants';
+import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import { ApiError } from './api-error';
 
 /** The signed-in session's CSRF token, sent with every request that is not a GET. */

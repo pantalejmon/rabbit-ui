@@ -19,7 +19,7 @@ Each exchange or queue a policy matches gets one **link** per upstream
 table shows its state (`running`, `starting`, `error`, `shutdown`), the broker's error text and
 when it last changed.
 
-`federationOverview` (`packages/core/src/federation/overview.ts`) joins them: for each upstream
+`federationOverview` (`packages/core/src/federation/overview.logic.ts`) joins them: for each upstream
 the sets that list it, the policies that use it (directly, through a set or through `all`) and
 its links; for each set its members that do not exist and the policies naming it.
 
@@ -28,7 +28,7 @@ them the page shows what it can and says what is hidden and why.
 
 ## Upstreams
 
-The upstream form (`packages/core/src/federation/upstream.ts`) maps to the parameter's keys:
+The upstream form (`packages/core/src/federation/upstream.logic.ts`) maps to the parameter's keys:
 
 | Form                  | Parameter key            | Notes                                                           |
 | --------------------- | ------------------------ | --------------------------------------------------------------- |
@@ -48,7 +48,7 @@ rabbit-ui.
 
 ## Upstream sets
 
-A set (`packages/core/src/federation/upstream-set.ts`) is a list of members, each an upstream name
+A set (`packages/core/src/federation/upstream-set.logic.ts`) is a list of members, each an upstream name
 with an optional exchange or queue that overrides the upstream's own.
 
 - The name **`all` is reserved**: RabbitMQ treats `federation-upstream-set: all` as every upstream

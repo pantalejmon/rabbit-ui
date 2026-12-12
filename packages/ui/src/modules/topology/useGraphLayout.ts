@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNodesInitialized, useNodesState, useReactFlow, useViewportStore } from '@xyflow/react';
-import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import type { GraphEdge } from './canvas/edges';
 import { fitTargets } from './canvas/fit-targets';

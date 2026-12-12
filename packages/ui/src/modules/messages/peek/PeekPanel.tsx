@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'wouter';
 import { Inbox, ScrollText } from 'lucide-react';
-import { MAX_PEEK_COUNT } from '@rabbit-ui/core/messages/contract';
+import { MAX_PEEK_COUNT } from '@rabbit-ui/core/messages/contract.constants';
 import {
   deliveryLimitOf,
   peekSideEffects,
   peekUnsupported,
-  type PeekMode,
-} from '@rabbit-ui/core/messages/peek';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+} from '@rabbit-ui/core/messages/peek.logic';
+import type { PeekMode } from '@rabbit-ui/core/messages/peek.dto';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { brokerApi } from '@platform/api/broker.api';
 import { problemText } from '@platform/api/http';
 import { useCapabilities } from '@platform/connections/queries';

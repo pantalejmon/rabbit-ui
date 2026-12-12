@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ACTION_ROLE,
-  allows,
-  OPEN_ACCESS,
-  roleFor,
-  ROLES,
-  type AccessPolicy,
-} from '../src/platform/access.js';
+import { ACTION_ROLE, allows, OPEN_ACCESS, roleFor, ROLES } from '../src/platform/access.logic.js';
+import type { AccessPolicy } from '../src/platform/access.dto.js';
 
 const policy: AccessPolicy = {
   defaultRole: 'viewer',
@@ -53,7 +47,7 @@ describe('roleFor', () => {
 describe('allows', () => {
   it('orders the roles: each may do what the ones before it may', () => {
     for (const action of Object.keys(ACTION_ROLE) as (keyof typeof ACTION_ROLE)[]) {
-      const allowedBy = ROLES.filter((r) => allows(r, action));
+      const allowedBy = ROLES.filter((role) => allows(role, action));
       expect(allowedBy).toEqual(ROLES.slice(ROLES.indexOf(ACTION_ROLE[action])));
     }
   });

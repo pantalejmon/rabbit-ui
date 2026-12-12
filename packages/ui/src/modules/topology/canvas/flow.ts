@@ -1,4 +1,4 @@
-import type { NodeStats, TopologyEdge } from '@rabbit-ui/core/topology/model';
+import type { NodeStats, TopologyEdge } from '@rabbit-ui/core/topology/model.dto';
 
 /**
  * Messages drawn as dots moving along the edges that carry them (docs/topology.md#message-flow).

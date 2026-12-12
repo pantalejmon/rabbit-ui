@@ -4,11 +4,11 @@ import {
   snapshotFromSamples,
   statsFromSnapshots,
   withMetrics,
-  type MetricsSnapshot,
-} from '@rabbit-ui/core/metrics/broker-metrics';
-import type { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
-import { parsePrometheusText } from '@rabbit-ui/core/metrics/prometheus-text';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+} from '@rabbit-ui/core/metrics/broker-metrics.logic';
+import type { MetricsSnapshot } from '@rabbit-ui/core/metrics/broker-metrics.dto';
+import type { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus.client';
+import { parsePrometheusText } from '@rabbit-ui/core/metrics/prometheus-text.util';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import type { StatsReader } from './stats-reader.dto.js';
 
 /**

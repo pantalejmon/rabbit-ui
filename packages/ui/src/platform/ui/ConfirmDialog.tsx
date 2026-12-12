@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { ManagedNotice } from '../connections/ManagedByKubernetes';
 
 export interface ConfirmOptions {

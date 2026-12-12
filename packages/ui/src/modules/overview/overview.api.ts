@@ -1,5 +1,5 @@
-import type { Node, Overview } from '@rabbit-ui/core/management/resources';
-import type { Attention } from '@rabbit-ui/core/overview/attention';
+import type { Node, Overview } from '@rabbit-ui/core/management/resources.dto';
+import type { Attention } from '@rabbit-ui/core/overview/attention.dto';
 import { connectionPath, request } from '@platform/api/http';
 
 export const overviewApi = {

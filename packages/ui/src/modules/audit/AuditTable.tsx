@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
+import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract.dto';
 import { fmtDateTime, fmtInt } from '@platform/format/format';
 import { Badge } from '@platform/ui/Badge';
 
