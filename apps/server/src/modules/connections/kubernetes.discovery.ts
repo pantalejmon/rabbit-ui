@@ -1,10 +1,10 @@
-import type { KubernetesDiscoveryStatus } from '@rabbit-ui/core/connections/contract';
-import {
-  discoveredCluster,
-  type DiscoveredCluster,
-  type RabbitmqClusterResource,
-} from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import type { KubernetesDiscoveryStatus } from '@rabbit-ui/core/connections/contract.dto';
+import { discoveredCluster } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster.logic';
+import type {
+  DiscoveredCluster,
+  RabbitmqClusterResource,
+} from '@rabbit-ui/core/kubernetes/rabbitmq-cluster.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { ConnectionConfig } from '../../platform/config/config.dto.js';
 import { KubeApiError } from '../../platform/kubernetes/kube-api.error.js';
 import { type KubeApi } from '../../platform/kubernetes/kube.api.js';

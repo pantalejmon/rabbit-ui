@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { NodeProps } from '@xyflow/react';
-import { displayName } from '@rabbit-ui/core/topology/model';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import { NodeFrame } from './NodeFrame';
 import { NODE_SIZE, type GraphNode } from './node-model';
 

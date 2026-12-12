@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { NodeProps } from '@xyflow/react';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
 import { fmtCompact, fmtRate } from '@platform/format/format';
 import { useNodeStats } from '../live/stats-store';
 import { useCanvas } from './context';

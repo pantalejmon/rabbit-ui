@@ -2,12 +2,17 @@ import {
   diffDefinitions,
   selectDefinitions,
   withVhost,
-  type DiffItem,
-} from '@rabbit-ui/core/definitions/diff';
-import { redactUris, type TopologySnapshot } from '@rabbit-ui/core/definitions/compare';
-import { withInternalExchanges } from '@rabbit-ui/core/definitions/internal-exchanges';
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { Definitions, Policy, RuntimeParameter } from '@rabbit-ui/core/management/resources';
+} from '@rabbit-ui/core/definitions/diff.logic';
+import type { DiffItem } from '@rabbit-ui/core/definitions/diff.dto';
+import { redactUris } from '@rabbit-ui/core/definitions/compare.logic';
+import type { TopologySnapshot } from '@rabbit-ui/core/definitions/compare.dto';
+import { withInternalExchanges } from '@rabbit-ui/core/definitions/internal-exchanges.logic';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type {
+  Definitions,
+  Policy,
+  RuntimeParameter,
+} from '@rabbit-ui/core/management/resources.dto';
 import { ValidationError } from '../../platform/http/validation.error.js';
 import type { WriteGuard } from '../../platform/write.guard.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';

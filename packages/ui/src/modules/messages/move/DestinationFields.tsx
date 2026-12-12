@@ -1,5 +1,5 @@
-import type { Exchange, Queue } from '@rabbit-ui/core/management/resources';
-import type { MoveDestination } from '@rabbit-ui/core/messages/move';
+import type { Exchange, Queue } from '@rabbit-ui/core/management/resources.dto';
+import type { MoveDestination } from '@rabbit-ui/core/messages/move.dto';
 import { Field } from '@platform/ui/Field';
 import { QueuePicker } from '../viewer/QueuePicker';
 

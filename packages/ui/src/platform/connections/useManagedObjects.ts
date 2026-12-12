@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { managedIndex, type ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import { managedIndex } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { connectionsApi } from './connections.api';
 import { useConnections } from './queries';
 

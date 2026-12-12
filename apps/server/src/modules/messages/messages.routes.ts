@@ -3,8 +3,8 @@ import {
   MAX_PEEK_COUNT,
   MAX_PUBLISH_BATCH,
   MAX_STREAM_READ_COUNT,
-} from '@rabbit-ui/core/messages/contract';
-import { MAX_PRIORITY } from '@rabbit-ui/core/messages/draft';
+} from '@rabbit-ui/core/messages/contract.constants';
+import { MAX_PRIORITY } from '@rabbit-ui/core/messages/draft.logic';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { parse } from '../../platform/http/validation.util.js';

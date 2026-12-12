@@ -3,10 +3,10 @@
  * that federates exchange `it.federated` from the same broker's `shop` vhost.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ManagementClient } from '../src/management/client.js';
-import type { FederationLink } from '../src/management/resources.js';
-import { buildTopology } from '../src/topology/build.js';
-import { exchangeId } from '../src/topology/model.js';
+import { ManagementClient } from '../src/management/management.client.js';
+import type { FederationLink } from '../src/management/resources.dto.js';
+import { buildTopology } from '../src/topology/build.logic.js';
+import { exchangeId } from '../src/topology/model.logic.js';
 
 const url = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const admin = new ManagementClient({

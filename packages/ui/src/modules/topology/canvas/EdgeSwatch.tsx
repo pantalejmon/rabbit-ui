@@ -1,4 +1,4 @@
-import type { EdgeKind } from '@rabbit-ui/core/topology/model';
+import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
 
 const STROKE: Record<EdgeKind, string> = {
   binding: 'var(--text-3)',

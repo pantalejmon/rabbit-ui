@@ -2,18 +2,18 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { Trash2 } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import type { UpstreamRow } from '@rabbit-ui/core/federation/overview';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import type { UpstreamRow } from '@rabbit-ui/core/federation/overview.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import {
   emptyUpstreamForm,
   upstreamFormFromValue,
   upstreamValueFromForm,
   validateUpstream,
-  type UpstreamForm,
-} from '@rabbit-ui/core/federation/upstream';
-import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+} from '@rabbit-ui/core/federation/upstream.logic';
+import type { UpstreamForm } from '@rabbit-ui/core/federation/upstream.dto';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
 import { problemText } from '@platform/api/http';
 import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';

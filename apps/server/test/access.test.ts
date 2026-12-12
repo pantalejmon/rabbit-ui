@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import { buildApp } from '../src/app.js';
 import { hashPassword } from '../src/platform/auth/password-hash.util.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';

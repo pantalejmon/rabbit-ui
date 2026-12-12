@@ -4,11 +4,12 @@
  * (dev/prometheus/prometheus.yml). Override with RABBIT_UI_IT_PROMQL_URL.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ManagementClient } from '../src/management/client.js';
-import { versionAtLeast } from '../src/management/version.js';
-import { PromqlClient } from '../src/metrics/promql-client.js';
-import { promqlQueries, statsFromPromql, type PromqlStats } from '../src/metrics/promql-stats.js';
-import { queueId } from '../src/topology/model.js';
+import { ManagementClient } from '../src/management/management.client.js';
+import { versionAtLeast } from '../src/management/version.util.js';
+import { PromqlClient } from '../src/metrics/promql.client.js';
+import { promqlQueries, statsFromPromql } from '../src/metrics/promql-stats.logic.js';
+import { queueId } from '../src/topology/model.logic.js';
+import type { PromqlStats } from '../src/metrics/promql-stats.dto.js';
 
 const managementUrl = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const promqlUrl = process.env.RABBIT_UI_IT_PROMQL_URL ?? 'http://localhost:9090';

@@ -6,8 +6,8 @@ import {
   managedObject,
   resourceLabel,
   TOPOLOGY_RESOURCES,
-  type TopologyResource,
-} from '../src/kubernetes/topology-operator.js';
+} from '../src/kubernetes/topology-operator.logic.js';
+import type { TopologyResource } from '../src/kubernetes/topology-operator.dto.js';
 
 const type = (plural: string) =>
   TOPOLOGY_RESOURCES.find((resourceType) => resourceType.plural === plural)!;

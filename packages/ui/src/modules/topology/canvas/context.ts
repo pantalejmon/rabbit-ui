@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { GraphMark } from '@rabbit-ui/core/definitions/compare-graph';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import type { GraphMark } from '@rabbit-ui/core/definitions/compare-graph.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { StatsStore } from '../live/stats-store';
 
 export interface Highlight {

@@ -1,5 +1,5 @@
 import { ArrowRightLeft, ChevronRight, Inbox } from 'lucide-react';
-import { displayName } from '@rabbit-ui/core/topology/model';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import { fmtInt } from '@platform/format/format';
 import { useNodeStats, type StatsStore } from '../live/stats-store';
 import type { ExplorerRow } from './explorer-rows';

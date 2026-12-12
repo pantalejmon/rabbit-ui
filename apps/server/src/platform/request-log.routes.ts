@@ -1,5 +1,5 @@
-import { allows } from '@rabbit-ui/core/platform/access';
-import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract';
+import { allows } from '@rabbit-ui/core/platform/access.logic';
+import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract.dto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { runAs } from './call-origin.util.js';

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ManagementClient, type FetchLike } from '../src/management/client.js';
-import { ManagementApiError } from '../src/management/errors.js';
+import type { FetchLike } from '../src/management/client.dto.js';
+import { ManagementClient } from '../src/management/management.client.js';
+import { ManagementApiError } from '../src/management/management-api.error.js';
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

@@ -1,5 +1,5 @@
-import type { AppMeta } from '@rabbit-ui/core/connections/contract';
-import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
+import type { AppMeta } from '@rabbit-ui/core/connections/contract.dto';
+import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { closeSync, openSync, writeSync } from 'node:fs';
 import type { BuildAppOptions } from './app.dto.js';

@@ -1,4 +1,5 @@
-import { resourceLabel, type ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import { resourceLabel } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { Badge } from '../ui/Badge';
 import { Notice } from '../ui/Notice';
 

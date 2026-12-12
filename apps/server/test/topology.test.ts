@@ -1,8 +1,9 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
-import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
-import { queueId, type NodeStats } from '@rabbit-ui/core/topology/model';
+import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract.dto';
+import { queueId } from '@rabbit-ui/core/topology/model.logic';
+import type { NodeStats } from '@rabbit-ui/core/topology/model.dto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { MAX_PUBLISHER_CHANNELS } from '../src/modules/topology/client-layer.source.js';

@@ -5,7 +5,7 @@
  */
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ManagementClient } from '@rabbit-ui/core/management/client';
+import { ManagementClient } from '@rabbit-ui/core/management/management.client';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';
 

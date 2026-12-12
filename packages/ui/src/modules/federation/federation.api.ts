@@ -1,6 +1,6 @@
-import type { FederationListResponse } from '@rabbit-ui/core/federation/contract';
-import type { UpstreamValue } from '@rabbit-ui/core/federation/upstream';
-import type { FederationLink } from '@rabbit-ui/core/management/resources';
+import type { FederationListResponse } from '@rabbit-ui/core/federation/contract.dto';
+import type { UpstreamValue } from '@rabbit-ui/core/federation/upstream.dto';
+import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
 import { connectionPath, request } from '@platform/api/http';
 
 const named = (connId: string, kind: 'upstreams' | 'upstream-sets', vhost: string, name: string) =>

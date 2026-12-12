@@ -1,4 +1,4 @@
-import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract';
+import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract.dto';
 import type { FastifyInstance } from 'fastify';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';

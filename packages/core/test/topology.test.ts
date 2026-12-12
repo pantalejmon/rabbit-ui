@@ -4,19 +4,15 @@ import {
   neighborhood,
   neighborhoodSizes,
   readableDepth,
-} from '../src/topology/graph.js';
-import { buildTopology, extractStats, structureKey } from '../src/topology/build.js';
-import { collapseGroups, suggestGroups } from '../src/topology/grouping.js';
-import {
-  exchangeId as X,
-  parseNodeId,
-  queueId as Q,
-  type TopologyEdge,
-} from '../src/topology/model.js';
-import { matchPolicy, mergePolicyDefinitions } from '../src/policies/matching.js';
+} from '../src/topology/graph.logic.js';
+import { buildTopology, extractStats, structureKey } from '../src/topology/build.logic.js';
+import { collapseGroups, suggestGroups } from '../src/topology/grouping.logic.js';
+import { exchangeId, parseNodeId, queueId } from '../src/topology/model.logic.js';
+import { matchPolicy, mergePolicyDefinitions } from '../src/policies/matching.logic.js';
 import { fixture } from './topology.fixture.js';
-import { mergeShovels } from '../src/shovels/list.js';
-import type { FederationLink } from '../src/management/resources.js';
+import { mergeShovels } from '../src/shovels/list.logic.js';
+import type { FederationLink } from '../src/management/resources.dto.js';
+import type { TopologyEdge } from '../src/topology/model.dto.js';
 
 const shopTopology = buildTopology({ vhost: 'shop', ...fixture });
 const edge = (kind: string, source: string, target: string) =>
@@ -29,54 +25,68 @@ const edge = (kind: string, source: string, target: string) =>
 
 describe('node ids', () => {
   it('round-trips awkward names', () => {
-    const id = Q('/', 'a/b c:%');
+    const id = queueId('/', 'a/b c:%');
     expect(parseNodeId(id)).toEqual({ kind: 'queue', vhost: '/', name: 'a/b c:%' });
-    expect(parseNodeId(X('shop', ''))).toEqual({ kind: 'exchange', vhost: 'shop', name: '' });
+    expect(parseNodeId(exchangeId('shop', ''))).toEqual({
+      kind: 'exchange',
+      vhost: 'shop',
+      name: '',
+    });
   });
 });
 
 describe('buildTopology', () => {
   it('creates nodes with resolved queue types', () => {
     expect(
-      shopTopology.nodes.find((node) => node.id === Q('shop', 'orders.created')),
+      shopTopology.nodes.find((node) => node.id === queueId('shop', 'orders.created')),
     ).toMatchObject({
       type: 'quorum',
       builtin: false,
     });
-    expect(shopTopology.nodes.find((node) => node.id === X('shop', 'amq.topic'))?.builtin).toBe(
-      true,
-    );
+    expect(
+      shopTopology.nodes.find((node) => node.id === exchangeId('shop', 'amq.topic'))?.builtin,
+    ).toBe(true);
   });
 
   it('includes exchange-to-exchange bindings and marks default-exchange bindings implicit', () => {
-    expect(edge('binding', X('shop', 'orders'), X('shop', 'audit'))).toMatchObject({
+    expect(
+      edge('binding', exchangeId('shop', 'orders'), exchangeId('shop', 'audit')),
+    ).toMatchObject({
       routingKey: '#',
     });
-    expect(edge('binding', X('shop', ''), Q('shop', 'orders.created'))?.implicit).toBe(true);
+    expect(
+      edge('binding', exchangeId('shop', ''), queueId('shop', 'orders.created'))?.implicit,
+    ).toBe(true);
   });
 
   it('adds dead-letter edges from arguments and policies', () => {
-    expect(edge('dead-letter', Q('shop', 'orders.created'), X('shop', 'orders.dlx'))?.origin).toBe(
-      'argument',
-    );
     expect(
-      edge('dead-letter', Q('shop', 'payments.refunds'), X('shop', 'orders.dlx'))?.origin,
+      edge('dead-letter', queueId('shop', 'orders.created'), exchangeId('shop', 'orders.dlx'))
+        ?.origin,
+    ).toBe('argument');
+    expect(
+      edge('dead-letter', queueId('shop', 'payments.refunds'), exchangeId('shop', 'orders.dlx'))
+        ?.origin,
     ).toBe('policy');
   });
 
   it('adds alternate-exchange edges from arguments and policies', () => {
-    expect(edge('alternate', X('shop', 'orders'), X('shop', 'orders.unrouted'))?.origin).toBe(
-      'argument',
-    );
-    expect(edge('alternate', X('shop', 'payments'), X('shop', 'orders.unrouted'))?.origin).toBe(
-      'policy',
-    );
+    expect(
+      edge('alternate', exchangeId('shop', 'orders'), exchangeId('shop', 'orders.unrouted'))
+        ?.origin,
+    ).toBe('argument');
+    expect(
+      edge('alternate', exchangeId('shop', 'payments'), exchangeId('shop', 'orders.unrouted'))
+        ?.origin,
+    ).toBe('policy');
   });
 
   it('creates a placeholder and a warning for missing dead-letter targets', () => {
-    expect(shopTopology.nodes.find((node) => node.id === X('shop', 'gone'))).toMatchObject({
-      missing: true,
-    });
+    expect(shopTopology.nodes.find((node) => node.id === exchangeId('shop', 'gone'))).toMatchObject(
+      {
+        missing: true,
+      },
+    );
     expect(shopTopology.warnings).toContainEqual(
       expect.objectContaining({ code: 'missing-target' }),
     );
@@ -92,7 +102,7 @@ describe('buildTopology', () => {
       bindings: fixture.bindings,
       policies: fixture.policies,
     });
-    const refunds = local.nodes.find((node) => node.id === Q('shop', 'payments.incoming'))!;
+    const refunds = local.nodes.find((node) => node.id === queueId('shop', 'payments.incoming'))!;
     expect(refunds).toMatchObject({
       policy: 'payments-dlx',
       effectivePolicy: { 'dead-letter-exchange': 'orders.dlx' },
@@ -106,7 +116,7 @@ describe('buildTopology', () => {
       queues: fixture.queues.map((queue) => ({ ...queue, messages: (queue.messages ?? 0) + 5 })),
     });
     expect(structureKey(changed)).toBe(structureKey(shopTopology));
-    expect(extractStats(changed)[Q('shop', 'orders.created')]?.messages).toBe(8);
+    expect(extractStats(changed)[queueId('shop', 'orders.created')]?.messages).toBe(8);
   });
 });
 
@@ -159,18 +169,18 @@ describe('policies', () => {
 
 describe('graph helpers', () => {
   it('finds neighbourhoods by direction', () => {
-    const down = neighborhood(shopTopology, [X('shop', 'orders')], 1, 'downstream');
+    const down = neighborhood(shopTopology, [exchangeId('shop', 'orders')], 1, 'downstream');
     expect(down).toEqual(
       new Set([
-        X('shop', 'orders'),
-        Q('shop', 'orders.created'),
-        Q('shop', 'orders.shipped'),
-        X('shop', 'audit'),
-        X('shop', 'orders.unrouted'),
+        exchangeId('shop', 'orders'),
+        queueId('shop', 'orders.created'),
+        queueId('shop', 'orders.shipped'),
+        exchangeId('shop', 'audit'),
+        exchangeId('shop', 'orders.unrouted'),
       ]),
     );
-    const up2 = neighborhood(shopTopology, [Q('shop', 'orders.dlq')], 2, 'upstream');
-    expect(up2.has(Q('shop', 'orders.created'))).toBe(true); // via orders.dlx dead-lettering
+    const up2 = neighborhood(shopTopology, [queueId('shop', 'orders.dlq')], 2, 'upstream');
+    expect(up2.has(queueId('shop', 'orders.created'))).toBe(true); // via orders.dlx dead-lettering
   });
 
   it('hides the default exchange and unused amq.* by default', () => {
@@ -182,9 +192,9 @@ describe('graph helpers', () => {
   });
 
   it('shows a kept node whatever hides it – an amq.* exchange, the default one with its bindings', () => {
-    const amq = applyViewFilter(shopTopology, { keep: [X('shop', 'amq.topic')] });
+    const amq = applyViewFilter(shopTopology, { keep: [exchangeId('shop', 'amq.topic')] });
     expect(amq.nodes.map((node) => node.name)).toContain('amq.topic');
-    const def = applyViewFilter(shopTopology, { keep: [X('shop', '')] });
+    const def = applyViewFilter(shopTopology, { keep: [exchangeId('shop', '')] });
     expect(def.nodes.some((node) => node.name === '')).toBe(true);
     expect(def.edges.some((topologyEdge) => topologyEdge.implicit)).toBe(true);
   });
@@ -212,10 +222,12 @@ describe('graph helpers', () => {
     expect(
       topology.edges.filter(
         (topologyEdge) =>
-          topologyEdge.source === X('shop', 'orders') && topologyEdge.target === orders.id,
+          topologyEdge.source === exchangeId('shop', 'orders') && topologyEdge.target === orders.id,
       ),
     ).toHaveLength(1);
-    expect(topology.nodes.some((node) => node.id === Q('shop', 'orders.created'))).toBe(false);
+    expect(topology.nodes.some((node) => node.id === queueId('shop', 'orders.created'))).toBe(
+      false,
+    );
   });
 });
 
@@ -255,7 +267,7 @@ describe('shovel edges', () => {
 
   it('links local queues to remote endpoints', () => {
     const topologyEdge = shovelEdges.find((shovelEdge) => shovelEdge.shovel?.name === 'outbox')!;
-    expect(topologyEdge.source).toBe(Q('shop', 'orders.shipped'));
+    expect(topologyEdge.source).toBe(queueId('shop', 'orders.shipped'));
     expect(ts.nodes.find((node) => node.id === topologyEdge.target)).toMatchObject({
       kind: 'remote',
       name: 'archive',
@@ -295,7 +307,7 @@ describe('federation edges', () => {
     const tf = build([link({ upstream_exchange: 'orders.eu' })]);
     const federationEdge = tf.edges.find((topologyEdge) => topologyEdge.kind === 'federation')!;
     expect(federationEdge).toMatchObject({
-      target: X('shop', 'orders'),
+      target: exchangeId('shop', 'orders'),
       federation: { upstream: 'from-eu', status: 'running' },
     });
     expect(tf.nodes.find((node) => node.id === federationEdge.source)).toMatchObject({
@@ -323,7 +335,7 @@ describe('federation edges', () => {
       }),
     ]);
     const federationEdge = tf.edges.find((topologyEdge) => topologyEdge.kind === 'federation')!;
-    expect(federationEdge.target).toBe(Q('shop', 'orders.dlq'));
+    expect(federationEdge.target).toBe(queueId('shop', 'orders.dlq'));
     expect(tf.nodes.find((node) => node.id === federationEdge.source)?.remote?.object).toBe(
       'queue',
     );
@@ -337,8 +349,8 @@ describe('federation edges', () => {
   it('links two local objects when the upstream points into the same vhost', () => {
     const tf = build([link({ upstream_exchange: 'payments', uri: 'amqp:///shop' })]);
     expect(tf.edges.find((topologyEdge) => topologyEdge.kind === 'federation')).toMatchObject({
-      source: X('shop', 'payments'),
-      target: X('shop', 'orders'),
+      source: exchangeId('shop', 'payments'),
+      target: exchangeId('shop', 'orders'),
     });
   });
 

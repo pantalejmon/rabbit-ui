@@ -2,8 +2,8 @@ import type {
   ShovelCheckRequest,
   ShovelCheckResult,
   ShovelListResponse,
-} from '@rabbit-ui/core/shovels/contract';
-import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
+} from '@rabbit-ui/core/shovels/contract.dto';
+import type { ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
 import { connectionPath, request } from '@platform/api/http';
 
 const shovel = (connId: string, vhost: string, name: string) =>

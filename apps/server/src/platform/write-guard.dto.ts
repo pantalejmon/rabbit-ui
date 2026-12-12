@@ -1,4 +1,4 @@
-import type { AccessPolicy } from '@rabbit-ui/core/platform/access';
+import type { AccessPolicy } from '@rabbit-ui/core/platform/access.dto';
 import type { AuditLog } from './audit.log.js';
 
 export interface WriteGuardOptions {

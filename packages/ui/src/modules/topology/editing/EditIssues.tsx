@@ -1,4 +1,4 @@
-import type { EditIssue } from '@rabbit-ui/core/topology/object-validation';
+import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
 
 /** Validation messages for one field. */
 export function EditIssues({ issues, field }: { issues: readonly EditIssue[]; field: string }) {

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
-import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
+import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import type { FastifyInstance } from 'fastify';
 
 /** Serves the built UI with an SPA fallback. Returns false when no build was found. */

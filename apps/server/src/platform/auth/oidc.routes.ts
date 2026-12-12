@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import {
   AUTH_ERROR_PARAM,
   OIDC_START_PATH,
-  type OidcFailure,
-} from '@rabbit-ui/core/platform/auth-contract';
+} from '@rabbit-ui/core/platform/auth-contract.constants';
+import type { OidcFailure } from '@rabbit-ui/core/platform/auth-contract.dto';
 import { readCookie, setCookie } from '../http/cookie.util.js';
 import { FLOW_TTL_MS, OIDC_CALLBACK_PATH, type OidcLogin } from './oidc.login.js';
 import type { SessionCookies } from './session.cookies.js';

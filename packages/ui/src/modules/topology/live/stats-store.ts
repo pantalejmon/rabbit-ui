@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { NodeStats } from '@rabbit-ui/core/topology/model';
+import type { NodeStats } from '@rabbit-ui/core/topology/model.dto';
 
 /** Samples kept per node for the sparklines. */
 const HISTORY_SAMPLES = 60;

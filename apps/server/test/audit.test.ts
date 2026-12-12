@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { AuditEntry, AuditPage } from '@rabbit-ui/core/platform/audit-contract';
+import type { AuditEntry, AuditPage } from '@rabbit-ui/core/platform/audit-contract.dto';
 import { buildApp } from '../src/app.js';
 import { AuditLog } from '../src/platform/audit.log.js';
 import { hashPassword } from '../src/platform/auth/password-hash.util.js';

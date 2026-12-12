@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  discoveredCluster,
-  type RabbitmqClusterResource,
-} from '../src/kubernetes/rabbitmq-cluster.js';
+import { discoveredCluster } from '../src/kubernetes/rabbitmq-cluster.logic.js';
+import type { RabbitmqClusterResource } from '../src/kubernetes/rabbitmq-cluster.dto.js';
 
 const defaults = { environment: 'other', readOnly: true } as const;
 

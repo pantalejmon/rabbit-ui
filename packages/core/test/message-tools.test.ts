@@ -4,11 +4,13 @@ import {
   MOVE_SHOVEL_PREFIX,
   moveShovelName,
   moveShovelValue,
-} from '../src/messages/move.js';
-import type { ViewedMessage } from '../src/messages/peek.js';
-import { matchesStreamFilter, StreamPage, type StreamMessage } from '../src/messages/stream.js';
-import { tailBinding } from '../src/messages/tail.js';
-import { buildTopology } from '../src/topology/build.js';
+} from '../src/messages/move.logic.js';
+import type { ViewedMessage } from '../src/messages/peek.dto.js';
+import type { StreamMessage } from '../src/messages/stream.dto.js';
+import { matchesStreamFilter } from '../src/messages/stream.logic.js';
+import { StreamPage } from '../src/messages/stream.page.js';
+import { tailBinding } from '../src/messages/tail.logic.js';
+import { buildTopology } from '../src/topology/build.logic.js';
 import { fixture } from './topology.fixture.js';
 
 const message = (over: Partial<ViewedMessage> = {}): ViewedMessage => ({

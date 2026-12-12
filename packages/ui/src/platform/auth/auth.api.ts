@@ -1,4 +1,4 @@
-import type { LoginRequest, SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import type { LoginRequest, SessionInfo } from '@rabbit-ui/core/platform/auth-contract.dto';
 import { request, setCsrfToken } from '@platform/api/http';
 
 /** Keeps the CSRF token of whatever session the server reports. */

@@ -1,4 +1,4 @@
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
 import type {
   MoveRequest,
   MoveResult,
@@ -6,10 +6,14 @@ import type {
   PeekResult,
   PublishRequest,
   PublishResult,
-} from '@rabbit-ui/core/messages/contract';
-import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract';
-import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move';
-import { normaliseGotMessage, PEEK_ACK_MODE, peekUnsupported } from '@rabbit-ui/core/messages/peek';
+} from '@rabbit-ui/core/messages/contract.dto';
+import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract.constants';
+import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move.logic';
+import {
+  normaliseGotMessage,
+  PEEK_ACK_MODE,
+  peekUnsupported,
+} from '@rabbit-ui/core/messages/peek.logic';
 import { AppError } from '../../platform/http/app.error.js';
 import { toProblem } from '../../platform/http/problem.logic.js';
 import { ValidationError } from '../../platform/http/validation.error.js';

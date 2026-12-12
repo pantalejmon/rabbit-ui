@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Download, List, Network, ChevronRight } from 'lucide-react';
-import {
-  alignmentDefinitions,
-  type CompareAction,
-  type CompareItem,
-  type CompareStatus,
-} from '@rabbit-ui/core/definitions/compare';
-import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph';
+import { alignmentDefinitions } from '@rabbit-ui/core/definitions/compare.logic';
+import type {
+  CompareAction,
+  CompareItem,
+  CompareStatus,
+} from '@rabbit-ui/core/definitions/compare.dto';
+import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph.dto';
 import { downloadJson } from '@platform/files/download';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { Badge } from '@platform/ui/Badge';

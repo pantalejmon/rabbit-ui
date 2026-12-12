@@ -1,4 +1,4 @@
-import type { ClientSummary } from '@rabbit-ui/core/topology/model';
+import type { ClientSummary } from '@rabbit-ui/core/topology/model.dto';
 import { PanelSection } from './SidePanel';
 
 /** What is connected under a client's name (docs/topology.md#clients). */

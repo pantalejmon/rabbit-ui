@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Play, Radio, Square } from 'lucide-react';
-import { tailBinding, tailPatternHint } from '@rabbit-ui/core/messages/tail';
+import { tailBinding, tailPatternHint } from '@rabbit-ui/core/messages/tail.logic';
 import { brokerApi } from '@platform/api/broker.api';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
 import { fmtTime } from '@platform/format/format';

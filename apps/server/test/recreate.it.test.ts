@@ -5,8 +5,8 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ManagementClient } from '@rabbit-ui/core/management/client';
-import type { RecreateJob } from '@rabbit-ui/core/topology/recreate';
+import { ManagementClient } from '@rabbit-ui/core/management/management.client';
+import type { RecreateJob } from '@rabbit-ui/core/topology/recreate.dto';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';
 

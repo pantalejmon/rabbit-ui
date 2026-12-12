@@ -1,5 +1,5 @@
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
-import { queueLengthLimit } from '@rabbit-ui/core/topology/queue-limits';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { queueLengthLimit } from '@rabbit-ui/core/topology/queue-limits.logic';
 import { fmtInt, fmtRate } from '@platform/format/format';
 import { Meter } from '@platform/ui/Meter';
 import { StatusDot } from '@platform/ui/StatusDot';

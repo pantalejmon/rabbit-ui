@@ -1,4 +1,4 @@
-import type { DiscoveryDefaults } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
+import type { DiscoveryDefaults } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster.dto';
 
 export interface DiscoveryOptions {
   /** Empty: every namespace (needs cluster-wide permissions). */

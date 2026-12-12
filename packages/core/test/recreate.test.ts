@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Binding } from '../src/management/resources.js';
-import type { Topology, TopologyNode } from '../src/topology/model.js';
+import type { Binding } from '../src/management/resources.dto.js';
 import {
   bindingSpecs,
   exchangeRecreatePlan,
@@ -9,8 +8,9 @@ import {
   queueRecreatePlan,
   recreateTempName,
   stepLabel,
-  type BindingSpec,
-} from '../src/topology/recreate.js';
+} from '../src/topology/recreate.logic.js';
+import type { Topology, TopologyNode } from '../src/topology/model.dto.js';
+import type { BindingSpec } from '../src/topology/recreate.dto.js';
 
 const toOrders: BindingSpec = {
   source: 'orders',

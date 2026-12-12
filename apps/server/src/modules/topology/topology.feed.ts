@@ -1,7 +1,7 @@
-import { buildTopology, extractStats, structureKey } from '@rabbit-ui/core/topology/build';
-import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract';
-import type { NodeStats, Topology } from '@rabbit-ui/core/topology/model';
-import { changedStats } from '@rabbit-ui/core/topology/stats-delta';
+import { buildTopology, extractStats, structureKey } from '@rabbit-ui/core/topology/build.logic';
+import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract.dto';
+import type { NodeStats, Topology } from '@rabbit-ui/core/topology/model.dto';
+import { changedStats } from '@rabbit-ui/core/topology/stats-delta.logic';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import { runAs } from '../../platform/call-origin.util.js';
 import { toProblem } from '../../platform/http/problem.logic.js';

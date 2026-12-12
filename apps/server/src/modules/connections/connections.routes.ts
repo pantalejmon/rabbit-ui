@@ -1,17 +1,19 @@
-import { detectCapabilities } from '@rabbit-ui/core/capabilities/capabilities';
+import { detectCapabilities } from '@rabbit-ui/core/capabilities/capabilities.logic';
 import type {
   ConnectionInput,
   ConnectionSummary,
   KubernetesDiscoveryStatus,
   TestConnectionResult,
-} from '@rabbit-ui/core/connections/contract';
+} from '@rabbit-ui/core/connections/contract.dto';
 import {
   CONNECTIONS_FILE_FORMAT,
   CONNECTIONS_FILE_VERSION,
-  type ConnectionsFile,
-  type ImportConnectionsResult,
-} from '@rabbit-ui/core/connections/transfer';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+} from '@rabbit-ui/core/connections/transfer.constants';
+import type {
+  ConnectionsFile,
+  ImportConnectionsResult,
+} from '@rabbit-ui/core/connections/transfer.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MAX_PROMETHEUS_URLS, MAX_SELECTOR_LENGTH } from '../../platform/config/config.schema.js';

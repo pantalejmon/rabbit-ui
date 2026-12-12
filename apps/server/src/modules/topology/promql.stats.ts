@@ -1,7 +1,7 @@
-import type { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
-import { promqlQueries, statsFromPromql } from '@rabbit-ui/core/metrics/promql-stats';
-import { withMetrics } from '@rabbit-ui/core/metrics/broker-metrics';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { PromqlClient } from '@rabbit-ui/core/metrics/promql.client';
+import { promqlQueries, statsFromPromql } from '@rabbit-ui/core/metrics/promql-stats.logic';
+import { withMetrics } from '@rabbit-ui/core/metrics/broker-metrics.logic';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import type { StatsReader } from './stats-reader.dto.js';
 
 /**

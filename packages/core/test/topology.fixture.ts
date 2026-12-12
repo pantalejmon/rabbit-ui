@@ -1,4 +1,4 @@
-import type { Binding, Exchange, Policy, Queue } from '../src/management/resources.js';
+import type { Binding, Exchange, Policy, Queue } from '../src/management/resources.dto.js';
 
 const VHOST = 'shop';
 const exchange = (name: string, type: string, extra: Partial<Exchange> = {}): Exchange => ({

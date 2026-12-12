@@ -1,4 +1,4 @@
-import type { Arguments } from '@rabbit-ui/core/management/resources';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
 
 /** One key/value line of a free-form argument editor; values are edited as text. */
 export interface ArgumentRow {

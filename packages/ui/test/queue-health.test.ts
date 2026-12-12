@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { queueId, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { queueId } from '@rabbit-ui/core/topology/model.logic';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { queueHealth } from '../src/modules/topology/canvas/node-model';
 
 const queue = (type: string): TopologyNode =>

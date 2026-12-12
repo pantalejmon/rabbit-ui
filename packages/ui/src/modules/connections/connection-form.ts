@@ -2,7 +2,7 @@ import type {
   ConnectionInput,
   ConnectionSummary,
   EnvironmentTag,
-} from '@rabbit-ui/core/connections/contract';
+} from '@rabbit-ui/core/connections/contract.dto';
 
 export type AuthType = 'basic' | 'bearer' | 'none';
 

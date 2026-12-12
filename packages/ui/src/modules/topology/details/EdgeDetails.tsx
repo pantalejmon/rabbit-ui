@@ -1,6 +1,7 @@
 import { Link } from 'wouter';
 import { ArrowUpRight, Pencil } from 'lucide-react';
-import { displayName, type TopologyEdge, type TopologyNode } from '@rabbit-ui/core/topology/model';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { linkStatusTone } from '@modules/federation/link-state';
 import { sectionHref } from '@platform/shell/navigation';
 import { fmtRate } from '@platform/format/format';

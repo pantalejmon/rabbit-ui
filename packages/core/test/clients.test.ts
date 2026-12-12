@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ChannelDetail, Connection, Consumer } from '../src/management/resources.js';
-import { clientLayer, withClients, type ClientLayerInput } from '../src/topology/clients.js';
-import {
-  clientId,
-  exchangeId,
-  queueId,
-  type Topology,
-  type TopologyNode,
-} from '../src/topology/model.js';
+import type { ChannelDetail, Connection, Consumer } from '../src/management/resources.dto.js';
+import { clientLayer, withClients } from '../src/topology/clients.logic.js';
+import { clientId, exchangeId, queueId } from '../src/topology/model.logic.js';
+import type { ClientLayerInput } from '../src/topology/clients.dto.js';
+import type { Topology, TopologyNode } from '../src/topology/model.dto.js';
 
 const VHOST = 'shop';
 

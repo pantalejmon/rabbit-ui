@@ -1,4 +1,4 @@
-import type { PublishResult } from '@rabbit-ui/core/messages/contract';
+import type { PublishResult } from '@rabbit-ui/core/messages/contract.dto';
 import { Link } from 'wouter';
 import { Notice } from '@platform/ui/Notice';
 

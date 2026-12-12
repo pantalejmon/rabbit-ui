@@ -1,4 +1,5 @@
-import { failed, type RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
+import { failed } from '@rabbit-ui/core/platform/requests-contract.logic';
+import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract.dto';
 import { currentOrigin } from './call-origin.util.js';
 import type { ObservedCall, RequestViewer } from './request-log.dto.js';
 

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { stepLabel, type RecreateJob, type RecreateStep } from '@rabbit-ui/core/topology/recreate';
+import { stepLabel } from '@rabbit-ui/core/topology/recreate.logic';
+import type { RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate.dto';
 import { problemText } from '@platform/api/http';
 import { ConfirmDialog, type ConfirmOptions } from '@platform/ui/ConfirmDialog';
 import { Drawer } from '@platform/ui/Drawer';

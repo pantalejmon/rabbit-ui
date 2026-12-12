@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { withInternalExchanges } from '../src/definitions/internal-exchanges.js';
-import type { Exchange } from '../src/management/resources.js';
+import { withInternalExchanges } from '../src/definitions/internal-exchanges.logic.js';
+import type { Exchange } from '../src/management/resources.dto.js';
 
 const listed = (name: string, internal: boolean, vhost = 'shop'): Exchange => ({
   name,

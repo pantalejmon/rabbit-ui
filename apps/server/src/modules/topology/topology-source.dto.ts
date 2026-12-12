@@ -6,8 +6,8 @@ import type {
   Queue,
   RuntimeParameter,
   ShovelStatus,
-} from '@rabbit-ui/core/management/resources';
-import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
+} from '@rabbit-ui/core/management/resources.dto';
+import type { ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
 
 export interface RawTopology {
   exchanges: Exchange[];

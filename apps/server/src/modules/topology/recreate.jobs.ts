@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate';
-import { stepLabel } from '@rabbit-ui/core/topology/recreate';
+import type { RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate.dto';
+import { stepLabel } from '@rabbit-ui/core/topology/recreate.logic';
 import { AppError } from '../../platform/http/app.error.js';
 
 /** Edits running at once per rabbit-ui server; each may hold an AMQP connection. */

@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger, FastifyReply } from 'fastify';
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import { AppError } from './app.error.js';
 import { ValidationError } from './validation.error.js';
 

@@ -1,9 +1,9 @@
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import { effectiveVhost } from '@rabbit-ui/core/shovels/amqp-uri';
-import type { ShovelEndpointForm } from '@rabbit-ui/core/shovels/form';
-import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import { effectiveVhost } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import type { ShovelEndpointForm } from '@rabbit-ui/core/shovels/form.dto';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { EndpointBroker, pickerConnection } from './EndpointBroker';

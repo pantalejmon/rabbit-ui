@@ -6,7 +6,7 @@ import {
   MAX_PEEK_COUNT,
   MAX_PUBLISH_BATCH,
   MAX_STREAM_READ_COUNT,
-} from '@rabbit-ui/core/messages/contract';
+} from '@rabbit-ui/core/messages/contract.constants';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';
 

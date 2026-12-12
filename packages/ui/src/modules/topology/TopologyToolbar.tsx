@@ -9,7 +9,7 @@ import {
   Search,
   TriangleAlert,
 } from 'lucide-react';
-import type { EdgeKind } from '@rabbit-ui/core/topology/model';
+import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
 import { EdgeSwatch } from './canvas/EdgeSwatch';
 import { SourceIndicator } from './canvas/SourceIndicator';
 import type { TopologyStream } from './live/useTopologyStream';

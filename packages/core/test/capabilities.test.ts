@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveTags, evaluateCapabilities } from '../src/capabilities/capabilities.js';
-import type { Overview } from '../src/management/resources.js';
+import { effectiveTags, evaluateCapabilities } from '../src/capabilities/capabilities.logic.js';
+import type { Overview } from '../src/management/resources.dto.js';
 
 const overview: Overview = {
   rabbitmq_version: '4.1.0',

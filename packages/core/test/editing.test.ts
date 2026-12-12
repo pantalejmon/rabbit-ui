@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { diffDefinitions, selectDefinitions } from '../src/definitions/diff.js';
-import { validateExchange, validateQueue } from '../src/topology/object-validation.js';
+import { diffDefinitions, selectDefinitions } from '../src/definitions/diff.logic.js';
+import { validateExchange, validateQueue } from '../src/topology/object-validation.logic.js';
 
 const validate = (overrides: Partial<Parameters<typeof validateQueue>[0]>) =>
   validateQueue({

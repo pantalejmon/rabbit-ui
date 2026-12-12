@@ -1,4 +1,4 @@
-import type { DraftIssue, DraftProperties, MessageDraft } from '@rabbit-ui/core/messages/draft';
+import type { DraftIssue, DraftProperties, MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
 import { Field } from '@platform/ui/Field';
 
 type TextProperty = Exclude<keyof DraftProperties, 'persistent' | 'timestamp'>;

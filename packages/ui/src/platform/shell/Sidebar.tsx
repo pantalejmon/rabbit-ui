@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { allows } from '@rabbit-ui/core/platform/access';
+import { allows } from '@rabbit-ui/core/platform/access.logic';
 import { useSession } from '@platform/auth/session';
 import { useMeta } from '@platform/connections/queries';
 import { Logo } from '@platform/ui/Logo';

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Copy } from 'lucide-react';
-import { bytesToBase64, hexDump, payloadViews } from '@rabbit-ui/core/messages/payload';
-import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
+import { bytesToBase64, hexDump, payloadViews } from '@rabbit-ui/core/messages/payload.logic';
+import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 import { fmtBytes } from '@platform/format/format';
 
 type View = 'json' | 'text' | 'hex' | 'base64';

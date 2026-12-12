@@ -1,4 +1,4 @@
-import type { ShovelRow, ShovelState } from '@rabbit-ui/core/shovels/list';
+import type { ShovelRow, ShovelState } from '@rabbit-ui/core/shovels/list.dto';
 
 export type StateFilter = 'all' | 'running' | 'problem';
 

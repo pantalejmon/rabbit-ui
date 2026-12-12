@@ -6,7 +6,7 @@ in [compatibility.md](compatibility.md#shovels).
 
 ## List
 
-The list merges two sources (`mergeShovels`, `packages/core/src/shovels/list.ts`):
+The list merges two sources (`mergeShovels`, `packages/core/src/shovels/list.logic.ts`):
 
 - **definitions** – `GET /api/parameters/shovel` (needs `policymaker`), passwords replaced by
   `***` before they leave the server;
@@ -16,7 +16,7 @@ Either may be missing; the list says which one and why. A shovel that is defined
 status yet is shown as _pending_ – it is still connecting, which can take several seconds. Static
 shovels (from the broker config) have status only and are read-only.
 
-A terminated shovel's reason is explained by `explainShovelReason` (`shovels/reasons.ts`): a
+A terminated shovel's reason is explained by `explainShovelReason` (`shovels/reasons.logic.ts`): a
 short headline and the likely causes, most likely first. RabbitMQ 4.x reports almost every
 connection failure as "failed to connect to destination", so the explanation names the host of
 that end (`failedEndpoint`) and the editor of a terminated shovel **runs the connectivity check on
@@ -28,7 +28,7 @@ of such a file and reports per shovel, so one failure does not stop the others.
 
 ## Form ⇄ parameter
 
-`shovelFormFromValue` and `shovelValueFromForm` (`shovels/form.ts`) convert between the editor's
+`shovelFormFromValue` and `shovelValueFromForm` (`shovels/form.logic.ts`) convert between the editor's
 form and the parameter value stored at `/api/parameters/shovel/{vhost}/{name}`.
 
 | Form                                                    | Parameter keys                                                                  |
@@ -53,7 +53,7 @@ is set by the URIs.
 
 ## URI rules
 
-`amqp[s]://[user[:password]@]host[:port][/vhost][?param=value&…]` – `shovels/amqp-uri.ts` exists
+`amqp[s]://[user[:password]@]host[:port][/vhost][?param=value&…]` – `shovels/amqp-uri.logic.ts` exists
 for these gotchas:
 
 - The vhost is **one percent-encoded path segment**; the default vhost `/` is `%2F`.

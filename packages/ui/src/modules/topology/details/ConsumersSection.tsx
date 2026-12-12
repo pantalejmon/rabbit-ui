@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { PanelSection } from './SidePanel';
 

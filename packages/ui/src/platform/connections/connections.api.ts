@@ -1,17 +1,17 @@
-import type { Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
+import type { Capabilities } from '@rabbit-ui/core/capabilities/capabilities.dto';
 import type {
   AppMeta,
   ConnectionInput,
   ConnectionSummary,
   KubernetesDiscoveryStatus,
   TestConnectionResult,
-} from '@rabbit-ui/core/connections/contract';
+} from '@rabbit-ui/core/connections/contract.dto';
 import type {
   ConnectionsFile,
   ImportConnectionsResult,
-} from '@rabbit-ui/core/connections/transfer';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
-import type { Vhost } from '@rabbit-ui/core/management/resources';
+} from '@rabbit-ui/core/connections/transfer.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import type { Vhost } from '@rabbit-ui/core/management/resources.dto';
 import { connectionPath, request } from '../api/http';
 
 export const connectionsApi = {

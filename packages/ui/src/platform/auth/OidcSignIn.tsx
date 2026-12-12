@@ -3,8 +3,8 @@ import { LogIn } from 'lucide-react';
 import {
   AUTH_ERROR_PARAM,
   OIDC_START_PATH,
-  type OidcFailure,
-} from '@rabbit-ui/core/platform/auth-contract';
+} from '@rabbit-ui/core/platform/auth-contract.constants';
+import type { OidcFailure } from '@rabbit-ui/core/platform/auth-contract.dto';
 import { AuthCardHeader } from './AuthCardHeader';
 
 const FAILURE_TEXT: Record<OidcFailure, (provider: string) => string> = {

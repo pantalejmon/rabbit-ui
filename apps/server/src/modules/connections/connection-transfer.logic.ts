@@ -1,4 +1,4 @@
-import type { ConnectionInput } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionInput } from '@rabbit-ui/core/connections/contract.dto';
 import type { ConnectionConfig } from '../../platform/config/config.dto.js';
 import { prometheusServerAuth } from './connection-summary.logic.js';
 import { withoutCredentials } from './connection-url.util.js';

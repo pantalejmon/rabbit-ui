@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
-import type { Definitions } from '@rabbit-ui/core/management/resources';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
 import { useVhosts } from '@platform/connections/queries';
 import { Field } from '@platform/ui/Field';
 import { ALL_VHOSTS, FILE_VHOST, fileVhosts, type CompareSource } from './compare-sources';

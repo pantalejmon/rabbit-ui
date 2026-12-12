@@ -1,5 +1,6 @@
-import { exchangeId, queueId, type TopologyNode } from '@rabbit-ui/core/topology/model';
-import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments';
+import { exchangeId, queueId } from '@rabbit-ui/core/topology/model.logic';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments.dto';
 import { useVhosts } from '@platform/connections/queries';
 import { CreateExchangeDrawer } from './CreateExchangeDrawer';
 import { CreateQueueDrawer } from './CreateQueueDrawer';

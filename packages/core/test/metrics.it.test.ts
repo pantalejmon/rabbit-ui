@@ -3,18 +3,18 @@
  * Override with RABBIT_UI_IT_PROMETHEUS_URL.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ManagementClient } from '../src/management/client.js';
-import { versionAtLeast } from '../src/management/version.js';
+import { ManagementClient } from '../src/management/management.client.js';
+import { versionAtLeast } from '../src/management/version.util.js';
 import {
   isBrokerMetric,
   reportsTraffic,
   snapshotFromSamples,
   statsFromSnapshots,
-  type MetricsSnapshot,
-} from '../src/metrics/broker-metrics.js';
-import { PrometheusClient } from '../src/metrics/prometheus-client.js';
-import { parsePrometheusText } from '../src/metrics/prometheus-text.js';
-import { queueId } from '../src/topology/model.js';
+} from '../src/metrics/broker-metrics.logic.js';
+import { PrometheusClient } from '../src/metrics/prometheus.client.js';
+import { parsePrometheusText } from '../src/metrics/prometheus-text.util.js';
+import { queueId } from '../src/topology/model.logic.js';
+import type { MetricsSnapshot } from '../src/metrics/broker-metrics.dto.js';
 
 const managementUrl = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const prometheusUrl = process.env.RABBIT_UI_IT_PROMETHEUS_URL ?? 'http://localhost:15692';

@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, Trash2 } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import {
   emptyShovelForm,
   shovelFormFromValue,
   shovelValueFromForm,
-  type ShovelForm,
-} from '@rabbit-ui/core/shovels/form';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
-import type { ShovelRow } from '@rabbit-ui/core/shovels/list';
-import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
-import { validateShovel } from '@rabbit-ui/core/shovels/validation';
-import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation';
+} from '@rabbit-ui/core/shovels/form.logic';
+import type { ShovelForm } from '@rabbit-ui/core/shovels/form.dto';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
+import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
+import { validateShovel } from '@rabbit-ui/core/shovels/validation.logic';
+import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
 import { problemText } from '@platform/api/http';
 import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { useVhosts } from '@platform/connections/queries';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Policy } from '../src/management/resources.js';
-import { policyMatches } from '../src/policies/policy-matches.js';
-import { buildTopology } from '../src/topology/build.js';
+import type { Policy } from '../src/management/resources.dto.js';
+import { policyMatches } from '../src/policies/policy-matches.logic.js';
+import { buildTopology } from '../src/topology/build.logic.js';
 import { fixture } from './topology.fixture.js';
 
 const topology = buildTopology({ vhost: 'shop', ...fixture, policies: [] });

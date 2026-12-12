@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { compareGraph } from '../src/definitions/compare-graph.js';
-import type { Definitions } from '../src/management/resources.js';
-import { exchangeId, queueId } from '../src/topology/model.js';
+import { compareGraph } from '../src/definitions/compare-graph.logic.js';
+import type { Definitions } from '../src/management/resources.dto.js';
+import { exchangeId, queueId } from '../src/topology/model.logic.js';
 
 const exchange = (name: string, vhost = 'shop', extra = {}) => ({
   name,

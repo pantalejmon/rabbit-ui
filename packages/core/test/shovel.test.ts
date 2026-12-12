@@ -4,13 +4,17 @@ import {
   checkAmqpUri,
   parseAmqpUri,
   redactAmqpUri,
-} from '../src/shovels/amqp-uri.js';
-import { emptyShovelForm, shovelFormFromValue, shovelValueFromForm } from '../src/shovels/form.js';
-import { explainShovelReason, failedEndpoint } from '../src/shovels/reasons.js';
-import { hasErrors } from '../src/platform/form-issue.js';
-import { validateShovel } from '../src/shovels/validation.js';
-import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '../src/shovels/list.js';
-import { restoreMaskedPasswords } from '../src/shovels/secrets.js';
+} from '../src/shovels/amqp-uri.logic.js';
+import {
+  emptyShovelForm,
+  shovelFormFromValue,
+  shovelValueFromForm,
+} from '../src/shovels/form.logic.js';
+import { explainShovelReason, failedEndpoint } from '../src/shovels/reasons.logic.js';
+import { hasErrors } from '../src/platform/form-issue.logic.js';
+import { validateShovel } from '../src/shovels/validation.logic.js';
+import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '../src/shovels/list.logic.js';
+import { restoreMaskedPasswords } from '../src/shovels/secrets.logic.js';
 
 describe('AMQP URIs', () => {
   it('parses all parts', () => {

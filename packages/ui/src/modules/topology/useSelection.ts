@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import type { GraphEdge } from './canvas/edges';
 import { NODE_SIZE, type GraphNode } from './canvas/node-model';
 

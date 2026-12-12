@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { alignmentDefinitions, compareTopology } from '../src/definitions/compare.js';
-import type { Definitions } from '../src/management/resources.js';
+import { alignmentDefinitions, compareTopology } from '../src/definitions/compare.logic.js';
+import type { Definitions } from '../src/management/resources.dto.js';
 
 const exchange = (name: string, vhost = 'shop', extra = {}) => ({
   name,

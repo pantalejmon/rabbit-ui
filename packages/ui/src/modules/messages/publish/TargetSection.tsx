@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { MessageDraft } from '@rabbit-ui/core/messages/draft';
+import type { MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { RoutePreview } from './RoutePreview';

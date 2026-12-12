@@ -1,4 +1,4 @@
-import type { Policy } from '@rabbit-ui/core/management/resources';
+import type { Policy } from '@rabbit-ui/core/management/resources.dto';
 import { connectionPath, query, request } from '@platform/api/http';
 
 export interface PolicyList {

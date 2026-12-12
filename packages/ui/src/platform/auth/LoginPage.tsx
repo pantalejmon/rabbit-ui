@@ -1,4 +1,4 @@
-import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract.dto';
 import { OidcSignIn } from './OidcSignIn';
 import { PasswordSignIn } from './PasswordSignIn';
 

@@ -1,4 +1,4 @@
-import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches';
+import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches.dto';
 import { StatusDot } from '@platform/ui/StatusDot';
 
 const PREVIEW_LIMIT = 50;

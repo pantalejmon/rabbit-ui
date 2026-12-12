@@ -1,5 +1,5 @@
-import type { Arguments } from '@rabbit-ui/core/management/resources';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { parseArguments, type ArgumentRow } from './raw-arguments';
 
 const ALTERNATE = 'alternate-exchange';

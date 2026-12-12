@@ -1,4 +1,4 @@
-import type { Capabilities, Feature } from '@rabbit-ui/core/capabilities/capabilities';
+import type { Capabilities, Feature } from '@rabbit-ui/core/capabilities/capabilities.dto';
 import { Skeleton } from '@platform/ui/Skeleton';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone';

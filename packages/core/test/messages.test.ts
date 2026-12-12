@@ -1,25 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { deathReasonLabel, deathRecords } from '../src/messages/dead-letter.js';
+import { deathReasonLabel, deathRecords } from '../src/messages/dead-letter.logic.js';
 import {
   emptyDraft,
   rowsFromHeaders,
   toPublishBody,
   validateDraft,
-  type MessageDraft,
-} from '../src/messages/draft.js';
+} from '../src/messages/draft.logic.js';
 import {
   base64ToBytes,
   bytesToBase64,
   hexDump,
   isBase64,
   payloadViews,
-} from '../src/messages/payload.js';
+} from '../src/messages/payload.logic.js';
 import {
   deliveryLimitOf,
   normaliseGotMessage,
   peekSideEffects,
   peekUnsupported,
-} from '../src/messages/peek.js';
+} from '../src/messages/peek.logic.js';
 import {
   parseTemplateFile,
   placeholders,
@@ -28,8 +27,9 @@ import {
   renderText,
   templateFile,
   unknownPlaceholders,
-  type RenderContext,
-} from '../src/messages/templates.js';
+} from '../src/messages/templates.logic.js';
+import type { MessageDraft } from '../src/messages/draft.dto.js';
+import type { RenderContext } from '../src/messages/templates.dto.js';
 
 const draft = (patch: Partial<MessageDraft> = {}): MessageDraft => ({ ...emptyDraft(), ...patch });
 const withProps = (props: Partial<MessageDraft['properties']>) =>

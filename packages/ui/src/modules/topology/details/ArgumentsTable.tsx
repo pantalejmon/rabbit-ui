@@ -1,4 +1,4 @@
-import type { Arguments } from '@rabbit-ui/core/management/resources';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
 import { PanelSection } from './SidePanel';
 
 const formatValue = (value: unknown): string =>

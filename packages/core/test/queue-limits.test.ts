@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TopologyNode } from '../src/topology/model.js';
-import { queueLengthLimit } from '../src/topology/queue-limits.js';
+import { queueLengthLimit } from '../src/topology/queue-limits.logic.js';
+import type { TopologyNode } from '../src/topology/model.dto.js';
 
 const queue = (over: Partial<TopologyNode> = {}): TopologyNode => ({
   id: 'q:%2F/q1',

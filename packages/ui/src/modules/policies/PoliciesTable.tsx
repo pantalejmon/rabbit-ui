@@ -1,6 +1,6 @@
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
-import type { Policy } from '@rabbit-ui/core/management/resources';
-import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import type { Policy } from '@rabbit-ui/core/management/resources.dto';
+import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches.dto';
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { Skeleton } from '@platform/ui/Skeleton';

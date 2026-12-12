@@ -1,4 +1,4 @@
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { TopologyStream } from '../live/useTopologyStream';

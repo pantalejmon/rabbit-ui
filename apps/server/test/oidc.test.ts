@@ -1,4 +1,4 @@
-import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract.dto';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';

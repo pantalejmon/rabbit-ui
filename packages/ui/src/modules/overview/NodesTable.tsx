@@ -1,4 +1,4 @@
-import type { Node } from '@rabbit-ui/core/management/resources';
+import type { Node } from '@rabbit-ui/core/management/resources.dto';
 import { fmtBytes, fmtDuration, fmtInt, pct } from '@platform/format/format';
 import { Badge } from '@platform/ui/Badge';
 import { Meter } from '@platform/ui/Meter';

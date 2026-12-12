@@ -1,5 +1,5 @@
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 
 /** Whether a binding may start at `node`: a real exchange, not the default one. */
 export function canStartBinding(node: TopologyNode): boolean {

@@ -5,12 +5,13 @@ import {
   snapshotFromSamples,
   statsFromSnapshots,
   withMetrics,
-  type MetricsSnapshot,
-} from '../src/metrics/broker-metrics.js';
-import { PrometheusClient } from '../src/metrics/prometheus-client.js';
-import { PrometheusError } from '../src/metrics/prometheus-error.js';
-import { parsePrometheusText } from '../src/metrics/prometheus-text.js';
-import { exchangeId, queueId, type TopologyNode } from '../src/topology/model.js';
+} from '../src/metrics/broker-metrics.logic.js';
+import { PrometheusClient } from '../src/metrics/prometheus.client.js';
+import { PrometheusError } from '../src/metrics/prometheus.error.js';
+import { parsePrometheusText } from '../src/metrics/prometheus-text.util.js';
+import { exchangeId, queueId } from '../src/topology/model.logic.js';
+import type { MetricsSnapshot } from '../src/metrics/broker-metrics.dto.js';
+import type { TopologyNode } from '../src/topology/model.dto.js';
 
 const SCRAPE = `# TYPE rabbitmq_detailed_queue_messages_ready gauge
 rabbitmq_detailed_queue_messages_ready{vhost="shop",queue="orders"} 3

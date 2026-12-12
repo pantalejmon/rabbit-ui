@@ -1,12 +1,12 @@
-import { canonical } from '@rabbit-ui/core/definitions/diff';
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { Arguments } from '@rabbit-ui/core/management/resources';
+import { canonical } from '@rabbit-ui/core/definitions/diff.logic';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
 import {
   queueArguments,
   validateExchange,
   validateQueue,
-  type EditIssue,
-} from '@rabbit-ui/core/topology/object-validation';
+} from '@rabbit-ui/core/topology/object-validation.logic';
+import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import { AppError } from '../../platform/http/app.error.js';
 import { ValidationError } from '../../platform/http/validation.error.js';

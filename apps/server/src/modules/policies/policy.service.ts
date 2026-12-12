@@ -1,4 +1,4 @@
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import { ValidationError } from '../../platform/http/validation.error.js';
 import type { WriteGuard } from '../../platform/write.guard.js';

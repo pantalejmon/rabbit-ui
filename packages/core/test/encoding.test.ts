@@ -4,7 +4,7 @@ import {
   encodeSegment,
   normaliseManagementUrl,
   queryString,
-} from '../src/management/encoding.js';
+} from '../src/management/encoding.util.js';
 
 describe('encodeSegment', () => {
   it('encodes the default vhost', () => expect(encodeSegment('/')).toBe('%2F'));

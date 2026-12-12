@@ -3,13 +3,13 @@
  * (`pnpm broker:up`). Override with RABBIT_UI_IT_URL.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { detectCapabilities } from '../src/capabilities/capabilities.js';
-import { ManagementClient } from '../src/management/client.js';
-import { versionAtLeast } from '../src/management/version.js';
-import { buildTopology } from '../src/topology/build.js';
-import { exchangeId, queueId } from '../src/topology/model.js';
-import { simulateRoute } from '../src/topology/routing.js';
-import { emptyShovelForm, shovelValueFromForm } from '../src/shovels/form.js';
+import { detectCapabilities } from '../src/capabilities/capabilities.logic.js';
+import { ManagementClient } from '../src/management/management.client.js';
+import { versionAtLeast } from '../src/management/version.util.js';
+import { buildTopology } from '../src/topology/build.logic.js';
+import { exchangeId, queueId } from '../src/topology/model.logic.js';
+import { simulateRoute } from '../src/topology/routing.logic.js';
+import { emptyShovelForm, shovelValueFromForm } from '../src/shovels/form.logic.js';
 
 const url = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 /** Covers a retrying shovel's longest absence from the status list, and one try after it. */

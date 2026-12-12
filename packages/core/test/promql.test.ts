@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { PrometheusError } from '../src/metrics/prometheus-error.js';
-import type { Sample } from '../src/metrics/prometheus-text.js';
-import { PromqlClient } from '../src/metrics/promql-client.js';
-import { isLabelSelector, promqlQueries, statsFromPromql } from '../src/metrics/promql-stats.js';
-import { exchangeId, queueId } from '../src/topology/model.js';
+import { PrometheusError } from '../src/metrics/prometheus.error.js';
+import { PromqlClient } from '../src/metrics/promql.client.js';
+import {
+  isLabelSelector,
+  promqlQueries,
+  statsFromPromql,
+} from '../src/metrics/promql-stats.logic.js';
+import { exchangeId, queueId } from '../src/topology/model.logic.js';
+import type { Sample } from '../src/metrics/prometheus-text.dto.js';
 
 const sample = (name: string, labels: Record<string, string>, value: number): Sample => ({
   name,

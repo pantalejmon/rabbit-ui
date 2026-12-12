@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { MessageTemplate } from '@rabbit-ui/core/messages/templates';
+import type { MessageTemplate } from '@rabbit-ui/core/messages/templates.dto';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 
 /**

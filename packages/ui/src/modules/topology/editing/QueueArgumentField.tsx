@@ -1,6 +1,6 @@
-import type { ArgSpec } from '@rabbit-ui/core/topology/queue-arguments';
-import type { EditIssue } from '@rabbit-ui/core/topology/object-validation';
-import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { ArgSpec } from '@rabbit-ui/core/topology/queue-arguments.dto';
+import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { EditIssues } from './EditIssues';
 
 /** One known queue argument: checkbox, choice, exchange picker or text, with its help. */

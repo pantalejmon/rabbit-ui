@@ -1,10 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, Save, Trash2, Upload } from 'lucide-react';
-import {
-  parseTemplateFile,
-  templateFile,
-  type MessageTemplate,
-} from '@rabbit-ui/core/messages/templates';
+import { parseTemplateFile, templateFile } from '@rabbit-ui/core/messages/templates.logic';
+import type { MessageTemplate } from '@rabbit-ui/core/messages/templates.dto';
 import { downloadJson } from '@platform/files/download';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Notice } from '@platform/ui/Notice';

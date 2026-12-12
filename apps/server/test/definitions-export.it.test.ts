@@ -5,8 +5,8 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Definitions } from '@rabbit-ui/core/management/resources';
-import { ManagementClient } from '@rabbit-ui/core/management/client';
+import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
+import { ManagementClient } from '@rabbit-ui/core/management/management.client';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';
 

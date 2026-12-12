@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw, Search } from 'lucide-react';
-import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
+import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract.dto';
 import { problemOf } from '@platform/api/http';
 import { PageHeader } from '@platform/ui/PageHeader';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';

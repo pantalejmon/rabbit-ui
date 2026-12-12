@@ -1,4 +1,4 @@
-import type { OidcFailure } from '@rabbit-ui/core/platform/auth-contract';
+import type { OidcFailure } from '@rabbit-ui/core/platform/auth-contract.dto';
 import type { Principal } from './session-store.dto.js';
 
 export type OidcResult =

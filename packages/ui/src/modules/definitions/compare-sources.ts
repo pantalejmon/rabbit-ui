@@ -1,5 +1,5 @@
-import { withVhost } from '@rabbit-ui/core/definitions/diff';
-import type { Definitions } from '@rabbit-ui/core/management/resources';
+import { withVhost } from '@rabbit-ui/core/definitions/diff.logic';
+import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
 
 /** All virtual hosts of a broker or file – a whole-cluster comparison. */
 export const ALL_VHOSTS = '';

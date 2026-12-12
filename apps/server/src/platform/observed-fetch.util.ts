@@ -1,4 +1,4 @@
-import type { FetchLike } from '@rabbit-ui/core/management/client';
+import type { FetchLike } from '@rabbit-ui/core/management/client.dto';
 import { performance } from 'node:perf_hooks';
 import type { ObservedCall } from './request-log.dto.js';
 /** Longest error reason kept from a response body. */

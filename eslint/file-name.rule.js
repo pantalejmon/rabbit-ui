@@ -7,6 +7,7 @@ const ROLE_FILE = new RegExp(`^${KEBAB}\\.(?:${ROLES.join('|')})\\.ts$`);
 /** Files named by their ecosystem: tests, entry points, tool config, React components and hooks. */
 const ECOSYSTEM = [
   new RegExp(`^${KEBAB}(?:\\.[a-z0-9-]+)*\\.(?:it\\.)?test\\.tsx?$`),
+  new RegExp(`^${KEBAB}\\.fixture\\.tsx?$`),
   /^(?:main|app)\.tsx?$/,
   /^App\.tsx$/,
   /\.config\.ts$/,

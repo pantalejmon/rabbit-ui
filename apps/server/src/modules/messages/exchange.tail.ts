@@ -1,7 +1,7 @@
 import type { Channel, ConsumeMessage } from 'amqplib';
 import { AmqpSession } from '../../platform/amqp/amqp.session.js';
-import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract';
-import type { TailBinding, TailEvent } from '@rabbit-ui/core/messages/tail';
+import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract.constants';
+import type { TailBinding, TailEvent } from '@rabbit-ui/core/messages/tail.dto';
 import { amqpError } from './amqp-error.logic.js';
 import { toViewedMessage } from './amqp-delivery.logic.js';
 

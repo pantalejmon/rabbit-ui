@@ -12,7 +12,7 @@ exception: leaving its tab stops it, since it holds a queue on the broker.
 
 ## Publisher
 
-The form (`MessageDraft`, `packages/core/src/messages/draft.ts`) holds:
+The form (`MessageDraft`, `packages/core/src/messages/draft.logic.ts`) holds:
 
 | Part       | Notes                                                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ On a `prod` connection publishing asks for confirmation.
 ## Templates
 
 A template is the whole form plus custom variables (`MessageTemplate`,
-`packages/core/src/messages/templates.ts`).
+`packages/core/src/messages/templates.logic.ts`).
 
 - **Placeholders** `{{name}}` work in the routing key, payload, message id, correlation id, type
   and header values. Built-ins: `{{uuid}}` (a new v4 UUID at every use), `{{now}}` (ISO time),
@@ -74,7 +74,7 @@ Both are writes (`message.peek`, `message.consume`): refused on read-only connec
 `audit` line each. Consuming confirms; on `prod` the user types the queue name.
 
 Before fetching, the panel lists the side effects for the chosen queue and mode
-(`peekSideEffects`, `messages/peek.ts`):
+(`peekSideEffects`, `messages/peek.logic.ts`):
 
 - redelivery flag and changed order, always when putting back;
 - on quorum queues up to RabbitMQ 4.2: the delivery count grows towards `delivery-limit` (the
@@ -88,7 +88,7 @@ The panel offers the stream reader instead.
 
 Each message shows its payload as pretty JSON, text, hex dump or base64 – whichever apply
 (`payloadViews`, `hexDump`), properties, headers, and the **dead-letter history** from `x-death`
-(`deathRecords`, `messages/dead-letter.ts`): queue, reason in words, count, the exchange and
+(`deathRecords`, `messages/dead-letter.logic.ts`): queue, reason in words, count, the exchange and
 routing keys it was originally published with, and when. `x-death` is read defensively – a
 publisher can set any header. Payloads are cut off after 50 000 bytes and the viewer says so.
 
@@ -97,14 +97,14 @@ differ only in the leading column (position, `#offset`, time received).
 
 ## Stream reader
 
-`POST /api/connections/:id/messages/stream` reads one page of a stream (`readStream`,
+`POST /api/connections/:id/messages/stream` reads one page of a stream (`StreamReader`,
 `apps/server/src/modules/messages/stream.reader.ts`):
 
 1. A short-lived AMQP connection consumes the stream with `x-stream-offset`: `first`, `last`
    (start of the last chunk), a numeric offset, or a time (sent as an AMQP timestamp; the broker
    starts at the chunk containing it).
 2. Every delivery is acknowledged at once – stream consumers get credit per ack – and handed to
-   `StreamPage` (`messages/stream.ts`), which applies the filter (payload text, header present or
+   `StreamPage` (`messages/stream.page.ts`), which applies the filter (payload text, header present or
    equal) and decides when to stop: enough matches, 10 000 messages scanned, no delivery for 1.5 s
    (the end), or 15 s in total.
 3. The result carries `nextOffset` (last offset seen + 1); _Load more_ continues from it.
@@ -116,7 +116,7 @@ on read-only connections. The offset arrives as the `x-stream-offset` header and
 ## Live tail
 
 `GET /api/connections/:id/messages/tail?vhost&exchange&pattern` is a server-sent event stream of
-`TailEvent`s (`messages/tail.ts`): `started`, `message`, and a final `ended` with the reason.
+`TailEvent`s (`messages/tail.logic.ts`): `started`, `message`, and a final `ended` with the reason.
 
 - **Queue**: server-named, exclusive, auto-delete, non-durable, explicitly classic,
   `x-max-length` 1 000 with `drop-head`. It goes away with the AMQP connection – when the tail
@@ -143,7 +143,7 @@ on read-only connections. The offset arrives as the `x-stream-offset` header and
 or to an exchange (with an optional routing key; empty keeps each message's own):
 
 - It creates a dynamic shovel `rabbit-ui-move-<queue>-<time>` (`moveShovelValue`,
-  `messages/move.ts`): local `amqp:///<vhost>` URIs (the shovel runs as the user who created it),
+  `messages/move.logic.ts`): local `amqp:///<vhost>` URIs (the shovel runs as the user who created it),
   `src-delete-after: queue-length`, `ack-mode: on-confirm`, both ends `predeclared` (from 4.0;
   3.13 does not know the keys).
 - The server checks first that the shovel plugin is available, the source is not a stream, the
@@ -168,15 +168,15 @@ streams.
 
 ## Code map
 
-| Concern                                  | Where                                           |
-| ---------------------------------------- | ----------------------------------------------- |
-| Draft, templates, payload, x-death, peek | `packages/core/src/messages/`                   |
-| Stream page, tail binding, move shovel   | `…/messages/stream.ts`, `tail.ts`, `move.ts`    |
-| Client calls                             | `ManagementClient.publish`, `getMessages`       |
-| Service and routes                       | `apps/server/src/modules/messages/`             |
-| AMQP: stream reader, tail                | `stream.reader.ts`, `exchange.tail.ts`          |
-| One AMQP connection per job              | `apps/server/src/platform/amqp/amqp.session.ts` |
-| Page                                     | `packages/ui/src/modules/messages/`             |
-| Publisher, templates                     | `…/messages/publish/`                           |
-| Peek / stream / tail / move              | `…/messages/peek/`, `stream/`, `tail/`, `move/` |
-| Message viewer                           | `…/messages/viewer/`                            |
+| Concern                                  | Where                                                          |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| Draft, templates, payload, x-death, peek | `packages/core/src/messages/`                                  |
+| Stream page, tail binding, move shovel   | `…/messages/stream.logic.ts`, `tail.logic.ts`, `move.logic.ts` |
+| Client calls                             | `ManagementClient.publish`, `getMessages`                      |
+| Service and routes                       | `apps/server/src/modules/messages/`                            |
+| AMQP: stream reader, tail                | `stream.reader.ts`, `exchange.tail.ts`                         |
+| One AMQP connection per job              | `apps/server/src/platform/amqp/amqp.session.ts`                |
+| Page                                     | `packages/ui/src/modules/messages/`                            |
+| Publisher, templates                     | `…/messages/publish/`                                          |
+| Peek / stream / tail / move              | `…/messages/peek/`, `stream/`, `tail/`, `move/`                |
+| Message viewer                           | `…/messages/viewer/`                                           |

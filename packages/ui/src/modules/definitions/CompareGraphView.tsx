@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Panel as FlowPanel, ReactFlowProvider } from '@xyflow/react';
 import { X } from 'lucide-react';
-import type { CompareStatus } from '@rabbit-ui/core/definitions/compare';
-import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph';
-import { displayName } from '@rabbit-ui/core/topology/model';
+import type { CompareStatus } from '@rabbit-ui/core/definitions/compare.dto';
+import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph.dto';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import { CanvasContext, type Highlight } from '@modules/topology/canvas/context';
 import type { GraphEdge } from '@modules/topology/canvas/edges';
 import { TopologyCanvas, type CanvasHandlers } from '@modules/topology/canvas/TopologyCanvas';

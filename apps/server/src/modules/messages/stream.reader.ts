@@ -1,14 +1,17 @@
 import type { Channel, ConsumeMessage } from 'amqplib';
 import { AmqpSession } from '../../platform/amqp/amqp.session.js';
-import type { MessageProperties } from '@rabbit-ui/core/management/resources';
+import type { MessageProperties } from '@rabbit-ui/core/management/resources.dto';
 import {
   DEFAULT_PEEK_TRUNCATE_BYTES,
   MAX_STREAM_SCAN,
-  type StreamReadRequest,
-  type StreamReadResult,
-  type StreamReadStop,
-} from '@rabbit-ui/core/messages/contract';
-import { StreamPage, type StreamMessage, type StreamOffset } from '@rabbit-ui/core/messages/stream';
+} from '@rabbit-ui/core/messages/contract.constants';
+import type {
+  StreamReadRequest,
+  StreamReadResult,
+  StreamReadStop,
+} from '@rabbit-ui/core/messages/contract.dto';
+import { StreamPage } from '@rabbit-ui/core/messages/stream.page';
+import type { StreamMessage, StreamOffset } from '@rabbit-ui/core/messages/stream.dto';
 import { amqpError } from './amqp-error.logic.js';
 import { toViewedMessage } from './amqp-delivery.logic.js';
 

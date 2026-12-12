@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { federationOverview } from '../src/federation/overview.js';
+import { federationOverview } from '../src/federation/overview.logic.js';
 import {
   emptyUpstreamSetForm,
   setUpstreams,
   upstreamSetFormFromValue,
   upstreamSetValueFromForm,
   validateUpstreamSet,
-} from '../src/federation/upstream-set.js';
+} from '../src/federation/upstream-set.logic.js';
 import {
   emptyUpstreamForm,
   upstreamFormFromValue,
   upstreamValueFromForm,
   validateUpstream,
-} from '../src/federation/upstream.js';
-import type { FederationLink, Policy } from '../src/management/resources.js';
-import { hasErrors } from '../src/platform/form-issue.js';
+} from '../src/federation/upstream.logic.js';
+import type { FederationLink, Policy } from '../src/management/resources.dto.js';
+import { hasErrors } from '../src/platform/form-issue.logic.js';
 
 const STORED = {
   uri: 'amqp://fed:secret@rabbit-a:5672/shop',

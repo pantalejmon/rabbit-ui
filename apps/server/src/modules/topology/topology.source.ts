@@ -1,5 +1,5 @@
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type { ShovelValue } from '@rabbit-ui/core/shovels/form.dto';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { RawTopology } from './topology-source.dto.js';

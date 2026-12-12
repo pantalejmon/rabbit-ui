@@ -1,4 +1,4 @@
-import type { AuditPage } from '@rabbit-ui/core/platform/audit-contract';
+import type { AuditPage } from '@rabbit-ui/core/platform/audit-contract.dto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AuditLog } from '../../platform/audit.log.js';

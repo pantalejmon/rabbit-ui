@@ -1,4 +1,4 @@
-import type { EdgeKind, Topology } from '@rabbit-ui/core/topology/model';
+import type { EdgeKind, Topology } from '@rabbit-ui/core/topology/model.dto';
 
 export interface ViewFilters {
   hideDefaultExchange: boolean;

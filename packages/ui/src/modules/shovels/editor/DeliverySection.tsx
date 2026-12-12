@@ -1,5 +1,5 @@
-import type { ShovelForm } from '@rabbit-ui/core/shovels/form';
-import type { FormIssue } from '@rabbit-ui/core/platform/form-issue';
+import type { ShovelForm } from '@rabbit-ui/core/shovels/form.dto';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { Field } from '@platform/ui/Field';
 import { FieldIssues } from './FieldIssues';
 

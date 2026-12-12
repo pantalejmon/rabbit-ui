@@ -1,5 +1,5 @@
-import { isLabelSelector } from '@rabbit-ui/core/metrics/promql-stats';
-import { ROLES } from '@rabbit-ui/core/platform/access';
+import { isLabelSelector } from '@rabbit-ui/core/metrics/promql-stats.logic';
+import { ROLES } from '@rabbit-ui/core/platform/access.logic';
 import { z } from 'zod';
 import { authConfigSchema } from './auth-config.schema.js';
 export const environment = z.enum(['dev', 'test', 'staging', 'prod', 'other']);

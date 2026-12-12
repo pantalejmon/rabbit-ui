@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ACTION_ROLE,
-  allows,
-  OPEN_ACCESS,
-  roleFor,
-  ROLES,
-  type AccessPolicy,
-} from '../src/platform/access.js';
+import { ACTION_ROLE, allows, OPEN_ACCESS, roleFor, ROLES } from '../src/platform/access.logic.js';
+import type { AccessPolicy } from '../src/platform/access.dto.js';
 
 const policy: AccessPolicy = {
   defaultRole: 'viewer',

@@ -1,7 +1,8 @@
-import { effectiveTags } from '@rabbit-ui/core/capabilities/capabilities';
-import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { ChannelDetail } from '@rabbit-ui/core/management/resources';
-import { clientLayer, type ClientLayer } from '@rabbit-ui/core/topology/clients';
+import { effectiveTags } from '@rabbit-ui/core/capabilities/capabilities.logic';
+import { isManagementApiError } from '@rabbit-ui/core/management/errors.logic';
+import type { ChannelDetail } from '@rabbit-ui/core/management/resources.dto';
+import { clientLayer } from '@rabbit-ui/core/topology/clients.logic';
+import type { ClientLayer } from '@rabbit-ui/core/topology/clients.dto';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 

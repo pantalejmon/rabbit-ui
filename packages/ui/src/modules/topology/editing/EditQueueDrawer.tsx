@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { canonical } from '@rabbit-ui/core/definitions/diff';
-import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
-import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model';
+import { canonical } from '@rabbit-ui/core/definitions/diff.logic';
+import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import {
   requiresTypedConfirmation,
   validateQueue,
-} from '@rabbit-ui/core/topology/object-validation';
+} from '@rabbit-ui/core/topology/object-validation.logic';
 import {
   graphBindings,
   queueRecreatePlan,
   RECREATE_TEMP_MARK,
   referencesTo,
-} from '@rabbit-ui/core/topology/recreate';
+} from '@rabbit-ui/core/topology/recreate.logic';
 import { fmtInt } from '@platform/format/format';
 import type { StatsStore } from '../live/stats-store';
 import { useNodeStats } from '../live/stats-store';

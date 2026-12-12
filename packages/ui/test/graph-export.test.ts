@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NodeStats, TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model';
+import type { NodeStats, TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import type { GraphNode } from '../src/modules/topology/canvas/node-model';
 import { pngScale } from '../src/modules/topology/export/scene-png';
 import {

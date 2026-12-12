@@ -9,9 +9,10 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compareTopology, type TopologySnapshot } from '@rabbit-ui/core/definitions/compare';
-import { withVhost } from '@rabbit-ui/core/definitions/diff';
-import { ManagementClient } from '@rabbit-ui/core/management/client';
+import { compareTopology } from '@rabbit-ui/core/definitions/compare.logic';
+import type { TopologySnapshot } from '@rabbit-ui/core/definitions/compare.dto';
+import { withVhost } from '@rabbit-ui/core/definitions/diff.logic';
+import { ManagementClient } from '@rabbit-ui/core/management/management.client';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';
 

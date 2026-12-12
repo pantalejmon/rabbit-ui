@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { ViewedMessage } from '@rabbit-ui/core/messages/peek';
+import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 import { fmtBytes } from '@platform/format/format';
 import { Badge } from '@platform/ui/Badge';
 import { MessageDetail } from './MessageDetail';

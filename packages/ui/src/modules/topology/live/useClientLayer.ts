@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { withClients } from '@rabbit-ui/core/topology/clients';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import { withClients } from '@rabbit-ui/core/topology/clients.logic';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { usePoll } from '@platform/shell/settings';
 import { topologyApi } from '../topology.api';
 

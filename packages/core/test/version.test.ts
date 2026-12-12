@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareVersions, parseVersion, versionAtLeast } from '../src/management/version.js';
+import { compareVersions, parseVersion, versionAtLeast } from '../src/management/version.util.js';
 
 describe('version', () => {
   it('parses variants', () => {

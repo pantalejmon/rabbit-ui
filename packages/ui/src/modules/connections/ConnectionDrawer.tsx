@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plug } from 'lucide-react';
-import type { ConnectionSummary, TestConnectionResult } from '@rabbit-ui/core/connections/contract';
+import type {
+  ConnectionSummary,
+  TestConnectionResult,
+} from '@rabbit-ui/core/connections/contract.dto';
 import { problemOf } from '@platform/api/http';
 import { connectionsApi } from '@platform/connections/connections.api';
 import { ENVIRONMENT_LABEL, ENVIRONMENTS, envColor } from '@platform/connections/environment';

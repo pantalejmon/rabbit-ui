@@ -1,6 +1,6 @@
 import { useLocation, useSearchParams } from 'wouter';
 import { Lock, Moon, Plus, Search, Sun } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import { UserMenu } from '@platform/auth/UserMenu';
 import { EnvironmentBadge } from '@platform/connections/EnvironmentBadge';
 import { envColor } from '@platform/connections/environment';

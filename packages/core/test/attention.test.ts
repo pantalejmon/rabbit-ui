@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FederationLink, Queue, ShovelStatus } from '../src/management/resources.js';
-import { attentionOf } from '../src/overview/attention.js';
+import type { FederationLink, Queue, ShovelStatus } from '../src/management/resources.dto.js';
+import { attentionOf } from '../src/overview/attention.logic.js';
 
 const queue = (name: string, patch: Partial<Queue> = {}): Queue =>
   ({
