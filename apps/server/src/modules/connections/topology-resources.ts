@@ -36,14 +36,14 @@ export async function listManagedObjects(
       try {
         const list = await api.get<{ items?: TopologyResource[] }>(path);
         return { type, items: list.items ?? [] };
-      } catch (e) {
-        if (e instanceof KubeApiError && e.status === 404) {
+      } catch (error) {
+        if (error instanceof KubeApiError && error.status === 404) {
           return { type, items: [] };
         }
-        if (e instanceof KubeApiError && e.status === 403) {
+        if (error instanceof KubeApiError && error.status === 403) {
           forbidden.add(type.plural);
         } else {
-          notes.push(`Listing ${type.kind} resources failed: ${(e as Error).message}`);
+          notes.push(`Listing ${type.kind} resources failed: ${(error as Error).message}`);
         }
         return { type, items: [] };
       }

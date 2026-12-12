@@ -15,7 +15,8 @@ const policyBody = z.object({
 type PolicyParams = { id: string; vhost: string; name: string };
 type OperatorQuery = { operator?: string };
 
-const isOperator = (q: OperatorQuery) => q.operator === '1' || q.operator === 'true';
+const isOperator = (operatorQuery: OperatorQuery) =>
+  operatorQuery.operator === '1' || operatorQuery.operator === 'true';
 
 export function registerPolicyRoutes(app: FastifyInstance, policies: PolicyService): void {
   app.get<{ Params: { id: string }; Querystring: { vhost?: string } }>(

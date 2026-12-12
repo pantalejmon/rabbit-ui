@@ -67,16 +67,16 @@ export class DefinitionsService {
     const client = this.registry.client(connId, caller);
     const notes: string[] = [];
     const optional =
-      <T>(note: string) =>
-      (e: unknown): T[] => {
+      <TItem>(note: string) =>
+      (error: unknown): TItem[] => {
         if (
-          isManagementApiError(e) &&
-          ['forbidden', 'unauthorized', 'not_found'].includes(e.kind)
+          isManagementApiError(error) &&
+          ['forbidden', 'unauthorized', 'not_found'].includes(error.kind)
         ) {
           notes.push(note);
           return [];
         }
-        throw e;
+        throw error;
       };
     const [exchanges, queues, bindings, policies, parameters] = await Promise.all([
       client.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
@@ -97,12 +97,14 @@ export class DefinitionsService {
       definitions: {
         exchanges,
         // exclusive queues belong to a connection and are never part of a definitions export
-        queues: queues.filter((q) => q.exclusive !== true).map(({ exclusive: _e, ...q }) => q),
-        bindings: bindings.map(({ properties_key: _key, ...b }) => b),
+        queues: queues
+          .filter((queue) => queue.exclusive !== true)
+          .map(({ exclusive: _exclusive, ...exported }) => exported),
+        bindings: bindings.map(({ properties_key: _propertiesKey, ...binding }) => binding),
         policies,
         parameters: parameters
-          .filter((p) => vhost === undefined || p.vhost === vhost)
-          .map((p) => ({ ...p, value: redactUris(p.value) })),
+          .filter((parameter) => vhost === undefined || parameter.vhost === vhost)
+          .map((parameter) => ({ ...parameter, value: redactUris(parameter.value) })),
       },
       notes,
     };
@@ -117,7 +119,8 @@ export class DefinitionsService {
   ): Promise<DiffItem[]> {
     this.guard.assertAllowed(caller, connId, 'definitions.export');
     const current = await this.brokerExport(caller, connId, vhost);
-    const fill = (d: Definitions) => (vhost ? withVhost(d, vhost) : d);
+    const fill = (definitions: Definitions) =>
+      vhost ? withVhost(definitions, vhost) : definitions;
     return diffDefinitions(fill(incoming), fill(current));
   }
 
@@ -132,7 +135,7 @@ export class DefinitionsService {
     const all = vhost ? withVhost(incoming, vhost) : incoming;
     const defs = selected ? selectDefinitions(all, new Set(selected)) : all;
     const count = Object.values(defs).reduce(
-      (n: number, v) => n + (Array.isArray(v) ? v.length : 0),
+      (total: number, section) => total + (Array.isArray(section) ? section.length : 0),
       0,
     );
     if (count === 0) {

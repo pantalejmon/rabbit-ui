@@ -35,11 +35,11 @@ describe('RequestLog', () => {
   it('keeps the most recent calls, newest first, without scheme and host', () => {
     const log = new RequestLog(2);
     runAs({ by: 'alice' }, () => {
-      ['/api/a', '/api/b', '/api/c?columns=name'].forEach((p) =>
-        log.record('x', 'management', call(p), undefined),
+      ['/api/a', '/api/b', '/api/c?columns=name'].forEach((path) =>
+        log.record('x', 'management', call(path), undefined),
       );
     });
-    expect(log.visibleTo(viewer('alice')).map((e) => e.path)).toEqual([
+    expect(log.visibleTo(viewer('alice')).map((entry) => entry.path)).toEqual([
       '/api/c?columns=name',
       '/api/b',
     ]);
@@ -49,7 +49,7 @@ describe('RequestLog', () => {
     const log = new RequestLog();
     runAs({ by: 'alice' }, () => log.record('x', 'management', call('/api/alice'), undefined));
     runAs({ by: 'bob' }, () => log.record('x', 'management', call('/api/bob'), undefined));
-    expect(log.visibleTo(viewer('bob')).map((e) => e.path)).toEqual(['/api/bob']);
+    expect(log.visibleTo(viewer('bob')).map((entry) => entry.path)).toEqual(['/api/bob']);
     expect(log.visibleTo(viewer('bob', { seesAll: true }))).toHaveLength(2);
   });
 
@@ -59,9 +59,9 @@ describe('RequestLog', () => {
       log.record('x', 'management', call('/api/shared'), undefined);
       log.record('x', 'management', call('/api/carol'), 'carol');
     });
-    expect(log.visibleTo(viewer('dave', { brokerUser: 'dave' })).map((e) => e.path)).toEqual([
-      '/api/shared',
-    ]);
+    expect(
+      log.visibleTo(viewer('dave', { brokerUser: 'dave' })).map((entry) => entry.path),
+    ).toEqual(['/api/shared']);
     expect(log.visibleTo(viewer('carol', { brokerUser: 'carol' }))).toHaveLength(2);
     expect(log.visibleTo(viewer('carol', { brokerUser: 'carol' }))[0]).not.toHaveProperty(
       'brokerUser',
@@ -87,7 +87,7 @@ describe('RequestLog', () => {
       );
     });
     const alice = viewer('alice');
-    expect(log.visibleTo(alice, { errorsOnly: true }).map((e) => e.path)).toEqual([
+    expect(log.visibleTo(alice, { errorsOnly: true }).map((entry) => entry.path)).toEqual([
       '/metrics',
       '/api/missing',
     ]);
@@ -100,7 +100,9 @@ describe('observedFetch', () => {
 
   it('reports status and time and leaves the body to the caller', async () => {
     const seen: ObservedCall[] = [];
-    const fetch = observedFetch(respond(200, '{"ok":1}'), (c) => seen.push(c));
+    const fetch = observedFetch(respond(200, '{"ok":1}'), (observedCall) =>
+      seen.push(observedCall),
+    );
     const res = await fetch('http://b/api/overview', { method: 'GET' });
     expect(await res.json()).toEqual({ ok: 1 });
     expect(seen[0]).toMatchObject({ method: 'GET', url: 'http://b/api/overview', status: 200 });
@@ -110,7 +112,7 @@ describe('observedFetch', () => {
   it('takes the broker’s reason from an error body', async () => {
     const seen: ObservedCall[] = [];
     const body = JSON.stringify({ error: 'not_found', reason: 'Object Not Found' });
-    const fetch = observedFetch(respond(404, body), (c) => seen.push(c));
+    const fetch = observedFetch(respond(404, body), (observedCall) => seen.push(observedCall));
     const res = await fetch('http://b/api/queues/%2F/x', { method: 'DELETE' });
     expect(await res.text()).toBe(body);
     expect(seen[0]).toMatchObject({ status: 404, error: 'Object Not Found' });
@@ -125,7 +127,7 @@ describe('observedFetch', () => {
       async () => {
         throw refused;
       },
-      (c) => seen.push(c),
+      (observedCall) => seen.push(observedCall),
     );
     await expect(fetch('http://b/api/overview', { method: 'GET' })).rejects.toBe(refused);
     expect(seen[0]).toMatchObject({ error: 'ECONNREFUSED' });
@@ -147,7 +149,7 @@ describe('requests over HTTP', () => {
       res.statusCode = 404;
       res.end(JSON.stringify({ error: 'not_found', reason: 'no such thing' }));
     });
-    await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+    await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
     const url = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
     const hash = await hashPassword('pw');
     const file = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-requests-')), 'c.yaml');
@@ -177,7 +179,7 @@ connections:
 
   afterAll(async () => {
     await app.close();
-    await new Promise<void>((r) => broker.close(() => r()));
+    await new Promise<void>((resolve) => broker.close(() => resolve()));
   });
 
   const requestsOf = async (name: string, query = '') =>
@@ -204,13 +206,13 @@ connections:
       }),
     ]);
     const alice = await requestsOf('alice');
-    expect(alice.entries.map((e) => e.by)).toEqual(['alice', 'bob']);
+    expect(alice.entries.map((entry) => entry.by)).toEqual(['alice', 'bob']);
     expect(alice.entries[0]).toMatchObject({ status: 404, error: 'no such thing' });
   });
 
   it('filters failed calls and never returns credentials', async () => {
     const res = await app.inject({ url: '/api/requests?errors=true', headers: headers.alice });
-    expect(res.json<RequestLogPage>().entries.every((e) => e.status === 404)).toBe(true);
+    expect(res.json<RequestLogPage>().entries.every((entry) => entry.status === 404)).toBe(true);
     expect(res.body).not.toContain('secret-pw');
     expect(res.body.toLowerCase()).not.toContain('authorization');
   });

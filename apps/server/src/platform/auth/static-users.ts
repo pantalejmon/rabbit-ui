@@ -7,7 +7,7 @@ export class StaticUsers {
   private readonly byName: Map<string, StaticUser>;
 
   constructor(private readonly users: readonly StaticUser[]) {
-    this.byName = new Map(users.map((u) => [u.username, u]));
+    this.byName = new Map(users.map((user) => [user.username, user]));
   }
 
   async verify(username: string, password: string): Promise<Caller | undefined> {

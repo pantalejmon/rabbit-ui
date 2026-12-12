@@ -4,43 +4,49 @@ import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
 import { AppError } from './app-error.js';
 import { ValidationError } from './validation.js';
 
-export function toProblem(e: unknown): { status: number; body: ApiProblem } {
-  if (isManagementApiError(e)) {
+export function toProblem(error: unknown): { status: number; body: ApiProblem } {
+  if (isManagementApiError(error)) {
     const status =
-      e.kind === 'not_found'
+      error.kind === 'not_found'
         ? 404
-        : e.kind === 'bad_request'
+        : error.kind === 'bad_request'
           ? 400
-          : e.kind === 'conflict'
+          : error.kind === 'conflict'
             ? 409
             : 502;
-    const body: ApiProblem = { error: e.kind, message: e.message };
-    if (e.status !== undefined) {
-      body.upstreamStatus = e.status;
+    const body: ApiProblem = { error: error.kind, message: error.message };
+    if (error.status !== undefined) {
+      body.upstreamStatus = error.status;
     }
-    if (e.brokerReason !== undefined) {
-      body.brokerReason = e.brokerReason;
+    if (error.brokerReason !== undefined) {
+      body.brokerReason = error.brokerReason;
     }
     return { status, body };
   }
-  if (e instanceof AppError) {
-    return { status: e.status, body: { error: e.code, message: e.message } };
+  if (error instanceof AppError) {
+    return { status: error.status, body: { error: error.code, message: error.message } };
   }
-  if (e instanceof ValidationError) {
-    return { status: 400, body: { error: 'validation', message: e.message, details: e.details } };
+  if (error instanceof ValidationError) {
+    return {
+      status: 400,
+      body: { error: 'validation', message: error.message, details: error.details },
+    };
   }
-  const fastifyStatus = (e as { statusCode?: number }).statusCode;
+  const fastifyStatus = (error as { statusCode?: number }).statusCode;
   if (fastifyStatus && fastifyStatus < 500) {
-    return { status: fastifyStatus, body: { error: 'validation', message: (e as Error).message } };
+    return {
+      status: fastifyStatus,
+      body: { error: 'validation', message: (error as Error).message },
+    };
   }
   return { status: 500, body: { error: 'internal', message: 'Internal server error' } };
 }
 
 /** Fastify error handler: every error leaves as an `ApiProblem`; only unexpected ones are logged. */
-export function sendError(reply: FastifyReply, e: unknown, log: FastifyBaseLogger) {
-  const { status, body } = toProblem(e);
+export function sendError(reply: FastifyReply, error: unknown, log: FastifyBaseLogger) {
+  const { status, body } = toProblem(error);
   if (status >= 500 && body.error === 'internal') {
-    log.error({ err: e }, 'unhandled error');
+    log.error({ err: error }, 'unhandled error');
   }
   return reply.code(status).send(body);
 }

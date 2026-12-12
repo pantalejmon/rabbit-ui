@@ -20,8 +20,10 @@ export const MAX_PROMETHEUS_URLS = 32;
 
 function isPlainHttpUrl(value: string): boolean {
   try {
-    const u = new URL(value);
-    return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password;
+    const url = new URL(value);
+    return (
+      (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password
+    );
   } catch {
     return false;
   }
@@ -58,9 +60,16 @@ export const prometheusServerSchema = z
     tokenFile: z.string().optional(),
   })
   .strict()
-  .refine((p) => !(p.username !== undefined && (p.token ?? p.tokenFile) !== undefined), {
-    message: 'use either username and password or a token',
-  });
+  .refine(
+    (prometheusServer) =>
+      !(
+        prometheusServer.username !== undefined &&
+        (prometheusServer.token ?? prometheusServer.tokenFile) !== undefined
+      ),
+    {
+      message: 'use either username and password or a token',
+    },
+  );
 
 export type PrometheusServerConfig = z.infer<typeof prometheusServerSchema>;
 
@@ -99,7 +108,7 @@ export const connectionConfigSchema = z
     tls: tlsSchema.optional(),
   })
   .strict()
-  .refine((c) => !(c.prometheusUrls?.length && c.prometheusServer), {
+  .refine((connection) => !(connection.prometheusUrls?.length && connection.prometheusServer), {
     message: 'take stats from either prometheusUrls or prometheusServer, not both',
   });
 
@@ -122,7 +131,7 @@ const accessSchema = z
             connections: names.optional(),
           })
           .strict()
-          .refine((r) => (r.users?.length ?? 0) + (r.groups?.length ?? 0) > 0, {
+          .refine((rule) => (rule.users?.length ?? 0) + (rule.groups?.length ?? 0) > 0, {
             message: 'name the users or groups the rule is for',
           }),
       )
@@ -205,9 +214,9 @@ export function interpolateEnv(value: unknown, env: NodeJS.ProcessEnv): unknown 
     return value.replace(
       /\$\{([A-Z0-9_]+)(?::-([^}]*))?\}/gi,
       (_m, name: string, fallback?: string) => {
-        const v = env[name];
-        if (v !== undefined) {
-          return v;
+        const value = env[name];
+        if (value !== undefined) {
+          return value;
         }
         if (fallback !== undefined) {
           return fallback;
@@ -217,10 +226,12 @@ export function interpolateEnv(value: unknown, env: NodeJS.ProcessEnv): unknown 
     );
   }
   if (Array.isArray(value)) {
-    return value.map((v) => interpolateEnv(v, env));
+    return value.map((value) => interpolateEnv(value, env));
   }
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, interpolateEnv(v, env)]));
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, interpolateEnv(item, env)]),
+    );
   }
   return value;
 }
@@ -236,11 +247,11 @@ export function slugify(name: string): string {
   );
 }
 
-function bool(v: string | undefined): boolean | undefined {
-  if (v === undefined || v === '') {
+function bool(value: string | undefined): boolean | undefined {
+  if (value === undefined || value === '') {
     return undefined;
   }
-  return /^(1|true|yes|on)$/i.test(v);
+  return /^(1|true|yes|on)$/i.test(value);
 }
 
 export interface LoadConfigOptions {
@@ -265,16 +276,16 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
     let text: string;
     try {
       text = readFileSync(abs, 'utf8');
-    } catch (e) {
-      throw new ConfigError(`Cannot read config file ${abs}: ${(e as Error).message}`);
+    } catch (error) {
+      throw new ConfigError(`Cannot read config file ${abs}: ${(error as Error).message}`);
     }
     raw = (interpolateEnv(parseYaml(text) ?? {}, env) as Record<string, unknown>) ?? {};
   }
 
   const server = { ...((raw.server as Record<string, unknown>) ?? {}) };
-  const setIf = (key: string, v: unknown) => {
-    if (v !== undefined) {
-      server[key] = v;
+  const setIf = (key: string, value: unknown) => {
+    if (value !== undefined) {
+      server[key] = value;
     }
   };
   setIf('host', env.RABBIT_UI_HOST);
@@ -295,7 +306,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   }
   if (env.RABBIT_UI_KUBERNETES_NAMESPACES) {
     discovery.namespaces = env.RABBIT_UI_KUBERNETES_NAMESPACES.split(',')
-      .map((n) => n.trim())
+      .map((namespace) => namespace.trim())
       .filter(Boolean);
   }
   setIf('host', options.overrides?.host);
@@ -310,7 +321,7 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
       managementUrl: env.RABBIT_UI_MANAGEMENT_URL,
       amqpUrl: env.RABBIT_UI_AMQP_URL,
       prometheusUrls: env.RABBIT_UI_PROMETHEUS_URLS?.split(',')
-        .map((u) => u.trim())
+        .map((user) => user.trim())
         .filter(Boolean),
       username: env.RABBIT_UI_USERNAME,
       password: env.RABBIT_UI_PASSWORD,
@@ -331,55 +342,58 @@ export function loadConfig(options: LoadConfigOptions = {}): AppConfig {
   });
   if (!parsed.success) {
     const issues = parsed.error.issues.map(
-      (i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`,
+      (issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`,
     );
     throw new ConfigError(`Invalid configuration:\n${issues.join('\n')}`);
   }
 
   const seen = new Set<string>();
-  const resolved: ConnectionConfig[] = parsed.data.connections.map((c) => {
-    const id = c.id ?? slugify(c.name);
+  const resolved: ConnectionConfig[] = parsed.data.connections.map((connection) => {
+    const id = connection.id ?? slugify(connection.name);
     if (seen.has(id)) {
       throw new ConfigError(`Duplicate connection id "${id}"`);
     }
     seen.add(id);
     return {
-      ...c,
+      ...connection,
       id,
-      password: c.password ?? readSecret(c.passwordFile, baseDir),
-      token: c.token ?? readSecret(c.tokenFile, baseDir),
-      prometheusServer: c.prometheusServer && {
-        ...c.prometheusServer,
+      password: connection.password ?? readSecret(connection.passwordFile, baseDir),
+      token: connection.token ?? readSecret(connection.tokenFile, baseDir),
+      prometheusServer: connection.prometheusServer && {
+        ...connection.prometheusServer,
         password:
-          c.prometheusServer.password ?? readSecret(c.prometheusServer.passwordFile, baseDir),
-        token: c.prometheusServer.token ?? readSecret(c.prometheusServer.tokenFile, baseDir),
+          connection.prometheusServer.password ??
+          readSecret(connection.prometheusServer.passwordFile, baseDir),
+        token:
+          connection.prometheusServer.token ??
+          readSecret(connection.prometheusServer.tokenFile, baseDir),
       },
-      tls: c.tls && {
-        ...c.tls,
-        caFile: c.tls.caFile && resolve(baseDir, c.tls.caFile),
-        certFile: c.tls.certFile && resolve(baseDir, c.tls.certFile),
-        keyFile: c.tls.keyFile && resolve(baseDir, c.tls.keyFile),
+      tls: connection.tls && {
+        ...connection.tls,
+        caFile: connection.tls.caFile && resolve(baseDir, connection.tls.caFile),
+        certFile: connection.tls.certFile && resolve(baseDir, connection.tls.certFile),
+        keyFile: connection.tls.keyFile && resolve(baseDir, connection.tls.keyFile),
       },
     };
   });
 
-  const resolveFile = (f: string | undefined) => f && resolve(baseDir, f);
-  const s = parsed.data.server;
+  const resolveFile = (file: string | undefined) => file && resolve(baseDir, file);
+  const serverConfig = parsed.data.server;
   const auth = resolveAuth(
     parsed.data.auth,
-    s.host,
+    serverConfig.host,
     baseDir,
     resolved,
     parsed.data.kubernetes.discovery.enabled,
   );
   return {
     server: {
-      ...s,
-      dataDir: s.dataDir && resolve(baseDir, s.dataDir),
-      uiDir: s.uiDir && resolve(baseDir, s.uiDir),
-      auditFile: s.auditFile && resolve(baseDir, s.auditFile),
+      ...serverConfig,
+      dataDir: serverConfig.dataDir && resolve(baseDir, serverConfig.dataDir),
+      uiDir: serverConfig.uiDir && resolve(baseDir, serverConfig.uiDir),
+      auditFile: serverConfig.auditFile && resolve(baseDir, serverConfig.auditFile),
       // Connections added in the UI would bring stored credentials into a mode that has none.
-      allowConnectionEdit: s.allowConnectionEdit && auth.mode !== 'rabbitmq',
+      allowConnectionEdit: serverConfig.allowConnectionEdit && auth.mode !== 'rabbitmq',
     },
     auth,
     access: parsed.data.access ?? OPEN_ACCESS,
@@ -404,16 +418,16 @@ function brokerLoginAuth(
   discovery: boolean,
 ): RabbitmqAuthConfig {
   const withCredentials = connections.filter(
-    (c) =>
-      c.username !== undefined ||
-      c.password !== undefined ||
-      c.token !== undefined ||
-      (c.amqpUrl !== undefined && /:\/\/[^/]*@/.test(c.amqpUrl)),
+    (connection) =>
+      connection.username !== undefined ||
+      connection.password !== undefined ||
+      connection.token !== undefined ||
+      (connection.amqpUrl !== undefined && /:\/\/[^/]*@/.test(connection.amqpUrl)),
   );
   if (withCredentials.length > 0) {
     throw new ConfigError(
       `auth.mode rabbitmq signs in with each user's RabbitMQ credentials; remove the credentials ` +
-        `of connection(s) ${withCredentials.map((c) => `"${c.id}"`).join(', ')}`,
+        `of connection(s) ${withCredentials.map((withCredential) => `"${withCredential.id}"`).join(', ')}`,
     );
   }
   const connection = auth.connection ?? connections[0]?.id;
@@ -421,7 +435,8 @@ function brokerLoginAuth(
   const mayBeDiscovered = discovery && auth.connection !== undefined;
   if (
     connection === undefined ||
-    (!mayBeDiscovered && !connections.some((c) => c.id === connection))
+    (!mayBeDiscovered &&
+      !connections.some((connectionConfig) => connectionConfig.id === connection))
   ) {
     throw new ConfigError(
       connection === undefined
@@ -461,19 +476,19 @@ function resolveAuth(
   if (auth.mode === 'rabbitmq') {
     return brokerLoginAuth(auth, connections, discovery);
   }
-  const names = auth.users.map((u) => u.username);
-  const duplicate = names.find((name, i) => names.indexOf(name) !== i);
+  const names = auth.users.map((user) => user.username);
+  const duplicate = names.find((name, index) => names.indexOf(name) !== index);
   if (duplicate !== undefined) {
     throw new ConfigError(`auth.users: "${duplicate}" is listed twice`);
   }
-  const users = auth.users.map((u) => {
-    const passwordHash = u.passwordHash ?? readSecret(u.passwordHashFile, baseDir) ?? '';
+  const users = auth.users.map((user) => {
+    const passwordHash = user.passwordHash ?? readSecret(user.passwordHashFile, baseDir) ?? '';
     if (!parsePasswordHash(passwordHash)) {
       throw new ConfigError(
-        `auth.users: the password hash of "${u.username}" is not one \`rabbit-ui hash-password\` produces`,
+        `auth.users: the password hash of "${user.username}" is not one \`rabbit-ui hash-password\` produces`,
       );
     }
-    return { username: u.username, passwordHash, groups: u.groups };
+    return { username: user.username, passwordHash, groups: user.groups };
   });
   return { ...auth, users };
 }
@@ -484,7 +499,7 @@ function readSecret(file: string | undefined, baseDir: string): string | undefin
   }
   try {
     return readFileSync(resolve(baseDir, file), 'utf8').trim();
-  } catch (e) {
-    throw new ConfigError(`Cannot read secret file ${file}: ${(e as Error).message}`);
+  } catch (error) {
+    throw new ConfigError(`Cannot read secret file ${file}: ${(error as Error).message}`);
   }
 }

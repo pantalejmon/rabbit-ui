@@ -33,7 +33,7 @@ export function registerTailRoutes(
   amqp: AmqpMessageService,
 ): void {
   app.get<ByConnection>('/api/connections/:id/messages/tail', async (req, reply) => {
-    const q = parse(tailQuery, req.query);
+    const query = parse(tailQuery, req.query);
     const connId = req.params.id;
     registry.get(connId);
     guard.assertWritable(req.caller, connId, 'message.tail');
@@ -42,16 +42,16 @@ export function registerTailRoutes(
     let tail: ExchangeTail | undefined;
     const stream = openEventStream(req, reply);
     stream.onClose(() => void tail?.stop());
-    const send = (e: TailEvent) => {
-      stream.send(e.type, e);
-      if (e.type === 'ended') {
+    const send = (tailEvent: TailEvent) => {
+      stream.send(tailEvent.type, tailEvent);
+      if (tailEvent.type === 'ended') {
         stream.end();
       }
     };
     try {
-      tail = await amqp.openTail(req.caller, connId, q);
-    } catch (e) {
-      send({ type: 'ended', reason: toProblem(e).body.message });
+      tail = await amqp.openTail(req.caller, connId, query);
+    } catch (error) {
+      send({ type: 'ended', reason: toProblem(error).body.message });
       return;
     }
     if (stream.isClosed()) {

@@ -30,33 +30,41 @@ beforeAll(async () => {
     const url = decodeURIComponent(req.url!.split('?')[0]!);
     calls.push(`${req.method} ${url}`);
     res.setHeader('content-type', 'application/json');
-    const body = await new Promise<string>((r) => {
-      let b = '';
-      req.on('data', (c) => (b += c));
-      req.on('end', () => r(b));
+    const body = await new Promise<string>((resolve) => {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => resolve(body));
     });
     const send = (status: number, data?: unknown) => {
       res.statusCode = status;
       res.end(data === undefined ? '' : JSON.stringify(data));
     };
-    let m: RegExpExecArray | null;
-    if ((m = /^\/api\/parameters\/([^/]+)(?:\/([^/]+))?$/.exec(url))) {
-      const [, component, vhost] = m;
+    let match: RegExpExecArray | null;
+    if ((match = /^\/api\/parameters\/([^/]+)(?:\/([^/]+))?$/.exec(url))) {
+      const [, component, vhost] = match;
       return send(
         200,
         [...params.entries()]
-          .map(([k, value]) => {
-            const [c, v, name] = k.split('|');
-            return { component: c, vhost: v, name, value };
+          .map(([key, value]) => {
+            const [componentName, vhostName, name] = key.split('|');
+            return { component: componentName, vhost: vhostName, name, value };
           })
-          .filter((p) => p.component === component && (!vhost || p.vhost === vhost)),
+          .filter(
+            (parameter) =>
+              parameter.component === component && (!vhost || parameter.vhost === vhost),
+          ),
       );
     }
-    if ((m = /^\/api\/parameters\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(url))) {
-      const key = `${m[1]}|${m[2]}|${m[3]}`;
+    if ((match = /^\/api\/parameters\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(url))) {
+      const key = `${match[1]}|${match[2]}|${match[3]}`;
       if (req.method === 'GET') {
         return params.has(key)
-          ? send(200, { component: m[1], vhost: m[2], name: m[3], value: params.get(key) })
+          ? send(200, {
+              component: match[1],
+              vhost: match[2],
+              name: match[3],
+              value: params.get(key),
+            })
           : send(404, { error: 'not_found', reason: 'Not Found' });
       }
       if (req.method === 'PUT') {
@@ -88,7 +96,7 @@ beforeAll(async () => {
     }
     send(404, { error: 'not_found', reason: 'Not Found' });
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 
@@ -105,7 +113,7 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 async function start(env: Record<string, string> = {}) {
   const config = loadConfig({
@@ -125,8 +133,8 @@ const base = '/api/connections/default/federation';
 
 describe('federation routes', () => {
   it('lists upstreams with passwords masked, their policies and links', async () => {
-    const a = await start();
-    const res = await a.inject(base);
+    const server = await start();
+    const res = await server.inject(base);
     expect(res.body).not.toContain('s3cret');
     expect(res.json()).toMatchObject({
       upstreams: [
@@ -145,8 +153,8 @@ describe('federation routes', () => {
 
   it('lists the definitions with a note when the federation plugin is off', async () => {
     federationPlugin = false;
-    const a = await start();
-    expect((await a.inject(base)).json()).toMatchObject({
+    const server = await start();
+    expect((await server.inject(base)).json()).toMatchObject({
       upstreams: [{ name: 'from-a', links: [] }],
       linksAvailable: false,
       notes: [expect.stringContaining('rabbitmq_federation_management')],
@@ -154,9 +162,9 @@ describe('federation routes', () => {
   });
 
   it('restores a masked password when an upstream is saved again', async () => {
-    const a = await start();
-    const definition = (await a.inject(base)).json().upstreams[0].definition;
-    const res = await a.inject({
+    const server = await start();
+    const definition = (await server.inject(base)).json().upstreams[0].definition;
+    const res = await server.inject({
       method: 'PUT',
       url: `${base}/upstreams/v/from-a`,
       payload: { value: { ...definition, 'max-hops': 2 } },
@@ -169,15 +177,15 @@ describe('federation routes', () => {
   });
 
   it('refuses an upstream without a URI, or with a password it cannot restore', async () => {
-    const a = await start();
-    const missing = await a.inject({
+    const server = await start();
+    const missing = await server.inject({
       method: 'PUT',
       url: `${base}/upstreams/v/new`,
       payload: { value: { exchange: 'x' } },
     });
     expect(missing.statusCode).toBe(400);
     expect(missing.body).toMatch(/Upstream URI is required/);
-    const unknown = await a.inject({
+    const unknown = await server.inject({
       method: 'PUT',
       url: `${base}/upstreams/v/new`,
       payload: { value: { uri: 'amqp://x:***@elsewhere' } },
@@ -188,8 +196,8 @@ describe('federation routes', () => {
   });
 
   it('saves a set and refuses the reserved name "all"', async () => {
-    const a = await start();
-    const saved = await a.inject({
+    const server = await start();
+    const saved = await server.inject({
       method: 'PUT',
       url: `${base}/upstream-sets/v/pair`,
       payload: { value: [{ upstream: 'from-a' }, { upstream: 'later', exchange: 'x' }] },
@@ -199,7 +207,7 @@ describe('federation routes', () => {
       { upstream: 'from-a' },
       { upstream: 'later', exchange: 'x' },
     ]);
-    const all = await a.inject({
+    const all = await server.inject({
       method: 'PUT',
       url: `${base}/upstream-sets/v/all`,
       payload: { value: [{ upstream: 'from-a' }] },
@@ -209,8 +217,8 @@ describe('federation routes', () => {
   });
 
   it('restarts a link and deletes upstreams and sets', async () => {
-    const a = await start();
-    const restart = await a.inject({
+    const server = await start();
+    const restart = await server.inject({
       method: 'POST',
       url: `${base}/links/v/${encodeURIComponent('rabbit@b')}/abc/restart`,
     });
@@ -218,13 +226,15 @@ describe('federation routes', () => {
     expect(calls).toContain('DELETE /api/federation-links/vhost/v/abc/rabbit@b/restart');
     params.set('federation-upstream-set|v|pair', [{ upstream: 'from-a' }]);
     for (const path of ['upstreams/v/from-a', 'upstream-sets/v/pair']) {
-      expect((await a.inject({ method: 'DELETE', url: `${base}/${path}` })).statusCode).toBe(204);
+      expect((await server.inject({ method: 'DELETE', url: `${base}/${path}` })).statusCode).toBe(
+        204,
+      );
     }
     expect(params.size).toBe(0);
   });
 
   it('blocks every write on a read-only connection', async () => {
-    const a = await start({ RABBIT_UI_READ_ONLY: 'true' });
+    const server = await start({ RABBIT_UI_READ_ONLY: 'true' });
     const writes = [
       { method: 'PUT' as const, url: `${base}/upstreams/v/from-a`, payload: { value: {} } },
       { method: 'DELETE' as const, url: `${base}/upstreams/v/from-a` },
@@ -232,10 +242,10 @@ describe('federation routes', () => {
       { method: 'DELETE' as const, url: `${base}/upstream-sets/v/s` },
       { method: 'POST' as const, url: `${base}/links/v/n/abc/restart` },
     ];
-    for (const w of writes) {
-      const res = await a.inject(w);
-      expect(res.statusCode, `${w.method} ${w.url}`).toBe(403);
+    for (const write of writes) {
+      const res = await server.inject(write);
+      expect(res.statusCode, `${write.method} ${write.url}`).toBe(403);
     }
-    expect(calls.filter((c) => !c.startsWith('GET'))).toEqual([]);
+    expect(calls.filter((call) => !call.startsWith('GET'))).toEqual([]);
   });
 });

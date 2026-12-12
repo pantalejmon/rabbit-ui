@@ -26,8 +26,8 @@ export function registerOidcRoutes(
       let started;
       try {
         started = await oidc.start(req.query.returnTo);
-      } catch (e) {
-        req.log.error({ err: e }, 'cannot reach the OIDC provider');
+      } catch (error) {
+        req.log.error({ err: error }, 'cannot reach the OIDC provider');
         return reply.redirect(signInPage('failed'));
       }
       setCookie(reply, FLOW_COOKIE, started.flowId, {

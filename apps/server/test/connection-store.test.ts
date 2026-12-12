@@ -11,7 +11,7 @@ function fakeVault(key: string, name = 'test-keychain', staleKeys: string[] = []
     name,
     seal: async (text) => `${key}:${Buffer.from(text).toString('base64')}`,
     open: async (sealed) => {
-      const used = [key, ...staleKeys].find((k) => sealed.startsWith(`${k}:`));
+      const used = [key, ...staleKeys].find((prefix) => sealed.startsWith(`${prefix}:`));
       if (used === undefined) {
         throw new Error('wrong key');
       }
@@ -33,65 +33,69 @@ const PROD: ConnectionConfig = {
 };
 
 const dir = () => mkdtempSync(join(tmpdir(), 'rabbit-ui-store-'));
-const fileIn = (d: string) => join(d, 'connections.json');
+const fileIn = (dataDir: string) => join(dataDir, 'connections.json');
 
 describe('ConnectionStore', () => {
   it('keeps no secret readable in the file when a vault is there', async () => {
-    const d = dir();
-    await new ConnectionStore(d, fakeVault('k1')).save([PROD]);
-    const text = readFileSync(fileIn(d), 'utf8');
+    const dataDir = dir();
+    await new ConnectionStore(dataDir, fakeVault('k1')).save([PROD]);
+    const text = readFileSync(fileIn(dataDir), 'utf8');
     expect(text).not.toContain('s3cret-password');
     expect(text).not.toContain('amqp-secret');
     expect(JSON.parse(text)).toMatchObject({ sealedWith: 'test-keychain' });
-    expect(statSync(fileIn(d)).mode & 0o777).toBe(0o600);
-    expect(await new ConnectionStore(d, fakeVault('k1')).load()).toEqual({ connections: [PROD] });
+    expect(statSync(fileIn(dataDir)).mode & 0o777).toBe(0o600);
+    expect(await new ConnectionStore(dataDir, fakeVault('k1')).load()).toEqual({
+      connections: [PROD],
+    });
   });
 
   it('saves plain JSON, mode 0600, without a vault – as the server always has', async () => {
-    const d = dir();
-    await new ConnectionStore(d, undefined).save([PROD]);
-    expect(JSON.parse(readFileSync(fileIn(d), 'utf8'))).toEqual([PROD]);
-    expect(statSync(fileIn(d)).mode & 0o777).toBe(0o600);
-    expect(await new ConnectionStore(d, undefined).load()).toEqual({ connections: [PROD] });
+    const dataDir = dir();
+    await new ConnectionStore(dataDir, undefined).save([PROD]);
+    expect(JSON.parse(readFileSync(fileIn(dataDir), 'utf8'))).toEqual([PROD]);
+    expect(statSync(fileIn(dataDir)).mode & 0o777).toBe(0o600);
+    expect(await new ConnectionStore(dataDir, undefined).load()).toEqual({ connections: [PROD] });
   });
 
   it('encrypts a plain file as soon as a vault is there', async () => {
-    const d = dir();
-    writeFileSync(fileIn(d), JSON.stringify([PROD]));
-    expect(await new ConnectionStore(d, fakeVault('k1')).load()).toEqual({ connections: [PROD] });
-    expect(readFileSync(fileIn(d), 'utf8')).not.toContain('s3cret-password');
+    const dataDir = dir();
+    writeFileSync(fileIn(dataDir), JSON.stringify([PROD]));
+    expect(await new ConnectionStore(dataDir, fakeVault('k1')).load()).toEqual({
+      connections: [PROD],
+    });
+    expect(readFileSync(fileIn(dataDir), 'utf8')).not.toContain('s3cret-password');
   });
 
   it('seals the file again when the keychain has a newer key', async () => {
-    const d = dir();
-    await new ConnectionStore(d, fakeVault('old')).save([PROD]);
+    const dataDir = dir();
+    await new ConnectionStore(dataDir, fakeVault('old')).save([PROD]);
     const rotated = fakeVault('new', 'test-keychain', ['old']);
-    expect(await new ConnectionStore(d, rotated).load()).toEqual({ connections: [PROD] });
-    expect(JSON.parse(readFileSync(fileIn(d), 'utf8')).data).toMatch(/^new:/);
+    expect(await new ConnectionStore(dataDir, rotated).load()).toEqual({ connections: [PROD] });
+    expect(JSON.parse(readFileSync(fileIn(dataDir), 'utf8')).data).toMatch(/^new:/);
   });
 
   it('moves a file it cannot decrypt aside instead of overwriting it later', async () => {
-    const d = dir();
-    await new ConnectionStore(d, fakeVault('k1')).save([PROD]);
-    const sealed = readFileSync(fileIn(d), 'utf8');
+    const dataDir = dir();
+    await new ConnectionStore(dataDir, fakeVault('k1')).save([PROD]);
+    const sealed = readFileSync(fileIn(dataDir), 'utf8');
     for (const store of [
-      new ConnectionStore(d, fakeVault('another-key')),
-      new ConnectionStore(d, fakeVault('k1', 'another-keychain')),
-      new ConnectionStore(d, undefined),
+      new ConnectionStore(dataDir, fakeVault('another-key')),
+      new ConnectionStore(dataDir, fakeVault('k1', 'another-keychain')),
+      new ConnectionStore(dataDir, undefined),
     ]) {
-      writeFileSync(fileIn(d), sealed);
+      writeFileSync(fileIn(dataDir), sealed);
       const loaded = await store.load();
       expect(loaded.connections).toEqual([]);
       expect(loaded.unreadableFile).toMatch(/^connections\.unreadable-.*\.json$/);
-      expect(readFileSync(join(d, loaded.unreadableFile!), 'utf8')).toBe(sealed);
-      expect(readdirSync(d)).not.toContain('connections.json');
+      expect(readFileSync(join(dataDir, loaded.unreadableFile!), 'utf8')).toBe(sealed);
+      expect(readdirSync(dataDir)).not.toContain('connections.json');
     }
   });
 
   it('moves a damaged file aside', async () => {
-    const d = dir();
-    writeFileSync(fileIn(d), '[{"id": "prod",');
-    expect((await new ConnectionStore(d, undefined).load()).unreadableFile).toBeDefined();
+    const dataDir = dir();
+    writeFileSync(fileIn(dataDir), '[{"id": "prod",');
+    expect((await new ConnectionStore(dataDir, undefined).load()).unreadableFile).toBeDefined();
   });
 
   it('starts empty when nothing was saved', async () => {

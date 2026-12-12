@@ -151,9 +151,9 @@ function registerPasswordLogin(
     let caller;
     try {
       caller = await passwords.login(username, password, req.ip);
-    } catch (e) {
-      req.log.info({ username, reason: (e as Error).message }, 'sign-in refused');
-      throw e;
+    } catch (error) {
+      req.log.info({ username, reason: (error as Error).message }, 'sign-in refused');
+      throw error;
     }
     const session = sessions.begin(req, reply, caller);
     req.log.info({ username: caller.principal.name }, 'signed in');

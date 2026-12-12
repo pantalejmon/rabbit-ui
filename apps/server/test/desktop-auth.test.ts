@@ -23,14 +23,14 @@ const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 describe('auth mode desktop', () => {
   it('answers the window that sends the token', async () => {
-    const a = await desktopApp();
-    const res = await a.inject({ url: '/api/connections', headers: bearer(TOKEN) });
+    const app = await desktopApp();
+    const res = await app.inject({ url: '/api/connections', headers: bearer(TOKEN) });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual([expect.objectContaining({ id: 'default' })]);
   });
 
   it('refuses every other caller', async () => {
-    const a = await desktopApp();
+    const app = await desktopApp();
     for (const headers of [
       {},
       bearer(''),
@@ -40,15 +40,15 @@ describe('auth mode desktop', () => {
       { authorization: `Basic ${TOKEN}` },
       { cookie: `rabbit_ui_session=${TOKEN}` },
     ]) {
-      const res = await a.inject({ url: '/api/connections', headers });
+      const res = await app.inject({ url: '/api/connections', headers });
       expect(res.statusCode, JSON.stringify(headers)).toBe(401);
     }
-    expect((await a.inject({ url: '/API/connections' })).statusCode).not.toBe(200);
+    expect((await app.inject({ url: '/API/connections' })).statusCode).not.toBe(200);
   });
 
   it('needs no CSRF token, since no browser adds the header by itself', async () => {
-    const a = await desktopApp();
-    const res = await a.inject({
+    const app = await desktopApp();
+    const res = await app.inject({
       method: 'POST',
       url: '/api/auth/logout',
       headers: bearer(TOKEN),
@@ -58,12 +58,12 @@ describe('auth mode desktop', () => {
   });
 
   it('describes the session without the token and keeps health and meta public', async () => {
-    const a = await desktopApp();
-    const session = await a.inject('/api/auth/session');
+    const app = await desktopApp();
+    const session = await app.inject('/api/auth/session');
     expect(session.json()).toEqual({ mode: 'desktop', user: { name: 'jan' }, role: 'admin' });
     expect(session.body).not.toContain(TOKEN);
-    expect((await a.inject('/healthz')).statusCode).toBe(200);
-    expect((await a.inject('/api/meta')).statusCode).toBe(200);
+    expect((await app.inject('/healthz')).statusCode).toBe(200);
+    expect((await app.inject('/api/meta')).statusCode).toBe(200);
   });
 
   it('cannot be chosen in a config file', () => {

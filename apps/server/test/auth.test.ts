@@ -62,42 +62,42 @@ describe('SessionStore', () => {
 
   it('ends a session after the idle timeout', () => {
     const now = { t: 0 };
-    const s = store(now);
-    const { id } = s.create({ name: 'alice' });
+    const sessionStore = store(now);
+    const { id } = sessionStore.create({ name: 'alice' });
     now.t = 9 * MINUTE_MS;
-    expect(s.get(id)).toBeDefined();
+    expect(sessionStore.get(id)).toBeDefined();
     now.t = 20 * MINUTE_MS; // 11 minutes after the last request
-    expect(s.get(id)).toBeUndefined();
+    expect(sessionStore.get(id)).toBeUndefined();
   });
 
   it('ends an active session at its maximum age', () => {
     const now = { t: 0 };
-    const s = store(now);
-    const { id } = s.create({ name: 'alice' });
+    const sessionStore = store(now);
+    const { id } = sessionStore.create({ name: 'alice' });
     for (now.t = 0; now.t <= 60 * MINUTE_MS; now.t += 5 * MINUTE_MS) {
-      expect(s.get(id)).toBeDefined();
+      expect(sessionStore.get(id)).toBeDefined();
     }
     now.t = 61 * MINUTE_MS;
-    expect(s.get(id)).toBeUndefined();
+    expect(sessionStore.get(id)).toBeUndefined();
   });
 
   it('drops the oldest session when full and gives each a distinct id and token', () => {
     const now = { t: 0 };
-    const s = store(now, 2);
-    const a = s.create({ name: 'a' });
-    const b = s.create({ name: 'b' });
-    const c = s.create({ name: 'c' });
-    expect(s.size).toBe(2);
-    expect(s.get(a.id)).toBeUndefined();
-    expect(s.get(b.id)?.principal.name).toBe('b');
-    expect(new Set([b.id, c.id, b.csrfToken, c.csrfToken]).size).toBe(4);
+    const sessionStore = store(now, 2);
+    const first = sessionStore.create({ name: 'a' });
+    const second = sessionStore.create({ name: 'b' });
+    const third = sessionStore.create({ name: 'c' });
+    expect(sessionStore.size).toBe(2);
+    expect(sessionStore.get(first.id)).toBeUndefined();
+    expect(sessionStore.get(second.id)?.principal.name).toBe('b');
+    expect(new Set([second.id, third.id, second.csrfToken, third.csrfToken]).size).toBe(4);
   });
 
   it('forgets a deleted session at once', () => {
-    const s = store({ t: 0 });
-    const { id } = s.create({ name: 'a' });
-    s.delete(id);
-    expect(s.get(id)).toBeUndefined();
+    const sessionStore = store({ t: 0 });
+    const { id } = sessionStore.create({ name: 'a' });
+    sessionStore.delete(id);
+    expect(sessionStore.get(id)).toBeUndefined();
   });
 });
 
@@ -112,35 +112,35 @@ describe('LoginThrottle', () => {
 
   it('blocks a client after too many failures until the window ends', () => {
     const now = { t: 0 };
-    const t = throttle(now);
-    t.fail('1.1.1.1');
-    t.fail('1.1.1.1');
-    expect(t.retryAfterSeconds('1.1.1.1')).toBe(0);
-    t.fail('1.1.1.1');
-    expect(t.retryAfterSeconds('1.1.1.1')).toBe(15 * 60);
-    expect(t.retryAfterSeconds('2.2.2.2')).toBe(0);
+    const loginThrottle = throttle(now);
+    loginThrottle.fail('1.1.1.1');
+    loginThrottle.fail('1.1.1.1');
+    expect(loginThrottle.retryAfterSeconds('1.1.1.1')).toBe(0);
+    loginThrottle.fail('1.1.1.1');
+    expect(loginThrottle.retryAfterSeconds('1.1.1.1')).toBe(15 * 60);
+    expect(loginThrottle.retryAfterSeconds('2.2.2.2')).toBe(0);
     now.t = 15 * MINUTE_MS;
-    expect(t.retryAfterSeconds('1.1.1.1')).toBe(0);
+    expect(loginThrottle.retryAfterSeconds('1.1.1.1')).toBe(0);
   });
 
   it('forgets failures after a successful sign-in', () => {
-    const t = throttle({ t: 0 });
-    t.fail('1.1.1.1');
-    t.fail('1.1.1.1');
-    t.succeed('1.1.1.1');
-    t.fail('1.1.1.1');
-    expect(t.retryAfterSeconds('1.1.1.1')).toBe(0);
+    const loginThrottle = throttle({ t: 0 });
+    loginThrottle.fail('1.1.1.1');
+    loginThrottle.fail('1.1.1.1');
+    loginThrottle.succeed('1.1.1.1');
+    loginThrottle.fail('1.1.1.1');
+    expect(loginThrottle.retryAfterSeconds('1.1.1.1')).toBe(0);
   });
 
   it('tracks a bounded number of clients', () => {
-    const t = throttle({ t: 0 });
+    const loginThrottle = throttle({ t: 0 });
     for (const ip of ['1', '2', '3']) {
-      for (let i = 0; i < 3; i++) {
-        t.fail(ip);
+      for (let index = 0; index < 3; index++) {
+        loginThrottle.fail(ip);
       }
     }
-    expect(t.retryAfterSeconds('1')).toBe(0); // forgotten, the oldest
-    expect(t.retryAfterSeconds('3')).toBeGreaterThan(0);
+    expect(loginThrottle.retryAfterSeconds('1')).toBe(0); // forgotten, the oldest
+    expect(loginThrottle.retryAfterSeconds('3')).toBeGreaterThan(0);
   });
 });
 
@@ -158,14 +158,14 @@ describe('auth config', () => {
   });
 
   it('lets the operator vouch for an authenticating proxy', () => {
-    const c = load('auth: { mode: none, allowRemote: true }', { RABBIT_UI_HOST: '0.0.0.0' });
-    expect(c.auth).toEqual({ mode: 'none', allowRemote: true });
+    const config = load('auth: { mode: none, allowRemote: true }', { RABBIT_UI_HOST: '0.0.0.0' });
+    expect(config.auth).toEqual({ mode: 'none', allowRemote: true });
   });
 
   it('reads static users with hashes inline or from files, and session defaults', () => {
     const hashFile = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-hash-')), 'bob');
     writeFileSync(hashFile, `${aliceHash}\n`);
-    const c = load(
+    const config = load(
       `auth:
   mode: basic
   users:
@@ -173,7 +173,7 @@ describe('auth config', () => {
     - { username: bob, passwordHashFile: ${hashFile} }`,
       { RABBIT_UI_HOST: '0.0.0.0' },
     );
-    expect(c.auth).toEqual({
+    expect(config.auth).toEqual({
       mode: 'basic',
       users: [
         { username: 'alice', passwordHash: aliceHash },
@@ -218,8 +218,8 @@ ${extra}`,
     return buildApp({ config, logger: false });
   }
 
-  const login = (a: FastifyInstance, password = 'correct horse', headers = {}) =>
-    a.inject({
+  const login = (app: FastifyInstance, password = 'correct horse', headers = {}) =>
+    app.inject({
       method: 'POST',
       url: '/api/auth/login',
       payload: { username: 'alice', password },
@@ -230,18 +230,18 @@ ${extra}`,
     String(res.headers['set-cookie']).split(';')[0]!;
 
   it('keeps everything but health, meta and sign-in behind a session', async () => {
-    const a = await basicApp();
-    expect((await a.inject('/healthz')).statusCode).toBe(200);
-    expect((await a.inject('/api/meta')).statusCode).toBe(200);
-    expect((await a.inject('/api/auth/session')).json()).toEqual({ mode: 'basic' });
-    const res = await a.inject('/api/connections');
+    const app = await basicApp();
+    expect((await app.inject('/healthz')).statusCode).toBe(200);
+    expect((await app.inject('/api/meta')).statusCode).toBe(200);
+    expect((await app.inject('/api/auth/session')).json()).toEqual({ mode: 'basic' });
+    const res = await app.inject('/api/connections');
     expect(res.statusCode).toBe(401);
     expect(res.json()).toEqual({ error: 'unauthenticated', message: 'Sign in to continue.' });
-    expect((await a.inject('/api/unknown')).statusCode).toBe(401);
+    expect((await app.inject('/api/unknown')).statusCode).toBe(401);
   });
 
   it('is not fooled by other spellings of a protected URL', async () => {
-    const a = await basicApp();
+    const app = await basicApp();
     for (const url of [
       '/api/connections/',
       '/api//connections',
@@ -250,14 +250,14 @@ ${extra}`,
       '/API/connections',
       '/api/connections?x=/api/meta',
     ]) {
-      const res = await a.inject(url);
+      const res = await app.inject(url);
       expect(res.statusCode, url).not.toBe(200);
     }
   });
 
   it('signs in with an HttpOnly, SameSite cookie and answers with the user', async () => {
-    const a = await basicApp();
-    const res = await login(a);
+    const app = await basicApp();
+    const res = await login(app);
     expect(res.statusCode).toBe(200);
     const body = res.json<SessionInfo>();
     expect(body).toMatchObject({ mode: 'basic', user: { name: 'alice' } });
@@ -266,12 +266,12 @@ ${extra}`,
     expect(cookie).toMatch(/^rabbit_ui_session=[\w-]{40,}; Path=\/; HttpOnly; SameSite=Lax/);
     expect(cookie).not.toContain('Secure');
 
-    const session = await a.inject({
+    const session = await app.inject({
       url: '/api/auth/session',
       headers: { cookie: cookieOf(res) },
     });
     expect(session.json()).toEqual(body);
-    const list = await a.inject({ url: '/api/connections', headers: { cookie: cookieOf(res) } });
+    const list = await app.inject({ url: '/api/connections', headers: { cookie: cookieOf(res) } });
     expect(list.statusCode).toBe(200);
   });
 
@@ -287,9 +287,9 @@ ${extra}`,
   });
 
   it('refuses a wrong password without telling whether the user exists', async () => {
-    const a = await basicApp();
-    const wrong = await login(a, 'wrong');
-    const unknown = await a.inject({
+    const app = await basicApp();
+    const wrong = await login(app, 'wrong');
+    const unknown = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
       payload: { username: 'mallory', password: 'correct horse' },
@@ -305,22 +305,22 @@ ${extra}`,
   });
 
   it('blocks a client after ten failed sign-ins, even with the right password', async () => {
-    const a = await basicApp();
-    for (let i = 0; i < 10; i++) {
-      expect((await login(a, `guess ${i}`)).statusCode).toBe(401);
+    const app = await basicApp();
+    for (let index = 0; index < 10; index++) {
+      expect((await login(app, `guess ${index}`)).statusCode).toBe(401);
     }
-    const blocked = await login(a);
+    const blocked = await login(app);
     expect(blocked.statusCode).toBe(429);
     expect(blocked.json()).toMatchObject({ error: 'rate_limited' });
   });
 
   it('requires the CSRF token for anything but reads', async () => {
-    const a = await basicApp();
-    const res = await login(a);
+    const app = await basicApp();
+    const res = await login(app);
     const cookie = cookieOf(res);
     const { csrfToken } = res.json<SessionInfo>();
     const post = (headers: Record<string, string>) =>
-      a.inject({ method: 'POST', url: '/api/connections', payload: { name: '' }, headers });
+      app.inject({ method: 'POST', url: '/api/connections', payload: { name: '' }, headers });
 
     const missing = await post({ cookie });
     expect(missing.statusCode).toBe(403);
@@ -331,11 +331,11 @@ ${extra}`,
   });
 
   it('signs out for real: the old cookie stops working', async () => {
-    const a = await basicApp();
-    const res = await login(a);
+    const app = await basicApp();
+    const res = await login(app);
     const cookie = cookieOf(res);
     const { csrfToken } = res.json<SessionInfo>();
-    const out = await a.inject({
+    const out = await app.inject({
       method: 'POST',
       url: '/api/auth/logout',
       headers: { cookie, 'x-csrf-token': csrfToken! },
@@ -343,25 +343,27 @@ ${extra}`,
     expect(out.statusCode).toBe(200);
     expect(out.json()).toEqual({ mode: 'basic' });
     expect(String(out.headers['set-cookie'])).toContain('Max-Age=0');
-    expect((await a.inject({ url: '/api/connections', headers: { cookie } })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/api/connections', headers: { cookie } })).statusCode).toBe(
+      401,
+    );
   });
 
   it('issues a new session id on every sign-in', async () => {
-    const a = await basicApp();
-    const first = cookieOf(await login(a));
-    const second = await login(a, undefined, { cookie: first });
+    const app = await basicApp();
+    const first = cookieOf(await login(app));
+    const second = await login(app, undefined, { cookie: first });
     expect(cookieOf(second)).not.toBe(first);
     expect(
-      (await a.inject({ url: '/api/connections', headers: { cookie: first } })).statusCode,
+      (await app.inject({ url: '/api/connections', headers: { cookie: first } })).statusCode,
     ).toBe(401);
   });
 
   it('leaves the API open in mode none', async () => {
-    const a = await buildApp({
+    const app = await buildApp({
       config: loadConfig({ env: { RABBIT_UI_STATIC_DIR: '/nonexistent' } }),
       logger: false,
     });
-    expect((await a.inject('/api/auth/session')).json()).toEqual({ mode: 'none', role: 'admin' });
-    expect((await a.inject('/api/connections')).statusCode).toBe(200);
+    expect((await app.inject('/api/auth/session')).json()).toEqual({ mode: 'none', role: 'admin' });
+    expect((await app.inject('/api/connections')).statusCode).toBe(200);
   });
 });

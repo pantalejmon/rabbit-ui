@@ -42,12 +42,12 @@ beforeAll(async () => {
   await admin.createExchange(VHOST, 'it.orders', { type: 'topic', durable: true });
   await admin.createQueue(VHOST, 'it.billing', { durable: true, arguments: {} });
   await admin.createBinding(VHOST, 'it.orders', 'queue', 'it.billing', { routing_key: 'order.*' });
-  for (let i = 0; i < MESSAGES; i++) {
+  for (let index = 0; index < MESSAGES; index++) {
     await admin.request('POST', `/exchanges/${VHOST}/it.orders/publish`, {
       body: {
-        properties: { message_id: `m${i}` },
+        properties: { message_id: `m${index}` },
         routing_key: 'order.created',
-        payload: `message ${i}`,
+        payload: `message ${index}`,
         payload_encoding: 'string',
       },
     });
@@ -90,13 +90,15 @@ describe('editing', () => {
       `/queues/${VHOST}/it.billing/get`,
       { body: { count: MESSAGES + 1, ackmode: 'ack_requeue_true', encoding: 'auto' } },
     );
-    expect(got.map((m) => m.payload)).toEqual(
-      Array.from({ length: MESSAGES }, (_, i) => `message ${i}`),
+    expect(got.map((message) => message.payload)).toEqual(
+      Array.from({ length: MESSAGES }, (_, index) => `message ${index}`),
     );
     const bindings = await admin.queueBindings(VHOST, 'it.billing');
-    expect(bindings.filter((b) => b.source !== '').map((b) => b.routing_key)).toEqual(['order.*']);
+    expect(
+      bindings.filter((binding) => binding.source !== '').map((binding) => binding.routing_key),
+    ).toEqual(['order.*']);
     const queues = await admin.request<{ name: string }[]>('GET', `/queues/${VHOST}`);
-    expect(queues.map((q) => q.name)).toEqual(['it.billing']);
+    expect(queues.map((queue) => queue.name)).toEqual(['it.billing']);
   });
 
   it('renames an exchange with its bindings', async () => {
@@ -106,7 +108,7 @@ describe('editing', () => {
     });
     expect(job.error).toBeUndefined();
     const bindings = await admin.exchangeBindings(VHOST, 'it.sales', 'source');
-    expect(bindings.map((b) => [b.destination, b.routing_key])).toEqual([
+    expect(bindings.map((binding) => [binding.destination, binding.routing_key])).toEqual([
       ['it.billing', 'order.*'],
     ]);
     await expect(admin.exchange(VHOST, 'it.orders')).rejects.toMatchObject({ kind: 'not_found' });

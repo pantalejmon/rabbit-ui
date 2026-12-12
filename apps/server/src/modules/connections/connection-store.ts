@@ -34,14 +34,16 @@ export interface StoredConnections {
 }
 
 function isSealedFile(value: unknown): value is SealedFile {
-  const v = value as Partial<SealedFile> | null;
-  return typeof v?.sealedWith === 'string' && typeof v.data === 'string';
+  const candidate = value as Partial<SealedFile> | null;
+  return typeof candidate?.sealedWith === 'string' && typeof candidate.data === 'string';
 }
 
 function parseList(list: unknown[]): ConnectionConfig[] {
   return list.flatMap((raw) => {
-    const r = connectionConfigSchema.safeParse(raw);
-    return r.success && r.data.id ? [{ ...r.data, id: r.data.id }] : [];
+    const parseResult = connectionConfigSchema.safeParse(raw);
+    return parseResult.success && parseResult.data.id
+      ? [{ ...parseResult.data, id: parseResult.data.id }]
+      : [];
   });
 }
 

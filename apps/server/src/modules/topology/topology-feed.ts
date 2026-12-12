@@ -11,7 +11,7 @@ import type { HubOptions, TopologyHub } from './topology-hub.js';
 import { fetchRaw, toBuildInput, type RawTopology } from './topology-source.js';
 import { runAs } from '../../platform/request-log.js';
 
-export type Send = (e: TopologyStreamEvent) => void;
+export type Send = (event: TopologyStreamEvent) => void;
 
 /** One poller for one (connection, vhost), shared by every browser that watches it. */
 export class TopologyFeed {
@@ -107,9 +107,9 @@ export class TopologyFeed {
     );
   }
 
-  private broadcast(e: TopologyStreamEvent) {
+  private broadcast(event: TopologyStreamEvent) {
     for (const send of this.subs.keys()) {
-      send(e);
+      send(event);
     }
   }
 
@@ -182,9 +182,9 @@ export class TopologyFeed {
       }
       this.sentStats = stats;
       this.failures = 0;
-    } catch (e) {
+    } catch (error) {
       this.failures++;
-      this.broadcast({ type: 'problem', problem: toProblem(e).body });
+      this.broadcast({ type: 'problem', problem: toProblem(error).body });
     } finally {
       this.running = false;
       if (!this.stopped && this.subs.size > 0) {

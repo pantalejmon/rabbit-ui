@@ -51,14 +51,14 @@ export class PrometheusStats implements StatsReader {
   async apply(topology: Topology): Promise<Topology> {
     let texts: string[];
     try {
-      texts = await Promise.all(this.clients.map((c) => c.detailed(this.vhost)));
-    } catch (e) {
-      this.failure = e instanceof Error ? e.message : String(e);
+      texts = await Promise.all(this.clients.map((client) => client.detailed(this.vhost)));
+    } catch (error) {
+      this.failure = error instanceof Error ? error.message : String(error);
       this.previous = undefined;
       return topology;
     }
     this.failure = undefined;
-    const readings = texts.map((t) => parsePrometheusText(t, isBrokerMetric));
+    const readings = texts.map((text) => parsePrometheusText(text, isBrokerMetric));
     this.traffic = readings.every(reportsTraffic);
     const current = snapshotFromSamples(readings.flat(), this.vhost, Date.now());
     // Without traffic counters the readings give counts only; the management rates stay.

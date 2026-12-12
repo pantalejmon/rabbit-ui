@@ -7,8 +7,8 @@ const UNREACHABLE = /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EHOSTUNREACH|ECONNRESET|ti
  * Turns an amqplib failure into a message the user can act on. amqplib messages never
  * contain the URL's password, but they do contain the broker's own reason, which we keep.
  */
-export function amqpError(e: unknown, action: string): AppError {
-  const message = e instanceof Error ? e.message : String(e);
+export function amqpError(error: unknown, action: string): AppError {
+  const message = error instanceof Error ? error.message : String(error);
   if (/ACCESS[-_]REFUSED|\b403\b/.test(message)) {
     return new AppError(
       'upstream',

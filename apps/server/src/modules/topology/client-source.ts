@@ -22,12 +22,12 @@ export async function fetchClientLayer(
   connId: string,
   vhost: string,
 ): Promise<ClientLayer> {
-  const c = registry.client(connId, caller);
+  const managementClient = registry.client(connId, caller);
   const [overview, capabilities, connections, consumers] = await Promise.all([
-    c.overview(),
+    managementClient.overview(),
     registry.capabilities(connId, caller),
-    c.connections(vhost, { columns: CONNECTION_COLUMNS }),
-    c.consumers(vhost),
+    managementClient.connections(vhost, { columns: CONNECTION_COLUMNS }),
+    managementClient.consumers(vhost),
   ]);
   // without `monitoring` the broker lists only the user's own connections, channels and consumers
   const ownConnectionsOnly = !effectiveTags(capabilities.user.tags).has('monitoring');
@@ -41,25 +41,28 @@ export async function fetchClientLayer(
       ownConnectionsOnly,
     });
   }
-  const publishing = (await c.channels(vhost, { columns: CHANNEL_COLUMNS }))
+  const publishing = (await managementClient.channels(vhost, { columns: CHANNEL_COLUMNS }))
     .filter((ch) => (ch.message_stats?.publish ?? 0) > 0)
-    .sort((a, b) => (b.message_stats?.publish ?? 0) - (a.message_stats?.publish ?? 0));
+    .sort(
+      (leftChannel, rightChannel) =>
+        (rightChannel.message_stats?.publish ?? 0) - (leftChannel.message_stats?.publish ?? 0),
+    );
   const read = publishing.slice(0, MAX_PUBLISHER_CHANNELS);
   const details = await Promise.all(
     read.map((ch) =>
-      c.channel(ch.name).catch((e: unknown) => {
+      managementClient.channel(ch.name).catch((error: unknown) => {
         // the channel closed between the list and the detail request
-        if (isManagementApiError(e) && e.kind === 'not_found') {
+        if (isManagementApiError(error) && error.kind === 'not_found') {
           return undefined;
         }
-        throw e;
+        throw error;
       }),
     ),
   );
   return clientLayer({
     connections,
     consumers,
-    channels: details.filter((d): d is ChannelDetail => d !== undefined),
+    channels: details.filter((detail): detail is ChannelDetail => detail !== undefined),
     publishers: 'shown',
     skippedChannels: publishing.length - read.length,
     ownConnectionsOnly,

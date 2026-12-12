@@ -19,32 +19,32 @@ beforeAll(async () => {
     const url = decodeURIComponent(req.url!.split('?')[0]!);
     calls.push(`${req.method} ${url}`);
     res.setHeader('content-type', 'application/json');
-    const body = await new Promise<string>((r) => {
-      let b = '';
-      req.on('data', (c) => (b += c));
-      req.on('end', () => r(b));
+    const body = await new Promise<string>((resolve) => {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => resolve(body));
     });
     const send = (status: number, data?: unknown) => {
       res.statusCode = status;
       res.end(data === undefined ? '' : JSON.stringify(data));
     };
-    let m: RegExpExecArray | null;
+    let match: RegExpExecArray | null;
     if (url === '/api/parameters/shovel') {
       return send(
         200,
-        [...params.entries()].map(([k, value]) => ({
-          vhost: k.split('|')[0],
-          name: k.split('|')[1],
+        [...params.entries()].map(([key, value]) => ({
+          vhost: key.split('|')[0],
+          name: key.split('|')[1],
           component: 'shovel',
           value,
         })),
       );
     }
-    if ((m = /^\/api\/parameters\/shovel\/([^/]+)\/([^/]+)$/.exec(url))) {
-      const key = `${m[1]}|${m[2]}`;
+    if ((match = /^\/api\/parameters\/shovel\/([^/]+)\/([^/]+)$/.exec(url))) {
+      const key = `${match[1]}|${match[2]}`;
       if (req.method === 'GET') {
         return params.has(key)
-          ? send(200, { name: m[2], vhost: m[1], value: params.get(key) })
+          ? send(200, { name: match[2], vhost: match[1], value: params.get(key) })
           : send(404, { error: 'not_found', reason: 'Not Found' });
       }
       if (req.method === 'PUT') {
@@ -63,8 +63,13 @@ beforeAll(async () => {
       return send(
         200,
         [...params.keys()]
-          .filter((k) => k.endsWith('|a'))
-          .map((k) => ({ vhost: k.split('|')[0], name: 'a', type: 'dynamic', state: 'running' })),
+          .filter((key) => key.endsWith('|a'))
+          .map((key) => ({
+            vhost: key.split('|')[0],
+            name: 'a',
+            type: 'dynamic',
+            state: 'running',
+          })),
       );
     }
     if (/^\/api\/shovels\/vhost\/[^/]+\/[^/]+\/restart$/.test(url)) {
@@ -78,7 +83,7 @@ beforeAll(async () => {
     }
     send(404, { error: 'not_found', reason: 'Not Found' });
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 
@@ -97,7 +102,7 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 async function start(env: Record<string, string> = {}) {
   const config = loadConfig({
@@ -117,8 +122,8 @@ const base = '/api/connections/default/shovels';
 
 describe('shovel routes', () => {
   it('lists shovels with passwords redacted', async () => {
-    const a = await start();
-    const res = await a.inject(base);
+    const server = await start();
+    const res = await server.inject(base);
     expect(res.statusCode).toBe(200);
     expect(res.body).not.toContain('s3cret');
     expect(res.json()).toMatchObject({
@@ -136,17 +141,17 @@ describe('shovel routes', () => {
 
   it('degrades with a note when status is not permitted', async () => {
     monitoring = false;
-    const a = await start();
-    const res = (await a.inject(base)).json();
+    const server = await start();
+    const res = (await server.inject(base)).json();
     expect(res.statusAvailable).toBe(false);
     expect(res.rows[0].state).toBe('unknown');
     expect(res.notes[0]).toMatch(/monitoring/);
   });
 
   it('restores masked passwords when saving', async () => {
-    const a = await start();
-    const redacted = (await a.inject(base)).json().rows[0].definition;
-    const res = await a.inject({
+    const server = await start();
+    const redacted = (await server.inject(base)).json().rows[0].definition;
+    const res = await server.inject({
       method: 'PUT',
       url: `${base}/v/a`,
       payload: { value: { ...redacted, 'ack-mode': 'on-publish' } },
@@ -159,8 +164,8 @@ describe('shovel routes', () => {
   });
 
   it('refuses unknown masked passwords and invalid definitions', async () => {
-    const a = await start();
-    const unknown = await a.inject({
+    const server = await start();
+    const unknown = await server.inject({
       method: 'PUT',
       url: `${base}/v/new`,
       payload: {
@@ -175,7 +180,7 @@ describe('shovel routes', () => {
     expect(unknown.statusCode).toBe(400);
     expect(JSON.stringify(unknown.json())).toMatch(/Password for .* is unknown/);
 
-    const invalid = await a.inject({
+    const invalid = await server.inject({
       method: 'PUT',
       url: `${base}/v/bad`,
       payload: { value: { 'src-uri': 'amqp://', 'src-queue': 'q' } },
@@ -186,24 +191,26 @@ describe('shovel routes', () => {
   });
 
   it('restarts and deletes', async () => {
-    const a = await start();
-    expect((await a.inject({ method: 'POST', url: `${base}/v/a/restart` })).statusCode).toBe(204);
+    const server = await start();
+    expect((await server.inject({ method: 'POST', url: `${base}/v/a/restart` })).statusCode).toBe(
+      204,
+    );
     expect(calls).toContain('DELETE /api/shovels/vhost/v/a/restart');
-    expect((await a.inject({ method: 'DELETE', url: `${base}/v/a` })).statusCode).toBe(204);
+    expect((await server.inject({ method: 'DELETE', url: `${base}/v/a` })).statusCode).toBe(204);
     expect(params.has('v|a')).toBe(false);
   });
 
   it('blocks writes in read-only mode', async () => {
-    const a = await start({ RABBIT_UI_READ_ONLY: 'true' });
-    const res = await a.inject({ method: 'DELETE', url: `${base}/v/a` });
+    const server = await start({ RABBIT_UI_READ_ONLY: 'true' });
+    const res = await server.inject({ method: 'DELETE', url: `${base}/v/a` });
     expect(res.statusCode).toBe(403);
     expect(res.json()).toMatchObject({ error: 'read_only' });
     expect(params.has('v|a')).toBe(true);
   });
 
   it('checks local endpoints through the management API', async () => {
-    const a = await start();
-    const res = await a.inject({
+    const server = await start();
+    const res = await server.inject({
       method: 'POST',
       url: `${base}/check`,
       payload: {
@@ -227,8 +234,8 @@ describe('shovel routes', () => {
   });
 
   it('reports unreachable remote endpoints', async () => {
-    const a = await start();
-    const res = await a.inject({
+    const server = await start();
+    const res = await server.inject({
       method: 'POST',
       url: `${base}/check`,
       payload: {
@@ -251,22 +258,23 @@ describe('shovel routes', () => {
 });
 
 describe('classifyConnectError', () => {
-  const c = (message: string, code?: string) =>
+  const classify = (message: string, code?: string) =>
     classifyConnectError(Object.assign(new Error(message), code ? { code } : {}), 'h:5672', 'v');
   it('maps amqplib and socket errors', () => {
     expect(
-      c(
+      classify(
         'Handshake terminated by server: 403 (ACCESS-REFUSED) with message "ACCESS_REFUSED - Login was refused"',
       ).message,
     ).toMatch(/Authentication/);
-    expect(c('Expected ConnectionOpenOk; got <ConnectionClose channel:0>').message).toMatch(
+    expect(classify('Expected ConnectionOpenOk; got <ConnectionClose channel:0>').message).toMatch(
       /Vhost "v"/,
     );
-    expect(c('getaddrinfo ENOTFOUND h', 'ENOTFOUND').message).toMatch(/resolved/);
-    expect(c('connect ECONNREFUSED', 'ECONNREFUSED').message).toMatch(/refused/);
+    expect(classify('getaddrinfo ENOTFOUND h', 'ENOTFOUND').message).toMatch(/resolved/);
+    expect(classify('connect ECONNREFUSED', 'ECONNREFUSED').message).toMatch(/refused/);
     expect(
-      c('self-signed certificate in certificate chain', 'SELF_SIGNED_CERT_IN_CHAIN').tlsTrust,
+      classify('self-signed certificate in certificate chain', 'SELF_SIGNED_CERT_IN_CHAIN')
+        .tlsTrust,
     ).toBe(true);
-    expect(c('wrong version number').message).toMatch(/TLS handshake/);
+    expect(classify('wrong version number').message).toMatch(/TLS handshake/);
   });
 });

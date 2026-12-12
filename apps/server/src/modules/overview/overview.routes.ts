@@ -20,15 +20,15 @@ const VHOST_COLUMNS = [
 const ATTENTION_QUEUE_COLUMNS = ['name', 'vhost', 'type', 'state', 'messages_ready', 'consumers'];
 
 /** Shovels and federation are optional: missing plugins and user tags mean "nothing to show". */
-const unlessUnavailable = <T>(p: Promise<T>): Promise<T | undefined> =>
-  p.catch((e: unknown) => {
+const unlessUnavailable = <TResult>(promise: Promise<TResult>): Promise<TResult | undefined> =>
+  promise.catch((error: unknown) => {
     if (
-      isManagementApiError(e) &&
-      (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
+      isManagementApiError(error) &&
+      (error.kind === 'forbidden' || error.kind === 'unauthorized' || error.kind === 'not_found')
     ) {
       return undefined;
     }
-    throw e;
+    throw error;
   });
 
 const vhostQuery = z.object({ vhost: z.string().optional() });
@@ -61,21 +61,21 @@ export function registerOverviewRoutes(app: FastifyInstance, registry: Connectio
 
   /** Queues piling up or down, failed shovels and federation links – worst first, a few each. */
   app.get<ByConnection>('/api/connections/:id/attention', async (req): Promise<Attention> => {
-    const c = registry.client(req.params.id, req.caller);
+    const managementClient = registry.client(req.params.id, req.caller);
     const [queues, shovels, federationLinks] = await Promise.all([
-      c.queues(undefined, { columns: ATTENTION_QUEUE_COLUMNS }),
-      unlessUnavailable(c.shovels()),
-      unlessUnavailable(c.federationLinks()),
+      managementClient.queues(undefined, { columns: ATTENTION_QUEUE_COLUMNS }),
+      unlessUnavailable(managementClient.shovels()),
+      unlessUnavailable(managementClient.federationLinks()),
     ]);
     return attentionOf({ queues, shovels, federationLinks });
   });
 
   app.get<ByConnection>('/api/connections/:id/queue', async (req) => {
-    const q = parse(objectQuery, req.query);
-    return registry.client(req.params.id, req.caller).queue(q.vhost, q.name);
+    const query = parse(objectQuery, req.query);
+    return registry.client(req.params.id, req.caller).queue(query.vhost, query.name);
   });
   app.get<ByConnection>('/api/connections/:id/exchange', async (req) => {
-    const q = parse(objectQuery, req.query);
-    return registry.client(req.params.id, req.caller).exchange(q.vhost, q.name);
+    const query = parse(objectQuery, req.query);
+    return registry.client(req.params.id, req.caller).exchange(query.vhost, query.name);
   });
 }

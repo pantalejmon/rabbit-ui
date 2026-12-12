@@ -96,7 +96,9 @@ export function registerConnectionRoutes(
     },
   );
   app.get('/api/connections', async (req): Promise<ConnectionSummary[]> =>
-    registry.list().map((c) => ({ ...c, role: guard.roleOf(req.caller, c.id) })),
+    registry
+      .list()
+      .map((connection) => ({ ...connection, role: guard.roleOf(req.caller, connection.id) })),
   );
 
   // Connection settings belong to no single connection: only a role on all of them counts.
@@ -147,8 +149,8 @@ export function registerConnectionRoutes(
     try {
       const capabilities = await detectCapabilities(registry.testClient(input));
       return { ok: true, latencyMs: latencyMs(), capabilities };
-    } catch (e) {
-      return { ok: false, latencyMs: latencyMs(), problem: toProblem(e).body };
+    } catch (error) {
+      return { ok: false, latencyMs: latencyMs(), problem: toProblem(error).body };
     }
   });
 

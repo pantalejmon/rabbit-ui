@@ -27,7 +27,7 @@ const staticUserSchema = z
     groups: z.array(z.string().min(1)).optional(),
   })
   .strict()
-  .refine((u) => (u.passwordHash === undefined) !== (u.passwordHashFile === undefined), {
+  .refine((user) => (user.passwordHash === undefined) !== (user.passwordHashFile === undefined), {
     message: 'set exactly one of passwordHash and passwordHashFile',
   });
 
@@ -54,10 +54,10 @@ const oidcSchema = z
     session: sessionSchema,
   })
   .strict()
-  .refine((o) => o.clientSecret === undefined || o.clientSecretFile === undefined, {
+  .refine((oidc) => oidc.clientSecret === undefined || oidc.clientSecretFile === undefined, {
     message: 'set at most one of clientSecret and clientSecretFile',
   })
-  .refine((o) => o.allowHttp || !o.issuer.startsWith('http:'), {
+  .refine((oidc) => oidc.allowHttp || !oidc.issuer.startsWith('http:'), {
     message: 'the issuer must use https (allowHttp: true for a local test provider)',
   });
 

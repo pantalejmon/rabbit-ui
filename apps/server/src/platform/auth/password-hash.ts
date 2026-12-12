@@ -40,21 +40,21 @@ export async function hashPassword(password: string): Promise<string> {
 
 /** Parses a stored hash; `undefined` when it is not one `hashPassword` could have produced. */
 export function parsePasswordHash(hash: string): ParsedHash | undefined {
-  const [prefix, n, r, p, salt, key, ...rest] = hash.split('$');
-  const N = Number(n);
-  const R = Number(r);
-  const P = Number(p);
+  const [prefix, costText, blockSizeText, parallelismText, salt, key, ...rest] = hash.split('$');
+  const cost = Number(costText);
+  const blockSize = Number(blockSizeText);
+  const parallelism = Number(parallelismText);
   const valid =
     prefix === PREFIX &&
     rest.length === 0 &&
-    Number.isInteger(N) &&
-    N > 1 &&
-    N <= MAX_COST &&
-    (N & (N - 1)) === 0 &&
-    Number.isInteger(R) &&
-    R >= 1 &&
-    Number.isInteger(P) &&
-    P >= 1 &&
+    Number.isInteger(cost) &&
+    cost > 1 &&
+    cost <= MAX_COST &&
+    (cost & (cost - 1)) === 0 &&
+    Number.isInteger(blockSize) &&
+    blockSize >= 1 &&
+    Number.isInteger(parallelism) &&
+    parallelism >= 1 &&
     !!salt &&
     !!key;
   if (!valid) {
@@ -64,7 +64,11 @@ export function parsePasswordHash(hash: string): ParsedHash | undefined {
   if (keyBytes.length === 0) {
     return undefined;
   }
-  return { options: { N, r: R, p: P }, salt: Buffer.from(salt, 'base64'), key: keyBytes };
+  return {
+    options: { N: cost, r: blockSize, p: parallelism },
+    salt: Buffer.from(salt, 'base64'),
+    key: keyBytes,
+  };
 }
 
 /** Constant-time check of `password` against a stored hash. */

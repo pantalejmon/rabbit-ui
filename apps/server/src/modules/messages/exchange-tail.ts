@@ -53,7 +53,7 @@ export class ExchangeTail {
       this.model.on('close', () => void this.stop('The connection to the broker was closed.'));
       const channel = await this.model.createChannel();
       this.channel = channel;
-      channel.on('error', (e: Error) => void this.stop(amqpError(e, action).message));
+      channel.on('error', (error: Error) => void this.stop(amqpError(error, action).message));
       const { queue } = await channel.assertQueue('', {
         exclusive: true,
         autoDelete: true,
@@ -69,16 +69,16 @@ export class ExchangeTail {
       const { exchange, binding } = this.target;
       await channel.bindQueue(queue, exchange, binding.routingKey, binding.arguments);
       await channel.prefetch(TAIL_PREFETCH);
-      await channel.consume(queue, (m) => {
-        if (m) {
-          this.pending.push(m);
+      await channel.consume(queue, (message) => {
+        if (message) {
+          this.pending.push(message);
         } else {
           void this.stop('The tail queue was deleted.');
         }
       });
-    } catch (e) {
+    } catch (error) {
       await this.stop();
-      throw amqpError(e, action);
+      throw amqpError(error, action);
     }
   }
 
@@ -97,12 +97,12 @@ export class ExchangeTail {
   private flush() {
     const batch = this.pending.splice(0, MESSAGES_PER_TICK);
     const receivedAt = new Date().toISOString();
-    for (const m of batch) {
+    for (const message of batch) {
       this.send?.({
         type: 'message',
-        message: { ...toViewedMessage(m, DEFAULT_PEEK_TRUNCATE_BYTES), receivedAt },
+        message: { ...toViewedMessage(message, DEFAULT_PEEK_TRUNCATE_BYTES), receivedAt },
       });
-      this.channel?.ack(m);
+      this.channel?.ack(message);
     }
   }
 

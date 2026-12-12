@@ -57,7 +57,7 @@ function stringClaim(value: unknown): string | undefined {
 /** Group claims arrive as an array, or from some providers as one string. */
 function groupsOf(value: unknown): string[] {
   if (Array.isArray(value)) {
-    return value.filter((g): g is string => typeof g === 'string');
+    return value.filter((group): group is string => typeof group === 'string');
   }
   return typeof value === 'string' ? [value] : [];
 }
@@ -122,9 +122,9 @@ export class OidcLogin {
         },
       );
       claims = tokens.claims();
-    } catch (e) {
-      const denied = (e as { error?: unknown }).error === 'access_denied';
-      return { ok: false, failure: denied ? 'denied' : 'failed', detail: (e as Error).message };
+    } catch (error) {
+      const denied = (error as { error?: unknown }).error === 'access_denied';
+      return { ok: false, failure: denied ? 'denied' : 'failed', detail: (error as Error).message };
     }
     return this.principalOf(claims ?? {}, flow.returnTo);
   }
@@ -139,7 +139,7 @@ export class OidcLogin {
     }
     const allowed = this.config.allowedGroups;
     const groups = groupsOf(claims[this.config.groupsClaim]);
-    if (allowed.length > 0 && !groups.some((g) => allowed.includes(g))) {
+    if (allowed.length > 0 && !groups.some((group) => allowed.includes(group))) {
       return { ok: false, failure: 'denied', detail: `${name} is in none of the allowed groups` };
     }
     return { ok: true, principal: { name, groups }, returnTo };
@@ -155,16 +155,16 @@ export class OidcLogin {
         execute: this.config.allowHttp ? [allowInsecureRequests] : [],
         timeout: DISCOVERY_TIMEOUT_SECONDS,
       },
-    ).catch((e: unknown) => {
+    ).catch((error: unknown) => {
       this.discovered = undefined; // try again on the next sign-in
-      throw e;
+      throw error;
     });
     return this.discovered;
   }
 
   private remember(flowId: string, flow: Flow): void {
-    for (const [id, f] of this.flows) {
-      if (this.now() - f.createdAt > FLOW_TTL_MS || this.flows.size >= MAX_PENDING_FLOWS) {
+    for (const [id, flow] of this.flows) {
+      if (this.now() - flow.createdAt > FLOW_TTL_MS || this.flows.size >= MAX_PENDING_FLOWS) {
         this.flows.delete(id);
       } else {
         break; // insertion order is age order: the rest are younger

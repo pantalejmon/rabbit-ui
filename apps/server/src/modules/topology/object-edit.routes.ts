@@ -37,7 +37,7 @@ const bindingReplaceBody = bindingBody.extend({ propertiesKey: z.string() });
 type ObjectParams = { id: string; vhost: string; name: string };
 type Flags = { ifUnused?: string; ifEmpty?: string };
 
-const flag = (v: string | undefined) => v === '1' || v === 'true';
+const flag = (value: string | undefined) => value === '1' || value === 'true';
 
 export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEditService): void {
   app.put<{ Params: ObjectParams }>(

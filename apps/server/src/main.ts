@@ -110,11 +110,11 @@ async function main() {
   await app.listen({ host: config.server.host, port: config.server.port });
 }
 
-main().catch((e: unknown) => {
-  if (e instanceof ConfigError) {
-    console.error(e.message);
+main().catch((error: unknown) => {
+  if (error instanceof ConfigError) {
+    console.error(error.message);
     process.exit(2);
   }
-  console.error(e);
+  console.error(error);
   process.exit(1);
 });

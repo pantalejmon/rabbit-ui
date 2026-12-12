@@ -29,7 +29,7 @@ export class RecreateJobs {
     steps: readonly RecreateStep[],
   ): RecreateJob {
     this.prune();
-    const running = [...this.entries.values()].filter((e) => e.job.status === 'running');
+    const running = [...this.entries.values()].filter((entry) => entry.job.status === 'running');
     if (running.length >= MAX_RUNNING) {
       throw new AppError('conflict', `${MAX_RUNNING} edits are running already. Wait for one.`);
     }
@@ -37,7 +37,7 @@ export class RecreateJobs {
       id: randomUUID(),
       ...head,
       status: 'running',
-      steps: steps.map((s) => ({ label: stepLabel(s), state: 'pending' })),
+      steps: steps.map((step) => ({ label: stepLabel(step), state: 'pending' })),
       moved: 0,
     };
     this.entries.set(job.id, { owner, job });

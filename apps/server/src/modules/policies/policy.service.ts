@@ -24,11 +24,14 @@ export class PolicyService {
     const client = this.registry.client(connId, caller);
     const [policies, operatorPolicies] = await Promise.all([
       client.policies(vhost),
-      client.operatorPolicies(vhost).catch((e: unknown) => {
-        if (isManagementApiError(e) && (e.kind === 'forbidden' || e.kind === 'unauthorized')) {
+      client.operatorPolicies(vhost).catch((error: unknown) => {
+        if (
+          isManagementApiError(error) &&
+          (error.kind === 'forbidden' || error.kind === 'unauthorized')
+        ) {
           return undefined;
         }
-        throw e;
+        throw error;
       }),
     ]);
     return {
@@ -48,9 +51,9 @@ export class PolicyService {
   ): Promise<void> {
     try {
       new RegExp(draft.pattern);
-    } catch (e) {
+    } catch (error) {
       throw new ValidationError([
-        { path: 'pattern', message: `Invalid regular expression: ${(e as Error).message}` },
+        { path: 'pattern', message: `Invalid regular expression: ${(error as Error).message}` },
       ]);
     }
     const before = await this.current(caller, connId, vhost, name, operator);
@@ -95,6 +98,6 @@ export class PolicyService {
     const list = await (operator ? client.operatorPolicies(vhost) : client.policies(vhost)).catch(
       () => [],
     );
-    return list.find((p) => p.name === name);
+    return list.find((policy) => policy.name === name);
   }
 }

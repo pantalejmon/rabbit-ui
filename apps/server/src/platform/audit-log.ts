@@ -32,8 +32,8 @@ export class AuditLog {
       // Fail at start-up, not at the first write, when the file cannot be written.
       try {
         closeSync(openSync(options.file, 'a', FILE_MODE));
-      } catch (e) {
-        throw new ConfigError(`Cannot write the audit file: ${(e as Error).message}`);
+      } catch (error) {
+        throw new ConfigError(`Cannot write the audit file: ${(error as Error).message}`);
       }
     }
   }
@@ -52,9 +52,9 @@ export class AuditLog {
     if (file) {
       this.appending = this.appending
         .then(() => appendFile(file, `${JSON.stringify(entry)}\n`, { mode: FILE_MODE }))
-        .catch((e: unknown) => {
+        .catch((error: unknown) => {
           // The write itself already happened; losing the file line must not fail it.
-          this.options.log.error({ err: e, audit: entry }, 'audit: cannot append to the file');
+          this.options.log.error({ err: error, audit: entry }, 'audit: cannot append to the file');
         });
     }
   }

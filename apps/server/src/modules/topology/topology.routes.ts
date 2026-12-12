@@ -20,19 +20,19 @@ export function registerTopologyRoutes(
   hub: TopologyHub,
 ): void {
   app.get<ByConnection>('/api/connections/:id/topology', async (req) => {
-    const q = parse(topologyQuery, req.query);
-    return hub.fetch(req.caller, req.params.id, q.vhost);
+    const query = parse(topologyQuery, req.query);
+    return hub.fetch(req.caller, req.params.id, query.vhost);
   });
 
   /** The clients layer (docs/topology.md#clients) – read on demand, not part of the live feed. */
   app.get<ByConnection>('/api/connections/:id/topology/clients', async (req) => {
-    const q = parse(topologyQuery, req.query);
-    return fetchClientLayer(registry, req.caller, req.params.id, q.vhost);
+    const query = parse(topologyQuery, req.query);
+    return fetchClientLayer(registry, req.caller, req.params.id, query.vhost);
   });
 
   /** Server-sent events: `topology` when the structure changes, `stats` otherwise. */
   app.get<ByConnection>('/api/connections/:id/topology/stream', (req, reply) => {
-    const q = parse(topologyQuery, req.query);
+    const query = parse(topologyQuery, req.query);
     const connId = req.params.id;
     registry.get(connId); // unknown connection → 404 before switching to a stream
     // the hub may send the current topology at once, so the stream opens first
@@ -40,9 +40,9 @@ export function registerTopologyRoutes(
     const unsubscribe = hub.subscribe(
       req.caller,
       connId,
-      q.vhost,
-      q.interval,
-      (e: TopologyStreamEvent) => stream.send(e.type, e),
+      query.vhost,
+      query.interval,
+      (event: TopologyStreamEvent) => stream.send(event.type, event),
     );
     stream.onClose(unsubscribe);
   });

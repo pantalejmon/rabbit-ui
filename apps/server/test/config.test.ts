@@ -29,9 +29,9 @@ describe('slugify', () => {
 
 describe('loadConfig', () => {
   it('uses safe defaults', () => {
-    const c = loadConfig({ env: {} });
-    expect(c.server).toMatchObject({ host: '127.0.0.1', port: 15680, readOnly: false });
-    expect(c.connections).toEqual([]);
+    const config = loadConfig({ env: {} });
+    expect(config.server).toMatchObject({ host: '127.0.0.1', port: 15680, readOnly: false });
+    expect(config.connections).toEqual([]);
   });
 
   it('reads YAML, secrets from files and env overrides', () => {
@@ -48,13 +48,13 @@ connections:
     environment: prod
 `,
     );
-    const c = loadConfig({
+    const config = loadConfig({
       configPath: file,
       env: { MQ_USER: 'ops', RABBIT_UI_READ_ONLY: 'true' },
     });
-    expect(c.server.port).toBe(9000);
-    expect(c.server.readOnly).toBe(true);
-    expect(c.connections[0]).toMatchObject({
+    expect(config.server.port).toBe(9000);
+    expect(config.server.readOnly).toBe(true);
+    expect(config.connections[0]).toMatchObject({
       id: 'prod-eu',
       username: 'ops',
       password: 's3cret',
@@ -63,26 +63,29 @@ connections:
   });
 
   it('builds a quick-start connection from env', () => {
-    const c = loadConfig({
+    const config = loadConfig({
       env: {
         RABBIT_UI_MANAGEMENT_URL: 'http://mq:15672',
         RABBIT_UI_USERNAME: 'u',
         RABBIT_UI_PASSWORD: 'p',
       },
     });
-    expect(c.connections).toEqual([
+    expect(config.connections).toEqual([
       expect.objectContaining({ id: 'default', username: 'u', password: 'p' }),
     ]);
   });
 
   it('reads Prometheus URLs of the quick-start connection as a comma list', () => {
-    const c = loadConfig({
+    const config = loadConfig({
       env: {
         RABBIT_UI_MANAGEMENT_URL: 'http://mq:15672',
         RABBIT_UI_PROMETHEUS_URLS: 'http://mq-1:15692, http://mq-2:15692,',
       },
     });
-    expect(c.connections[0]?.prometheusUrls).toEqual(['http://mq-1:15692', 'http://mq-2:15692']);
+    expect(config.connections[0]?.prometheusUrls).toEqual([
+      'http://mq-1:15692',
+      'http://mq-2:15692',
+    ]);
   });
 
   it('refuses Prometheus URLs with credentials or another scheme', () => {
@@ -163,13 +166,13 @@ describe('kubernetes discovery config', () => {
   });
 
   it('turns on from the environment, with namespaces', () => {
-    const d = loadConfig({
+    const discovery = loadConfig({
       env: {
         RABBIT_UI_KUBERNETES_DISCOVERY: 'true',
         RABBIT_UI_KUBERNETES_NAMESPACES: 'messaging, billing',
       },
     }).kubernetes.discovery;
-    expect(d).toMatchObject({ enabled: true, namespaces: ['messaging', 'billing'] });
+    expect(discovery).toMatchObject({ enabled: true, namespaces: ['messaging', 'billing'] });
   });
 
   it('refuses to look more often than every 15 seconds', () => {

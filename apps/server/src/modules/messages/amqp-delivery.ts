@@ -56,12 +56,14 @@ export function plainHeaderValue(value: unknown): unknown {
   if (typeof value === 'object' && value !== null) {
     if (isTyped(value)) {
       if (value['!'] === 'decimal') {
-        const d = value.value as { places: number; digits: number };
-        return d.digits / 10 ** d.places;
+        const decimal = value.value as { places: number; digits: number };
+        return decimal.digits / 10 ** decimal.places;
       }
       return plainHeaderValue(value.value);
     }
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plainHeaderValue(v)]));
+    return Object.fromEntries(
+      Object.entries(value).map(([key, fieldValue]) => [key, plainHeaderValue(fieldValue)]),
+    );
   }
   return value;
 }

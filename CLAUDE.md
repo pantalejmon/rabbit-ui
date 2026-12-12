@@ -168,14 +168,59 @@ apps/desktop/src/   main.ts, embedded-server, app-protocol, main-window, menu, w
 - **No `any`** — use `unknown` and narrow.
 - **Always use braces**, even for one-line bodies (`curly: all` in ESLint).
 - **No barrel files** (`index.ts` re-exports). Import from the file that defines the thing.
-- **One class per file.** Small related types and functions may share a file.
+- **One class per file**, and nothing else exported beside it except constants it owns.
 - **No unnecessary abstractions**: three similar lines beat a premature helper. No layers for their own sake.
 - **Immutable where possible**: `readonly`, spread for plain data, return new objects.
 - **Explicit null handling** with `??` and `?.`; early returns over deep nesting.
-- **Interfaces for plain data**, classes only when behaviour justifies it.
 - **Names say what, comments say why.** A comment that restates the code is noise; a comment that records a broker
   quirk or a decision is gold — link `docs/` when the reason is long.
 - **Named exports only** (React components included).
+- **No single-letter names** – not in lambdas, loops, `catch` or destructuring either (`(entry) =>`, `index`,
+  `error`). Generic type parameters get a `T` prefix and a meaning (`TResult`, `TItem`). The only exception is
+  `_` for a deliberately unused parameter. Enforced by `id-length`.
+- **Types where they help reading, inference where they would be noise.** Every exported function and method
+  states its parameter and return types (`explicit-module-boundary-types`). Annotate a variable when inference is
+  vague (`[]`, `null` at start, `JSON.parse`, `useState(null)`); never annotate literals or obvious expressions
+  (`const count: number = items.length` is noise, `const mode: string = 'basic'` loses the literal type).
+- **Exported types live in `*.dto.ts`**, never next to logic. A type used only inside its own file (component
+  props, internal state) may stay there unexported.
+
+### File names
+
+A file is named after what it holds: `name.role.ts`, the name in kebab-case. Enforced by ESLint
+(`local/file-name`).
+
+- **A class file is the class name in kebab-case with its last word split off by a dot**: `ConnectionRegistry` →
+  `connection.registry.ts`, `WriteGuard` → `write.guard.ts`, `BrokerClientFactory` → `broker-client.factory.ts`,
+  `PolicyService` → `policy.service.ts`. A class that ends up as `*.manager.ts` or `*.helper.ts` does not yet
+  know what it is.
+- **Files without a class** take one of these roles:
+
+  | Role            | Holds                                                             |
+  | --------------- | ----------------------------------------------------------------- |
+  | `.dto.ts`       | interfaces and types only – everything that crosses JSON included |
+  | `.logic.ts`     | pure domain functions (topology build, routing, policy matching)  |
+  | `.util.ts`      | generic helpers that know nothing of the domain (URLs, encoding)  |
+  | `.constants.ts` | tables and constants without functions                            |
+  | `.schema.ts`    | zod schemas (and the types inferred from them go to `.dto.ts`)    |
+  | `.routes.ts`    | Fastify route registration – thin, calls a service                |
+  | `.api.ts`       | the UI's HTTP client for one area                                 |
+  | `.worker.ts`    | a web worker entry                                                |
+  | `.test.ts`      | tests: the source file's name plus `.test.ts`                     |
+
+- **Exceptions that follow their ecosystem:** React components are `PascalCase.tsx`, hooks `useThing.ts`, entry
+  points `main.ts(x)`, `app.ts` and `App.tsx`, tool config files (`vite.config.ts`).
+
+### Classes or functions
+
+Use the language's strengths, not a style for its own sake.
+
+- **A class** when there is state or a resource with a lifecycle (connections, timers, caches), dependencies that
+  would otherwise be passed into every function, or a multi-step procedure whose steps share context.
+- **A function** for a stateless transformation. A class of static methods only is a namespace in disguise
+  (`no-extraneous-class`). Route registration stays a function – it is Fastify's idiom, as hooks are React's.
+- **Data stays plain.** What crosses HTTP, SSE or `postMessage` arrives as a plain object without methods, so
+  topology nodes, API resources and contracts are interfaces in `*.dto.ts`, not classes.
 
 ### Frontend Code Style
 

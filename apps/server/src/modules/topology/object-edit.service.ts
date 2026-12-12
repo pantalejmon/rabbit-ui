@@ -171,7 +171,7 @@ export class ObjectEditService {
       ref.destinationType,
       ref.destination,
     );
-    const old = current.find((b) => b.properties_key === propertiesKey);
+    const old = current.find((binding) => binding.properties_key === propertiesKey);
     if (!old) {
       throw new AppError('not_found', 'The binding no longer exists – it may have been deleted.');
     }
@@ -181,8 +181,8 @@ export class ObjectEditService {
     await this.createBinding(caller, connId, ref, routingKey, args);
     try {
       await this.deleteBinding(caller, connId, ref, propertiesKey);
-    } catch (e) {
-      const reason = isManagementApiError(e) ? e.message : 'the broker refused';
+    } catch (error) {
+      const reason = isManagementApiError(error) ? error.message : 'the broker refused';
       throw new AppError(
         'upstream',
         `The new binding was created, but the old one could not be removed (${reason}). Delete it from the graph.`,
@@ -205,9 +205,11 @@ export class ObjectEditService {
 }
 
 function rejectIssues(issues: readonly EditIssue[]): void {
-  const errors = issues.filter((i) => i.severity === 'error');
+  const errors = issues.filter((issue) => issue.severity === 'error');
   if (errors.length > 0) {
-    throw new ValidationError(errors.map((i) => ({ path: i.field, message: i.message })));
+    throw new ValidationError(
+      errors.map((error) => ({ path: error.field, message: error.message })),
+    );
   }
 }
 
@@ -215,11 +217,11 @@ function rejectIssues(issues: readonly EditIssue[]): void {
 async function assertAbsent(probe: () => Promise<unknown>, what: string): Promise<void> {
   try {
     await probe();
-  } catch (e) {
-    if (isManagementApiError(e) && e.kind === 'not_found') {
+  } catch (error) {
+    if (isManagementApiError(error) && error.kind === 'not_found') {
       return;
     }
-    throw e;
+    throw error;
   }
   throw new AppError('conflict', `${what} already exists`);
 }

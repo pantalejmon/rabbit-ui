@@ -7,34 +7,34 @@ import { withoutCredentials } from './connection-urls.js';
  * A connection as it goes into an export file: no password, token or URL credentials, and no
  * client certificate – its key file is a path on this machine that the browser never sees.
  */
-export function portableConnection(c: ConnectionConfig): ConnectionInput {
-  const auth: ConnectionInput['auth'] = c.token
+export function portableConnection(connection: ConnectionConfig): ConnectionInput {
+  const auth: ConnectionInput['auth'] = connection.token
     ? { type: 'bearer' }
-    : c.username
-      ? { type: 'basic', username: c.username }
+    : connection.username
+      ? { type: 'basic', username: connection.username }
       : { type: 'none' };
-  const tls = c.tls && {
-    ...(c.tls.caFile !== undefined && { caFile: c.tls.caFile }),
-    ...(c.tls.insecureSkipVerify !== undefined && {
-      insecureSkipVerify: c.tls.insecureSkipVerify,
+  const tls = connection.tls && {
+    ...(connection.tls.caFile !== undefined && { caFile: connection.tls.caFile }),
+    ...(connection.tls.insecureSkipVerify !== undefined && {
+      insecureSkipVerify: connection.tls.insecureSkipVerify,
     }),
   };
   return {
-    id: c.id,
-    name: c.name,
-    managementUrl: withoutCredentials(c.managementUrl),
-    ...(c.amqpUrl !== undefined && { amqpUrl: withoutCredentials(c.amqpUrl) }),
-    ...(c.prometheusUrls !== undefined && { prometheusUrls: c.prometheusUrls }),
-    ...(c.prometheusServer !== undefined && {
+    id: connection.id,
+    name: connection.name,
+    managementUrl: withoutCredentials(connection.managementUrl),
+    ...(connection.amqpUrl !== undefined && { amqpUrl: withoutCredentials(connection.amqpUrl) }),
+    ...(connection.prometheusUrls !== undefined && { prometheusUrls: connection.prometheusUrls }),
+    ...(connection.prometheusServer !== undefined && {
       prometheusServer: {
-        url: c.prometheusServer.url,
-        selector: c.prometheusServer.selector,
-        auth: prometheusServerAuth(c.prometheusServer),
+        url: connection.prometheusServer.url,
+        selector: connection.prometheusServer.selector,
+        auth: prometheusServerAuth(connection.prometheusServer),
       },
     }),
-    environment: c.environment,
-    ...(c.color !== undefined && { color: c.color }),
-    readOnly: c.readOnly,
+    environment: connection.environment,
+    ...(connection.color !== undefined && { color: connection.color }),
+    readOnly: connection.readOnly,
     auth,
     ...(tls && Object.keys(tls).length > 0 && { tls }),
   };

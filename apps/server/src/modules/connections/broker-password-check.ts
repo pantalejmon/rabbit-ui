@@ -21,22 +21,22 @@ export class BrokerPasswordCheck implements PasswordVerifier {
       const me = await this.registry.loginClient(this.connectionId, login).whoami();
       // Tags count as groups, so access rules can follow what the broker already says.
       return { principal: { name: me.name, groups: normaliseTags(me.tags) }, brokerLogin: login };
-    } catch (e) {
-      if (!isManagementApiError(e)) {
-        throw e;
+    } catch (error) {
+      if (!isManagementApiError(error)) {
+        throw error;
       }
-      if (e.kind === 'unauthorized') {
+      if (error.kind === 'unauthorized') {
         return undefined;
       }
       // 401 "Not management user": the password is right, the user lacks a tag (docs/compatibility.md).
-      if (e.kind === 'forbidden') {
+      if (error.kind === 'forbidden') {
         throw new AppError(
           'unauthenticated',
           `RabbitMQ user "${username}" may not use the management interface. ` +
             'It needs the management, monitoring or administrator tag.',
         );
       }
-      throw new AppError('upstream', `RabbitMQ could not check the password: ${e.message}`);
+      throw new AppError('upstream', `RabbitMQ could not check the password: ${error.message}`);
     }
   }
 }

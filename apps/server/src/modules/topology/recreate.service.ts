@@ -42,9 +42,11 @@ const EXCHANGE_ACTIONS: readonly GuardedAction[] = [
 ];
 
 function rejectErrors(issues: readonly { severity: string; field: string; message: string }[]) {
-  const errors = issues.filter((i) => i.severity === 'error');
+  const errors = issues.filter((issue) => issue.severity === 'error');
   if (errors.length > 0) {
-    throw new ValidationError(errors.map((i) => ({ path: i.field, message: i.message })));
+    throw new ValidationError(
+      errors.map((error) => ({ path: error.field, message: error.message })),
+    );
   }
 }
 
@@ -145,8 +147,8 @@ export class RecreateService {
       name,
       edit.name,
       // a binding of the exchange to itself would be made twice
-      bindingSpecs(outgoing).filter((b) => b.destination !== name),
-      bindingSpecs(incoming).filter((b) => b.source !== name),
+      bindingSpecs(outgoing).filter((spec) => spec.destination !== name),
+      bindingSpecs(incoming).filter((spec) => spec.source !== name),
     );
     return this.start(
       caller,
@@ -201,11 +203,11 @@ export class RecreateService {
   private async assertAbsent(read: () => Promise<unknown>, what: string): Promise<void> {
     try {
       await read();
-    } catch (e) {
-      if (isManagementApiError(e) && e.kind === 'not_found') {
+    } catch (error) {
+      if (isManagementApiError(error) && error.kind === 'not_found') {
         return;
       }
-      throw e;
+      throw error;
     }
     throw new AppError('conflict', `${what} already exists.`);
   }

@@ -27,9 +27,9 @@ export class EventWatcher {
   constructor(
     private readonly url: string,
     private readonly handlers: {
-      onEvent: (e: BrokerEvent) => void;
+      onEvent: (brokerEvent: BrokerEvent) => void;
       onResync: () => void;
-      onState: (s: EventWatcherState) => void;
+      onState: (watcherState: EventWatcherState) => void;
     },
     private readonly log: FastifyBaseLogger,
   ) {}
@@ -51,8 +51,8 @@ export class EventWatcher {
           },
         },
       });
-    } catch (e) {
-      this.fail(e as Error);
+    } catch (error) {
+      this.fail(error as Error);
       return;
     }
     this.model.on('error', (err: Error) =>
@@ -111,20 +111,20 @@ export class EventWatcher {
         : err.message;
     this.log.info({ reason }, 'topology events unavailable – falling back to polling');
     this.setState({ status: 'failed', reason });
-    const m = this.model;
+    const model = this.model;
     this.model = undefined;
-    void m?.close().catch(() => undefined);
+    void model?.close().catch(() => undefined);
   }
 
-  private setState(s: EventWatcherState) {
-    this.state = s;
-    this.handlers.onState(s);
+  private setState(watcherState: EventWatcherState) {
+    this.state = watcherState;
+    this.handlers.onState(watcherState);
   }
 
   async close(): Promise<void> {
     this.closed = true;
-    const m = this.model;
+    const model = this.model;
     this.model = undefined;
-    await m?.close().catch(() => undefined);
+    await model?.close().catch(() => undefined);
   }
 }

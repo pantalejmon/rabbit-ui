@@ -34,8 +34,8 @@ export interface RunContext {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function reasonOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** Runs the steps of an edit in order; the first failure stops it. */
@@ -59,10 +59,10 @@ export class RecreateRunner {
       try {
         await this.step(ctx, job, step);
         state.state = 'done';
-      } catch (e) {
+      } catch (error) {
         state.state = 'failed';
         finish(
-          `Stopped at "${state.label}": ${reasonOf(e)} The steps before it are done, ` +
+          `Stopped at "${state.label}": ${reasonOf(error)} The steps before it are done, ` +
             'the ones after it were not started.',
         );
         return;
@@ -142,9 +142,9 @@ export class RecreateRunner {
       ref.destination,
     );
     const found = current.find(
-      (b) =>
-        b.routing_key === binding.routingKey &&
-        canonical(b.arguments) === canonical(binding.arguments),
+      (existing) =>
+        existing.routing_key === binding.routingKey &&
+        canonical(existing.arguments) === canonical(binding.arguments),
     );
     if (found) {
       await this.objects.deleteBinding(
@@ -213,18 +213,18 @@ export class RecreateRunner {
       await sleep(SHOVEL_POLL_MS);
       const [parameters, statuses] = await Promise.all([
         client.parameters('shovel', ctx.vhost),
-        client.shovels(ctx.vhost).catch((e: unknown) => {
+        client.shovels(ctx.vhost).catch((error: unknown) => {
           // the status list needs rabbitmq_shovel_management; the parameter alone tells when done
-          if (isManagementApiError(e) && e.kind === 'not_found') {
+          if (isManagementApiError(error) && error.kind === 'not_found') {
             return [];
           }
-          throw e;
+          throw error;
         }),
       ]);
-      if (!parameters.some((p) => p.name === name)) {
+      if (!parameters.some((parameter) => parameter.name === name)) {
         return;
       }
-      const status = statuses.find((s) => s.name === name);
+      const status = statuses.find((candidate) => candidate.name === name);
       if (status?.state === 'terminated') {
         throw new Error(`Shovel ${name} stopped: ${status.reason ?? 'no reason given'}.`);
       }
@@ -232,6 +232,10 @@ export class RecreateRunner {
   }
 }
 
-function refOf(b: BindingSpec) {
-  return { source: b.source, destinationType: b.destinationType, destination: b.destination };
+function refOf(spec: BindingSpec) {
+  return {
+    source: spec.source,
+    destinationType: spec.destinationType,
+    destination: spec.destination,
+  };
 }

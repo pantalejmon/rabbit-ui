@@ -52,7 +52,7 @@ export class KubeApi {
   }
 
   /** GET an API path; resources come back as parsed JSON. */
-  async get<T>(path: string): Promise<T> {
+  async get<TResult>(path: string): Promise<TResult> {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (this.tokenFile) {
       headers.authorization = `Bearer ${readFileSync(this.tokenFile, 'utf8').trim()}`;
@@ -64,14 +64,14 @@ export class KubeApi {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         ...(this.dispatcher && { dispatcher: this.dispatcher }),
       });
-    } catch (e) {
-      throw new KubeApiError(0, `Kubernetes API not reachable: ${(e as Error).message}`);
+    } catch (error) {
+      throw new KubeApiError(0, `Kubernetes API not reachable: ${(error as Error).message}`);
     }
     if (!res.ok) {
       const body = (await res.json().catch(() => undefined)) as { message?: string } | undefined;
       throw new KubeApiError(res.status, body?.message ?? `HTTP ${res.status}`);
     }
-    return (await res.json()) as T;
+    return (await res.json()) as TResult;
   }
 }
 

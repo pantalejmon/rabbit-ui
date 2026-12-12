@@ -84,6 +84,10 @@ export class AmqpMessageService {
   }
 
   async close(): Promise<void> {
-    await Promise.all([...this.tails].map((t) => t.stop('The rabbit-ui server is shutting down.')));
+    await Promise.all(
+      [...this.tails].map((exchangeTail) =>
+        exchangeTail.stop('The rabbit-ui server is shutting down.'),
+      ),
+    );
   }
 }

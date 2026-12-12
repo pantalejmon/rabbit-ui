@@ -16,12 +16,12 @@ const silent = { info() {}, warn() {}, error() {} } as unknown as ConstructorPar
   typeof AuditLog
 >[0]['log'];
 
-const entry = (n: number): AuditEntry => ({
-  at: new Date(n).toISOString(),
+const entry = (sequence: number): AuditEntry => ({
+  at: new Date(sequence).toISOString(),
   user: 'alice',
   connection: 'a',
   action: 'queue.purge',
-  target: { vhost: '/', name: `q${n}` },
+  target: { vhost: '/', name: `q${sequence}` },
   ok: true,
   ms: 1,
 });
@@ -29,18 +29,22 @@ const entry = (n: number): AuditEntry => ({
 describe('AuditLog', () => {
   it('keeps the most recent entries, newest first', () => {
     const log = new AuditLog({ log: silent, capacity: 3 });
-    [1, 2, 3, 4].forEach((n) => log.record(entry(n)));
-    expect(log.recent().map((e) => e.target.name)).toEqual(['q4', 'q3', 'q2']);
-    expect(log.recent(1).map((e) => e.target.name)).toEqual(['q4']);
+    [1, 2, 3, 4].forEach((sequence) => log.record(entry(sequence)));
+    expect(log.recent().map((recorded) => recorded.target.name)).toEqual(['q4', 'q3', 'q2']);
+    expect(log.recent(1).map((recorded) => recorded.target.name)).toEqual(['q4']);
   });
 
   it('appends JSON lines in order to a file only its owner can read', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-audit-')), 'audit.jsonl');
     const log = new AuditLog({ log: silent, file });
-    [1, 2, 3].forEach((n) => log.record(entry(n)));
+    [1, 2, 3].forEach((sequence) => log.record(entry(sequence)));
     await log.flushed();
     const lines = readFileSync(file, 'utf8').trim().split('\n');
-    expect(lines.map((l) => (JSON.parse(l) as AuditEntry).target.name)).toEqual(['q1', 'q2', 'q3']);
+    expect(lines.map((line) => (JSON.parse(line) as AuditEntry).target.name)).toEqual([
+      'q1',
+      'q2',
+      'q3',
+    ]);
     expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
@@ -72,7 +76,7 @@ describe('audit over HTTP', () => {
       res.statusCode = req.method === 'GET' ? 404 : 204;
       res.end(req.method === 'GET' ? JSON.stringify({ error: 'not_found', reason: 'x' }) : '');
     });
-    await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+    await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
     const url = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
     const hash = await hashPassword('pw');
     const file = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-audit-')), 'c.yaml');
@@ -105,7 +109,7 @@ connections:
 
   afterAll(async () => {
     await app.close();
-    await new Promise<void>((r) => broker.close(() => r()));
+    await new Promise<void>((resolve) => broker.close(() => resolve()));
   });
 
   const latest = async (): Promise<AuditEntry> =>
@@ -136,9 +140,9 @@ connections:
       url: '/api/connections/a/queues/%2F/broken',
       headers: headers.bob,
     });
-    const e = await latest();
-    expect(e).toMatchObject({ action: 'queue.delete', ok: false });
-    expect(e.error).toBeTruthy();
+    const recorded = await latest();
+    expect(recorded).toMatchObject({ action: 'queue.delete', ok: false });
+    expect(recorded.error).toBeTruthy();
   });
 
   it('masks shovel passwords in the recorded definition', async () => {
@@ -158,10 +162,10 @@ connections:
       },
     });
     expect(res.statusCode).toBe(200);
-    const e = await latest();
-    expect(e.action).toBe('shovel.save');
-    expect(JSON.stringify(e)).not.toContain('s3cret');
-    expect(e.after).toMatchObject({ 'src-uri': 'amqp://shovel:***@source-host' });
+    const recorded = await latest();
+    expect(recorded.action).toBe('shovel.save');
+    expect(JSON.stringify(recorded)).not.toContain('s3cret');
+    expect(recorded.after).toMatchObject({ 'src-uri': 'amqp://shovel:***@source-host' });
   });
 
   it('shows the audit log to admins only', async () => {

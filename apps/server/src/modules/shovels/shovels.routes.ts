@@ -45,7 +45,7 @@ export function registerShovelRoutes(app: FastifyInstance, shovels: ShovelServic
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/shovels/check', async (req) => {
-    const b = parse(checkBody, req.body);
-    return shovels.check(req.caller, req.params.id, b.vhost, b.name, b.value);
+    const body = parse(checkBody, req.body);
+    return shovels.check(req.caller, req.params.id, body.vhost, body.name, body.value);
   });
 }

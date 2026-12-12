@@ -18,7 +18,7 @@ const admin = new ManagementClient({
   url: managementUrl,
   auth: { type: 'basic', username: 'admin', password: 'admin' },
 });
-const v = 'shop';
+const vhost = 'shop';
 const POLL_MS = 250;
 const WAIT_MS = 15_000;
 
@@ -51,47 +51,53 @@ const post = async (path: string, body: object) => {
 };
 
 const publish = (exchange: string, routingKey: string, payload: string, headers = {}) =>
-  admin.publish(v, exchange, {
+  admin.publish(vhost, exchange, {
     properties: { headers },
     routing_key: routingKey,
     payload,
     payload_encoding: 'string',
   });
 
-async function until<T>(read: () => Promise<T>, done: (value: T) => boolean): Promise<T> {
+async function until<TValue>(
+  read: () => Promise<TValue>,
+  done: (value: TValue) => boolean,
+): Promise<TValue> {
   const deadline = Date.now() + WAIT_MS;
   for (;;) {
     const value = await read();
     if (done(value) || Date.now() > deadline) {
       return value;
     }
-    await new Promise((r) => setTimeout(r, POLL_MS));
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
 
 describe('stream reader', () => {
   const stream = 'it.srv.stream';
   beforeAll(async () => {
-    await admin.createQueue(v, stream, { durable: true, arguments: { 'x-queue-type': 'stream' } });
-    for (let i = 0; i < 5; i++) {
-      await publish('', stream, `{"n":${i}}`, { kind: i % 2 === 0 ? 'even' : 'odd' });
+    await admin.createQueue(vhost, stream, {
+      durable: true,
+      arguments: { 'x-queue-type': 'stream' },
+    });
+    for (let index = 0; index < 5; index++) {
+      await publish('', stream, `{"n":${index}}`, { kind: index % 2 === 0 ? 'even' : 'odd' });
     }
   });
-  afterAll(() => admin.deleteQueue(v, stream));
+  afterAll(() => admin.deleteQueue(vhost, stream));
 
   const read = async (body: object) =>
-    (await post('stream', { vhost: v, queue: stream, ...body })).body as StreamReadResult;
+    (await post('stream', { vhost: vhost, queue: stream, ...body })).body as StreamReadResult;
 
   it('reads pages from the first offset without changing the stream', async () => {
     const first = await read({ offset: { kind: 'first' }, count: 2 });
-    expect(first.messages.map((m) => m.offset)).toEqual([0, 1]);
+    expect(first.messages.map((message) => message.offset)).toEqual([0, 1]);
     expect(first).toMatchObject({ stoppedBy: 'count', nextOffset: 2 });
     expect(first.messages[0]).toMatchObject({
       payload: '{"n":0}',
       properties: { headers: { kind: 'even' } },
     });
     const rest = await read({ offset: { kind: 'offset', value: 2 }, count: 10 });
-    expect(rest.messages.map((m) => m.offset)).toEqual([2, 3, 4]);
+    expect(rest.messages.map((message) => message.offset)).toEqual([2, 3, 4]);
     expect(rest.stoppedBy).toBe('end');
     const again = await read({ offset: { kind: 'first' }, count: 10 });
     expect(again.messages).toHaveLength(5);
@@ -103,10 +109,10 @@ describe('stream reader', () => {
       count: 10,
       filter: { header: { key: 'kind', value: 'odd' } },
     });
-    expect(odd.messages.map((m) => m.offset)).toEqual([1, 3]);
+    expect(odd.messages.map((message) => message.offset)).toEqual([1, 3]);
     expect(odd.scanned).toBe(5);
     const text = await read({ offset: { kind: 'first' }, count: 10, filter: { text: '"N":4' } });
-    expect(text.messages.map((m) => m.offset)).toEqual([4]);
+    expect(text.messages.map((message) => message.offset)).toEqual([4]);
   });
 
   it('starts at a timestamp', async () => {
@@ -123,12 +129,12 @@ describe('stream reader', () => {
 
 describe('live tail', () => {
   const exchange = 'it.srv.tail';
-  beforeAll(() => admin.createExchange(v, exchange, { type: 'topic', durable: false }));
-  afterAll(() => admin.deleteExchange(v, exchange));
+  beforeAll(() => admin.createExchange(vhost, exchange, { type: 'topic', durable: false }));
+  afterAll(() => admin.deleteExchange(vhost, exchange));
 
   it('streams routed messages and removes its queue when the client leaves', async () => {
     const abort = new AbortController();
-    const res = await fetch(`${base}/tail?vhost=${v}&exchange=${exchange}&pattern=a.%23`, {
+    const res = await fetch(`${base}/tail?vhost=${vhost}&exchange=${exchange}&pattern=a.%23`, {
       signal: abort.signal,
     });
     const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -136,7 +142,7 @@ describe('live tail', () => {
     let buffer = '';
     const next = async (type: TailEvent['type']) => {
       for (;;) {
-        const found = events.find((e) => e.type === type);
+        const found = events.find((event) => event.type === type);
         if (found) {
           events.splice(events.indexOf(found), 1);
           return found;
@@ -146,7 +152,7 @@ describe('live tail', () => {
         const blocks = buffer.split('\n\n');
         buffer = blocks.pop()!;
         for (const block of blocks) {
-          const data = block.split('\n').find((l) => l.startsWith('data: '));
+          const data = block.split('\n').find((line) => line.startsWith('data: '));
           if (data) {
             events.push(JSON.parse(data.slice(6)) as TailEvent);
           }
@@ -165,10 +171,10 @@ describe('live tail', () => {
 
     abort.abort();
     const remaining = await until(
-      () => admin.queues(v, { columns: ['name'] }),
-      (qs) => !qs.some((q) => q.name === queue),
+      () => admin.queues(vhost, { columns: ['name'] }),
+      (qs) => !qs.some((listed) => listed.name === queue),
     );
-    expect(remaining.map((q) => q.name)).not.toContain(queue);
+    expect(remaining.map((queue) => queue.name)).not.toContain(queue);
   });
 });
 
@@ -176,47 +182,50 @@ describe('move', () => {
   const from = 'it.srv.move.from';
   const to = 'it.srv.move.to';
   beforeAll(async () => {
-    await admin.createQueue(v, from, { durable: true, arguments: { 'x-queue-type': 'classic' } });
-    await admin.createQueue(v, to, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
+    await admin.createQueue(vhost, from, {
+      durable: true,
+      arguments: { 'x-queue-type': 'classic' },
+    });
+    await admin.createQueue(vhost, to, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
   });
   afterAll(async () => {
-    await admin.deleteQueue(v, from);
-    await admin.deleteQueue(v, to);
+    await admin.deleteQueue(vhost, from);
+    await admin.deleteQueue(vhost, to);
   });
 
   it('moves every ready message with a shovel that deletes itself', async () => {
-    for (let i = 0; i < 3; i++) {
-      await publish('', from, `m${i}`, { 'x-test': i });
+    for (let index = 0; index < 3; index++) {
+      await publish('', from, `m${index}`, { 'x-test': index });
     }
     const res = await post('move', {
-      vhost: v,
+      vhost: vhost,
       queue: from,
       destination: { kind: 'queue', queue: to },
     });
     expect(res.status).toBe(200);
     const { shovel } = res.body as { shovel: string };
     const shovels = await until(
-      () => admin.parameters('shovel', v),
-      (ps) => !ps.some((p) => p.name === shovel),
+      () => admin.parameters('shovel', vhost),
+      (ps) => !ps.some((parameter) => parameter.name === shovel),
     );
-    expect(shovels.map((p) => p.name)).not.toContain(shovel);
-    const moved = await admin.getMessages(v, to, {
+    expect(shovels.map((shovel) => shovel.name)).not.toContain(shovel);
+    const moved = await admin.getMessages(vhost, to, {
       count: 10,
       ackmode: 'ack_requeue_false',
       encoding: 'auto',
     });
-    expect(moved.map((m) => m.payload)).toEqual(['m0', 'm1', 'm2']);
+    expect(moved.map((gotMessage) => gotMessage.payload)).toEqual(['m0', 'm1', 'm2']);
     expect(moved[2]?.properties).toMatchObject({ headers: { 'x-test': 2 } });
   });
 
   it('refuses a destination that does not exist instead of declaring it', async () => {
     const res = await post('move', {
-      vhost: v,
+      vhost: vhost,
       queue: from,
       destination: { kind: 'queue', queue: 'it.srv.move.nowhere' },
     });
     expect(res.status).toBe(400);
-    await expect(admin.queue(v, 'it.srv.move.nowhere')).rejects.toMatchObject({
+    await expect(admin.queue(vhost, 'it.srv.move.nowhere')).rejects.toMatchObject({
       kind: 'not_found',
     });
   });

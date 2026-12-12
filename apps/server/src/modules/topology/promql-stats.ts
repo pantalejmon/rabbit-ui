@@ -29,17 +29,17 @@ export class PromqlStats implements StatsReader {
 
   /** The topology with the server's stats; as the management API reported it when a query fails. */
   async apply(topology: Topology): Promise<Topology> {
-    const q = promqlQueries(this.selector, this.vhost);
+    const queries = promqlQueries(this.selector, this.vhost);
     let answers;
     try {
       const [counts, rates, versions] = await Promise.all([
-        this.client.query(q.counts),
-        this.client.query(q.rates),
-        this.client.query(q.versions),
+        this.client.query(queries.counts),
+        this.client.query(queries.rates),
+        this.client.query(queries.versions),
       ]);
       answers = { counts, rates, versions };
-    } catch (e) {
-      this.failure = e instanceof Error ? e.message : String(e);
+    } catch (error) {
+      this.failure = error instanceof Error ? error.message : String(error);
       return topology;
     }
     this.failure = undefined;

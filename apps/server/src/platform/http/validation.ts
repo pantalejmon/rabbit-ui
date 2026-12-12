@@ -7,12 +7,15 @@ export class ValidationError extends Error {
   }
 }
 
-export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
-  const r = schema.safeParse(value);
-  if (!r.success) {
+export function parse<TValue>(schema: z.ZodType<TValue>, value: unknown): TValue {
+  const parseResult = schema.safeParse(value);
+  if (!parseResult.success) {
     throw new ValidationError(
-      r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      parseResult.error.issues.map((issue) => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+      })),
     );
   }
-  return r.data;
+  return parseResult.data;
 }

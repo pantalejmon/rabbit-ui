@@ -1,11 +1,11 @@
 /** Removes the password from an amqp(s):// URL. */
 export function redactUrl(url: string): string {
   try {
-    const u = new URL(url);
-    if (u.password) {
-      u.password = '***';
+    const parsed = new URL(url);
+    if (parsed.password) {
+      parsed.password = '***';
     }
-    return u.toString();
+    return parsed.toString();
   } catch {
     return url.replace(/:\/\/([^:@/]+):[^@/]+@/, '://$1:***@');
   }
@@ -17,29 +17,29 @@ export function amqpUrlWithCredentials(
   username?: string,
   password?: string,
 ): string {
-  const u = new URL(amqpUrl);
-  if (!u.username && username) {
+  const url = new URL(amqpUrl);
+  if (!url.username && username) {
     // The URL setters percent-encode reserved characters themselves.
-    u.username = username;
-    u.password = password ?? '';
+    url.username = username;
+    url.password = password ?? '';
   }
-  return u.toString();
+  return url.toString();
 }
 
 /** The AMQP URL pointed at another vhost (the path of an AMQP URL is the vhost). */
 export function amqpUrlForVhost(amqpUrl: string, vhost: string): string {
-  const u = new URL(amqpUrl);
-  u.pathname = `/${encodeURIComponent(vhost)}`;
-  return u.toString();
+  const url = new URL(amqpUrl);
+  url.pathname = `/${encodeURIComponent(vhost)}`;
+  return url.toString();
 }
 
 /** The URL without user name and password – for an export file. */
 export function withoutCredentials(url: string): string {
   try {
-    const u = new URL(url);
-    u.username = '';
-    u.password = '';
-    return u.toString();
+    const parsed = new URL(url);
+    parsed.username = '';
+    parsed.password = '';
+    return parsed.toString();
   } catch {
     return url.replace(/:\/\/[^@/]*@/, '://');
   }

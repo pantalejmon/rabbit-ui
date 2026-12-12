@@ -43,11 +43,11 @@ export class MessageService {
           } else {
             result.unrouted.push(index);
           }
-        } catch (e) {
+        } catch (error) {
           if (index === 0) {
-            throw e;
+            throw error;
           }
-          return { ...result, failed: { index, problem: toProblem(e).body } };
+          return { ...result, failed: { index, problem: toProblem(error).body } };
         }
       }
       return result;
@@ -129,13 +129,13 @@ export class MessageService {
       await (destination.kind === 'queue'
         ? client.queue(req.vhost, destination.queue)
         : client.exchange(req.vhost, destination.exchange));
-    } catch (e) {
-      if (isManagementApiError(e) && e.kind === 'not_found') {
+    } catch (error) {
+      if (isManagementApiError(error) && error.kind === 'not_found') {
         throw new ValidationError([
           { path: 'destination', message: `The destination ${destination.kind} does not exist.` },
         ]);
       }
-      throw e;
+      throw error;
     }
   }
 }

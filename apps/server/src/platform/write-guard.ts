@@ -62,14 +62,14 @@ export class WriteGuard {
     }
   }
 
-  async write<T>(
+  async write<TResult>(
     caller: Caller,
     connId: string,
     action: GuardedAction,
     target: Record<string, unknown>,
-    fn: () => Promise<T>,
+    fn: () => Promise<TResult>,
     change: AuditChange = {},
-  ): Promise<T> {
+  ): Promise<TResult> {
     this.assertWritable(caller, connId, action);
     const started = Date.now();
     const record = (outcome: { ok: true } | { ok: false; error: string }) =>
@@ -88,9 +88,9 @@ export class WriteGuard {
       const result = await fn();
       record({ ok: true });
       return result;
-    } catch (e) {
-      record({ ok: false, error: (e as Error).message });
-      throw e;
+    } catch (error) {
+      record({ ok: false, error: (error as Error).message });
+      throw error;
     }
   }
 }

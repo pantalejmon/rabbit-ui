@@ -91,14 +91,14 @@ export class TopologyHub {
   sourceFor(feed: TopologyFeed, intervalMs: number): UpdateSource {
     const conn = this.registry.get(feed.connId);
     const wKey = watcherKey(feed.connId, feed.caller);
-    const w = this.watchers.get(wKey);
-    if (w?.state.status === 'active') {
+    const watcher = this.watchers.get(wKey);
+    if (watcher?.state.status === 'active') {
       return { mode: 'events', intervalMs, ...feed.statsSource };
     }
     const note = !conn.amqpUrl
       ? 'No AMQP URL configured for this connection – structure changes are polled'
-      : w?.state.status === 'failed'
-        ? w.state.reason
+      : watcher?.state.status === 'failed'
+        ? watcher.state.reason
         : this.eventsUnavailable.has(wKey)
           ? 'rabbitmq_event_exchange is not enabled – structure changes are polled'
           : 'Connecting to the event exchange…';
@@ -124,7 +124,7 @@ export class TopologyHub {
       .then((caps) => {
         if (caps.features.events.status === 'unavailable') {
           this.eventsUnavailable.add(wKey);
-          this.forFeeds(wKey, (f) => f.announceSource());
+          this.forFeeds(wKey, (feed) => feed.announceSource());
           return;
         }
         if (this.watchers.has(wKey)) {
@@ -138,15 +138,17 @@ export class TopologyHub {
           watcher: new EventWatcher(
             url,
             {
-              onEvent: (e) =>
+              onEvent: (brokerEvent) =>
                 this.forFeeds(
                   wKey,
-                  (f) => (e.vhost === undefined || e.vhost === f.vhost) && f.invalidate(),
+                  (feed) =>
+                    (brokerEvent.vhost === undefined || brokerEvent.vhost === feed.vhost) &&
+                    feed.invalidate(),
                 ),
-              onResync: () => this.forFeeds(wKey, (f) => f.invalidate()),
-              onState: (s) => {
-                entry.state = s;
-                this.forFeeds(wKey, (f) => f.announceSource());
+              onResync: () => this.forFeeds(wKey, (feed) => feed.invalidate()),
+              onState: (watcherState) => {
+                entry.state = watcherState;
+                this.forFeeds(wKey, (feed) => feed.announceSource());
               },
             },
             this.log,
@@ -159,26 +161,26 @@ export class TopologyHub {
   }
 
   private async dropWatcher(wKey: string) {
-    const w = this.watchers.get(wKey);
+    const watcher = this.watchers.get(wKey);
     this.watchers.delete(wKey);
-    await w?.watcher.close();
+    await watcher?.watcher.close();
   }
 
   private hasFeeds(wKey: string): boolean {
-    return [...this.feeds.values()].some((f) => watcherKey(f.connId, f.caller) === wKey);
+    return [...this.feeds.values()].some((feed) => watcherKey(feed.connId, feed.caller) === wKey);
   }
 
-  private forFeeds(wKey: string, fn: (f: TopologyFeed) => unknown) {
-    for (const f of this.feeds.values()) {
-      if (watcherKey(f.connId, f.caller) === wKey) {
-        fn(f);
+  private forFeeds(wKey: string, fn: (feed: TopologyFeed) => unknown) {
+    for (const feed of this.feeds.values()) {
+      if (watcherKey(feed.connId, feed.caller) === wKey) {
+        fn(feed);
       }
     }
   }
 
   async close() {
-    for (const f of this.feeds.values()) {
-      f.stop();
+    for (const feed of this.feeds.values()) {
+      feed.stop();
     }
     this.feeds.clear();
     await Promise.all([...this.watchers.keys()].map((id) => this.dropWatcher(id)));

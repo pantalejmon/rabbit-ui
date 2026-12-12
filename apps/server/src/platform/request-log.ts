@@ -17,7 +17,7 @@ export interface CallOrigin {
 const origin = new AsyncLocalStorage<CallOrigin>();
 
 /** Runs `fn` (and everything it starts) as made for `who` – read when a call is recorded. */
-export function runAs<T>(who: CallOrigin, fn: () => T): T {
+export function runAs<TResult>(who: CallOrigin, fn: () => TResult): TResult {
   return origin.run(who, fn);
 }
 
@@ -87,8 +87,8 @@ export class RequestLog {
     filter: { errorsOnly?: boolean | undefined; connectionId?: string | undefined } = {},
   ): RequestLogEntry[] {
     const out: RequestLogEntry[] = [];
-    for (let i = this.entries.length - 1; i >= 0; i--) {
-      const { brokerUser, ...entry } = this.entries[i]!;
+    for (let index = this.entries.length - 1; index >= 0; index--) {
+      const { brokerUser, ...entry } = this.entries[index]!;
       const own =
         entry.by !== undefined
           ? entry.by === viewer.name
@@ -119,18 +119,18 @@ async function reasonOf(res: Response): Promise<string | undefined> {
 }
 
 /** "ECONNREFUSED", "timed out" – the short cause of a call that got no response. */
-function transportError(e: unknown): string {
-  if (e instanceof Error) {
-    if (e.name === 'TimeoutError') {
+function transportError(error: unknown): string {
+  if (error instanceof Error) {
+    if (error.name === 'TimeoutError') {
       return 'timed out';
     }
-    if (e.name === 'AbortError') {
+    if (error.name === 'AbortError') {
       return 'cancelled';
     }
-    const code = (e.cause as { code?: unknown } | undefined)?.code;
-    return typeof code === 'string' ? code : e.message;
+    const code = (error.cause as { code?: unknown } | undefined)?.code;
+    return typeof code === 'string' ? code : error.message;
   }
-  return String(e);
+  return String(error);
 }
 
 /** `inner` (or the global fetch) reporting every call to `observe` – status, time, error. */
@@ -147,9 +147,9 @@ export function observedFetch(
     let res: Response;
     try {
       res = await send(input, init);
-    } catch (e) {
-      observe({ at, method, url: input, ms: ms(), error: transportError(e) });
-      throw e;
+    } catch (error) {
+      observe({ at, method, url: input, ms: ms(), error: transportError(error) });
+      throw error;
     }
     const took = ms();
     const error = res.ok ? undefined : await reasonOf(res.clone());

@@ -56,7 +56,7 @@ function configFor(config: ConnectionConfig, caller: Caller): ConnectionConfig {
   return { ...rest, username: login.username, password: login.password };
 }
 
-function remember<V>(cache: Map<string, V>, key: string, value: V): V {
+function remember<TValue>(cache: Map<string, TValue>, key: string, value: TValue): TValue {
   if (cache.size >= MAX_CACHED_LOGINS) {
     const oldest = cache.keys().next().value;
     if (oldest !== undefined) {
@@ -90,8 +90,8 @@ export class ConnectionRegistry {
     configConnections: ConnectionConfig[],
     private readonly options: RegistryOptions,
   ) {
-    for (const c of configConnections) {
-      this.entries.set(c.id, newEntry(c, 'config'));
+    for (const configConnection of configConnections) {
+      this.entries.set(configConnection.id, newEntry(configConnection, 'config'));
     }
     this.store = options.dataDir ? new ConnectionStore(options.dataDir, options.vault) : undefined;
   }
@@ -100,9 +100,9 @@ export class ConnectionRegistry {
   async loadSaved(): Promise<void> {
     const stored = await this.store?.load();
     this.unreadable = stored?.unreadableFile;
-    for (const c of stored?.connections ?? []) {
-      if (!this.entries.has(c.id)) {
-        this.entries.set(c.id, newEntry(c, 'user'));
+    for (const connection of stored?.connections ?? []) {
+      if (!this.entries.has(connection.id)) {
+        this.entries.set(connection.id, newEntry(connection, 'user'));
       }
     }
   }
@@ -126,7 +126,9 @@ export class ConnectionRegistry {
 
   /** Every connection, as it goes into an export file – not the ones Kubernetes discovery finds. */
   configs(): ConnectionConfig[] {
-    return [...this.entries.values()].filter((e) => e.source !== 'kubernetes').map((e) => e.config);
+    return [...this.entries.values()]
+      .filter((entry) => entry.source !== 'kubernetes')
+      .map((entry) => entry.config);
   }
 
   list(): ConnectionSummary[] {
@@ -139,15 +141,15 @@ export class ConnectionRegistry {
 
   /** A client acting with the caller's broker login, or with the connection's credentials. */
   client(id: string, caller: Caller): ManagementClient {
-    const e = this.entry(id);
+    const entry = this.entry(id);
     const key = brokerScope(caller);
     return (
-      e.clients.get(key) ??
+      entry.clients.get(key) ??
       remember(
-        e.clients,
+        entry.clients,
         key,
         createClient(
-          configFor(e.config, caller),
+          configFor(entry.config, caller),
           {},
           this.observer(id, 'management', caller.brokerLogin?.username),
         ),
@@ -157,9 +159,12 @@ export class ConnectionRegistry {
 
   /** Where the graph's stats come from besides the management API; the same object until an edit. */
   prometheusSource(id: string): PrometheusSource {
-    const e = this.entry(id);
-    e.prometheus ??= createPrometheusSource(e.config, this.observer(id, 'prometheus', undefined));
-    return e.prometheus;
+    const entry = this.entry(id);
+    entry.prometheus ??= createPrometheusSource(
+      entry.config,
+      this.observer(id, 'prometheus', undefined),
+    );
+    return entry.prometheus;
   }
 
   /** An uncached client for checking a password at sign-in – a wrong one must not be cached. */
@@ -192,16 +197,16 @@ export class ConnectionRegistry {
    */
   knownCredentials(): KnownCredential[] {
     const out: KnownCredential[] = [];
-    for (const { config: c } of this.entries.values()) {
-      if (!c.amqpUrl) {
+    for (const { config: connection } of this.entries.values()) {
+      if (!connection.amqpUrl) {
         continue;
       }
       try {
-        const p = parseAmqpUri(c.amqpUrl);
-        const username = p.username ?? c.username;
-        const password = p.password ?? c.password;
-        if (p.host && username && password !== undefined) {
-          out.push({ host: p.host, port: p.port, username, password });
+        const uri = parseAmqpUri(connection.amqpUrl);
+        const username = uri.username ?? connection.username;
+        const password = uri.password ?? connection.password;
+        if (uri.host && username && password !== undefined) {
+          out.push({ host: uri.host, port: uri.port, username, password });
         }
       } catch {
         /* invalid amqpUrl – ignore */
@@ -212,11 +217,11 @@ export class ConnectionRegistry {
 
   /** AMQP URL with the caller's credentials for the event watcher, when the connection has one. */
   eventsUrl(id: string, caller: Caller): string | undefined {
-    const c = configFor(this.entry(id).config, caller);
-    if (!c.amqpUrl) {
+    const connection = configFor(this.entry(id).config, caller);
+    if (!connection.amqpUrl) {
       return undefined;
     }
-    return amqpUrlWithCredentials(c.amqpUrl, c.username, c.password);
+    return amqpUrlWithCredentials(connection.amqpUrl, connection.username, connection.password);
   }
 
   /** AMQP URL with the caller's credentials for `vhost` – stream reader and live tail. */
@@ -227,14 +232,14 @@ export class ConnectionRegistry {
 
   /** What the broker allows – per broker user, since tags and permissions differ. */
   async capabilities(id: string, caller: Caller, refresh = false): Promise<Capabilities> {
-    const e = this.entry(id);
+    const entry = this.entry(id);
     const key = brokerScope(caller);
-    const cached = e.capabilities.get(key);
+    const cached = entry.capabilities.get(key);
     if (!refresh && cached && Date.now() - cached.at < CAPABILITIES_TTL_MS) {
       return cached.value;
     }
     const value = await detectCapabilities(this.client(id, caller));
-    remember(e.capabilities, key, { value, at: Date.now() });
+    remember(entry.capabilities, key, { value, at: Date.now() });
     return value;
   }
 
@@ -278,13 +283,13 @@ export class ConnectionRegistry {
     if (!parsed.success) {
       throw new AppError(
         'validation',
-        parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+        parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; '),
       );
     }
     try {
       createClient({ ...parsed.data, id: candidate.id }); // validates the URL
-    } catch (e) {
-      throw new AppError('validation', (e as Error).message);
+    } catch (error) {
+      throw new AppError('validation', (error as Error).message);
     }
     return { ...parsed.data, id: candidate.id };
   }
@@ -315,9 +320,9 @@ export class ConnectionRegistry {
 
   async update(id: string, input: ConnectionInput): Promise<ConnectionSummary> {
     this.assertEditable();
-    const e = this.entry(id);
-    if (e.source !== 'user') {
-      throw new AppError('read_only', `Connection "${id}" ${NOT_HERE[e.source]} edited here`);
+    const entry = this.entry(id);
+    if (entry.source !== 'user') {
+      throw new AppError('read_only', `Connection "${id}" ${NOT_HERE[entry.source]} edited here`);
     }
     this.entries.set(id, newEntry(this.resolveInput({ ...input, id }), 'user'));
     await this.save();
@@ -326,9 +331,9 @@ export class ConnectionRegistry {
 
   async remove(id: string): Promise<void> {
     this.assertEditable();
-    const e = this.entry(id);
-    if (e.source !== 'user') {
-      throw new AppError('read_only', `Connection "${id}" ${NOT_HERE[e.source]} removed here`);
+    const entry = this.entry(id);
+    if (entry.source !== 'user') {
+      throw new AppError('read_only', `Connection "${id}" ${NOT_HERE[entry.source]} removed here`);
     }
     this.entries.delete(id);
     await this.save();
@@ -351,11 +356,11 @@ export class ConnectionRegistry {
         const config = this.resolveInput({ ...input, id });
         this.entries.set(id, newEntry(config, 'user'));
         result.added.push(config.name);
-      } catch (e) {
-        if (!(e instanceof AppError)) {
-          throw e;
+      } catch (error) {
+        if (!(error instanceof AppError)) {
+          throw error;
         }
-        result.skipped.push({ name: input.name, reason: e.message });
+        result.skipped.push({ name: input.name, reason: error.message });
       }
     }
     if (result.added.length > 0) {
@@ -382,8 +387,8 @@ export class ConnectionRegistry {
         this.entries.set(config.id, newEntry(config, 'kubernetes'));
       }
     }
-    for (const [id, e] of this.entries) {
-      if (e.source === 'kubernetes' && !ids.has(id)) {
+    for (const [id, entry] of this.entries) {
+      if (entry.source === 'kubernetes' && !ids.has(id)) {
         this.entries.delete(id);
       }
     }
@@ -391,11 +396,11 @@ export class ConnectionRegistry {
   }
 
   private entry(id: string): Entry {
-    const e = this.entries.get(id);
-    if (!e) {
+    const entry = this.entries.get(id);
+    if (!entry) {
       throw new AppError('not_found', `Unknown connection "${id}"`);
     }
-    return e;
+    return entry;
   }
 
   private assertEditable() {
@@ -406,15 +411,17 @@ export class ConnectionRegistry {
 
   private uniqueId(base: string): string {
     let id = base;
-    for (let i = 2; this.entries.has(id); i++) {
-      id = `${base}-${i}`;
+    for (let suffix = 2; this.entries.has(id); suffix++) {
+      id = `${base}-${suffix}`;
     }
     return id;
   }
 
   private async save(): Promise<void> {
     await this.store?.save(
-      [...this.entries.values()].filter((e) => e.source === 'user').map((e) => e.config),
+      [...this.entries.values()]
+        .filter((entry) => entry.source === 'user')
+        .map((entry) => entry.config),
     );
   }
 }
@@ -467,8 +474,8 @@ function sameEndpoint(saved: string | undefined, next: string | undefined): bool
     return false;
   }
   try {
-    const [a, b] = [new URL(saved), new URL(next)];
-    return a.protocol === b.protocol && a.host === b.host;
+    const [savedUrl, nextUrl] = [new URL(saved), new URL(next)];
+    return savedUrl.protocol === nextUrl.protocol && savedUrl.host === nextUrl.host;
   } catch {
     return false; // an invalid URL is refused by the schema afterwards
   }
@@ -478,48 +485,52 @@ function newEntry(config: ConnectionConfig, source: Entry['source']): Entry {
   return { config, source, clients: new Map(), capabilities: new Map() };
 }
 
-function toSummary(e: Entry): ConnectionSummary {
-  const c = e.config;
-  const auth: ConnectionSummary['auth'] = c.token
+function toSummary(entry: Entry): ConnectionSummary {
+  const config = entry.config;
+  const auth: ConnectionSummary['auth'] = config.token
     ? { type: 'bearer' }
-    : c.username
-      ? { type: 'basic', username: c.username }
+    : config.username
+      ? { type: 'basic', username: config.username }
       : { type: 'none' };
   return stripUndefined({
-    id: c.id,
-    name: c.name,
-    managementUrl: c.managementUrl,
-    amqpUrl: c.amqpUrl && redactUrl(c.amqpUrl),
-    prometheusUrls: c.prometheusUrls,
-    prometheusServer: c.prometheusServer && {
-      url: c.prometheusServer.url,
-      selector: c.prometheusServer.selector,
-      auth: prometheusServerAuth(c.prometheusServer),
+    id: config.id,
+    name: config.name,
+    managementUrl: config.managementUrl,
+    amqpUrl: config.amqpUrl && redactUrl(config.amqpUrl),
+    prometheusUrls: config.prometheusUrls,
+    prometheusServer: config.prometheusServer && {
+      url: config.prometheusServer.url,
+      selector: config.prometheusServer.selector,
+      auth: prometheusServerAuth(config.prometheusServer),
     },
-    environment: c.environment,
-    color: c.color,
-    readOnly: c.readOnly,
-    source: e.source,
+    environment: config.environment,
+    color: config.color,
+    readOnly: config.readOnly,
+    source: entry.source,
     auth,
-    tls: c.tls && {
-      caFile: c.tls.caFile,
-      certFile: c.tls.certFile,
-      insecureSkipVerify: c.tls.insecureSkipVerify,
-      hasClientCert: Boolean(c.tls.certFile && c.tls.keyFile),
+    tls: config.tls && {
+      caFile: config.tls.caFile,
+      certFile: config.tls.certFile,
+      insecureSkipVerify: config.tls.insecureSkipVerify,
+      hasClientCert: Boolean(config.tls.certFile && config.tls.keyFile),
     },
   }) as ConnectionSummary;
 }
 
-function stripUndefined<T extends object>(o: T): T {
-  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+function stripUndefined<TObject extends object>(object: TObject): TObject {
+  return Object.fromEntries(
+    Object.entries(object).filter(([, value]) => value !== undefined),
+  ) as TObject;
 }
 
 /** How the Prometheus server is signed in to, without the secret. */
 export function prometheusServerAuth(
-  p: PrometheusServerConfig,
+  prometheusServer: PrometheusServerConfig,
 ): NonNullable<ConnectionSummary['prometheusServer']>['auth'] {
-  if (p.token) {
+  if (prometheusServer.token) {
     return { type: 'bearer' };
   }
-  return p.username ? { type: 'basic', username: p.username } : { type: 'none' };
+  return prometheusServer.username
+    ? { type: 'basic', username: prometheusServer.username }
+    : { type: 'none' };
 }

@@ -13,10 +13,10 @@ let app: FastifyInstance | undefined;
 
 beforeAll(async () => {
   broker = createServer(async (req, res) => {
-    const body = await new Promise<string>((r) => {
-      let b = '';
-      req.on('data', (c) => (b += c));
-      req.on('end', () => r(b));
+    const body = await new Promise<string>((resolve) => {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => resolve(body));
     });
     calls.push({ method: req.method!, url: req.url!, body: body ? JSON.parse(body) : undefined });
     res.setHeader('content-type', 'application/json');
@@ -64,7 +64,7 @@ beforeAll(async () => {
     res.statusCode = req.method === 'DELETE' ? 204 : 201;
     res.end();
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 beforeEach(() => {
@@ -74,7 +74,7 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 async function start(env: Record<string, string> = {}) {
   const config = loadConfig({
@@ -90,12 +90,12 @@ async function start(env: Record<string, string> = {}) {
   return app;
 }
 const base = '/api/connections/default';
-const writes = () => calls.filter((c) => c.method !== 'GET');
+const writes = () => calls.filter((call) => call.method !== 'GET');
 
 describe('edit routes', () => {
   it('creates exchanges and refuses existing ones', async () => {
-    const a = await start();
-    const ok = await a.inject({
+    const server = await start();
+    const ok = await server.inject({
       method: 'PUT',
       url: `${base}/exchanges/v/new.x`,
       payload: { type: 'topic' },
@@ -106,7 +106,7 @@ describe('edit routes', () => {
       url: '/api/exchanges/v/new.x',
       body: { type: 'topic', durable: true },
     });
-    const dup = await a.inject({
+    const dup = await server.inject({
       method: 'PUT',
       url: `${base}/exchanges/v/taken`,
       payload: { type: 'topic' },
@@ -115,15 +115,15 @@ describe('edit routes', () => {
   });
 
   it('validates queues before touching the broker and sets x-queue-type', async () => {
-    const a = await start();
-    const bad = await a.inject({
+    const server = await start();
+    const bad = await server.inject({
       method: 'PUT',
       url: `${base}/queues/v/amq.q`,
       payload: { type: 'quorum', durable: false },
     });
     expect(bad.statusCode).toBe(400);
     expect(writes()).toHaveLength(0);
-    await a.inject({
+    await server.inject({
       method: 'PUT',
       url: `${base}/queues/v/q1`,
       payload: { type: 'quorum', arguments: { 'x-delivery-limit': 3 } },
@@ -136,31 +136,32 @@ describe('edit routes', () => {
   });
 
   it('deletes bindings by their encoded properties key without double encoding', async () => {
-    const a = await start();
-    const q = new URLSearchParams({
+    const server = await start();
+    const searchParams = new URLSearchParams({
       vhost: '/',
       source: 'orders',
       destinationType: 'queue',
       destination: 'q',
       propertiesKey: 'a.%23',
     });
-    expect((await a.inject({ method: 'DELETE', url: `${base}/bindings?${q}` })).statusCode).toBe(
-      204,
-    );
+    expect(
+      (await server.inject({ method: 'DELETE', url: `${base}/bindings?${searchParams}` }))
+        .statusCode,
+    ).toBe(204);
     expect(writes()[0]!.url).toBe('/api/bindings/%2F/e/orders/q/q/a.%23');
   });
 
   describe('replacing a binding', () => {
     const ref = { vhost: 'v', source: 'orders', destinationType: 'queue', destination: 'q' };
     const replace = (payload: Record<string, unknown>, env?: Record<string, string>) =>
-      start(env).then((a) =>
-        a.inject({ method: 'PUT', url: `${base}/bindings`, payload: { ...ref, ...payload } }),
+      start(env).then((server) =>
+        server.inject({ method: 'PUT', url: `${base}/bindings`, payload: { ...ref, ...payload } }),
       );
 
     it('adds the new binding first, then removes the old one', async () => {
       const res = await replace({ propertiesKey: 'order.*~abc', routingKey: 'order.#' });
       expect(res.statusCode).toBe(204);
-      expect(writes().map((w) => [w.method, w.url, w.body])).toEqual([
+      expect(writes().map((call) => [call.method, call.url, call.body])).toEqual([
         ['POST', '/api/bindings/v/e/orders/q/q', { routing_key: 'order.#', arguments: {} }],
         ['DELETE', '/api/bindings/v/e/orders/q/q/order.*~abc', undefined],
       ]);
@@ -193,8 +194,8 @@ describe('edit routes', () => {
   });
 
   it('refuses to bind the default exchange', async () => {
-    const a = await start();
-    const res = await a.inject({
+    const server = await start();
+    const res = await server.inject({
       method: 'POST',
       url: `${base}/bindings`,
       payload: { vhost: 'v', source: '', destinationType: 'queue', destination: 'q' },
@@ -203,17 +204,17 @@ describe('edit routes', () => {
   });
 
   it('validates policy regexes and supports operator policies', async () => {
-    const a = await start();
+    const server = await start();
     expect(
       (
-        await a.inject({
+        await server.inject({
           method: 'PUT',
           url: `${base}/policies/v/p`,
           payload: { pattern: '(', definition: {} },
         })
       ).statusCode,
     ).toBe(400);
-    await a.inject({
+    await server.inject({
       method: 'PUT',
       url: `${base}/policies/v/p?operator=1`,
       payload: { pattern: '^a', definition: { 'max-length': 5 } },
@@ -222,8 +223,8 @@ describe('edit routes', () => {
   });
 
   it('previews per-vhost definitions against a per-vhost export', async () => {
-    const a = await start();
-    const res = await a.inject({
+    const server = await start();
+    const res = await server.inject({
       method: 'POST',
       url: `${base}/definitions/preview`,
       payload: {
@@ -245,24 +246,24 @@ describe('edit routes', () => {
   });
 
   it('enforces read-only for every write', async () => {
-    const a = await start({ RABBIT_UI_READ_ONLY: 'true' });
+    const server = await start({ RABBIT_UI_READ_ONLY: 'true' });
     const attempts = [
-      a.inject({ method: 'PUT', url: `${base}/exchanges/v/x`, payload: { type: 'topic' } }),
-      a.inject({ method: 'DELETE', url: `${base}/queues/v/q` }),
-      a.inject({ method: 'DELETE', url: `${base}/queues/v/q/contents` }),
-      a.inject({
+      server.inject({ method: 'PUT', url: `${base}/exchanges/v/x`, payload: { type: 'topic' } }),
+      server.inject({ method: 'DELETE', url: `${base}/queues/v/q` }),
+      server.inject({ method: 'DELETE', url: `${base}/queues/v/q/contents` }),
+      server.inject({
         method: 'PUT',
         url: `${base}/policies/v/p`,
         payload: { pattern: '^a', definition: {} },
       }),
-      a.inject({
+      server.inject({
         method: 'POST',
         url: `${base}/definitions/import`,
         payload: { definitions: { queues: [{ name: 'q', vhost: 'v' }] } },
       }),
     ];
-    for (const r of await Promise.all(attempts)) {
-      expect(r.statusCode).toBe(403);
+    for (const response of await Promise.all(attempts)) {
+      expect(response.statusCode).toBe(403);
     }
     expect(writes()).toHaveLength(0);
   });

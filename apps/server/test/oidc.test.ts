@@ -25,15 +25,15 @@ class FakeProvider {
   async start() {
     this.server = createServer((req, res) => {
       let body = '';
-      req.on('data', (c: Buffer) => (body += c.toString()));
+      req.on('data', (buffer: Buffer) => (body += buffer.toString()));
       req.on('end', () => this.handle(req.url ?? '', body, res));
     });
-    await new Promise<void>((r) => this.server.listen(0, '127.0.0.1', r));
+    await new Promise<void>((resolve) => this.server.listen(0, '127.0.0.1', resolve));
     this.issuer = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
   }
 
   stop() {
-    return new Promise<void>((r) => this.server.close(() => r()));
+    return new Promise<void>((resolve) => this.server.close(() => resolve()));
   }
 
   /** What the provider does when the user signs in: a code for the authorization request. */
@@ -94,7 +94,7 @@ class FakeProvider {
 
   private idToken(claims: object): string {
     const now = Math.floor(Date.now() / 1000);
-    const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const enc = (payload: object) => Buffer.from(JSON.stringify(payload)).toString('base64url');
     const head = enc({ alg: 'RS256', typ: 'JWT', kid: 'k1' });
     const payload = enc({
       iss: this.issuer,
@@ -137,25 +137,25 @@ ${extra}`),
 
 const cookie = (res: LightMyRequestResponse, name: string) => {
   const all = [res.headers['set-cookie'] ?? []].flat();
-  return all.find((c) => c.startsWith(`${name}=`))?.split(';')[0];
+  return all.find((header) => header.startsWith(`${name}=`))?.split(';')[0];
 };
 
 /** Starts a sign-in and lets the provider answer for a user with `claims`. */
-async function signIn(a: FastifyInstance, claims: object, returnTo = '/') {
-  const start = await a.inject(`/api/auth/oidc/start?returnTo=${encodeURIComponent(returnTo)}`);
+async function signIn(app: FastifyInstance, claims: object, returnTo = '/') {
+  const start = await app.inject(`/api/auth/oidc/start?returnTo=${encodeURIComponent(returnTo)}`);
   const authorizationUrl = String(start.headers.location);
   const flow = cookie(start, 'rabbit_ui_oidc_flow')!;
   const code = provider.authorize(authorizationUrl, claims);
   const state = new URL(authorizationUrl).searchParams.get('state')!;
   const callback = `/api/auth/oidc/callback?code=${code}&state=${state}`;
-  const res = await a.inject({ url: callback, headers: { cookie: flow } });
+  const res = await app.inject({ url: callback, headers: { cookie: flow } });
   return { start, res, callback, flow };
 }
 
 describe('OIDC sign-in', () => {
   it('redirects to the provider with PKCE, state, nonce and the configured redirect URI', async () => {
-    const a = await oidcApp();
-    const start = await a.inject('/api/auth/oidc/start?returnTo=/c/x/topology');
+    const app = await oidcApp();
+    const start = await app.inject('/api/auth/oidc/start?returnTo=/c/x/topology');
     expect(start.statusCode).toBe(302);
     const url = new URL(String(start.headers.location));
     expect(`${url.origin}${url.pathname}`).toBe(`${provider.issuer}/authorize`);
@@ -175,29 +175,29 @@ describe('OIDC sign-in', () => {
   });
 
   it('signs the user in and returns to the page they came from', async () => {
-    const a = await oidcApp();
-    const { res } = await signIn(a, { preferred_username: 'alice' }, '/c/x/topology?vhost=shop');
+    const app = await oidcApp();
+    const { res } = await signIn(app, { preferred_username: 'alice' }, '/c/x/topology?vhost=shop');
     expect(res.statusCode).toBe(302);
     expect(res.headers.location).toBe('/c/x/topology?vhost=shop');
     const session = cookie(res, 'rabbit_ui_session')!;
     expect(cookie(res, 'rabbit_ui_oidc_flow')).toBe('rabbit_ui_oidc_flow='); // cleared
     const info = (
-      await a.inject({ url: '/api/auth/session', headers: { cookie: session } })
+      await app.inject({ url: '/api/auth/session', headers: { cookie: session } })
     ).json<SessionInfo>();
     expect(info).toMatchObject({ mode: 'oidc', providerName: 'Keycloak', user: { name: 'alice' } });
     expect(
-      (await a.inject({ url: '/api/connections', headers: { cookie: session } })).statusCode,
+      (await app.inject({ url: '/api/connections', headers: { cookie: session } })).statusCode,
     ).toBe(200);
   });
 
   it('signs out into a sign-in page that still knows the provider', async () => {
-    const a = await oidcApp();
-    const { res } = await signIn(a, { preferred_username: 'alice' });
+    const app = await oidcApp();
+    const { res } = await signIn(app, { preferred_username: 'alice' });
     const session = cookie(res, 'rabbit_ui_session')!;
     const { csrfToken } = (
-      await a.inject({ url: '/api/auth/session', headers: { cookie: session } })
+      await app.inject({ url: '/api/auth/session', headers: { cookie: session } })
     ).json<SessionInfo>();
-    const out = await a.inject({
+    const out = await app.inject({
       method: 'POST',
       url: '/api/auth/logout',
       headers: { cookie: session, 'x-csrf-token': csrfToken! },
@@ -206,10 +206,10 @@ describe('OIDC sign-in', () => {
   });
 
   it('falls back to the e-mail address when the username claim is missing', async () => {
-    const a = await oidcApp();
-    const { res } = await signIn(a, { email: 'bob@example.com' });
+    const app = await oidcApp();
+    const { res } = await signIn(app, { email: 'bob@example.com' });
     const info = (
-      await a.inject({
+      await app.inject({
         url: '/api/auth/session',
         headers: { cookie: cookie(res, 'rabbit_ui_session')! },
       })
@@ -218,25 +218,25 @@ describe('OIDC sign-in', () => {
   });
 
   it('completes a callback only in the browser that started the sign-in', async () => {
-    const a = await oidcApp();
-    const { callback } = await signIn(a, { preferred_username: 'mallory' });
-    const replay = await a.inject(callback); // e.g. a link an attacker sends, without the flow cookie
+    const app = await oidcApp();
+    const { callback } = await signIn(app, { preferred_username: 'mallory' });
+    const replay = await app.inject(callback); // e.g. a link an attacker sends, without the flow cookie
     expect(replay.headers.location).toBe('/?authError=expired');
     expect(cookie(replay, 'rabbit_ui_session')).toBeUndefined();
   });
 
   it('uses each sign-in once', async () => {
-    const a = await oidcApp();
-    const { callback, flow } = await signIn(a, { preferred_username: 'alice' });
-    const again = await a.inject({ url: callback, headers: { cookie: flow } });
+    const app = await oidcApp();
+    const { callback, flow } = await signIn(app, { preferred_username: 'alice' });
+    const again = await app.inject({ url: callback, headers: { cookie: flow } });
     expect(again.headers.location).toBe('/?authError=expired');
   });
 
   it('refuses a callback whose state does not match', async () => {
-    const a = await oidcApp();
-    const start = await a.inject('/api/auth/oidc/start');
+    const app = await oidcApp();
+    const start = await app.inject('/api/auth/oidc/start');
     const code = provider.authorize(String(start.headers.location), { preferred_username: 'a' });
-    const res = await a.inject({
+    const res = await app.inject({
       url: `/api/auth/oidc/callback?code=${code}&state=forged`,
       headers: { cookie: cookie(start, 'rabbit_ui_oidc_flow')! },
     });
@@ -245,10 +245,10 @@ describe('OIDC sign-in', () => {
   });
 
   it('reports a refusal by the provider as denied', async () => {
-    const a = await oidcApp();
-    const start = await a.inject('/api/auth/oidc/start');
+    const app = await oidcApp();
+    const start = await app.inject('/api/auth/oidc/start');
     const state = new URL(String(start.headers.location)).searchParams.get('state');
-    const res = await a.inject({
+    const res = await app.inject({
       url: `/api/auth/oidc/callback?error=access_denied&state=${state}`,
       headers: { cookie: cookie(start, 'rabbit_ui_oidc_flow')! },
     });
@@ -256,11 +256,11 @@ describe('OIDC sign-in', () => {
   });
 
   it('admits only members of the allowed groups', async () => {
-    const a = await oidcApp('  allowedGroups: [rabbit-admins, rabbit-ops]');
-    const outsider = await signIn(a, { preferred_username: 'eve', groups: ['developers'] });
+    const app = await oidcApp('  allowedGroups: [rabbit-admins, rabbit-ops]');
+    const outsider = await signIn(app, { preferred_username: 'eve', groups: ['developers'] });
     expect(outsider.res.headers.location).toBe('/?authError=denied');
     expect(cookie(outsider.res, 'rabbit_ui_session')).toBeUndefined();
-    const member = await signIn(a, {
+    const member = await signIn(app, {
       preferred_username: 'olga',
       groups: ['developers', 'rabbit-ops'],
     });
@@ -269,14 +269,14 @@ describe('OIDC sign-in', () => {
   });
 
   it('never redirects to another site after signing in', async () => {
-    const a = await oidcApp();
-    const { res } = await signIn(a, { preferred_username: 'alice' }, 'https://evil.example/');
+    const app = await oidcApp();
+    const { res } = await signIn(app, { preferred_username: 'alice' }, 'https://evil.example/');
     expect(res.headers.location).toBe('/');
   });
 
   it('has no password sign-in', async () => {
-    const a = await oidcApp();
-    const res = await a.inject({
+    const app = await oidcApp();
+    const res = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
       payload: { username: 'a', password: 'b' },
@@ -294,11 +294,11 @@ describe('OIDC sign-in', () => {
   allowHttp: true`),
       env: { RABBIT_UI_STATIC_DIR: '/nonexistent' },
     });
-    const a = await buildApp({ config, logger: false });
-    const start = await a.inject('/api/auth/oidc/start');
+    const app = await buildApp({ config, logger: false });
+    const start = await app.inject('/api/auth/oidc/start');
     expect(start.statusCode).toBe(302);
     expect(start.headers.location).toBe('/?authError=failed');
-    expect((await a.inject('/api/auth/session')).json()).toMatchObject({ mode: 'oidc' });
+    expect((await app.inject('/api/auth/session')).json()).toMatchObject({ mode: 'oidc' });
   });
 });
 
@@ -332,10 +332,10 @@ describe('OIDC config', () => {
   it('reads the client secret from a file and applies defaults', () => {
     const secret = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-secret-')), 's');
     writeFileSync(secret, 'from-file\n');
-    const c = load(
+    const config = load(
       `auth: { mode: oidc, issuer: "https://idp", clientId: x, clientSecretFile: ${secret}, publicUrl: "https://r/" }`,
     );
-    expect(c.auth).toMatchObject({
+    expect(config.auth).toMatchObject({
       mode: 'oidc',
       clientSecret: 'from-file',
       publicUrl: 'https://r',
@@ -344,6 +344,6 @@ describe('OIDC config', () => {
       groupsClaim: 'groups',
       allowedGroups: [],
     });
-    expect(c.auth).not.toHaveProperty('clientSecretFile');
+    expect(config.auth).not.toHaveProperty('clientSecretFile');
   });
 });

@@ -184,25 +184,29 @@ async function startDiscovery(
   registry: ConnectionRegistry,
   app: FastifyInstance,
 ): Promise<KubernetesDiscovery | undefined> {
-  const d = config.kubernetes.discovery;
-  if (!d.enabled) {
+  const discoveryConfig = config.kubernetes.discovery;
+  if (!discoveryConfig.enabled) {
     return undefined;
   }
   let api: KubeApi;
   try {
-    api = new KubeApi({ url: d.apiUrl, tokenFile: d.tokenFile, caFile: d.caFile });
-  } catch (e) {
-    throw new ConfigError(`kubernetes.discovery: ${(e as Error).message}`, { cause: e });
+    api = new KubeApi({
+      url: discoveryConfig.apiUrl,
+      tokenFile: discoveryConfig.tokenFile,
+      caFile: discoveryConfig.caFile,
+    });
+  } catch (error) {
+    throw new ConfigError(`kubernetes.discovery: ${(error as Error).message}`, { cause: error });
   }
   const discovery = new KubernetesDiscovery(
     api,
     registry,
     {
-      namespaces: d.namespaces,
-      defaults: { environment: d.environment, readOnly: d.readOnly },
+      namespaces: discoveryConfig.namespaces,
+      defaults: { environment: discoveryConfig.environment, readOnly: discoveryConfig.readOnly },
       // with broker sign-in every call uses the user's own credentials
       credentials: config.auth.mode !== 'rabbitmq',
-      intervalMs: d.intervalSeconds * 1000,
+      intervalMs: discoveryConfig.intervalSeconds * 1000,
     },
     app.log,
   );

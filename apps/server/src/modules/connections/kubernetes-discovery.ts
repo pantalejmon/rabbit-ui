@@ -30,19 +30,19 @@ interface Secret {
   data?: Record<string, string>;
 }
 
-const decode = (v: string | undefined) =>
-  v === undefined ? undefined : Buffer.from(v, 'base64').toString('utf8');
+const decode = (encoded: string | undefined) =>
+  encoded === undefined ? undefined : Buffer.from(encoded, 'base64').toString('utf8');
 
 /** Why a list call failed, in words an operator can act on. */
-function listError(e: unknown, namespace: string | undefined): string {
+function listError(error: unknown, namespace: string | undefined): string {
   const where = namespace ? `namespace "${namespace}"` : 'the cluster';
-  if (e instanceof KubeApiError && e.status === 404) {
+  if (error instanceof KubeApiError && error.status === 404) {
     return `No RabbitmqCluster resource in ${where} – is the RabbitMQ Cluster Operator installed?`;
   }
-  if (e instanceof KubeApiError && e.status === 403) {
+  if (error instanceof KubeApiError && error.status === 403) {
     return `rabbit-ui's service account may not list RabbitmqClusters in ${where} (docs/kubernetes.md#discovery)`;
   }
-  return `Listing RabbitmqClusters in ${where} failed: ${(e as Error).message}`;
+  return `Listing RabbitmqClusters in ${where} failed: ${(error as Error).message}`;
 }
 
 /**
@@ -90,8 +90,8 @@ export class KubernetesDiscovery {
     let clusters: RabbitmqClusterResource[];
     try {
       clusters = await this.listClusters();
-    } catch (e) {
-      const error = (e as Error).message;
+    } catch (cause) {
+      const error = (cause as Error).message;
       this.log.warn({ error }, 'Kubernetes discovery failed');
       this.current = { ...this.current, error, lastRunAt: new Date().toISOString() };
       return;
@@ -104,8 +104,8 @@ export class KubernetesDiscovery {
       }
       try {
         found.push(await this.connection(cluster));
-      } catch (e) {
-        notes.push(`${cluster.name}: ${(e as Error).message}`);
+      } catch (error) {
+        notes.push(`${cluster.name}: ${(error as Error).message}`);
       }
     }
     notes.push(...this.registry.replaceDiscovered(found));
@@ -133,42 +133,42 @@ export class KubernetesDiscovery {
               ? `${CLUSTERS}/rabbitmqclusters`
               : `${CLUSTERS}/namespaces/${encodeURIComponent(ns)}/rabbitmqclusters`,
           )
-          .catch((e: unknown) => {
-            throw new Error(listError(e, ns), { cause: e });
+          .catch((error: unknown) => {
+            throw new Error(listError(error, ns), { cause: error });
           }),
       ),
     );
-    return lists.flatMap((l) => l.items ?? []);
+    return lists.flatMap((list) => list.items ?? []);
   }
 
-  private async connection(c: DiscoveredCluster): Promise<ConnectionConfig> {
+  private async connection(cluster: DiscoveredCluster): Promise<ConnectionConfig> {
     const base: ConnectionConfig = {
-      id: c.id,
-      name: c.name,
-      managementUrl: c.managementUrl,
-      amqpUrl: c.amqpUrl,
-      environment: c.environment,
-      readOnly: c.readOnly,
+      id: cluster.id,
+      name: cluster.name,
+      managementUrl: cluster.managementUrl,
+      amqpUrl: cluster.amqpUrl,
+      environment: cluster.environment,
+      readOnly: cluster.readOnly,
     };
     if (!this.options.credentials) {
       return base;
     }
-    if (!c.secret) {
+    if (!cluster.secret) {
       throw new Error('the operator has not created the default user yet');
     }
-    const { namespace, name, usernameKey, passwordKey } = c.secret;
+    const { namespace, name, usernameKey, passwordKey } = cluster.secret;
     let secret: Secret;
     try {
       secret = await this.api.get<Secret>(
         `/api/v1/namespaces/${encodeURIComponent(namespace)}/secrets/${encodeURIComponent(name)}`,
       );
-    } catch (e) {
-      const status = e instanceof KubeApiError ? e.status : 0;
+    } catch (error) {
+      const status = error instanceof KubeApiError ? error.status : 0;
       throw new Error(
         status === 403
           ? `rabbit-ui's service account may not read secret ${namespace}/${name}`
-          : `secret ${namespace}/${name} not readable: ${(e as Error).message}`,
-        { cause: e },
+          : `secret ${namespace}/${name} not readable: ${(error as Error).message}`,
+        { cause: error },
       );
     }
     const username = decode(secret.data?.[usernameKey]);
