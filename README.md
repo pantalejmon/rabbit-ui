@@ -6,7 +6,7 @@ find what is piling up, and fix it: bindings, shovels, policies and messages, wi
 checked and logged. A web server for your laptop or Kubernetes, or a desktop app for macOS,
 Windows and Linux.
 
-![Topology graph: a queue selected, its route highlighted and its live stats in the side panel](docs/images/topology-dark.png)
+![Walkthrough: from the overview to the topology graph, a queue selected with its route and live stats, the routing simulator tracing order.created, and the command palette jumping to payments.incoming](docs/images/flow.gif)
 
 **Status:** every roadmap milestone (M0–M6) is in – graph, shovels, federation, editing, message
 tools, sign-in and roles, Helm chart and desktop app. Installers are on the
