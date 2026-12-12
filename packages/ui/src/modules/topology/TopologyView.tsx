@@ -38,6 +38,9 @@ import { DEFAULT_FILTERS, edgeCounts, type ViewFilters } from './view-filters';
 
 const EMPTY_SIMULATION: SimulationInput = { exchangeId: '', routingKey: '', headers: '', cc: '' };
 
+/** Above this many objects the graph starts grouped by name prefix until the viewer chooses. */
+const LARGE_GRAPH_GROUPING_NODES = 1500;
+
 export function TopologyView({
   connId,
   vhost,
@@ -58,7 +61,11 @@ export function TopologyView({
     'rabbit-ui.topology.filters.v2',
     DEFAULT_FILTERS,
   );
-  const [grouping, setGrouping] = useLocalStorage('rabbit-ui.topology.grouping', false);
+  // null until the viewer chooses: then large graphs start grouped (docs/topology.md#layout)
+  const [groupingChoice, setGrouping] = useLocalStorage<boolean | null>(
+    'rabbit-ui.topology.grouping',
+    null,
+  );
   const [search, setSearch] = useState('');
   const [focus, setFocus] = useState<FocusState | null>(null);
   const { focusDepth } = useSettings();
@@ -83,6 +90,9 @@ export function TopologyView({
   const showClients = filters.showClients ?? false;
   const clients = useClientLayer(connId, vhost, stream.topology, showClients);
   const topology = clients.topology;
+  const nodeCount = topology?.nodes.length ?? 0;
+  const autoGrouped = groupingChoice === null && nodeCount > LARGE_GRAPH_GROUPING_NODES;
+  const grouping = groupingChoice ?? autoGrouped;
   const searchRef = useRef<HTMLInputElement>(null);
   const editing = editMode && canEdit;
   const { selectedNodeId, selectedEdgeId, panel, setPanel, select, clearSelection, closePanel } =
@@ -257,6 +267,8 @@ export function TopologyView({
             <CanvasBanners
               editing={editing}
               focus={focus}
+              autoGrouped={autoGrouped && !focus ? nodeCount : undefined}
+              onShowAllObjects={() => setGrouping(false)}
               onShowAll={() => setFocus(null)}
               clients={clients.layer}
               clientsProblem={clients.problem}

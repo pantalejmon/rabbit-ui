@@ -207,7 +207,9 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
   the topology in < 0.2 s, the layout (ELK, in a web worker) takes ~1 s, the first frame appears
   after ~3 s, and zooming costs ~0.25 s per step. Up to a few hundred nodes the view is fluid;
   beyond ~1 000 use search, focus mode or _group by prefix_ (which collapsed this test graph to 102
-  nodes). Only visible elements are rendered once the graph exceeds 300 nodes.
+  nodes). Only visible elements are rendered once the graph exceeds 300 nodes. On 5 000 queues and
+  10 000 bindings (2026-12) the whole graph takes ~21 s to lay out, so above 1 500 objects it opens
+  grouped (~2 s); the default exchange's implicit bindings are left out of the layout.
 - Clients (docs/topology.md#clients): publish edges need `management.rates_mode = detailed`,
   which costs the broker memory and CPU per channel and exchange; with the default `basic` only
   consumers are drawn. At most 100 publishing channels are read per refresh – the busiest by

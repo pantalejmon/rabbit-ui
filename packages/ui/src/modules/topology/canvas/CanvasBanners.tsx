@@ -2,6 +2,8 @@ import { Panel } from '@xyflow/react';
 import { Pencil } from 'lucide-react';
 import type { ClientLayer } from '@rabbit-ui/core/topology/clients';
 import { problemText } from '@platform/api/http';
+import { fmtInt } from '@platform/format/format';
+import { PALETTE_MODIFIER } from '@platform/shell/palette/usePaletteShortcut';
 import type { FocusState } from '../useViewGraph';
 
 /** Why the clients layer is incomplete – nothing when it is not. */
@@ -38,15 +40,20 @@ export function CanvasBanners({
   onShowAll,
   clients,
   clientsProblem,
+  autoGrouped,
+  onShowAllObjects,
 }: {
   editing: boolean;
   focus: FocusState | null;
   onShowAll: () => void;
+  /** The object count, when the graph was grouped because it is large. */
+  autoGrouped?: number | undefined;
+  onShowAllObjects?: () => void;
   clients?: ClientLayer | undefined;
   clientsProblem?: unknown;
 }) {
   const notices = clientsNotices(clients, clientsProblem);
-  if (!editing && !focus && notices.length === 0) {
+  if (!editing && !focus && autoGrouped === undefined && notices.length === 0) {
     return null;
   }
   return (
@@ -63,6 +70,15 @@ export function CanvasBanners({
           {focus.direction === 'both' ? 'around' : focus.direction} the selection
           <button className="btn btn--ghost btn--sm" onClick={onShowAll}>
             Show all
+          </button>
+        </div>
+      )}
+      {autoGrouped !== undefined && (
+        <div className="topo__banner">
+          {fmtInt(autoGrouped)} objects, grouped by name prefix so the graph stays readable.
+          Double-click a group, search or press {PALETTE_MODIFIER} K to open single objects.
+          <button className="btn btn--ghost btn--sm" onClick={onShowAllObjects}>
+            Show all objects
           </button>
         </div>
       )}

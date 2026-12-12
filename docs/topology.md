@@ -211,6 +211,17 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
 - `NETWORK_SIMPLEX` node placement (straighter edges) up to 250 nodes, `BRANDES_KOEPF` above
   (`LARGE_GRAPH_NODES`; ~1 s instead of ~3.5 s on the 1 000-node test graph).
 - `GREEDY` cycle breaking: dead-letter edges close cycles (queue → DLX → DLQ).
+- **The default exchange's implicit bindings are drawn but not laid out** (`canvas/layout-input.ts`):
+  one edge per queue into a single node made ELK run for over five minutes on 1 000 queues
+  instead of ~2.5 s. The default exchange is then placed as a component of its own.
+- **One layout at a time, newest waiting** (`canvas/layout-queue.ts`): a structure that changes
+  while a layout runs queues its own, and a newer change replaces a waiting one instead of adding
+  to the line. A running layout is never interrupted, so a graph whose structure keeps changing
+  still gets laid out.
+- **Large graphs start grouped by name prefix**: above 1 500 objects (`LARGE_GRAPH_GROUPING_NODES`)
+  _Group_ is on until the viewer chooses, and a notice says so with _Show all objects_. On the
+  5 000-queue test vhost the first frame comes after ~2 s instead of ~22 s, almost all of which
+  was layout; the whole graph would be 93 000 × 135 000 px.
 - Nodes the user dragged keep their position, stored per connection and vhost in
   `localStorage`. **Reset layout** in the toolbar forgets them.
 - The view fits again when focus, search or grouping change the visible set, and when the clients
