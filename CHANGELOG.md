@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.35.2 – 2026-12-12
+
+- Topology side panel: live figures come first and editing comes last; a queue with a length
+  limit shows ready messages against it as a meter, saying where the limit comes from; sparklines
+  print their range, and a flat series draws a line, not a full block (#128).
+
 ## 0.35.1 – 2026-12-12
 
 - Topology: the side panel offers edit, bind, purge and delete only in edit mode; outside it a

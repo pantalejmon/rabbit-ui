@@ -1,5 +1,7 @@
 import type { TopologyNode } from '@rabbit-ui/core/topology/model';
+import { queueLengthLimit } from '@rabbit-ui/core/topology/queue-limits';
 import { fmtInt, fmtRate } from '@platform/format/format';
+import { Meter } from '@platform/ui/Meter';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { queueHealth } from '../canvas/node-model';
 import { useNodeStats, useStatsVersion, type StatsStore } from '../live/stats-store';
@@ -45,7 +47,8 @@ export function QueueStats({ node, store }: { node: TopologyNode; store: StatsSt
       {health === 'warn' && (
         <p className="text-warn small">Messages are waiting but no consumer is attached.</p>
       )}
-      <Sparkline values={history?.messages ?? []} label="Messages over time" />
+      <LengthLimit node={node} ready={stats?.ready} />
+      <Sparkline values={history?.messages ?? []} label="Messages over time" format={fmtInt} />
       <p className="mini-rates">
         <span>In {fmtRate(stats?.publishIn)}</span>
         <span>Delivered {fmtRate(stats?.deliver)}</span>
@@ -69,7 +72,53 @@ export function ExchangeStats({ node, store }: { node: TopologyNode; store: Stat
       <Sparkline
         values={store.historyOf(node.id)?.publishIn ?? []}
         label="Publish rate over time"
+        format={fmtRate}
       />
     </PanelSection>
+  );
+}
+
+/** Fill share at which the length meter turns amber and red. */
+const LIMIT_WARN_PERCENT = 70;
+const LIMIT_ERR_PERCENT = 90;
+
+/** Ready messages against `max-length` – what overflows next (dropped, rejected or dead-lettered). */
+function LengthLimit({ node, ready }: { node: TopologyNode; ready: number | undefined }) {
+  const limit = queueLengthLimit(node);
+  if (!limit) {
+    return null;
+  }
+  const percent =
+    ready === undefined
+      ? undefined
+      : limit.limit === 0
+        ? 100
+        : Math.min(100, (ready / limit.limit) * 100);
+  const level =
+    percent === undefined
+      ? undefined
+      : percent >= LIMIT_ERR_PERCENT
+        ? 'err'
+        : percent >= LIMIT_WARN_PERCENT
+          ? 'warn'
+          : 'ok';
+  const source =
+    limit.source === 'argument'
+      ? 'argument x-max-length'
+      : [
+          node.policy && `policy ${node.policy}`,
+          node.operatorPolicy && `operator policy ${node.operatorPolicy}`,
+        ]
+          .filter(Boolean)
+          .join(', ');
+  return (
+    <div className="length-limit">
+      <Meter
+        percent={percent}
+        level={level}
+        label={`${fmtInt(ready)} of ${fmtInt(limit.limit)} ready`}
+      />
+      <p className="text-2 small">Max length from {source}</p>
+    </div>
   );
 }

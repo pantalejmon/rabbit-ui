@@ -36,7 +36,16 @@ the ones the stock UI never shows. Each edge records its **origin** – `argumen
 - A DLX or alternate exchange that does not exist becomes a _missing_ node with a
   `missing-target` warning: messages sent there are dropped.
 
+- For the length limit, **the lower of argument and policy wins** (`x-max-length` against
+  `max-length`, `queueLengthLimit` in `…/topology/queue-limits.ts`). The queue's side panel shows
+  ready messages against it as a meter (amber from 70 %, red from 90 %) and names where the limit
+  comes from. Byte limits have no meter: the queue list carries no byte counts per tick.
+
 Warnings are listed in the **Findings** panel; selecting one reveals the node.
+
+The side panel of a queue reads top to bottom as live figures, message actions, incoming and
+outgoing edges, focus, properties and policy, consumers, and last the edit actions. Sparklines
+start at zero and print the range under the chart; a flat series draws a line, not a full area.
 
 ### Shovel edges
 
