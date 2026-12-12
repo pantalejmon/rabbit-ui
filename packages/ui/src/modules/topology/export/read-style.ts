@@ -9,7 +9,7 @@ function dashArray(value: string): number[] {
     : value
         .split(/[\s,]+/)
         .map((part) => parseFloat(part))
-        .filter((n) => Number.isFinite(n));
+        .filter((value) => Number.isFinite(value));
 }
 
 /**

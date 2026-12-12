@@ -16,7 +16,7 @@ export function QueuePicker({
   onChange: (name: string) => void;
 }) {
   const listId = useId();
-  const queue = queues?.find((q) => q.name === value);
+  const queue = queues?.find((queue) => queue.name === value);
   return (
     <>
       <Field
@@ -28,12 +28,12 @@ export function QueuePicker({
           list={listId}
           value={value}
           placeholder="queue name"
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
         />
         <datalist id={listId}>
-          {(queues ?? []).map((q) => (
-            <option key={q.name} value={q.name}>
-              {`${q.type ?? 'classic'}, ${q.messages ?? 0} messages`}
+          {(queues ?? []).map((queue) => (
+            <option key={queue.name} value={queue.name}>
+              {`${queue.type ?? 'classic'}, ${queue.messages ?? 0} messages`}
             </option>
           ))}
         </datalist>

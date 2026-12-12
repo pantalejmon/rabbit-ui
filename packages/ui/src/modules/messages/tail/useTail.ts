@@ -52,16 +52,18 @@ export function useTail(connId: string) {
     setState({ status: 'starting' });
     const es = new EventSource(messagesApi.tailUrl(connId, target));
     source.current = es;
-    const on = <T extends TailEvent['type']>(
-      type: T,
-      handle: (e: Extract<TailEvent, { type: T }>) => void,
+    const on = <TType extends TailEvent['type']>(
+      type: TType,
+      handle: (event: Extract<TailEvent, { type: TType }>) => void,
     ) =>
-      es.addEventListener(type, (e) =>
-        handle(JSON.parse((e as MessageEvent<string>).data) as Extract<TailEvent, { type: T }>),
+      es.addEventListener(type, (event) =>
+        handle(
+          JSON.parse((event as MessageEvent<string>).data) as Extract<TailEvent, { type: TType }>,
+        ),
       );
-    on('started', (e) => setState({ status: 'live', ...e }));
-    on('message', (e) => {
-      const shown = { ...e.message, seq: ++seq.current };
+    on('started', (event) => setState({ status: 'live', ...event }));
+    on('message', (event) => {
+      const shown = { ...event.message, seq: ++seq.current };
       if (pausedRef.current) {
         heldRef.current = [...heldRef.current, shown].slice(-TAIL_BUFFER);
         setHeld(heldRef.current.length);
@@ -69,20 +71,20 @@ export function useTail(connId: string) {
         setMessages((list) => prepend(list, [shown]));
       }
     });
-    on('ended', (e) => {
+    on('ended', (event) => {
       close();
-      setState({ status: 'ended', reason: e.reason });
+      setState({ status: 'ended', reason: event.reason });
     });
     es.onerror = () => {
       // EventSource would reconnect and silently start a new tail; we stop instead
       close();
-      setState((s) =>
-        s.status === 'ended'
-          ? s
+      setState((tailState) =>
+        tailState.status === 'ended'
+          ? tailState
           : {
               status: 'ended',
               reason:
-                s.status === 'starting'
+                tailState.status === 'starting'
                   ? 'The tail could not start. The connection may be read-only or unreachable.'
                   : 'Lost the connection to the rabbit-ui server.',
             },

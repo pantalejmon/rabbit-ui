@@ -73,16 +73,16 @@ export function NodeDetails({
       )}
       <ConnectedEdges
         title="Incoming"
-        edges={topology.edges.filter((e) => e.target === node.id)}
+        edges={topology.edges.filter((edge) => edge.target === node.id)}
         byId={byId}
-        otherEnd={(e) => e.source}
+        otherEnd={(edge) => edge.source}
         onSelectNode={onSelectNode}
       />
       <ConnectedEdges
         title="Outgoing"
-        edges={topology.edges.filter((e) => e.source === node.id)}
+        edges={topology.edges.filter((edge) => edge.source === node.id)}
         byId={byId}
-        otherEnd={(e) => e.target}
+        otherEnd={(edge) => edge.target}
         onSelectNode={onSelectNode}
       />
       <FocusControls

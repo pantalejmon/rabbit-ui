@@ -109,7 +109,7 @@ export function connectionInput(
 
 /** The URLs in a field holding one per line or separated by commas. */
 export function urlList(text: string): string[] {
-  return text.split(/[\s,]+/).filter((u) => u !== '');
+  return text.split(/[\s,]+/).filter((url) => url !== '');
 }
 
 function authOf(form: ConnectionForm): ConnectionInput['auth'] {

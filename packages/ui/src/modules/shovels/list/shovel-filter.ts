@@ -10,21 +10,23 @@ export function filterRows(
   vhost: string | undefined,
 ): ShovelRow[] {
   const needle = text.trim().toLowerCase();
-  return all.filter((r) => {
-    if (vhost && r.vhost !== vhost) {
+  return all.filter((shovelRow) => {
+    if (vhost && shovelRow.vhost !== vhost) {
       return false;
     }
     if (
-      (state === 'running' && r.state !== 'running') ||
-      (state === 'problem' && r.state === 'running')
+      (state === 'running' && shovelRow.state !== 'running') ||
+      (state === 'problem' && shovelRow.state === 'running')
     ) {
       return false;
     }
     return (
       !needle ||
-      [r.name, r.vhost, JSON.stringify(r.definition ?? r.status ?? {})].some((s) =>
-        s.toLowerCase().includes(needle),
-      )
+      [
+        shovelRow.name,
+        shovelRow.vhost,
+        JSON.stringify(shovelRow.definition ?? shovelRow.status ?? {}),
+      ].some((field) => field.toLowerCase().includes(needle))
     );
   });
 }
@@ -38,8 +40,8 @@ export function countStates(rows: ShovelRow[]): Record<ShovelState, number> {
     terminated: 0,
     unknown: 0,
   };
-  for (const r of rows) {
-    counts[r.state]++;
+  for (const row of rows) {
+    counts[row.state]++;
   }
   return counts;
 }

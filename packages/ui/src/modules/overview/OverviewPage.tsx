@@ -35,14 +35,16 @@ export function OverviewPage({ connId }: { connId: string }) {
     retry: false,
   });
   const vhosts = useVhosts(connId);
-  const c = caps.data;
-  const runningNodes = nodes.data?.filter((n) => n.running).length;
+  const capabilities = caps.data;
+  const runningNodes = nodes.data?.filter((node) => node.running).length;
 
   return (
     <div className="page">
       <PageHeader
         title={overview.data ? overview.data.cluster_name : <Skeleton width="12ch" />}
-        description={c && `${c.broker.product} ${c.broker.version}`}
+        description={
+          capabilities && `${capabilities.broker.product} ${capabilities.broker.version}`
+        }
         actions={
           <button
             className="btn"
@@ -66,7 +68,7 @@ export function OverviewPage({ connId }: { connId: string }) {
       <div className="overview-layout">
         <TotalsRow
           overview={overview.data}
-          ratesAvailable={c?.features.messageRates.status === 'available'}
+          ratesAvailable={capabilities?.features.messageRates.status === 'available'}
         />
         <div className="overview-grid">
           <AttentionPanel connId={connId} />
@@ -76,8 +78,8 @@ export function OverviewPage({ connId }: { connId: string }) {
             meta={nodes.data && `${runningNodes} of ${nodes.data.length} running`}
             flush
           >
-            {!nodesAvailable && c ? (
-              <p className="panel__empty">{c.features.nodes.note}</p>
+            {!nodesAvailable && capabilities ? (
+              <p className="panel__empty">{capabilities.features.nodes.note}</p>
             ) : nodes.isError ? (
               <div className="panel__body">
                 <ProblemNotice problem={problemOf(nodes.error)} />
@@ -100,10 +102,10 @@ export function OverviewPage({ connId }: { connId: string }) {
                 <ProblemNotice problem={problemOf(caps.error)} />
               </div>
             ) : (
-              <CapabilityList caps={c} />
+              <CapabilityList caps={capabilities} />
             )}
           </Panel>
-          {c && <BrokerPanel caps={c} overview={overview.data} />}
+          {capabilities && <BrokerPanel caps={capabilities} overview={overview.data} />}
         </div>
       </div>
     </div>

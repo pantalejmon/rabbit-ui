@@ -120,7 +120,7 @@ export function TopologyView({
       setSearch('');
       const group =
         grouping && topology
-          ? suggestGroups(topology).find((g) => g.memberIds.includes(nodeId))
+          ? suggestGroups(topology).find((nodeGroup) => nodeGroup.memberIds.includes(nodeId))
           : undefined;
       if (group) {
         expandGroup(group.id);
@@ -146,20 +146,20 @@ export function TopologyView({
   const highlight = useHighlight(route, simulating ? null : hover, view);
 
   const edges = useMemo<GraphEdge[]>(() => {
-    const all = (view?.edges ?? []).map((e) => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
+    const all = (view?.edges ?? []).map((edge) => ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
       type: 'topology' as const,
-      data: { edge: e },
-      selected: e.id === selectedEdgeId,
+      data: { edge: edge },
+      selected: edge.id === selectedEdgeId,
     }));
     // Highlighted edges are drawn last, over the others. Not with a zIndex: that would put them
     // in a layer above the edge labels, and the line would cross out the routing key.
-    const lit = (e: GraphEdge) => highlight?.edges.has(e.id) === true;
-    return [...all.filter((e) => !lit(e)), ...all.filter(lit)];
+    const lit = (graphEdge: GraphEdge) => highlight?.edges.has(graphEdge.id) === true;
+    return [...all.filter((edge) => !lit(edge)), ...all.filter(lit)];
   }, [view, selectedEdgeId, highlight]);
-  const edgeKinds = useMemo(() => new Set((view?.edges ?? []).map((e) => e.kind)), [view]);
+  const edgeKinds = useMemo(() => new Set((view?.edges ?? []).map((edge) => edge.kind)), [view]);
 
   // the visible set changes with focus, search, grouping and clients: fit again once laid out
   // (clients count once they have loaded – the toggle alone changes nothing yet)
@@ -204,7 +204,7 @@ export function TopologyView({
     [selectedNodeId, topology, focus?.direction],
   );
   const warnings = topology?.warnings ?? [];
-  const exchanges = (topology?.nodes ?? []).filter((n) => n.kind === 'exchange');
+  const exchanges = (topology?.nodes ?? []).filter((node) => node.kind === 'exchange');
 
   return (
     <CanvasContext.Provider
@@ -312,7 +312,9 @@ export function TopologyView({
               access={access}
               connId={connId}
               topology={
-                selectedNodeId && view.nodes.some((n) => n.id === selectedNodeId) ? view : topology
+                selectedNodeId && view.nodes.some((node) => node.id === selectedNodeId)
+                  ? view
+                  : topology
               }
               nodeId={selectedNodeId}
               edgeId={selectedEdgeId}

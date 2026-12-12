@@ -52,7 +52,7 @@ export function PeekPanel({
     queryKey: ['queues', connId, vhost],
     queryFn: () => brokerApi.queues(connId, vhost),
   });
-  const queue = queues.data?.find((q) => q.name === queueName);
+  const queue = queues.data?.find((queue) => queue.name === queueName);
   const type = queue?.type ?? 'classic';
   const unsupported = queue ? peekUnsupported(type) : undefined;
   const effects = queue
@@ -136,17 +136,17 @@ export function PeekPanel({
               max={MAX_PEEK_COUNT}
               value={count}
               aria-invalid={countValid ? undefined : true}
-              onChange={(e) => setCount(e.target.valueAsNumber)}
+              onChange={(event) => setCount(event.target.valueAsNumber)}
             />
           </Field>
           <div className="segmented segmented--block" role="group" aria-label="Mode">
-            {MODES.map((m) => (
+            {MODES.map((option) => (
               <button
-                key={m.value}
-                aria-pressed={mode === m.value}
-                onClick={() => setMode(m.value)}
+                key={option.value}
+                aria-pressed={mode === option.value}
+                onClick={() => setMode(option.value)}
               >
-                {m.label}
+                {option.label}
               </button>
             ))}
           </div>

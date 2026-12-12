@@ -18,7 +18,7 @@ export function explorerKeyAction(
   activeKey: string | undefined,
   key: string,
 ): ExplorerAction | undefined {
-  const index = rows.findIndex((r) => r.key === activeKey);
+  const index = rows.findIndex((row) => row.key === activeKey);
   const row = rows[index];
   switch (key) {
     case 'Home':
@@ -47,6 +47,6 @@ export function explorerKeyAction(
     return { type: 'open', node: row.node };
   }
   return key === 'ArrowLeft'
-    ? move(rows.slice(0, index).findLast((r) => r.type === 'section'))
+    ? move(rows.slice(0, index).findLast((explorerRow) => explorerRow.type === 'section'))
     : undefined;
 }

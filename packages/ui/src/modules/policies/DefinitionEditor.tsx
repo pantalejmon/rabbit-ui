@@ -13,7 +13,7 @@ export function DefinitionEditor({
   onChange: (rows: DefinitionRow[]) => void;
 }) {
   const set = (index: number, patch: Partial<DefinitionRow>) =>
-    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    onChange(rows.map((row, position) => (position === index ? { ...row, ...patch } : row)));
   return (
     <div className="raw-args">
       {rows.map((row, index) => {
@@ -23,16 +23,16 @@ export function DefinitionEditor({
             <select
               className="input input--mono"
               value={row.key}
-              onChange={(e) => set(index, { key: e.target.value })}
+              onChange={(event) => set(index, { key: event.target.value })}
               aria-label="Key"
             >
               <option value="">Choose a key</option>
-              {keys.map((k) => (
-                <option key={k.key} value={k.key} title={k.help}>
-                  {k.key}
+              {keys.map((key) => (
+                <option key={key.key} value={key.key} title={key.help}>
+                  {key.key}
                 </option>
               ))}
-              {row.key && !keys.some((k) => k.key === row.key) && (
+              {row.key && !keys.some((key) => key.key === row.key) && (
                 <option value={row.key}>{row.key}</option>
               )}
             </select>
@@ -40,7 +40,7 @@ export function DefinitionEditor({
               <select
                 className="input"
                 value={row.value}
-                onChange={(e) => set(index, { value: e.target.value })}
+                onChange={(event) => set(index, { value: event.target.value })}
                 aria-label={`Value of ${row.key}`}
               >
                 <option value="" />
@@ -53,7 +53,7 @@ export function DefinitionEditor({
                 className="input input--mono"
                 value={row.value}
                 placeholder={spec?.help}
-                onChange={(e) => set(index, { value: e.target.value })}
+                onChange={(event) => set(index, { value: event.target.value })}
                 aria-label={`Value of ${row.key || 'key'}`}
               />
             )}
@@ -62,7 +62,7 @@ export function DefinitionEditor({
               className="btn btn--ghost btn--icon btn--sm"
               aria-label="Remove key"
               title="Remove key"
-              onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              onClick={() => onChange(rows.filter((_, position) => position !== index))}
             >
               <Trash2 />
             </button>

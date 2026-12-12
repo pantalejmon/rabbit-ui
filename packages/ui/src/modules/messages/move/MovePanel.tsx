@@ -16,8 +16,10 @@ import { QueuePicker } from '../viewer/QueuePicker';
 import { DestinationFields } from './DestinationFields';
 import { MoveProgress } from './MoveProgress';
 
-const destinationText = (d: MoveDestination) =>
-  d.kind === 'queue' ? `queue ${d.queue}` : `exchange ${d.exchange}`;
+const destinationText = (moveDestination: MoveDestination) =>
+  moveDestination.kind === 'queue'
+    ? `queue ${moveDestination.queue}`
+    : `exchange ${moveDestination.exchange}`;
 
 /** Moves the messages of one queue elsewhere – typically a dead-letter queue back to its origin. */
 export function MovePanel({
@@ -50,7 +52,7 @@ export function MovePanel({
     queryFn: () => brokerApi.exchanges(connId, vhost),
   });
   const topology = useTopologySnapshot(connId, vhost);
-  const queue = queues.data?.find((q) => q.name === queueName);
+  const queue = queues.data?.find((queue) => queue.name === queueName);
   const sources = queue && topology.data ? deadLetterSources(topology.data, vhost, queue.name) : [];
 
   const move = useMutation({

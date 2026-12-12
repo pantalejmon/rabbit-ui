@@ -37,11 +37,11 @@ export function ImportPreview({
   canImport: boolean;
 }) {
   const counts = useMemo(() => {
-    const c: Record<DiffStatus, number> = { create: 0, update: 0, conflict: 0, same: 0 };
+    const counts: Record<DiffStatus, number> = { create: 0, update: 0, conflict: 0, same: 0 };
     for (const item of items) {
-      c[item.status]++;
+      counts[item.status]++;
     }
-    return c;
+    return counts;
   }, [items]);
 
   return (

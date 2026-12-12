@@ -40,9 +40,9 @@ export function PayloadView({ message }: { message: ViewedMessage }) {
     <section className="payload-view">
       <div className="payload-view__bar">
         <div className="segmented" role="group" aria-label="Payload view">
-          {available.map((v) => (
-            <button key={v} aria-pressed={view === v} onClick={() => setChosen(v)}>
-              {VIEW_LABEL[v]}
+          {available.map((option) => (
+            <button key={option} aria-pressed={view === option} onClick={() => setChosen(option)}>
+              {VIEW_LABEL[option]}
             </button>
           ))}
         </div>

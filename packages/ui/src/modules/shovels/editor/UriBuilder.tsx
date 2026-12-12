@@ -16,9 +16,9 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
     );
   }
   const update = (patch: Partial<AmqpUriParts>) => onChange(buildAmqpUri({ ...parts, ...patch }));
-  const param = (key: string) => parts.params.find(([k]) => k === key)?.[1] ?? '';
+  const param = (key: string) => parts.params.find(([name]) => name === key)?.[1] ?? '';
   const setParam = (key: string, value: string) => {
-    const others = parts.params.filter(([k]) => k !== key);
+    const others = parts.params.filter(([name]) => name !== key);
     update({ params: value ? [...others, [key, value]] : others });
   };
   const switchScheme = (scheme: AmqpUriParts['scheme']) =>
@@ -53,14 +53,16 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
             className="input input--mono"
             aria-label="Host"
             value={parts.host}
-            onChange={(e) => update({ host: e.target.value })}
+            onChange={(event) => update({ host: event.target.value })}
             placeholder="rabbitmq.example.com"
           />
           <input
             className="input input--mono input-pair__narrow"
             aria-label="Port"
             value={parts.port ?? ''}
-            onChange={(e) => update({ port: e.target.value ? Number(e.target.value) : undefined })}
+            onChange={(event) =>
+              update({ port: event.target.value ? Number(event.target.value) : undefined })
+            }
             placeholder={String(defaultPort(parts.scheme))}
             inputMode="numeric"
           />
@@ -70,7 +72,7 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
         <input
           className="input input--mono"
           value={text('username')}
-          onChange={(e) => update({ username: e.target.value || undefined })}
+          onChange={(event) => update({ username: event.target.value || undefined })}
           autoComplete="off"
         />
       </Field>
@@ -79,7 +81,7 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
           className="input input--mono"
           type="password"
           value={text('password')}
-          onChange={(e) => update({ password: e.target.value })}
+          onChange={(event) => update({ password: event.target.value })}
           autoComplete="new-password"
         />
       </Field>
@@ -87,7 +89,9 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
         <input
           className="input input--mono"
           value={parts.vhost ?? '/'}
-          onChange={(e) => update({ vhost: e.target.value === '/' ? undefined : e.target.value })}
+          onChange={(event) =>
+            update({ vhost: event.target.value === '/' ? undefined : event.target.value })
+          }
         />
       </Field>
       {tls && (
@@ -96,7 +100,7 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
             <select
               className="input"
               value={param('verify')}
-              onChange={(e) => setParam('verify', e.target.value)}
+              onChange={(event) => setParam('verify', event.target.value)}
             >
               <option value="">Broker default</option>
               <option value="verify_peer">verify_peer</option>
@@ -107,7 +111,7 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
             <input
               className="input input--mono"
               value={param('server_name_indication')}
-              onChange={(e) => setParam('server_name_indication', e.target.value)}
+              onChange={(event) => setParam('server_name_indication', event.target.value)}
               placeholder={parts.host}
             />
           </Field>
@@ -115,7 +119,7 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
             <input
               className="input input--mono"
               value={param('cacertfile')}
-              onChange={(e) => setParam('cacertfile', e.target.value)}
+              onChange={(event) => setParam('cacertfile', event.target.value)}
               placeholder="/etc/rabbitmq/ca.pem"
             />
           </Field>
@@ -123,14 +127,14 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
             <input
               className="input input--mono"
               value={param('certfile')}
-              onChange={(e) => setParam('certfile', e.target.value)}
+              onChange={(event) => setParam('certfile', event.target.value)}
             />
           </Field>
           <Field label="Client key" optional>
             <input
               className="input input--mono"
               value={param('keyfile')}
-              onChange={(e) => setParam('keyfile', e.target.value)}
+              onChange={(event) => setParam('keyfile', event.target.value)}
             />
           </Field>
         </>
@@ -139,7 +143,7 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
         <input
           className="input input--mono"
           value={param('heartbeat')}
-          onChange={(e) => setParam('heartbeat', e.target.value)}
+          onChange={(event) => setParam('heartbeat', event.target.value)}
           placeholder="Default"
           inputMode="numeric"
         />
@@ -148,7 +152,7 @@ export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: str
         <input
           className="input input--mono"
           value={param('connection_timeout')}
-          onChange={(e) => setParam('connection_timeout', e.target.value)}
+          onChange={(event) => setParam('connection_timeout', event.target.value)}
           placeholder="Default"
           inputMode="numeric"
         />

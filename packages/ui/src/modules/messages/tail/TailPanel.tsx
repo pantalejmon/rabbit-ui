@@ -12,11 +12,12 @@ import { MessageList } from '../viewer/MessageList';
 import { TailControls } from './TailControls';
 import { TAIL_BUFFER, useTail, type ShownMessage } from './useTail';
 
-function matches(m: ShownMessage, text: string): boolean {
+function matches(shownMessage: ShownMessage, text: string): boolean {
   const needle = text.toLowerCase();
   return (
-    m.routing_key.toLowerCase().includes(needle) ||
-    (m.payload_encoding === 'string' && m.payload.toLowerCase().includes(needle))
+    shownMessage.routing_key.toLowerCase().includes(needle) ||
+    (shownMessage.payload_encoding === 'string' &&
+      shownMessage.payload.toLowerCase().includes(needle))
   );
 }
 
@@ -41,14 +42,18 @@ export function TailPanel({
     queryKey: ['exchanges', connId, vhost],
     queryFn: () => brokerApi.exchanges(connId, vhost),
   });
-  const choices = (exchanges.data ?? []).filter((x) => x.name !== '' && !x.internal);
-  const exchange = choices.find((x) => x.name === exchangeName);
+  const choices = (exchanges.data ?? []).filter(
+    (exchange) => exchange.name !== '' && !exchange.internal,
+  );
+  const exchange = choices.find((choice) => choice.name === exchangeName);
   const binding = exchange ? tailBinding(exchange.name, exchange.type, pattern) : undefined;
   const bindingError = binding && 'error' in binding ? binding.error : undefined;
   const running = tail.state.status === 'starting' || tail.state.status === 'live';
   const blocked = access.writable ? amqp.reason : access.reason;
   const canStart = !running && !!exchange && !bindingError && !blocked;
-  const shown = filter ? tail.messages.filter((m) => matches(m, filter)) : tail.messages;
+  const shown = filter
+    ? tail.messages.filter((message) => matches(message, filter))
+    : tail.messages;
 
   return (
     <div className="messages-layout">
@@ -75,8 +80,8 @@ export function TailPanel({
             <MessageList
               messages={shown}
               emptyText={filter ? 'No message matches the filter.' : 'Waiting for messages…'}
-              label={(m) => fmtTime(new Date(m.receivedAt))}
-              keyOf={(m) => m.seq}
+              label={(shownMessage) => fmtTime(new Date(shownMessage.receivedAt))}
+              keyOf={(shownMessage) => shownMessage.seq}
               openFirst={false}
             />
           )}
@@ -90,12 +95,12 @@ export function TailPanel({
               className="input input--mono"
               value={exchangeName}
               disabled={running}
-              onChange={(e) => setExchangeName(e.target.value)}
+              onChange={(event) => setExchangeName(event.target.value)}
             >
               <option value="">Choose an exchange</option>
-              {choices.map((x) => (
-                <option key={x.name} value={x.name}>
-                  {x.name} ({x.type})
+              {choices.map((choice) => (
+                <option key={choice.name} value={choice.name}>
+                  {choice.name} ({choice.type})
                 </option>
               ))}
             </select>
@@ -110,7 +115,7 @@ export function TailPanel({
               value={pattern}
               disabled={running}
               placeholder={exchange?.type === 'topic' ? '#' : ''}
-              onChange={(e) => setPattern(e.target.value)}
+              onChange={(event) => setPattern(event.target.value)}
             />
           </Field>
           <ul className="side-effects" aria-label="Side effects">

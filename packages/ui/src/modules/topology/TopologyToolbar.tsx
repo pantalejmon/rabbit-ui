@@ -84,27 +84,27 @@ export function TopologyToolbar({
           ref={searchRef}
           className="input"
           value={state.search}
-          onChange={(e) => actions.setSearch(e.target.value)}
+          onChange={(event) => actions.setSearch(event.target.value)}
           placeholder="Search, or /regex/"
           aria-label="Search the topology"
         />
         {!state.search && <kbd>/</kbd>}
       </div>
       <div className="topo__group" role="group" aria-label="Edges">
-        {EDGE_KINDS.filter((k) => !OPTIONAL_EDGE_KINDS.includes(k) || edgeCounts[k] > 0).map(
-          (kind) => (
-            <button
-              key={kind}
-              className="chip-toggle"
-              aria-pressed={!filters.hiddenEdgeKinds.includes(kind)}
-              onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}
-            >
-              <EdgeSwatch kind={kind} />
-              {EDGE_LABEL[kind]}
-              <span className="chip-toggle__count">{edgeCounts[kind]}</span>
-            </button>
-          ),
-        )}
+        {EDGE_KINDS.filter(
+          (edgeKind) => !OPTIONAL_EDGE_KINDS.includes(edgeKind) || edgeCounts[edgeKind] > 0,
+        ).map((kind) => (
+          <button
+            key={kind}
+            className="chip-toggle"
+            aria-pressed={!filters.hiddenEdgeKinds.includes(kind)}
+            onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}
+          >
+            <EdgeSwatch kind={kind} />
+            {EDGE_LABEL[kind]}
+            <span className="chip-toggle__count">{edgeCounts[kind]}</span>
+          </button>
+        ))}
       </div>
       <div className="topo__group" role="group" aria-label="Objects">
         {filterToggle(

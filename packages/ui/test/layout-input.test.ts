@@ -10,7 +10,7 @@ import {
 describe('layoutEdges', () => {
   it("leaves the default exchange's implicit bindings out of the layout", () => {
     const edges = [{ id: 'b1', implicit: true }, { id: 'b2' }, { id: 'dlx', implicit: false }];
-    expect(layoutEdges(edges).map((e) => e.id)).toEqual(['b2', 'dlx']);
+    expect(layoutEdges(edges).map((edge) => edge.id)).toEqual(['b2', 'dlx']);
   });
 });
 

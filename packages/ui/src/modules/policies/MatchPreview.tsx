@@ -11,7 +11,7 @@ export function MatchPreview({
   matches: PolicyMatchRow[];
   loading: boolean;
 }) {
-  const applied = matches.filter((m) => m.applied).length;
+  const applied = matches.filter((match) => match.applied).length;
   return (
     <section className="form-section">
       <h3 className="form-section__title">Matching objects</h3>

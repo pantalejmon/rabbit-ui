@@ -4,7 +4,7 @@ import { fmtInt } from '@platform/format/format.util';
 import { Notice } from '@platform/ui/Notice';
 import { Stat } from '@platform/ui/Stat';
 
-const count = (n: number | undefined) => (n === undefined ? '—' : fmtInt(n));
+const count = (value: number | undefined) => (value === undefined ? '—' : fmtInt(value));
 
 /** Live figures of a shovel and, when it stopped, what the reason means. */
 export function ShovelStatus({ row }: { row: ShovelRow }) {

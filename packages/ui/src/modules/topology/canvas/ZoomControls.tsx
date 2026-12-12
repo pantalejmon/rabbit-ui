@@ -4,7 +4,7 @@ import { Maximize, Minus, Plus } from 'lucide-react';
 /** Zoom in and out, the current zoom (click for 100 %) and fit to screen. */
 export function ZoomControls({ onFit }: { onFit: () => void }) {
   const flow = useReactFlow();
-  const zoom = useViewportStore((s) => s.transform[2]);
+  const zoom = useViewportStore((viewportStore) => viewportStore.transform[2]);
   return (
     <div className="zoomctl" role="group" aria-label="Zoom">
       <button

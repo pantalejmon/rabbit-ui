@@ -48,7 +48,9 @@ export function DefinitionsPage({ connId }: { connId: string }) {
       setItems(result.items);
       setSelected(
         new Set(
-          result.items.filter((i) => i.status === 'create' || i.status === 'update').map(itemKey),
+          result.items
+            .filter((item) => item.status === 'create' || item.status === 'update')
+            .map(itemKey),
         ),
       );
     },
@@ -73,12 +75,12 @@ export function DefinitionsPage({ connId }: { connId: string }) {
       const definitions = JSON.parse(await picked.text()) as Definitions;
       setFile({ name: picked.name, definitions });
       preview.mutate(definitions);
-    } catch (e) {
+    } catch (error) {
       setFile(null);
       setItems(null);
       setOutcome({
         tone: 'err',
-        message: `${picked.name} is not valid JSON: ${(e as Error).message}`,
+        message: `${picked.name} is not valid JSON: ${(error as Error).message}`,
       });
     }
   };
@@ -116,12 +118,12 @@ export function DefinitionsPage({ connId }: { connId: string }) {
               type="file"
               accept="application/json"
               hidden
-              onChange={(e) => {
-                const picked = e.target.files?.[0];
+              onChange={(event) => {
+                const picked = event.target.files?.[0];
                 if (picked) {
                   void openFile(picked);
                 }
-                e.target.value = '';
+                event.target.value = '';
               }}
             />
             <button

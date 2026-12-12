@@ -18,7 +18,7 @@ export function PublishOutcome({
   const unrouted = result.unrouted.length;
   const positions = result.unrouted
     .slice(0, LISTED_POSITIONS)
-    .map((i) => i + 1)
+    .map((index) => index + 1)
     .join(', ');
   return (
     <div className="publish-outcome">
@@ -46,9 +46,9 @@ export function PublishOutcome({
             {landedIn && landedIn.length > 0 ? (
               <p>
                 Every message was routed – by the topology, to{' '}
-                {landedIn.map((queue, i) => (
+                {landedIn.map((queue, index) => (
                   <span key={queue}>
-                    {i > 0 && ', '}
+                    {index > 0 && ', '}
                     <Link href={peekHref(queue)} className="mono">
                       {queue}
                     </Link>

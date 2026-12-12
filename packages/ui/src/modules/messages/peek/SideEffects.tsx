@@ -7,9 +7,12 @@ export function SideEffects({ effects }: { effects: readonly PeekSideEffect[] })
   }
   return (
     <ul className="side-effects" aria-label="Side effects">
-      {effects.map((e) => (
-        <li key={e.message} className={`side-effects__item side-effects__item--${e.severity}`}>
-          {e.message}
+      {effects.map((effect) => (
+        <li
+          key={effect.message}
+          className={`side-effects__item side-effects__item--${effect.severity}`}
+        >
+          {effect.message}
         </li>
       ))}
     </ul>

@@ -24,9 +24,9 @@ export interface CanvasContextValue {
 export const CanvasContext = createContext<CanvasContextValue | null>(null);
 
 export function useCanvas(): CanvasContextValue {
-  const c = useContext(CanvasContext);
-  if (!c) {
+  const contextValue = useContext(CanvasContext);
+  if (!contextValue) {
     throw new Error('useCanvas used outside CanvasContext');
   }
-  return c;
+  return contextValue;
 }

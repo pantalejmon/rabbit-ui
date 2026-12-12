@@ -23,8 +23,10 @@ const STEP_TONE: Record<ShovelCheckResult['steps'][number]['status'], Tone> = {
 
 /** Validation of the form – everything except URI problems, which show under the field. */
 export function ShovelReview({ issues }: { issues: readonly FormIssue[] }) {
-  const errors = issues.filter((i) => i.severity === 'error');
-  const advice = issues.filter((i) => i.severity !== 'error' && !i.field.includes('.uris.'));
+  const errors = issues.filter((issue) => issue.severity === 'error');
+  const advice = issues.filter(
+    (issue) => issue.severity !== 'error' && !issue.field.includes('.uris.'),
+  );
   const shown = [...errors, ...advice];
   return (
     <section className="side-section">
@@ -36,8 +38,8 @@ export function ShovelReview({ issues }: { issues: readonly FormIssue[] }) {
       </header>
       {shown.length === 0 && <p className="text-2 small">No problems found.</p>}
       <ul className="check-list">
-        {shown.map((issue, n) => (
-          <li key={n}>
+        {shown.map((issue, index) => (
+          <li key={index}>
             <StatusDot tone={SEVERITY_TONE[issue.severity]} />
             <span>{issue.message}</span>
           </li>
@@ -85,8 +87,8 @@ export function ConnectivityCheck({
       {check.data && (
         <>
           <ul className="check-list">
-            {check.data.steps.map((step, n) => (
-              <li key={n}>
+            {check.data.steps.map((step, index) => (
+              <li key={index}>
                 <StatusDot tone={STEP_TONE[step.status]} />
                 <span>
                   <span className="text-2">

@@ -20,15 +20,16 @@ export function ConsumersSection({ connId, node }: { connId: string; node: Topol
       {consumers.length > 0 && (
         <table className="kv-table">
           <tbody>
-            {consumers.map((c) => (
-              <tr key={c.consumer_tag}>
-                <th scope="row" title={c.consumer_tag}>
-                  {c.channel_details?.connection_name ??
-                    c.channel_details?.peer_host ??
-                    c.consumer_tag}
+            {consumers.map((consumer) => (
+              <tr key={consumer.consumer_tag}>
+                <th scope="row" title={consumer.consumer_tag}>
+                  {consumer.channel_details?.connection_name ??
+                    consumer.channel_details?.peer_host ??
+                    consumer.consumer_tag}
                 </th>
                 <td>
-                  Prefetch {c.prefetch_count}, {c.ack_required ? 'manual ack' : 'auto ack'}
+                  Prefetch {consumer.prefetch_count},{' '}
+                  {consumer.ack_required ? 'manual ack' : 'auto ack'}
                 </td>
               </tr>
             ))}

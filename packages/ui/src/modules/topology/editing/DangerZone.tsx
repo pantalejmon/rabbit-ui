@@ -33,7 +33,7 @@ function nodeActions(
   connId: string,
   node: TopologyNode,
   typed: string | undefined,
-  setOnlyIfUnused: (v: boolean) => void,
+  setOnlyIfUnused: (value: boolean) => void,
 ): Action[] {
   if (node.missing || node.remote || node.client || node.builtin || isCollapsed(node)) {
     return [];
@@ -80,7 +80,7 @@ function nodeActions(
               <input
                 type="checkbox"
                 defaultChecked
-                onChange={(e) => setOnlyIfUnused(e.target.checked)}
+                onChange={(event) => setOnlyIfUnused(event.target.checked)}
               />
               {node.kind === 'queue'
                 ? 'Only if the queue is empty'
@@ -193,7 +193,7 @@ export function DangerZone({
   const actions = [
     ...(node ? nodeActions(connId, node, typed(node.name), setOnlyIfUnused) : []),
     ...(binding ? [binding] : []),
-  ].filter((a) => allowed(a.guardedAs));
+  ].filter((action) => allowed(action.guardedAs));
   if (actions.length === 0) {
     return null;
   }
@@ -213,13 +213,13 @@ export function DangerZone({
       }
     >
       <div className="badge-row">
-        {actions.map((a) => (
+        {actions.map((action) => (
           <button
-            key={a.label}
+            key={action.label}
             className="btn btn--sm btn--danger-outline"
-            onClick={() => setAction(a)}
+            onClick={() => setAction(action)}
           >
-            {a.icon} {a.label}
+            {action.icon} {action.label}
           </button>
         ))}
       </div>

@@ -3,17 +3,17 @@
  * changed again before it started is dropped, not computed. A running job is never interrupted,
  * so a graph whose structure keeps changing still gets laid out (docs/topology.md#layout).
  */
-export class LatestOnlyQueue<J extends { id: number }> {
+export class LatestOnlyQueue<TJob extends { id: number }> {
   private running: number | undefined;
-  private waiting: J | undefined;
+  private waiting: TJob | undefined;
 
   constructor(
-    private readonly start: (job: J) => void,
+    private readonly start: (job: TJob) => void,
     /** Called for a waiting job a newer one replaced. */
-    private readonly drop: (job: J) => void,
+    private readonly drop: (job: TJob) => void,
   ) {}
 
-  push(job: J): void {
+  push(job: TJob): void {
     if (this.running === undefined) {
       this.running = job.id;
       this.start(job);

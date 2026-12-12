@@ -46,9 +46,9 @@ export function TemplatesBar({
         className="input"
         aria-label="Template"
         value={selected}
-        onChange={(e) => {
-          const template = templates.find((t) => t.name === e.target.value);
-          setSelected(e.target.value);
+        onChange={(event) => {
+          const template = templates.find((template) => template.name === event.target.value);
+          setSelected(event.target.value);
           if (template) {
             setName(template.name);
             onLoad(template);
@@ -56,9 +56,9 @@ export function TemplatesBar({
         }}
       >
         <option value="">{templates.length ? 'Load a template…' : 'No templates'}</option>
-        {templates.map((t) => (
-          <option key={t.name} value={t.name}>
-            {t.name}
+        {templates.map((template) => (
+          <option key={template.name} value={template.name}>
+            {template.name}
           </option>
         ))}
       </select>
@@ -67,7 +67,7 @@ export function TemplatesBar({
         aria-label="Template name"
         placeholder="Template name"
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(event) => setName(event.target.value)}
       />
       <button
         className="btn btn--sm"
@@ -94,12 +94,12 @@ export function TemplatesBar({
         type="file"
         accept="application/json"
         hidden
-        onChange={(e) => {
-          const picked = e.target.files?.[0];
+        onChange={(event) => {
+          const picked = event.target.files?.[0];
           if (picked) {
             void importFile(picked);
           }
-          e.target.value = '';
+          event.target.value = '';
         }}
       />
       <button className="btn btn--ghost btn--sm" onClick={() => fileInput.current?.click()}>
@@ -121,8 +121,8 @@ export function TemplatesBar({
           >
             {importReport.errors.length > 0 && (
               <ul>
-                {importReport.errors.map((e) => (
-                  <li key={e}>{e}</li>
+                {importReport.errors.map((error) => (
+                  <li key={error}>{error}</li>
                 ))}
               </ul>
             )}

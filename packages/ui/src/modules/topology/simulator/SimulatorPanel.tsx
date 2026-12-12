@@ -48,11 +48,11 @@ export function SimulatorPanel({
   const exchanges = useMemo(
     () =>
       topology.nodes
-        .filter((n) => n.kind === 'exchange' && !n.missing)
-        .sort((a, b) => a.name.localeCompare(b.name)),
+        .filter((node) => node.kind === 'exchange' && !node.missing)
+        .sort((leftNode, rightNode) => leftNode.name.localeCompare(rightNode.name)),
     [topology],
   );
-  const byId = useMemo(() => new Map(topology.nodes.map((n) => [n.id, n])), [topology]);
+  const byId = useMemo(() => new Map(topology.nodes.map((node) => [node.id, node])), [topology]);
   const selected = byId.get(input.exchangeId);
   const set = (patch: Partial<SimulationInput>) => onChange({ ...input, ...patch });
 
@@ -74,12 +74,12 @@ export function SimulatorPanel({
           <select
             className="input input--mono"
             value={input.exchangeId}
-            onChange={(e) => set({ exchangeId: e.target.value })}
+            onChange={(event) => set({ exchangeId: event.target.value })}
           >
             <option value="">Choose an exchange</option>
-            {exchanges.map((x) => (
-              <option key={x.id} value={x.id}>
-                {displayName(x)} ({x.type})
+            {exchanges.map((exchange) => (
+              <option key={exchange.id} value={exchange.id}>
+                {displayName(exchange)} ({exchange.type})
               </option>
             ))}
           </select>
@@ -88,7 +88,7 @@ export function SimulatorPanel({
           <input
             className="input input--mono"
             value={input.routingKey}
-            onChange={(e) => set({ routingKey: e.target.value })}
+            onChange={(event) => set({ routingKey: event.target.value })}
             placeholder={routingKeyPlaceholder(selected?.type)}
             autoFocus
           />
@@ -105,7 +105,7 @@ export function SimulatorPanel({
           <textarea
             className="textarea input--mono"
             value={input.headers}
-            onChange={(e) => set({ headers: e.target.value })}
+            onChange={(event) => set({ headers: event.target.value })}
             placeholder={'region=eu\npriority=5'}
             rows={3}
           />
@@ -114,7 +114,7 @@ export function SimulatorPanel({
           <input
             className="input input--mono"
             value={input.cc}
-            onChange={(e) => set({ cc: e.target.value })}
+            onChange={(event) => set({ cc: event.target.value })}
             placeholder="key.one, key.two"
           />
         </Field>
@@ -137,17 +137,17 @@ export function SimulatorPanel({
           </PanelSection>
           <PanelSection title="Trace">
             <ol className="check-list">
-              {result.steps.map((step, i) => (
-                <li key={i}>
+              {result.steps.map((step, index) => (
+                <li key={index}>
                   <StatusDot tone={step.tone} />
                   <span>
                     {step.message}
                     {step.matches && step.matches.length > 0 && (
                       <ul className="sim-matches">
-                        {step.matches.map((m) => (
-                          <li key={`${m.binding}\0${m.destination}`}>
-                            <span className="mono">{m.binding}</span> to{' '}
-                            <span className="mono">{m.destination}</span>
+                        {step.matches.map((match) => (
+                          <li key={`${match.binding}\0${match.destination}`}>
+                            <span className="mono">{match.binding}</span> to{' '}
+                            <span className="mono">{match.destination}</span>
                           </li>
                         ))}
                       </ul>

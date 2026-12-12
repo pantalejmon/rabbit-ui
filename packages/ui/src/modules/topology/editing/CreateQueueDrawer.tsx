@@ -61,7 +61,7 @@ export function CreateQueueDrawer({
           </button>
           <button
             className="btn btn--primary"
-            disabled={issues.some((i) => i.severity === 'error') || create.isPending}
+            disabled={issues.some((issue) => issue.severity === 'error') || create.isPending}
             onClick={() => create.mutate()}
           >
             Create queue
@@ -78,14 +78,14 @@ export function CreateQueueDrawer({
             <select
               className="input input--mono"
               value={bindTo}
-              onChange={(e) => setBindTo(e.target.value)}
+              onChange={(event) => setBindTo(event.target.value)}
             >
               <option value="">Do not bind</option>
               {exchanges
-                .filter((x) => x.name && !x.missing && !x.builtin)
-                .map((x) => (
-                  <option key={x.id} value={x.name}>
-                    {x.name} ({x.type})
+                .filter((exchange) => exchange.name && !exchange.missing && !exchange.builtin)
+                .map((exchange) => (
+                  <option key={exchange.id} value={exchange.name}>
+                    {exchange.name} ({exchange.type})
                   </option>
                 ))}
             </select>
@@ -94,17 +94,17 @@ export function CreateQueueDrawer({
             <input
               className="input input--mono"
               value={bindKey}
-              onChange={(e) => setBindKey(e.target.value)}
+              onChange={(event) => setBindKey(event.target.value)}
               disabled={!bindTo}
               placeholder="order.#"
             />
           </Field>
         </div>
         {issues
-          .filter((i) => i.severity === 'info')
-          .map((i) => (
-            <p key={i.message} className="field__hint">
-              {i.message}
+          .filter((issue) => issue.severity === 'info')
+          .map((issue) => (
+            <p key={issue.message} className="field__hint">
+              {issue.message}
             </p>
           ))}
       </section>

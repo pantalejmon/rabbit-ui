@@ -18,7 +18,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-const isTab = (value: string | null): value is Tab => TABS.some((t) => t.id === value);
+const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.id === value);
 
 /** What a link pre-fills in a tool – a change opens that tool afresh with it. */
 function linkedTo(
@@ -52,13 +52,13 @@ export function MessagesPage({ connId }: { connId: string }) {
   // tabs stay mounted once opened, so a peek result or a draft survives a look at another tool
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set([tab]));
   const selectTab = (next: Tab) => {
-    setVisited((v) => new Set([...v, next]));
+    setVisited((previous) => new Set([...previous, next]));
     setSearch((params) => {
       params.set('tab', next);
       return params;
     });
   };
-  const mounted = TABS.filter((t) => t.id === tab || visited.has(t.id));
+  const mounted = TABS.filter((option) => option.id === tab || visited.has(option.id));
 
   return (
     <div className="page">
@@ -67,15 +67,15 @@ export function MessagesPage({ connId }: { connId: string }) {
         description="Publish test messages, look into queues and streams, watch an exchange and move messages. Each tool says what it changes on the broker."
         actions={
           <div className="segmented" role="tablist" aria-label="Message tool">
-            {TABS.map((t) => (
+            {TABS.map((option) => (
               <button
-                key={t.id}
+                key={option.id}
                 role="tab"
-                aria-selected={tab === t.id}
-                aria-pressed={tab === t.id}
-                onClick={() => selectTab(t.id)}
+                aria-selected={tab === option.id}
+                aria-pressed={tab === option.id}
+                onClick={() => selectTab(option.id)}
               >
-                {t.label}
+                {option.label}
               </button>
             ))}
           </div>
@@ -83,17 +83,17 @@ export function MessagesPage({ connId }: { connId: string }) {
       />
       {vhost && (
         <Fragment key={`${connId}\0${vhost}`}>
-          {mounted.map((t) =>
+          {mounted.map((option) =>
             // the live tail stops when its tab is left: it holds a queue on the broker
-            t.id === 'tail' && tab !== 'tail' ? null : (
+            option.id === 'tail' && tab !== 'tail' ? null : (
               // a link that names another object (?queue=, ?to=, ?exchange=) opens the tool afresh
               <div
-                key={`${t.id}\0${linkedTo(t.id, { queue, exchange, to })}`}
+                key={`${option.id}\0${linkedTo(option.id, { queue, exchange, to })}`}
                 role="tabpanel"
-                hidden={t.id !== tab}
+                hidden={option.id !== tab}
               >
                 <TabPanel
-                  tab={t.id}
+                  tab={option.id}
                   connId={connId}
                   vhost={vhost}
                   exchange={exchange}

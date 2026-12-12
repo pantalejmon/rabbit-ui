@@ -55,7 +55,7 @@ export function StreamPanel({
     queryKey: ['queues', connId, vhost],
     queryFn: () => brokerApi.queues(connId, vhost),
   });
-  const queue = queues.data?.find((q) => q.name === queueName);
+  const queue = queues.data?.find((queue) => queue.name === queueName);
   const notStream = queue && queue.type !== 'stream';
   const start = toStreamOffset(offset);
   const countValid = Number.isInteger(count) && count >= 1 && count <= MAX_STREAM_READ_COUNT;
@@ -94,8 +94,8 @@ export function StreamPanel({
               <MessageList
                 messages={pages.messages}
                 emptyText="No messages matched."
-                label={(m) => `#${m.offset}`}
-                keyOf={(m) => m.offset}
+                label={(message) => `#${message.offset}`}
+                keyOf={(message) => message.offset}
               />
               <div className="stream-more">
                 {stopText && <span className="field__hint">{stopText}</span>}
@@ -138,7 +138,7 @@ export function StreamPanel({
               max={MAX_STREAM_READ_COUNT}
               value={count}
               aria-invalid={countValid ? undefined : true}
-              onChange={(e) => setCount(e.target.valueAsNumber)}
+              onChange={(event) => setCount(event.target.valueAsNumber)}
             />
           </Field>
           <FilterFields value={filter} onChange={setFilter} />

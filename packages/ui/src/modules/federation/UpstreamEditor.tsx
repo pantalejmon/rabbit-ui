@@ -68,7 +68,8 @@ export function UpstreamEditor({
     onSuccess: done,
   });
   const remove = useMutation({
-    mutationFn: (r: UpstreamRow) => federationApi.removeUpstream(connId, r.vhost, r.name),
+    mutationFn: (upstreamRow: UpstreamRow) =>
+      federationApi.removeUpstream(connId, upstreamRow.vhost, upstreamRow.name),
     onSuccess: done,
   });
 
@@ -115,7 +116,7 @@ export function UpstreamEditor({
               <input
                 className="input input--mono"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
                 disabled={!!row}
                 placeholder="from-eu"
                 autoFocus={!row}
@@ -126,15 +127,15 @@ export function UpstreamEditor({
               <select
                 className="input input--mono"
                 value={form.vhost}
-                onChange={(e) => setForm({ ...form, vhost: e.target.value })}
+                onChange={(event) => setForm({ ...form, vhost: event.target.value })}
                 disabled={!!row}
               >
-                {!(vhosts.data ?? []).some((v) => v.name === form.vhost) && (
+                {!(vhosts.data ?? []).some((vhost) => vhost.name === form.vhost) && (
                   <option value={form.vhost}>{form.vhost}</option>
                 )}
-                {(vhosts.data ?? []).map((v) => (
-                  <option key={v.name} value={v.name}>
-                    {v.name}
+                {(vhosts.data ?? []).map((vhost) => (
+                  <option key={vhost.name} value={vhost.name}>
+                    {vhost.name}
                   </option>
                 ))}
               </select>
@@ -193,11 +194,11 @@ function UpstreamUsage({ connId, row }: { connId: string; row: UpstreamRow }) {
         </p>
       ) : (
         <ul className="fed-list">
-          {row.policies.map((p) => (
-            <li key={p.name}>
-              Policy <span className="mono">{p.name}</span>: {p.applyTo} matching{' '}
-              <span className="mono">{p.pattern}</span>
-              {p.viaSet !== undefined && <> via set {p.viaSet}</>}
+          {row.policies.map((policy) => (
+            <li key={policy.name}>
+              Policy <span className="mono">{policy.name}</span>: {policy.applyTo} matching{' '}
+              <span className="mono">{policy.pattern}</span>
+              {policy.viaSet !== undefined && <> via set {policy.viaSet}</>}
             </li>
           ))}
         </ul>

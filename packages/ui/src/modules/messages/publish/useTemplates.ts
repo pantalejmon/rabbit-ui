@@ -15,17 +15,21 @@ export function useTemplates(connId: string) {
   /** Adds or replaces (by name) and keeps the list sorted. */
   const save = useCallback(
     (incoming: readonly MessageTemplate[]) => {
-      const byName = new Map(templates.map((t) => [t.name, t]));
-      for (const t of incoming) {
-        byName.set(t.name, t);
+      const byName = new Map(templates.map((template) => [template.name, template]));
+      for (const messageTemplate of incoming) {
+        byName.set(messageTemplate.name, messageTemplate);
       }
-      setTemplates([...byName.values()].sort((a, b) => a.name.localeCompare(b.name)));
+      setTemplates(
+        [...byName.values()].sort((leftMessageTemplate, rightMessageTemplate) =>
+          leftMessageTemplate.name.localeCompare(rightMessageTemplate.name),
+        ),
+      );
     },
     [templates, setTemplates],
   );
 
   const remove = useCallback(
-    (name: string) => setTemplates(templates.filter((t) => t.name !== name)),
+    (name: string) => setTemplates(templates.filter((template) => template.name !== name)),
     [templates, setTemplates],
   );
 

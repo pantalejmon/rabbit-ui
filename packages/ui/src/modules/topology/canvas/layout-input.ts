@@ -3,10 +3,10 @@
  * are drawn but left out: a thousand edges into one node made ELK run for minutes instead of
  * seconds (docs/topology.md#layout); the default exchange is then laid out on its own.
  */
-export function layoutEdges<E extends { implicit?: boolean | undefined }>(
-  edges: readonly E[],
-): E[] {
-  return edges.filter((e) => !e.implicit);
+export function layoutEdges<TEdge extends { implicit?: boolean | undefined }>(
+  edges: readonly TEdge[],
+): TEdge[] {
+  return edges.filter((edge) => !edge.implicit);
 }
 
 /** The canvas draws labels in 11 px monospace, at most 200 px wide (`.tedge-label`). */
@@ -27,7 +27,7 @@ export const MAX_LAYER_SPACING_PX = 150;
  * the widest label, between the minimum and `MAX_LAYER_SPACING_PX`.
  */
 export function layerSpacing(labels: ReadonlyArray<string | undefined>): number {
-  const longest = Math.max(0, ...labels.map((l) => l?.length ?? 0));
+  const longest = Math.max(0, ...labels.map((label) => label?.length ?? 0));
   const labelPx = Math.min(longest * LABEL_CHAR_PX + LABEL_CHROME_PX, LABEL_MAX_PX);
   const wanted = longest === 0 ? 0 : Math.ceil(labelPx + 2 * LABEL_MARGIN_PX);
   return Math.min(MAX_LAYER_SPACING_PX, Math.max(MIN_LAYER_SPACING_PX, wanted));

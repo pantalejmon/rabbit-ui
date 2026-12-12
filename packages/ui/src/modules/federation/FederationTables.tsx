@@ -24,12 +24,12 @@ function PolicyList({ policies }: { policies: readonly PolicyUse[] }) {
   }
   return (
     <ul className="fed-list">
-      {policies.map((p) => (
-        <li key={p.name}>
-          <span className="mono">{p.name}</span>
+      {policies.map((policy) => (
+        <li key={policy.name}>
+          <span className="mono">{policy.name}</span>
           <div className="cell-secondary">
-            {p.applyTo} matching <span className="mono">{p.pattern}</span>
-            {p.viaSet !== undefined && <> via set {p.viaSet}</>}
+            {policy.applyTo} matching <span className="mono">{policy.pattern}</span>
+            {policy.viaSet !== undefined && <> via set {policy.viaSet}</>}
           </div>
         </li>
       ))}
@@ -134,13 +134,13 @@ export function UpstreamSetsTable({
               </td>
               <td>
                 <ul className="fed-list">
-                  {row.definition.map((m, i) => {
-                    const name = String(m['upstream'] ?? '');
+                  {row.definition.map((member, index) => {
+                    const name = String(member['upstream'] ?? '');
                     const overrides = (['exchange', 'queue'] as const)
-                      .filter((key) => typeof m[key] === 'string')
-                      .map((key) => `${key} ${String(m[key])}`);
+                      .filter((key) => typeof member[key] === 'string')
+                      .map((key) => `${key} ${String(member[key])}`);
                     return (
-                      <li key={i}>
+                      <li key={index}>
                         <span className="mono">{name}</span>
                         {overrides.length > 0 && (
                           <span className="text-2">, {overrides.join(', ')}</span>

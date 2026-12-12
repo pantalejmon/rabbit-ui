@@ -19,69 +19,69 @@ export function pngScale(width: number, height: number): number {
   );
 }
 
-function drawNode(ctx: CanvasRenderingContext2D, n: SceneNode, scene: Scene): void {
-  const t = scene.theme;
+function drawNode(ctx: CanvasRenderingContext2D, sceneNode: SceneNode, scene: Scene): void {
+  const theme = scene.theme;
   ctx.beginPath();
-  ctx.roundRect(n.x, n.y, n.width, n.height, L.NODE_RADIUS_PX);
-  ctx.fillStyle = t.surface;
+  ctx.roundRect(sceneNode.x, sceneNode.y, sceneNode.width, sceneNode.height, L.NODE_RADIUS_PX);
+  ctx.fillStyle = theme.surface;
   ctx.fill();
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = n.accent;
-  ctx.fillRect(n.x, n.y, L.ACCENT_WIDTH_PX, n.height);
+  ctx.fillStyle = sceneNode.accent;
+  ctx.fillRect(sceneNode.x, sceneNode.y, L.ACCENT_WIDTH_PX, sceneNode.height);
   ctx.restore();
-  ctx.strokeStyle = t.border;
+  ctx.strokeStyle = theme.border;
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  const x = n.x + L.TEXT_X_PX;
-  ctx.font = `500 ${FONT.caption}px ${t.sans}`;
-  ctx.fillStyle = t.textFaint;
-  ctx.fillText(n.caption, x, n.y + L.CAPTION_Y_PX);
-  ctx.font = `500 ${FONT.name}px ${t.mono}`;
-  ctx.fillStyle = t.text;
-  ctx.fillText(n.name, x, n.y + L.NAME_Y_PX);
-  if (n.detail) {
-    ctx.font = `${FONT.detail}px ${t.sans}`;
-    ctx.fillStyle = t.textMuted;
-    ctx.fillText(n.detail, x, n.y + L.DETAIL_Y_PX);
+  const textX = sceneNode.x + L.TEXT_X_PX;
+  ctx.font = `500 ${FONT.caption}px ${theme.sans}`;
+  ctx.fillStyle = theme.textFaint;
+  ctx.fillText(sceneNode.caption, textX, sceneNode.y + L.CAPTION_Y_PX);
+  ctx.font = `500 ${FONT.name}px ${theme.mono}`;
+  ctx.fillStyle = theme.text;
+  ctx.fillText(sceneNode.name, textX, sceneNode.y + L.NAME_Y_PX);
+  if (sceneNode.detail) {
+    ctx.font = `${FONT.detail}px ${theme.sans}`;
+    ctx.fillStyle = theme.textMuted;
+    ctx.fillText(sceneNode.detail, textX, sceneNode.y + L.DETAIL_Y_PX);
   }
 }
 
-function drawEdge(ctx: CanvasRenderingContext2D, e: SceneEdge): void {
+function drawEdge(ctx: CanvasRenderingContext2D, sceneEdge: SceneEdge): void {
   ctx.save();
-  ctx.globalAlpha = e.stroke.opacity;
-  ctx.strokeStyle = e.stroke.color;
-  ctx.lineWidth = e.stroke.width;
-  ctx.setLineDash(e.stroke.dash);
-  ctx.stroke(new Path2D(e.path));
+  ctx.globalAlpha = sceneEdge.stroke.opacity;
+  ctx.strokeStyle = sceneEdge.stroke.color;
+  ctx.lineWidth = sceneEdge.stroke.width;
+  ctx.setLineDash(sceneEdge.stroke.dash);
+  ctx.stroke(new Path2D(sceneEdge.path));
   ctx.restore();
 }
 
-function drawLabel(ctx: CanvasRenderingContext2D, e: SceneEdge, scene: Scene): void {
-  if (!e.label) {
+function drawLabel(ctx: CanvasRenderingContext2D, sceneEdge: SceneEdge, scene: Scene): void {
+  if (!sceneEdge.label) {
     return;
   }
-  const t = scene.theme;
-  const { text, x, y, width } = e.label;
+  const theme = scene.theme;
+  const { text, x: centerX, y: centerY, width } = sceneEdge.label;
   ctx.beginPath();
   ctx.roundRect(
-    x - width / 2,
-    y - L.LABEL_HEIGHT_PX / 2,
+    centerX - width / 2,
+    centerY - L.LABEL_HEIGHT_PX / 2,
     width,
     L.LABEL_HEIGHT_PX,
     L.LABEL_RADIUS_PX,
   );
-  ctx.fillStyle = t.surface;
+  ctx.fillStyle = theme.surface;
   ctx.fill();
-  ctx.strokeStyle = t.border;
+  ctx.strokeStyle = theme.border;
   ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.font = `${FONT.label}px ${t.mono}`;
+  ctx.font = `${FONT.label}px ${theme.mono}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = t.textMuted;
-  ctx.fillText(text, x, y);
+  ctx.fillStyle = theme.textMuted;
+  ctx.fillText(text, centerX, centerY);
   ctx.textAlign = 'start';
   ctx.textBaseline = 'alphabetic';
 }
@@ -100,17 +100,17 @@ export async function scenePng(scene: Scene): Promise<Blob> {
   if (!ctx) {
     throw new Error('The browser could not create an image of this size.');
   }
-  const t = scene.theme;
+  const theme = scene.theme;
   ctx.scale(scale, scale);
-  ctx.fillStyle = t.background;
+  ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, scene.width, scene.height);
-  ctx.font = `600 ${FONT.title}px ${t.sans}`;
-  ctx.fillStyle = t.text;
+  ctx.font = `600 ${FONT.title}px ${theme.sans}`;
+  ctx.fillStyle = theme.text;
   ctx.fillText(scene.title, L.PADDING_PX, L.TITLE_BASELINE_PX);
-  scene.edges.forEach((e) => drawEdge(ctx, e));
-  scene.nodes.forEach((n) => drawNode(ctx, n, scene));
+  scene.edges.forEach((edge) => drawEdge(ctx, edge));
+  scene.nodes.forEach((node) => drawNode(ctx, node, scene));
   // labels above nodes, as on the canvas – a short edge would otherwise hide its label
-  scene.edges.forEach((e) => drawLabel(ctx, e, scene));
+  scene.edges.forEach((edge) => drawLabel(ctx, edge, scene));
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(

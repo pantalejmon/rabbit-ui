@@ -15,8 +15,8 @@ export interface ImportOutcome {
 }
 
 export function exportShovels(rows: readonly ShovelRow[]): ExportedShovel[] {
-  return rows.flatMap((r) =>
-    r.definition ? [{ vhost: r.vhost, name: r.name, value: r.definition }] : [],
+  return rows.flatMap((row) =>
+    row.definition ? [{ vhost: row.vhost, name: row.name, value: row.definition }] : [],
   );
 }
 
@@ -28,8 +28,8 @@ export async function importShovels(
   let data: unknown;
   try {
     data = JSON.parse(text);
-  } catch (e) {
-    return [{ label: 'File', error: `Not valid JSON: ${(e as Error).message}` }];
+  } catch (error) {
+    return [{ label: 'File', error: `Not valid JSON: ${(error as Error).message}` }];
   }
   if (!Array.isArray(data)) {
     return [
@@ -42,8 +42,8 @@ export async function importShovels(
     try {
       await save(item.vhost, item.name, item.value);
       outcomes.push({ label });
-    } catch (e) {
-      outcomes.push({ label, error: problemText(e) });
+    } catch (error) {
+      outcomes.push({ label, error: problemText(error) });
     }
   }
   return outcomes;

@@ -50,7 +50,7 @@ function parseHops(value: string | null): number | undefined {
 
 /** The `?focus=` value of a node: `queue:<name>` or `exchange:<name>`; other kinds have none. */
 function focusValue(topology: Topology, nodeId: string): string | undefined {
-  const node = topology.nodes.find((n) => n.id === nodeId);
+  const node = topology.nodes.find((node) => node.id === nodeId);
   return node && (node.kind === 'queue' || node.kind === 'exchange')
     ? `${node.kind}:${node.name}`
     : undefined;
@@ -104,7 +104,7 @@ export function useFocusParam(
         return;
       }
       const nodeId = focusNodeId(value, topology.vhost ?? '');
-      if (nodeId !== undefined && topology.nodes.some((n) => n.id === nodeId)) {
+      if (nodeId !== undefined && topology.nodes.some((node) => node.id === nodeId)) {
         onFocus(nodeId, hops);
       }
     } else if ((focused !== previous.focused || depth !== previous.depth) && !inStep) {

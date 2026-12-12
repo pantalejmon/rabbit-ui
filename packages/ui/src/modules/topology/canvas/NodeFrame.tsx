@@ -20,8 +20,10 @@ export function NodeFrame({
 }) {
   const { highlight, marks } = useCanvas();
   // while a binding is drawn: the exchange it starts at; changes only when a drag starts or ends
-  const bindingFrom = useConnection((c) =>
-    c.inProgress ? (c.fromNode as unknown as GraphNode).data.node : null,
+  const bindingFrom = useConnection((connectionState) =>
+    connectionState.inProgress
+      ? (connectionState.fromNode as unknown as GraphNode).data.node
+      : null,
   );
   const dropTarget = bindingFrom !== null && canBind(bindingFrom, node);
   const dim = bindingFrom ? false : highlight ? !highlight.nodes.has(node.id) : false;

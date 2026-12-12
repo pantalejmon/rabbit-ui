@@ -52,7 +52,7 @@ export function toggleEdgeKind(filters: ViewFilters, kind: EdgeKind): ViewFilter
   return {
     ...filters,
     hiddenEdgeKinds: hidden
-      ? filters.hiddenEdgeKinds.filter((k) => k !== kind)
+      ? filters.hiddenEdgeKinds.filter((hiddenEdgeKind) => hiddenEdgeKind !== kind)
       : [...filters.hiddenEdgeKinds, kind],
   };
 }

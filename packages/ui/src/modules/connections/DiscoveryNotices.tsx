@@ -12,22 +12,22 @@ export function DiscoveryNotices() {
     queryFn: connectionsApi.kubernetesDiscovery,
     refetchInterval: DISCOVERY_REFETCH_MS,
   });
-  const s = status.data;
-  if (!s?.enabled) {
+  const discovery = status.data;
+  if (!discovery?.enabled) {
     return null;
   }
   return (
     <>
-      {s.error && (
+      {discovery.error && (
         <Notice tone="err" title="Kubernetes discovery failed">
-          <p>{s.error}</p>
+          <p>{discovery.error}</p>
           <p>The clusters found before stay listed.</p>
         </Notice>
       )}
-      {s.notes.length > 0 && (
+      {discovery.notes.length > 0 && (
         <Notice tone="warn" title="Some RabbitMQ clusters in Kubernetes are left out">
           <ul>
-            {s.notes.map((note) => (
+            {discovery.notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ul>

@@ -42,7 +42,7 @@ export function ShovelsPage({ connId }: { connId: string }) {
   const connections = useConnections();
   const caps = useCapabilities(connId);
   const access = useWriteAccess(connId, 'shovel.save');
-  const connection = connections.data?.find((c) => c.id === connId);
+  const connection = connections.data?.find((connection) => connection.id === connId);
   const canManage = caps.data?.features['shovels.manage'].status !== 'unavailable';
   const readOnly = !access.writable;
 
@@ -56,7 +56,9 @@ export function ShovelsPage({ connId }: { connId: string }) {
 
   // deep link from the topology graph: ?shovel=vhost/name
   const deepLink = search.get('shovel');
-  const linkedRow = deepLink ? list.data?.rows.find((r) => shovelKey(r) === deepLink) : undefined;
+  const linkedRow = deepLink
+    ? list.data?.rows.find((row) => shovelKey(row) === deepLink)
+    : undefined;
   const editor: EditorState = editorState ?? (linkedRow ? { mode: 'edit', row: linkedRow } : null);
   const closeEditor = () => {
     setEditor(null);
@@ -74,18 +76,18 @@ export function ShovelsPage({ connId }: { connId: string }) {
   );
   const counts = useMemo(() => countStates(list.data?.rows ?? []), [list.data]);
   const notRunning = counts.terminated + counts.starting + counts.pending;
-  const selectedRows = rows.filter((r) => selected.has(shovelKey(r)));
-  const selectedDynamic = selectedRows.filter((r) => r.type === 'dynamic');
+  const selectedRows = rows.filter((row) => selected.has(shovelKey(row)));
+  const selectedDynamic = selectedRows.filter((selectedRow) => selectedRow.type === 'dynamic');
   const managed = useManagedObjects(connId);
   const managedOf = (row: ShovelRow) => managed.get(managedKey('shovel', row.vhost, row.name));
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['shovels', connId] });
   const bulk = useMutation({
     mutationFn: async (action: 'restart' | 'delete') => {
-      for (const r of selectedDynamic) {
+      for (const shovelRow of selectedDynamic) {
         await (action === 'restart'
-          ? shovelsApi.restart(connId, r.vhost, r.name)
-          : shovelsApi.remove(connId, r.vhost, r.name));
+          ? shovelsApi.restart(connId, shovelRow.vhost, shovelRow.name)
+          : shovelsApi.remove(connId, shovelRow.vhost, shovelRow.name));
       }
     },
     onSuccess: async () => {
@@ -95,7 +97,8 @@ export function ShovelsPage({ connId }: { connId: string }) {
     },
   });
   const restartOne = useMutation({
-    mutationFn: (r: ShovelRow) => shovelsApi.restart(connId, r.vhost, r.name),
+    mutationFn: (shovelRow: ShovelRow) =>
+      shovelsApi.restart(connId, shovelRow.vhost, shovelRow.name),
     onSuccess: invalidate,
   });
 
@@ -108,8 +111,8 @@ export function ShovelsPage({ connId }: { connId: string }) {
   };
   const importFile = async (file: File) => {
     setImported(
-      await importShovels(await file.text(), (v, name, value) =>
-        shovelsApi.save(connId, v, name, value),
+      await importShovels(await file.text(), (vhost, name, value) =>
+        shovelsApi.save(connId, vhost, name, value),
       ),
     );
     await invalidate();
@@ -127,12 +130,12 @@ export function ShovelsPage({ connId }: { connId: string }) {
               type="file"
               accept="application/json"
               hidden
-              onChange={(e) => {
-                const picked = e.target.files?.[0];
+              onChange={(event) => {
+                const picked = event.target.files?.[0];
                 if (picked) {
                   void importFile(picked);
                 }
-                e.target.value = '';
+                event.target.value = '';
               }}
             />
             <button
@@ -182,7 +185,7 @@ export function ShovelsPage({ connId }: { connId: string }) {
             <input
               className="input"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(event) => setText(event.target.value)}
               placeholder="Filter by name, queue or host"
               aria-label="Filter shovels"
             />
@@ -252,7 +255,8 @@ export function ShovelsPage({ connId }: { connId: string }) {
           connections={connections.data ?? []}
           row={
             editor.mode === 'edit'
-              ? (list.data?.rows.find((r) => shovelKey(r) === shovelKey(editor.row)) ?? editor.row)
+              ? (list.data?.rows.find((row) => shovelKey(row) === shovelKey(editor.row)) ??
+                editor.row)
               : undefined
           }
           cloneOf={editor.mode === 'clone' ? editor.row : undefined}
@@ -268,7 +272,9 @@ export function ShovelsPage({ connId }: { connId: string }) {
             title: `Delete ${selectedDynamic.length} ${selectedDynamic.length === 1 ? 'shovel' : 'shovels'}?`,
             body: <p>Messages they already moved stay where they are.</p>,
             confirmLabel: 'Delete',
-            managedBy: selectedDynamic.map(managedOf).find((m) => m !== undefined),
+            managedBy: selectedDynamic
+              .map(managedOf)
+              .find((managedObject) => managedObject !== undefined),
             typeToConfirm: requiresTypedConfirmation(access.environment) ? connId : undefined,
             danger: true,
           }}

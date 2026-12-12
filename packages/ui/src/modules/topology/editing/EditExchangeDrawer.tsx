@@ -41,7 +41,7 @@ function exchangeWarnings(
       },
     ];
   }
-  const named = references.map((r) => `${r.kind} ${r.name}`).join(', ');
+  const named = references.map((reference) => `${reference.kind} ${reference.name}`).join(', ');
   return [
     {
       title: `Everything that uses the name ${node.name} keeps using it`,
@@ -74,10 +74,10 @@ export function EditExchangeDrawer({
     form.name === node.name && canonical(draft) === canonical(draftOf(exchangeFormOf(node)));
   const { incoming, outgoing } = graphBindings(topology, node);
   const steps = exchangeRecreatePlan(node.name, form.name, outgoing, incoming);
-  const exchanges = topology.nodes.filter((n) => n.kind === 'exchange');
+  const exchanges = topology.nodes.filter((node) => node.kind === 'exchange');
   const blocked = unchanged
     ? 'Nothing has changed yet.'
-    : issues.some((i) => i.severity === 'error')
+    : issues.some((issue) => issue.severity === 'error')
       ? 'Fix the form first.'
       : undefined;
 

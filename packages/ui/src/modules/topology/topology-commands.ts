@@ -14,26 +14,26 @@ export const topologyCommands: CommandSource = {
       brokerApi.exchanges(connId, vhost),
     ]);
     const queueCommands: Command[] = [...queues]
-      .sort((a, b) => naturalCompare(a.name, b.name))
-      .map((q) => ({
-        id: `queue:${q.name}`,
+      .sort((leftQueue, rightQueue) => naturalCompare(leftQueue.name, rightQueue.name))
+      .map((queue) => ({
+        id: `queue:${queue.name}`,
         group: 'Queues',
-        label: q.name,
-        detail: q.type ?? 'classic',
+        label: queue.name,
+        detail: queue.type ?? 'classic',
         icon: Inbox,
-        href: focusHref(connId, vhost, 'queue', q.name),
+        href: focusHref(connId, vhost, 'queue', queue.name),
       }));
     const exchangeCommands: Command[] = [...exchanges]
-      .sort((a, b) => naturalCompare(a.name, b.name))
+      .sort((leftExchange, rightExchange) => naturalCompare(leftExchange.name, rightExchange.name))
       // the default exchange cannot be bound to and is hidden on the graph by default
-      .filter((x) => x.name !== '')
-      .map((x) => ({
-        id: `exchange:${x.name}`,
+      .filter((exchange) => exchange.name !== '')
+      .map((exchange) => ({
+        id: `exchange:${exchange.name}`,
         group: 'Exchanges',
-        label: x.name,
-        detail: x.type,
+        label: exchange.name,
+        detail: exchange.type,
         icon: ArrowRightLeft,
-        href: focusHref(connId, vhost, 'exchange', x.name),
+        href: focusHref(connId, vhost, 'exchange', exchange.name),
       }));
     return [...queueCommands, ...exchangeCommands];
   },

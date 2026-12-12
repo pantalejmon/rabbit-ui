@@ -145,9 +145,9 @@ export function DetailsPanel({
   /** Turns edit mode on – set when the user may edit and it is off. */
   onStartEditing?: (() => void) | undefined;
 }) {
-  const byId = new Map(topology.nodes.map((n) => [n.id, n]));
+  const byId = new Map(topology.nodes.map((node) => [node.id, node]));
   const node = nodeId ? byId.get(nodeId) : undefined;
-  const edge = edgeId ? topology.edges.find((e) => e.id === edgeId) : undefined;
+  const edge = edgeId ? topology.edges.find((edge) => edge.id === edgeId) : undefined;
   const source = edge && byId.get(edge.source);
   const target = edge && byId.get(edge.target);
   const declaredBy = managedBy(useManagedObjects(connId), node, edge, source, target);

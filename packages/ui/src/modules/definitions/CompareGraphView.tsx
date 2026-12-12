@@ -34,7 +34,7 @@ function Graph({ graph, showSame }: { graph: CompareGraph; showSame: boolean }) 
   const [selected, setSelected] = useState<string | undefined>();
   const [store] = useState(() => new StatsStore());
   const view = graph.topology;
-  const selectedNode = view.nodes.find((n) => n.id === selected);
+  const selectedNode = view.nodes.find((node) => node.id === selected);
   const layout = useGraphLayout(view, POSITIONS_KEY, selectedNode?.id);
 
   // without unchanged objects shown, they stay for context but dimmed
@@ -44,20 +44,20 @@ function Graph({ graph, showSame }: { graph: CompareGraph; showSame: boolean }) 
     }
     const differs = (id: string) => graph.marks[id]?.status !== 'same';
     return {
-      nodes: new Set(view.nodes.map((n) => n.id).filter(differs)),
-      edges: new Set(view.edges.map((e) => e.id).filter(differs)),
+      nodes: new Set(view.nodes.map((node) => node.id).filter(differs)),
+      edges: new Set(view.edges.map((edge) => edge.id).filter(differs)),
     };
   }, [graph, view, showSame]);
 
   const edges = useMemo<GraphEdge[]>(
     () =>
-      view.edges.map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
+      view.edges.map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
         type: 'topology',
-        data: { edge: e },
-        selected: e.id === selected,
+        data: { edge: edge },
+        selected: edge.id === selected,
       })),
     [view, selected],
   );
@@ -66,7 +66,7 @@ function Graph({ graph, showSame }: { graph: CompareGraph; showSame: boolean }) 
     if (!selected) {
       return;
     }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSelected(undefined);
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSelected(undefined);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
@@ -119,8 +119,8 @@ function Graph({ graph, showSame }: { graph: CompareGraph; showSame: boolean }) 
 
 function Details({ graph, id, onClose }: { graph: CompareGraph; id: string; onClose: () => void }) {
   const mark = graph.marks[id];
-  const node = graph.topology.nodes.find((n) => n.id === id);
-  const edge = graph.topology.edges.find((e) => e.id === id);
+  const node = graph.topology.nodes.find((node) => node.id === id);
+  const edge = graph.topology.edges.find((edge) => edge.id === id);
   if (!mark || (!node && !edge)) {
     return null;
   }

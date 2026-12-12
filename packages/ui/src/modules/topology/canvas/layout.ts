@@ -34,7 +34,10 @@ const BASE_OPTIONS: Record<string, string> = {
 
 let worker: Worker | undefined;
 let seq = 0;
-const pending = new Map<number, { resolve: (r: ElkNode) => void; reject: (e: Error) => void }>();
+const pending = new Map<
+  number,
+  { resolve: (elkNode: ElkNode) => void; reject: (error: Error) => void }
+>();
 const jobs = new LatestOnlyQueue<{ id: number; graph: ElkNode }>(
   (job) => getWorker().postMessage(job),
   (job) => {
@@ -46,17 +49,17 @@ const jobs = new LatestOnlyQueue<{ id: number; graph: ElkNode }>(
 function getWorker(): Worker {
   if (!worker) {
     worker = new LayoutWorker();
-    worker.onmessage = (e: MessageEvent<{ id: number; result?: ElkNode; error?: string }>) => {
-      const p = pending.get(e.data.id);
-      pending.delete(e.data.id);
-      jobs.done(e.data.id);
-      if (!p) {
+    worker.onmessage = (event: MessageEvent<{ id: number; result?: ElkNode; error?: string }>) => {
+      const request = pending.get(event.data.id);
+      pending.delete(event.data.id);
+      jobs.done(event.data.id);
+      if (!request) {
         return;
       }
-      if (e.data.result) {
-        p.resolve(e.data.result);
+      if (event.data.result) {
+        request.resolve(event.data.result);
       } else {
-        p.reject(new Error(e.data.error ?? 'layout failed'));
+        request.reject(new Error(event.data.error ?? 'layout failed'));
       }
     };
   }
@@ -74,16 +77,20 @@ export function computeLayout(input: LayoutInput): Promise<Positions> {
       'elk.layered.nodePlacement.strategy':
         input.nodes.length > LARGE_GRAPH_NODES ? 'BRANDES_KOEPF' : 'NETWORK_SIMPLEX',
     },
-    children: input.nodes.map((n) => ({ id: n.id, width: n.width, height: n.height })),
-    edges: input.edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
+    children: input.nodes.map((node) => ({ id: node.id, width: node.width, height: node.height })),
+    edges: input.edges.map((edge) => ({
+      id: edge.id,
+      sources: [edge.source],
+      targets: [edge.target],
+    })),
   };
   return new Promise<ElkNode>((resolve, reject) => {
     pending.set(id, { resolve, reject });
     jobs.push({ id, graph });
   }).then((result) => {
     const positions: Positions = new Map();
-    for (const c of result.children ?? []) {
-      positions.set(c.id, { x: c.x ?? 0, y: c.y ?? 0 });
+    for (const elkNode of result.children ?? []) {
+      positions.set(elkNode.id, { x: elkNode.x ?? 0, y: elkNode.y ?? 0 });
     }
     return positions;
   });

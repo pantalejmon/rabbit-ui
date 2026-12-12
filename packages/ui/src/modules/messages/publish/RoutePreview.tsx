@@ -15,7 +15,7 @@ export function predictRoute(topology: Topology, vhost: string, draft: MessageDr
     headers: headersFromRows(draft.headers) as Record<string, HeaderValue>,
   });
   const names = route.queues.map((qid) => {
-    const node = topology.nodes.find((n) => n.id === qid);
+    const node = topology.nodes.find((node) => node.id === qid);
     return node ? displayName(node) : qid;
   });
   return { route, names };
@@ -51,7 +51,7 @@ export function RoutePreview({
     );
   }
   const id = exchangeId(vhost, draft.exchange);
-  if (!topology.data.nodes.some((n) => n.id === id)) {
+  if (!topology.data.nodes.some((node) => node.id === id)) {
     return (
       <p className="route-preview route-preview--err">
         Exchange “{draft.exchange}” does not exist in this virtual host.
@@ -76,9 +76,9 @@ export function RoutePreview({
   return (
     <p className="route-preview">
       Lands in{' '}
-      {names.map((name, i) => (
+      {names.map((name, index) => (
         <span key={name}>
-          {i > 0 && ', '}
+          {index > 0 && ', '}
           <code>{name}</code>
         </span>
       ))}

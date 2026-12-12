@@ -40,7 +40,7 @@ export function UpstreamFields({
         inputMode="numeric"
         value={form[field] ?? ''}
         placeholder={placeholder}
-        onChange={(e) => set({ [field]: optionalNumber(e.target.value) })}
+        onChange={(event) => set({ [field]: optionalNumber(event.target.value) })}
       />
       <FieldIssues issues={issues} field={field} />
     </Field>
@@ -68,7 +68,7 @@ export function UpstreamFields({
               className="input input--mono"
               value={form.exchange}
               placeholder="Same name as the federated exchange"
-              onChange={(e) => set({ exchange: e.target.value })}
+              onChange={(event) => set({ exchange: event.target.value })}
             />
           </Field>
           <Field label="Queue" optional hint="Federated queues consume from this upstream queue.">
@@ -76,7 +76,7 @@ export function UpstreamFields({
               className="input input--mono"
               value={form.queue}
               placeholder="Same name as the federated queue"
-              onChange={(e) => set({ queue: e.target.value })}
+              onChange={(event) => set({ queue: event.target.value })}
             />
           </Field>
         </div>
@@ -131,7 +131,7 @@ export function UpstreamFields({
           <input
             type="checkbox"
             checked={form.trustUserId}
-            onChange={(e) => set({ trustUserId: e.target.checked })}
+            onChange={(event) => set({ trustUserId: event.target.checked })}
           />
           Keep the user-id property of federated messages
         </label>

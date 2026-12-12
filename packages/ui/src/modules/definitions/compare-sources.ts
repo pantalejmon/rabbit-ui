@@ -16,11 +16,11 @@ export function fileVhosts(defs: Definitions): string[] {
   const names = new Set<string>();
   let unnamed = false;
   for (const list of [defs.exchanges, defs.queues, defs.bindings, defs.policies, defs.parameters]) {
-    for (const o of (list ?? []) as Array<{ vhost?: string }>) {
-      if (o.vhost === undefined) {
+    for (const resource of (list ?? []) as Array<{ vhost?: string }>) {
+      if (resource.vhost === undefined) {
         unnamed = true;
       } else {
-        names.add(o.vhost);
+        names.add(resource.vhost);
       }
     }
   }

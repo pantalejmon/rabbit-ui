@@ -174,7 +174,7 @@ export function BindingDrawer({
               <input
                 className="input input--mono"
                 value={key}
-                onChange={(e) => setKey(e.target.value)}
+                onChange={(event) => setKey(event.target.value)}
                 autoFocus
               />
             </Field>
@@ -182,7 +182,7 @@ export function BindingDrawer({
               <input
                 className="input input--mono"
                 value={sample}
-                onChange={(e) => setSample(e.target.value)}
+                onChange={(event) => setSample(event.target.value)}
                 placeholder="order.eu.created"
               />
               {matches !== undefined && (

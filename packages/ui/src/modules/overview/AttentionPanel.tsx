@@ -26,49 +26,49 @@ interface Row {
   detail: string;
 }
 
-function rowsOf(connId: string, a: Attention): Row[] {
+function rowsOf(connId: string, attention: Attention): Row[] {
   const withVhost = (section: string, vhost: string, extra: Record<string, string> = {}) =>
     `${sectionHref(connId, section)}?${new URLSearchParams({ vhost, ...extra })}`;
   return [
-    ...a.down.items.map((q) => ({
-      key: `down:${q.vhost}/${q.name}`,
+    ...attention.down.items.map((queue) => ({
+      key: `down:${queue.vhost}/${queue.name}`,
       icon: <CircleAlert className="text-err" aria-hidden />,
-      href: focusHref(connId, q.vhost, 'queue', q.name),
-      name: q.name,
-      vhost: q.vhost,
-      detail: `Queue ${q.state}`,
+      href: focusHref(connId, queue.vhost, 'queue', queue.name),
+      name: queue.name,
+      vhost: queue.vhost,
+      detail: `Queue ${queue.state}`,
     })),
-    ...a.shovels.items.map((s) => ({
-      key: `shovel:${s.vhost}/${s.name}`,
+    ...attention.shovels.items.map((shovel) => ({
+      key: `shovel:${shovel.vhost}/${shovel.name}`,
       icon: <Waypoints className="text-err" aria-hidden />,
-      href: withVhost('shovels', s.vhost, { shovel: shovelKey(s) }),
-      name: s.name,
-      vhost: s.vhost,
+      href: withVhost('shovels', shovel.vhost, { shovel: shovelKey(shovel) }),
+      name: shovel.name,
+      vhost: shovel.vhost,
       detail: 'Shovel terminated',
     })),
-    ...(a.federation?.items ?? []).map((l) => ({
-      key: `link:${l.vhost}/${l.upstream}/${l.object}`,
+    ...(attention.federation?.items ?? []).map((failedLink) => ({
+      key: `link:${failedLink.vhost}/${failedLink.upstream}/${failedLink.object}`,
       icon: <Globe className="text-err" aria-hidden />,
-      href: withVhost('federation', l.vhost),
-      name: `${l.upstream} to ${l.object}`,
-      vhost: l.vhost,
-      detail: `Federation link ${l.status}${l.error ? `: ${l.error}` : ''}`,
+      href: withVhost('federation', failedLink.vhost),
+      name: `${failedLink.upstream} to ${failedLink.object}`,
+      vhost: failedLink.vhost,
+      detail: `Federation link ${failedLink.status}${failedLink.error ? `: ${failedLink.error}` : ''}`,
     })),
-    ...a.piling.items.map((q) => ({
-      key: `piling:${q.vhost}/${q.name}`,
+    ...attention.piling.items.map((queue) => ({
+      key: `piling:${queue.vhost}/${queue.name}`,
       icon: <Inbox className="text-warn" aria-hidden />,
-      href: focusHref(connId, q.vhost, 'queue', q.name),
-      name: q.name,
-      vhost: q.vhost,
-      detail: `${fmtInt(q.ready)} ready, no consumer`,
+      href: focusHref(connId, queue.vhost, 'queue', queue.name),
+      name: queue.name,
+      vhost: queue.vhost,
+      detail: `${fmtInt(queue.ready)} ready, no consumer`,
     })),
   ];
 }
 
 /** How many there are beyond the rows shown, per kind. */
-function moreOf(a: Attention): number {
-  return [a.down, a.shovels, a.piling, a.federation].reduce(
-    (sum, l) => sum + (l ? l.total - l.items.length : 0),
+function moreOf(attention: Attention): number {
+  return [attention.down, attention.shovels, attention.piling, attention.federation].reduce(
+    (sum, list) => sum + (list ? list.total - list.items.length : 0),
     0,
   );
 }
@@ -104,13 +104,13 @@ export function AttentionPanel({ connId }: { connId: string }) {
         </p>
       ) : (
         <ul className="attention-list">
-          {rows.map((r) => (
-            <li key={r.key}>
-              <Link href={r.href} className="attention-list__row">
-                {r.icon}
-                <span className="mono attention-list__name">{r.name}</span>
-                <span className="text-3 small">{r.vhost}</span>
-                <span className="attention-list__detail">{r.detail}</span>
+          {rows.map((row) => (
+            <li key={row.key}>
+              <Link href={row.href} className="attention-list__row">
+                {row.icon}
+                <span className="mono attention-list__name">{row.name}</span>
+                <span className="text-3 small">{row.vhost}</span>
+                <span className="attention-list__detail">{row.detail}</span>
               </Link>
             </li>
           ))}

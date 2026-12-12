@@ -142,7 +142,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
 
 /** One topology snapshot per vhost that has policies – for the "applied to" column. */
 function useVhostTopologies(connId: string, policies: Policy[]) {
-  const vhosts = [...new Set(policies.map((p) => p.vhost))];
+  const vhosts = [...new Set(policies.map((policy) => policy.vhost))];
   const results = useQueries({
     queries: vhosts.map((vhost) => ({
       queryKey: ['topology-once', connId, vhost],

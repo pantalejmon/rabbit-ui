@@ -46,7 +46,7 @@ export function TailControls({
         aria-label="Filter shown messages"
         placeholder="Filter by routing key or payload"
         value={filter}
-        onChange={(e) => onFilter(e.target.value)}
+        onChange={(event) => onFilter(event.target.value)}
       />
       <button
         className="btn btn--sm"

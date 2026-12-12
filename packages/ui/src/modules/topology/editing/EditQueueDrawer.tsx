@@ -44,7 +44,7 @@ function queueWarnings(
       body: 'Declaring it with the old ones fails with PRECONDITION_FAILED once it has changed.',
     });
   } else {
-    const named = references.map((r) => `${r.kind} ${r.name}`).join(', ');
+    const named = references.map((reference) => `${reference.kind} ${reference.name}`).join(', ');
     warnings.push({
       title: `Everything that uses the name ${node.name} keeps using it`,
       body: `Producers, consumers and policies matching by name are not changed${named ? `, nor are ${named}` : ''}.`,
@@ -88,10 +88,10 @@ export function EditQueueDrawer({
     incoming,
     `${node.name}${RECREATE_TEMP_MARK}…`,
   );
-  const exchanges = topology.nodes.filter((n) => n.kind === 'exchange');
+  const exchanges = topology.nodes.filter((node) => node.kind === 'exchange');
   const blocked = unchanged
     ? 'Nothing has changed yet.'
-    : issues.some((i) => i.severity === 'error')
+    : issues.some((issue) => issue.severity === 'error')
       ? 'Fix the form first.'
       : consumersBlock(stats?.consumers ?? 0);
   const { name, ...queueDraft } = draft;

@@ -74,12 +74,14 @@ function pushSample(samples: number[], value: number): void {
   }
 }
 
-function shallowEqual(a: object, b: object): boolean {
-  const keys = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) {
+function shallowEqual(left: object, right: object): boolean {
+  const keys = Object.keys(left);
+  if (keys.length !== Object.keys(right).length) {
     return false;
   }
-  return keys.every((k) => (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]);
+  return keys.every(
+    (key) => (left as Record<string, unknown>)[key] === (right as Record<string, unknown>)[key],
+  );
 }
 
 export function useNodeStats(store: StatsStore, id: string): NodeStats | undefined {

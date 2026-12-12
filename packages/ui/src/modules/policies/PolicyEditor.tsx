@@ -133,7 +133,7 @@ export function PolicyEditor({
               <input
                 className="input input--mono"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(event) => setName(event.target.value)}
                 disabled={!!existing}
                 autoFocus={!existing}
               />
@@ -142,11 +142,11 @@ export function PolicyEditor({
               <select
                 className="input input--mono"
                 value={vhost}
-                onChange={(e) => setVhost(e.target.value)}
+                onChange={(event) => setVhost(event.target.value)}
                 disabled={!!existing}
               >
-                {(vhosts.data ?? [{ name: vhost }]).map((v) => (
-                  <option key={v.name}>{v.name}</option>
+                {(vhosts.data ?? [{ name: vhost }]).map((vhost) => (
+                  <option key={vhost.name}>{vhost.name}</option>
                 ))}
               </select>
             </Field>
@@ -164,7 +164,7 @@ export function PolicyEditor({
               <input
                 className="input input--mono"
                 value={pattern}
-                onChange={(e) => setPattern(e.target.value)}
+                onChange={(event) => setPattern(event.target.value)}
                 aria-invalid={!!regexError}
               />
             </Field>
@@ -189,7 +189,7 @@ export function PolicyEditor({
               <input
                 className="input input--mono"
                 value={priority}
-                onChange={(e) => setPriority(e.target.value)}
+                onChange={(event) => setPriority(event.target.value)}
                 inputMode="numeric"
               />
             </Field>

@@ -113,7 +113,7 @@ function ExplorerBody({
               placeholder="Filter by name"
               aria-label="Filter queues and exchanges by name"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(event) => setFilter(event.target.value)}
             />
           </div>
           <FocusDepthPicker />

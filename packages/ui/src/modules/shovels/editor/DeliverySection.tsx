@@ -55,7 +55,7 @@ export function DeliverySection({
             inputMode="numeric"
             value={form.src.prefetchCount ?? ''}
             placeholder="1000"
-            onChange={(e) => setSrc({ prefetchCount: optionalNumber(e.target.value) })}
+            onChange={(event) => setSrc({ prefetchCount: optionalNumber(event.target.value) })}
           />
           <FieldIssues issues={issues} field="src.prefetchCount" />
         </Field>
@@ -65,7 +65,9 @@ export function DeliverySection({
             inputMode="numeric"
             value={form.reconnectDelay ?? ''}
             placeholder="5"
-            onChange={(e) => onChange({ ...form, reconnectDelay: optionalNumber(e.target.value) })}
+            onChange={(event) =>
+              onChange({ ...form, reconnectDelay: optionalNumber(event.target.value) })
+            }
           />
         </Field>
         <Field label="Stop after" className="span-2">
@@ -98,7 +100,7 @@ export function DeliverySection({
               aria-label="Messages"
               inputMode="numeric"
               value={deleteAfter}
-              onChange={(e) => setSrc({ deleteAfter: Number(e.target.value) })}
+              onChange={(event) => setSrc({ deleteAfter: Number(event.target.value) })}
             />
           )}
           <FieldIssues issues={issues} field="src.deleteAfter" />
@@ -107,7 +109,7 @@ export function DeliverySection({
           <input
             type="checkbox"
             checked={form.dest.addForwardHeaders}
-            onChange={(e) => setDest({ addForwardHeaders: e.target.checked })}
+            onChange={(event) => setDest({ addForwardHeaders: event.target.checked })}
           />
           Add forwarding headers
         </label>
@@ -115,7 +117,7 @@ export function DeliverySection({
           <input
             type="checkbox"
             checked={form.dest.addTimestampHeader}
-            onChange={(e) => setDest({ addTimestampHeader: e.target.checked })}
+            onChange={(event) => setDest({ addTimestampHeader: event.target.checked })}
           />
           Add timestamp header
         </label>

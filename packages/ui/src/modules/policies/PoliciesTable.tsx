@@ -25,7 +25,9 @@ export function PoliciesTable({
     return <p className="panel__empty">{emptyLabel}</p>;
   }
   const sorted = [...policies].sort(
-    (a, b) => a.vhost.localeCompare(b.vhost) || b.priority - a.priority,
+    (leftPolicy, rightPolicy) =>
+      leftPolicy.vhost.localeCompare(rightPolicy.vhost) ||
+      rightPolicy.priority - leftPolicy.priority,
   );
   return (
     <div className="table-wrap">
@@ -67,7 +69,7 @@ function PolicyRow({
   matches: PolicyMatchRow[] | undefined;
   onEdit: (policy: Policy) => void;
 }) {
-  const applied = matches?.filter((m) => m.applied).length ?? 0;
+  const applied = matches?.filter((match) => match.applied).length ?? 0;
   const overridden = (matches?.length ?? 0) - applied;
   return (
     <tr className="is-clickable" onClick={() => onEdit(policy)}>

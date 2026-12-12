@@ -29,7 +29,8 @@ export function CreateObject({
 }) {
   const vhosts = useVhosts(connId);
   // a new queue starts with the vhost's default queue type
-  const vhostDefault = vhosts.data?.find((v) => v.name === vhost)?.default_queue_type ?? 'classic';
+  const vhostDefault =
+    vhosts.data?.find((candidate) => candidate.name === vhost)?.default_queue_type ?? 'classic';
   const defaultKind = (QUEUE_KINDS.has(vhostDefault) ? vhostDefault : 'classic') as QueueKind;
   if (kind === 'exchange') {
     return (

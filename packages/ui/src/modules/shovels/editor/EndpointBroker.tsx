@@ -50,7 +50,7 @@ export function EndpointBroker({
   const parts = safeParse(uri);
   const vhost = parts ? effectiveVhost(parts) : '/';
   const linked = mode === 'connection' ? connectionForUri(uri, connections) : undefined;
-  const amqpConnections = connections.filter((c) => c.amqpUrl);
+  const amqpConnections = connections.filter((connection) => connection.amqpUrl);
   const vhosts = useVhosts(mode === 'local' ? connId : linked?.id);
   const setUri = (next: string) => onUrisChange([next, ...uris.slice(1)]);
 
@@ -65,26 +65,28 @@ export function EndpointBroker({
       setUri(CUSTOM_URI_TEMPLATE);
     }
   };
-  const uriInvalid = issues.some((i) => i.field === `${field}.0` && i.severity === 'error');
+  const uriInvalid = issues.some(
+    (issue) => issue.field === `${field}.0` && issue.severity === 'error',
+  );
 
   return (
     <>
       <Field label="Broker" className="span-2">
         <div className="segmented" role="group" aria-label="Broker">
-          {(['local', 'connection', 'custom'] as const).map((m) => (
+          {(['local', 'connection', 'custom'] as const).map((option) => (
             <button
               type="button"
-              key={m}
-              aria-pressed={mode === m}
-              onClick={() => switchMode(m)}
-              disabled={m === 'connection' && amqpConnections.length === 0}
+              key={option}
+              aria-pressed={mode === option}
+              onClick={() => switchMode(option)}
+              disabled={option === 'connection' && amqpConnections.length === 0}
               title={
-                m === 'connection' && amqpConnections.length === 0
+                option === 'connection' && amqpConnections.length === 0
                   ? 'No saved connection has an AMQP URL'
                   : undefined
               }
             >
-              {MODE_LABEL[m]}
+              {MODE_LABEL[option]}
             </button>
           ))}
         </div>
@@ -98,17 +100,19 @@ export function EndpointBroker({
           <select
             className="input"
             value={linked?.id ?? ''}
-            onChange={(e) => {
-              const picked = amqpConnections.find((c) => c.id === e.target.value);
+            onChange={(event) => {
+              const picked = amqpConnections.find(
+                (amqpConnection) => amqpConnection.id === event.target.value,
+              );
               if (picked) {
                 setUri(uriForConnection(picked, vhost));
               }
             }}
           >
             {!linked && <option value="">Choose a connection</option>}
-            {amqpConnections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({ENVIRONMENT_LABEL[c.environment]})
+            {amqpConnections.map((amqpConnection) => (
+              <option key={amqpConnection.id} value={amqpConnection.id}>
+                {amqpConnection.name} ({ENVIRONMENT_LABEL[amqpConnection.environment]})
               </option>
             ))}
           </select>
@@ -120,20 +124,20 @@ export function EndpointBroker({
           <select
             className="input input--mono"
             value={vhost}
-            onChange={(e) =>
+            onChange={(event) =>
               setUri(
                 mode === 'connection' && linked
-                  ? uriForConnection(linked, e.target.value)
-                  : localUri(e.target.value),
+                  ? uriForConnection(linked, event.target.value)
+                  : localUri(event.target.value),
               )
             }
           >
-            {!(vhosts.data ?? []).some((v) => v.name === vhost) && (
+            {!(vhosts.data ?? []).some((candidate) => candidate.name === vhost) && (
               <option value={vhost}>{vhost}</option>
             )}
-            {(vhosts.data ?? []).map((v) => (
-              <option key={v.name} value={v.name}>
-                {v.name}
+            {(vhosts.data ?? []).map((vhost) => (
+              <option key={vhost.name} value={vhost.name}>
+                {vhost.name}
               </option>
             ))}
           </select>
@@ -150,9 +154,9 @@ export function EndpointBroker({
         <input
           className="input input--mono"
           value={uri}
-          onChange={(e) => {
-            setUri(e.target.value);
-            setMode(brokerModeOf(e.target.value, connections));
+          onChange={(event) => {
+            setUri(event.target.value);
+            setMode(brokerModeOf(event.target.value, connections));
           }}
           spellCheck={false}
           aria-invalid={uriInvalid}
@@ -160,28 +164,32 @@ export function EndpointBroker({
         <FieldIssues issues={issues} field={`${field}.0`} />
       </Field>
 
-      {uris.slice(1).map((failover, i) => (
-        <div className="field span-2" key={i}>
-          <span className="field__label">Failover URI {i + 2}</span>
+      {uris.slice(1).map((failover, position) => (
+        <div className="field span-2" key={position}>
+          <span className="field__label">Failover URI {position + 2}</span>
           <div className="input-pair">
             <input
               className="input input--mono"
-              aria-label={`Failover URI ${i + 2}`}
+              aria-label={`Failover URI ${position + 2}`}
               value={failover}
-              onChange={(e) => onUrisChange(uris.map((u, j) => (j === i + 1 ? e.target.value : u)))}
+              onChange={(event) =>
+                onUrisChange(
+                  uris.map((uri, index) => (index === position + 1 ? event.target.value : uri)),
+                )
+              }
               spellCheck={false}
             />
             <button
               type="button"
               className="btn btn--ghost btn--icon"
-              aria-label={`Remove failover URI ${i + 2}`}
+              aria-label={`Remove failover URI ${position + 2}`}
               title="Remove"
-              onClick={() => onUrisChange(uris.filter((_, j) => j !== i + 1))}
+              onClick={() => onUrisChange(uris.filter((_, index) => index !== position + 1))}
             >
               <Trash2 />
             </button>
           </div>
-          <FieldIssues issues={issues} field={`${field}.${i + 1}`} />
+          <FieldIssues issues={issues} field={`${field}.${position + 1}`} />
         </div>
       ))}
       {mode !== 'local' && (

@@ -25,19 +25,19 @@ export function DestinationFields({
       <div className="field">
         <span className="field__label">Move to</span>
         <div className="segmented segmented--block" role="group" aria-label="Move to">
-          {KINDS.map((k) => (
+          {KINDS.map((kind) => (
             <button
-              key={k.value}
-              aria-pressed={value.kind === k.value}
+              key={kind.value}
+              aria-pressed={value.kind === kind.value}
               onClick={() =>
                 onChange(
-                  k.value === 'queue'
+                  kind.value === 'queue'
                     ? { kind: 'queue', queue: '' }
                     : { kind: 'exchange', exchange: '', routingKey: '' },
                 )
               }
             >
-              {k.label}
+              {kind.label}
             </button>
           ))}
         </div>
@@ -55,14 +55,14 @@ export function DestinationFields({
             <select
               className="input input--mono"
               value={value.exchange}
-              onChange={(e) => onChange({ ...value, exchange: e.target.value })}
+              onChange={(event) => onChange({ ...value, exchange: event.target.value })}
             >
               <option value="">Choose an exchange</option>
               {(exchanges ?? [])
-                .filter((x) => x.name !== '' && !x.internal)
-                .map((x) => (
-                  <option key={x.name} value={x.name}>
-                    {x.name} ({x.type})
+                .filter((exchange) => exchange.name !== '' && !exchange.internal)
+                .map((exchange) => (
+                  <option key={exchange.name} value={exchange.name}>
+                    {exchange.name} ({exchange.type})
                   </option>
                 ))}
             </select>
@@ -71,7 +71,7 @@ export function DestinationFields({
             <input
               className="input input--mono"
               value={value.routingKey}
-              onChange={(e) => onChange({ ...value, routingKey: e.target.value })}
+              onChange={(event) => onChange({ ...value, routingKey: event.target.value })}
             />
           </Field>
         </>

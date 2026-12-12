@@ -72,7 +72,7 @@ export function patternError(pattern: string): string | undefined {
   try {
     new RegExp(pattern);
     return undefined;
-  } catch (e) {
-    return (e as Error).message;
+  } catch (error) {
+    return (error as Error).message;
   }
 }

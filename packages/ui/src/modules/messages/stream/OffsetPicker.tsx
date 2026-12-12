@@ -57,13 +57,13 @@ export function OffsetPicker({
     <div className="field">
       <span className="field__label">Start at</span>
       <div className="segmented segmented--block" role="group" aria-label="Start at">
-        {KINDS.map((k) => (
+        {KINDS.map((kind) => (
           <button
-            key={k.value}
-            aria-pressed={value.kind === k.value}
-            onClick={() => onChange({ ...value, kind: k.value })}
+            key={kind.value}
+            aria-pressed={value.kind === kind.value}
+            onClick={() => onChange({ ...value, kind: kind.value })}
           >
-            {k.label}
+            {kind.label}
           </button>
         ))}
       </div>
@@ -74,7 +74,7 @@ export function OffsetPicker({
             type="number"
             min={0}
             value={value.offset}
-            onChange={(e) => onChange({ ...value, offset: e.target.value })}
+            onChange={(event) => onChange({ ...value, offset: event.target.value })}
           />
         </Field>
       )}
@@ -85,7 +85,7 @@ export function OffsetPicker({
             type="datetime-local"
             step={1}
             value={value.time}
-            onChange={(e) => onChange({ ...value, time: e.target.value })}
+            onChange={(event) => onChange({ ...value, time: event.target.value })}
           />
         </Field>
       )}

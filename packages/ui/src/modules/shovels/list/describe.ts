@@ -46,10 +46,13 @@ export function summarize(
 ): { src: EndpointSummary; dest: EndpointSummary } | undefined {
   if (row.definition) {
     const form = shovelFormFromValue(row.name, row.vhost, row.definition);
-    const describe = (e: ShovelEndpointForm): EndpointSummary => ({
-      ...brokerOf(e.uris[0], connections),
-      object: OBJECT_LABEL[e.target],
-      name: e.target === 'exchange' && e.routingKey ? `${e.name} (key ${e.routingKey})` : e.name,
+    const describe = (endpointForm: ShovelEndpointForm): EndpointSummary => ({
+      ...brokerOf(endpointForm.uris[0], connections),
+      object: OBJECT_LABEL[endpointForm.target],
+      name:
+        endpointForm.target === 'exchange' && endpointForm.routingKey
+          ? `${endpointForm.name} (key ${endpointForm.routingKey})`
+          : endpointForm.name,
     });
     return { src: describe(form.src), dest: describe(form.dest) };
   }

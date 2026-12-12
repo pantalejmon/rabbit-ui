@@ -17,10 +17,10 @@ export function useHighlight(
       };
     }
     if (hover && view) {
-      const edges = view.edges.filter((e) => e.source === hover || e.target === hover);
+      const edges = view.edges.filter((edge) => edge.source === hover || edge.target === hover);
       return {
-        nodes: new Set([hover, ...edges.flatMap((e) => [e.source, e.target])]),
-        edges: new Set(edges.map((e) => e.id)),
+        nodes: new Set([hover, ...edges.flatMap((edge) => [edge.source, edge.target])]),
+        edges: new Set(edges.map((edge) => edge.id)),
       };
     }
     return null;

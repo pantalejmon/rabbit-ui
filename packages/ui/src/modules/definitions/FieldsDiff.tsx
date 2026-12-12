@@ -8,8 +8,14 @@ export function FieldsDiff({
   source: Record<string, unknown> | undefined;
   target: Record<string, unknown> | undefined;
 }) {
-  const pick = (o: Record<string, unknown> | undefined) =>
-    o ? JSON.stringify(Object.fromEntries(fields.map((f) => [f, o[f] ?? null])), null, 2) : '–';
+  const pick = (record: Record<string, unknown> | undefined) =>
+    record
+      ? JSON.stringify(
+          Object.fromEntries(fields.map((field) => [field, record[field] ?? null])),
+          null,
+          2,
+        )
+      : '–';
   return (
     <div className="compare-fields__sides">
       <div>

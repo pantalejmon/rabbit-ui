@@ -43,8 +43,8 @@ export function connectionForUri(
     return undefined;
   }
   const port = parts.port ?? defaultPort(parts.scheme);
-  return connections.find((c) => {
-    const saved = c.amqpUrl ? safeParse(c.amqpUrl) : undefined;
+  return connections.find((connection) => {
+    const saved = connection.amqpUrl ? safeParse(connection.amqpUrl) : undefined;
     return (
       !!saved &&
       saved.host.toLowerCase() === parts.host.toLowerCase() &&

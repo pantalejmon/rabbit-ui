@@ -60,7 +60,7 @@ export function useReveal({ view, layoutNodes, revealHidden, select }: RevealOpt
   /** Selects a node named somewhere else (findings, simulator, details) and centres the canvas on it. */
   const revealNode = useCallback(
     (id: string) => {
-      if (!view?.nodes.some((n) => n.id === id)) {
+      if (!view?.nodes.some((node) => node.id === id)) {
         revealHidden(id);
       }
       select({ nodeId: id });
@@ -77,7 +77,7 @@ export function useReveal({ view, layoutNodes, revealHidden, select }: RevealOpt
   );
 
   useEffect(() => {
-    if (!pendingReveal || !layoutNodes.some((n) => n.id === pendingReveal)) {
+    if (!pendingReveal || !layoutNodes.some((layoutNode) => layoutNode.id === pendingReveal)) {
       return;
     }
     const timer = setTimeout(() => {

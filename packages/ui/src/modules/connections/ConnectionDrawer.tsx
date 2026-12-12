@@ -34,7 +34,8 @@ export function ConnectionDrawer({
   const queryClient = useQueryClient();
   const [form, setForm] = useState<ConnectionForm>(() => connectionForm(existing));
   const [testResult, setTestResult] = useState<TestConnectionResult | null>(null);
-  const update = (patch: Partial<ConnectionForm>) => setForm((f) => ({ ...f, ...patch }));
+  const update = (patch: Partial<ConnectionForm>) =>
+    setForm((current) => ({ ...current, ...patch }));
   const input = () => connectionInput(form, existing?.id);
 
   const test = useMutation({
@@ -78,8 +79,8 @@ export function ConnectionDrawer({
       }
     >
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={(event) => {
+          event.preventDefault();
           save.mutate();
         }}
       >
@@ -113,7 +114,7 @@ function IdentitySection({ form, update }: SectionProps) {
         <input
           className="input"
           value={form.name}
-          onChange={(e) => update({ name: e.target.value })}
+          onChange={(event) => update({ name: event.target.value })}
           placeholder="Production EU"
           autoFocus
         />
@@ -148,7 +149,7 @@ function EndpointSection({ form, update }: SectionProps) {
         <input
           className="input input--mono"
           value={form.managementUrl}
-          onChange={(e) => update({ managementUrl: e.target.value })}
+          onChange={(event) => update({ managementUrl: event.target.value })}
           placeholder="https://rabbitmq.example.com"
         />
       </Field>
@@ -156,7 +157,7 @@ function EndpointSection({ form, update }: SectionProps) {
         <input
           className="input input--mono"
           value={form.amqpUrl}
-          onChange={(e) => update({ amqpUrl: e.target.value })}
+          onChange={(event) => update({ amqpUrl: event.target.value })}
           placeholder="amqps://rabbitmq.example.com:5671"
         />
       </Field>
@@ -187,7 +188,7 @@ function AuthSection({ form, update, editing }: SectionProps & { editing: boolea
               <input
                 className="input input--mono"
                 value={form.username}
-                onChange={(e) => update({ username: e.target.value })}
+                onChange={(event) => update({ username: event.target.value })}
                 autoComplete="off"
               />
             </Field>
@@ -205,7 +206,7 @@ function AuthSection({ form, update, editing }: SectionProps & { editing: boolea
               className="input input--mono"
               type="password"
               value={form.secret}
-              onChange={(e) => update({ secret: e.target.value })}
+              onChange={(event) => update({ secret: event.target.value })}
               autoComplete="new-password"
               placeholder={editing ? '••••••••' : ''}
             />
@@ -224,7 +225,7 @@ function SafetySection({ form, update }: SectionProps) {
         <input
           className="input input--mono"
           value={form.caFile}
-          onChange={(e) => update({ caFile: e.target.value })}
+          onChange={(event) => update({ caFile: event.target.value })}
           placeholder="/etc/ssl/rabbitmq-ca.pem"
         />
       </Field>
@@ -232,7 +233,7 @@ function SafetySection({ form, update }: SectionProps) {
         <input
           type="checkbox"
           checked={form.insecureSkipVerify}
-          onChange={(e) => update({ insecureSkipVerify: e.target.checked })}
+          onChange={(event) => update({ insecureSkipVerify: event.target.checked })}
         />
         Skip certificate verification <Badge tone="warn">Development only</Badge>
       </label>
@@ -240,7 +241,7 @@ function SafetySection({ form, update }: SectionProps) {
         <input
           type="checkbox"
           checked={form.readOnly}
-          onChange={(e) => update({ readOnly: e.target.checked })}
+          onChange={(event) => update({ readOnly: event.target.checked })}
         />
         Read-only: block every change made through this connection
       </label>

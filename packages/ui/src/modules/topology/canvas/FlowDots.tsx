@@ -14,10 +14,10 @@ export function FlowDots({ path, animation }: { path: string; animation: FlowAni
   const continuous = moving >= WHOLE_PERIOD;
   return (
     <g className="tedge-dots" aria-hidden>
-      {Array.from({ length: dots }, (_, i) => {
-        const begin = `${(-i * gapS).toFixed(3)}s`;
+      {Array.from({ length: dots }, (_, index) => {
+        const begin = `${(-index * gapS).toFixed(3)}s`;
         return (
-          <circle key={i} r={2.5}>
+          <circle key={index} r={2.5}>
             <animateMotion
               path={path}
               dur={`${periodS}s`}

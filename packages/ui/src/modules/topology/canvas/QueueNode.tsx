@@ -11,12 +11,12 @@ import { NODE_SIZE, queueHealth, type GraphNode } from './node-model';
 const NOT_REPORTED = '–';
 const NOT_REPORTED_TITLE = 'Not reported – the broker collects no queue statistics';
 
-function compact(n: number | undefined): string {
-  if (n === undefined) {
+function compact(value: number | undefined): string {
+  if (value === undefined) {
     return NOT_REPORTED;
   }
-  const f = fmtCompact(n);
-  return `${f.value}${f.unit}`;
+  const compacted = fmtCompact(value);
+  return `${compacted.value}${compacted.unit}`;
 }
 
 export const QueueNode = memo(function QueueNode({ data }: NodeProps<GraphNode>) {

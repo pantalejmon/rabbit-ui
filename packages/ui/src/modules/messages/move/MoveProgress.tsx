@@ -26,14 +26,15 @@ export function MoveProgress({
   move: MoveResult;
 }) {
   const queryClient = useQueryClient();
-  const isOurs = (r: ShovelRow) => r.vhost === vhost && r.name === move.shovel;
+  const isOurs = (shovelRow: ShovelRow) =>
+    shovelRow.vhost === vhost && shovelRow.name === move.shovel;
   const shovels = useQuery({
     queryKey: ['shovels', connId],
     queryFn: () => shovelsApi.list(connId),
     // stop polling once the shovel is gone (done) or terminated (needs the user)
-    refetchInterval: (q) => {
-      const ours = q.state.data?.rows.find(isOurs);
-      return q.state.data && (!ours || ours.state === 'terminated') ? false : PROGRESS_POLL_MS;
+    refetchInterval: (query) => {
+      const ours = query.state.data?.rows.find(isOurs);
+      return query.state.data && (!ours || ours.state === 'terminated') ? false : PROGRESS_POLL_MS;
     },
   });
   const row = shovels.data?.rows.find(isOurs);

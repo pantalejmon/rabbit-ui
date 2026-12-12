@@ -38,13 +38,13 @@ export function flowAnimation(rate: number): FlowAnimation | undefined {
   if (!(rate > 0) || !Number.isFinite(rate)) {
     return undefined;
   }
-  const r = roundedRate(rate);
+  const rounded = roundedRate(rate);
   const travelS = clamp(
-    TRAVEL_AT_ONE_PER_S - TRAVEL_SHORTER_PER_DECADE_S * Math.log10(r),
+    TRAVEL_AT_ONE_PER_S - TRAVEL_SHORTER_PER_DECADE_S * Math.log10(rounded),
     MIN_TRAVEL_S,
     MAX_TRAVEL_S,
   );
-  const gapS = Math.max(1 / r, MIN_GAP_S, travelS / MAX_DOTS_PER_EDGE);
+  const gapS = Math.max(1 / rounded, MIN_GAP_S, travelS / MAX_DOTS_PER_EDGE);
   const dots = Math.max(1, Math.ceil(travelS / gapS - 1e-9));
   return { travelS, gapS, dots, periodS: Math.max(dots * gapS, travelS) };
 }

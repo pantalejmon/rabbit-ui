@@ -69,12 +69,14 @@ export function MessageLinks({ connId, node }: { connId: string; node: TopologyN
     return null;
   }
   const all = linksFor(node);
-  const allowed = all.filter((l) => !l.action || access.write(l.action).writable);
+  const allowed = all.filter(
+    (messageLink) => !messageLink.action || access.write(messageLink.action).writable,
+  );
   if (all.length === 0) {
     return null;
   }
   if (allowed.length === 0) {
-    const guarded = all.find((l) => l.action)?.action;
+    const guarded = all.find((messageLink) => messageLink.action)?.action;
     const reason = guarded && access.write(guarded).reason;
     return reason ? (
       <div className="topo__panel-actions">
@@ -86,9 +88,9 @@ export function MessageLinks({ connId, node }: { connId: string; node: TopologyN
     `${sectionHref(connId, 'messages')}?${new URLSearchParams({ vhost: node.vhost, ...params })}`;
   return (
     <div className="topo__panel-actions">
-      {allowed.map((l) => (
-        <Link key={l.label} className="btn btn--sm" href={href(l.params)}>
-          {l.icon} {l.label}
+      {allowed.map((messageLink) => (
+        <Link key={messageLink.label} className="btn btn--sm" href={href(messageLink.params)}>
+          {messageLink.icon} {messageLink.label}
         </Link>
       ))}
     </div>

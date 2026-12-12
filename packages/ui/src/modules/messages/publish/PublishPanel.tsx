@@ -110,7 +110,7 @@ export function PublishPanel({
               max={MAX_PUBLISH_BATCH}
               value={count}
               aria-invalid={countValid ? undefined : true}
-              onChange={(e) => setCount(e.target.valueAsNumber)}
+              onChange={(event) => setCount(event.target.valueAsNumber)}
             />
             <span className={countValid ? 'field__hint' : 'field__error'}>
               1 to {MAX_PUBLISH_BATCH}. Placeholders are filled for each copy.

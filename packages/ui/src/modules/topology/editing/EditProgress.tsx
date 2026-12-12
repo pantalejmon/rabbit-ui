@@ -28,7 +28,7 @@ export function EditProgress({ connId, started }: { connId: string; started: Rec
     queryKey: ['topology-edit', connId, started.id],
     queryFn: () => topologyApi.editJob(connId, started.id),
     initialData: started,
-    refetchInterval: (q) => (q.state.data?.status === 'running' ? POLL_MS : false),
+    refetchInterval: (query) => (query.state.data?.status === 'running' ? POLL_MS : false),
   });
   const current = job.data;
   return (

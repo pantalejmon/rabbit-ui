@@ -37,16 +37,18 @@ export function DeathHistory({
           </tr>
         </thead>
         <tbody>
-          {records.map((d) => (
-            <tr key={`${d.queue}\0${d.reason}`}>
-              <td className="mono">{d.queue}</td>
-              <td>{deathReasonLabel(d.reason)}</td>
-              <td className="num">{d.count}</td>
+          {records.map((record) => (
+            <tr key={`${record.queue}\0${record.reason}`}>
+              <td className="mono">{record.queue}</td>
+              <td>{deathReasonLabel(record.reason)}</td>
+              <td className="num">{record.count}</td>
               <td className="mono">
-                {d.exchange || '(default exchange)'}
-                {d.routingKeys.length > 0 && ` / ${d.routingKeys.join(', ')}`}
+                {record.exchange || '(default exchange)'}
+                {record.routingKeys.length > 0 && ` / ${record.routingKeys.join(', ')}`}
               </td>
-              <td className="nowrap">{d.time !== undefined ? fmtDateTime(d.time * 1000) : '–'}</td>
+              <td className="nowrap">
+                {record.time !== undefined ? fmtDateTime(record.time * 1000) : '–'}
+              </td>
             </tr>
           ))}
         </tbody>

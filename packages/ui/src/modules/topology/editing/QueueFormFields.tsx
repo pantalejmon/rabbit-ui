@@ -41,7 +41,7 @@ export function QueueFormFields({
           <input
             className="input input--mono"
             value={state.name}
-            onChange={(e) => set({ name: e.target.value })}
+            onChange={(event) => set({ name: event.target.value })}
             autoFocus
             placeholder="orders.created"
           />
@@ -49,14 +49,14 @@ export function QueueFormFields({
         </Field>
         <Field label="Type" hint={KIND_HINT[state.kind]}>
           <div className="segmented" role="group" aria-label="Type">
-            {QUEUE_KINDS.map((k) => (
+            {QUEUE_KINDS.map((queueKind) => (
               <button
                 type="button"
-                key={k}
-                aria-pressed={state.kind === k}
-                onClick={() => set({ kind: k })}
+                key={queueKind}
+                aria-pressed={state.kind === queueKind}
+                onClick={() => set({ kind: queueKind })}
               >
-                {KIND_LABEL[k]}
+                {KIND_LABEL[queueKind]}
               </button>
             ))}
           </div>
@@ -67,7 +67,7 @@ export function QueueFormFields({
               <input
                 type="checkbox"
                 checked={state.durable}
-                onChange={(e) => set({ durable: e.target.checked })}
+                onChange={(event) => set({ durable: event.target.checked })}
               />{' '}
               Durable
             </label>
@@ -75,7 +75,7 @@ export function QueueFormFields({
               <input
                 type="checkbox"
                 checked={state.autoDelete}
-                onChange={(e) => set({ autoDelete: e.target.checked })}
+                onChange={(event) => set({ autoDelete: event.target.checked })}
               />{' '}
               Auto-delete
             </label>

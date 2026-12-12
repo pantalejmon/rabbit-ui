@@ -46,7 +46,7 @@ export function CreateExchangeDrawer({
           </button>
           <button
             className="btn btn--primary"
-            disabled={issues.some((i) => i.severity === 'error') || create.isPending}
+            disabled={issues.some((issue) => issue.severity === 'error') || create.isPending}
             onClick={() => create.mutate()}
           >
             Create exchange

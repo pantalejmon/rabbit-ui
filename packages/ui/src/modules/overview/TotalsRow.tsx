@@ -14,11 +14,18 @@ export function TotalsRow({
   const totals = overview?.object_totals;
   const queues = overview?.queue_totals;
   const rates = overview?.message_stats;
-  const count = (label: string, n: number | undefined, sub?: string) => {
-    const f = fmtCompact(n);
-    return <Stat label={label} value={overview ? f.value : <Skeleton />} unit={f.unit} sub={sub} />;
+  const count = (label: string, value: number | undefined, sub?: string) => {
+    const compacted = fmtCompact(value);
+    return (
+      <Stat
+        label={label}
+        value={overview ? compacted.value : <Skeleton />}
+        unit={compacted.unit}
+        sub={sub}
+      />
+    );
   };
-  const rate = (r: number | undefined) => (overview ? stripUnit(fmtRate(r)) : <Skeleton />);
+  const rate = (rate: number | undefined) => (overview ? stripUnit(fmtRate(rate)) : <Skeleton />);
   const unroutableRate =
     (rates?.drop_unroutable_details?.rate ?? 0) + (rates?.return_unroutable_details?.rate ?? 0);
 

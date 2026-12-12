@@ -90,11 +90,13 @@ export function ShovelEditor({
     },
   });
   const restart = useMutation({
-    mutationFn: (r: ShovelRow) => shovelsApi.restart(connId, r.vhost, r.name),
+    mutationFn: (shovelRow: ShovelRow) =>
+      shovelsApi.restart(connId, shovelRow.vhost, shovelRow.name),
     onSuccess: invalidate,
   });
   const remove = useMutation({
-    mutationFn: (r: ShovelRow) => shovelsApi.remove(connId, r.vhost, r.name),
+    mutationFn: (shovelRow: ShovelRow) =>
+      shovelsApi.remove(connId, shovelRow.vhost, shovelRow.name),
     onSuccess: async () => {
       await invalidate();
       onClose();
@@ -165,7 +167,7 @@ export function ShovelEditor({
                   <input
                     className="input input--mono"
                     value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    onChange={(event) => setForm({ ...form, name: event.target.value })}
                     disabled={editing}
                     placeholder="orders-to-archive"
                     autoFocus={!editing}
@@ -179,15 +181,15 @@ export function ShovelEditor({
                   <select
                     className="input input--mono"
                     value={form.vhost}
-                    onChange={(e) => setForm({ ...form, vhost: e.target.value })}
+                    onChange={(event) => setForm({ ...form, vhost: event.target.value })}
                     disabled={editing}
                   >
-                    {!(vhosts.data ?? []).some((v) => v.name === form.vhost) && (
+                    {!(vhosts.data ?? []).some((vhost) => vhost.name === form.vhost) && (
                       <option value={form.vhost}>{form.vhost}</option>
                     )}
-                    {(vhosts.data ?? []).map((v) => (
-                      <option key={v.name} value={v.name}>
-                        {v.name}
+                    {(vhosts.data ?? []).map((vhost) => (
+                      <option key={vhost.name} value={vhost.name}>
+                        {vhost.name}
                       </option>
                     ))}
                   </select>

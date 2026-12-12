@@ -52,7 +52,7 @@ export function ExplorerList({
 }) {
   const idPrefix = useId();
   const { ref, scrollTop, setScrollTop, height } = useViewport();
-  const activeIndex = rows.findIndex((r) => r.key === activeKey);
+  const activeIndex = rows.findIndex((row) => row.key === activeKey);
 
   // keep the active row in view – and therefore drawn, for aria-activedescendant
   useEffect(() => {
@@ -75,12 +75,12 @@ export function ExplorerList({
     Math.ceil((scrollTop + height) / EXPLORER_ROW_PX) + OVERSCAN_ROWS,
   );
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    const action = explorerKeyAction(rows, activeKey, e.key);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const action = explorerKeyAction(rows, activeKey, event.key);
     if (!action) {
       return;
     }
-    e.preventDefault();
+    event.preventDefault();
     if (action.type === 'move') {
       onActivate(action.key);
     } else {
@@ -97,12 +97,12 @@ export function ExplorerList({
       tabIndex={0}
       aria-activedescendant={activeIndex >= 0 ? `${idPrefix}-${activeIndex}` : undefined}
       onKeyDown={onKeyDown}
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
       style={{ '--explorer-row-h': `${EXPLORER_ROW_PX}px` } as CSSProperties}
     >
       <div className="explorer__canvas" style={{ height: rows.length * EXPLORER_ROW_PX }}>
-        {rows.slice(first, last).map((row, i) => {
-          const index = first + i;
+        {rows.slice(first, last).map((row, offset) => {
+          const index = first + offset;
           return (
             <div
               key={row.key}

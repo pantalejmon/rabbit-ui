@@ -28,8 +28,8 @@ export function linksSummary(links: readonly FederationLink[]): {
   if (links.length === 0) {
     return { tone: 'off', text: 'No links' };
   }
-  const failing = links.filter((l) => l.status === 'error').length;
-  const running = links.filter((l) => l.status === 'running').length;
+  const failing = links.filter((link) => link.status === 'error').length;
+  const running = links.filter((link) => link.status === 'running').length;
   if (failing > 0) {
     return { tone: 'err', text: `${failing} of ${links.length} failing` };
   }

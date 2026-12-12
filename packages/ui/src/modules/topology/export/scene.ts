@@ -99,9 +99,9 @@ function caption(node: TopologyNode): string {
   return node.kind === 'client' ? 'client' : node.type;
 }
 
-function count(n: number, one: string, many: string): string {
-  const f = fmtCompact(n);
-  return `${f.value}${f.unit} ${n === 1 ? one : many}`;
+function count(value: number, one: string, many: string): string {
+  const compacted = fmtCompact(value);
+  return `${compacted.value}${compacted.unit} ${value === 1 ? one : many}`;
 }
 
 function detail(node: TopologyNode, stats: NodeStats | undefined): string | undefined {
@@ -115,9 +115,9 @@ function detail(node: TopologyNode, stats: NodeStats | undefined): string | unde
         ? undefined
         : `In ${fmtRate(stats.publishIn)}${SEPARATOR}Out ${fmtRate(stats.publishOut ?? 0)}`;
     case 'client': {
-      const c = node.client;
-      return c
-        ? `${count(c.connections, 'connection', 'connections')}${SEPARATOR}${c.users.join(', ')}`
+      const client = node.client;
+      return client
+        ? `${count(client.connections, 'connection', 'connections')}${SEPARATOR}${client.users.join(', ')}`
         : undefined;
     }
     case 'remote':
@@ -128,25 +128,25 @@ function detail(node: TopologyNode, stats: NodeStats | undefined): string | unde
 /** What the image shows: the graph as laid out on the canvas, moved to start at the padding. */
 export function buildScene(input: SceneInput): Scene {
   const { style } = input;
-  const minX = Math.min(...input.nodes.map((n) => n.position.x));
-  const minY = Math.min(...input.nodes.map((n) => n.position.y));
-  const maxX = Math.max(...input.nodes.map((n) => n.position.x + (n.width ?? 0)));
-  const maxY = Math.max(...input.nodes.map((n) => n.position.y + (n.height ?? 0)));
+  const minX = Math.min(...input.nodes.map((node) => node.position.x));
+  const minY = Math.min(...input.nodes.map((node) => node.position.y));
+  const maxX = Math.max(...input.nodes.map((node) => node.position.x + (node.width ?? 0)));
+  const maxY = Math.max(...input.nodes.map((node) => node.position.y + (node.height ?? 0)));
   const dx = PADDING_PX - minX;
   const dy = PADDING_PX + TITLE_HEIGHT_PX - minY;
 
   const boxes = new Map<string, SceneNode>();
-  for (const n of input.nodes) {
-    const node = n.data.node;
-    const width = n.width ?? 0;
+  for (const graphNode of input.nodes) {
+    const node = graphNode.data.node;
+    const width = graphNode.width ?? 0;
     const text = width - NODE_PADDING_X_PX;
     const stats = input.stats(node.id);
     const more = detail(node, stats);
     boxes.set(node.id, {
-      x: n.position.x + dx,
-      y: n.position.y + dy,
+      x: graphNode.position.x + dx,
+      y: graphNode.position.y + dy,
       width,
-      height: n.height ?? 0,
+      height: graphNode.height ?? 0,
       accent: style.token(nodeColorToken(node, stats)),
       caption: fitText(caption(node), text, FONT.caption, SANS_CHAR_PX),
       name: fitText(displayName(node), text, FONT.name, MONO_CHAR_PX),
@@ -155,9 +155,9 @@ export function buildScene(input: SceneInput): Scene {
   }
 
   const edges: SceneEdge[] = [];
-  for (const e of input.edges) {
-    const source = boxes.get(e.source);
-    const target = boxes.get(e.target);
+  for (const edge of input.edges) {
+    const source = boxes.get(edge.source);
+    const target = boxes.get(edge.target);
     if (!source || !target) {
       continue;
     }
@@ -171,12 +171,12 @@ export function buildScene(input: SceneInput): Scene {
       targetPosition: Position.Left,
       curvature: EDGE_CURVATURE,
     });
-    const label = edgeLabel(e);
+    const label = edgeLabel(edge);
     const text =
       label && fitText(label, LABEL_MAX_PX - 2 * LABEL_PADDING_X_PX, FONT.label, MONO_CHAR_PX);
     edges.push({
       path,
-      stroke: style.stroke(edgeClassName(e)),
+      stroke: style.stroke(edgeClassName(edge)),
       ...(text
         ? {
             label: {

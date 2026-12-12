@@ -11,10 +11,10 @@ export function FindingsPanel({
 }) {
   return (
     <ul className="topo__findings" aria-label="Findings">
-      {warnings.map((warning, i) => {
+      {warnings.map((warning, index) => {
         const target = warning.nodeIds[0];
         return (
-          <li key={i}>
+          <li key={index}>
             <button
               className="topo__finding"
               onClick={() => target && onSelectNode(target)}

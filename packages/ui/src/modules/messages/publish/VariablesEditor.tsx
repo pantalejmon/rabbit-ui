@@ -16,7 +16,11 @@ export function VariablesEditor({
 }) {
   const entries = Object.entries(variables);
   const replace = (index: number, key: string, value: string) =>
-    onChange(Object.fromEntries(entries.map((e, i) => (i === index ? [key, value] : e))));
+    onChange(
+      Object.fromEntries(
+        entries.map((entry, position) => (position === index ? [key, value] : entry)),
+      ),
+    );
 
   return (
     <section className="form-section">
@@ -35,27 +39,29 @@ export function VariablesEditor({
         Use <code>{'{{uuid}}'}</code>, <code>{'{{now}}'}</code>, <code>{'{{seq}}'}</code> or your
         own <code>{'{{name}}'}</code> in the routing key, payload, ids, type and header values.
       </p>
-      {entries.map(([key, value], i) => (
-        <div key={i} className="variable-row">
+      {entries.map(([key, value], position) => (
+        <div key={position} className="variable-row">
           <input
             className="input input--mono"
-            aria-label={`Variable ${i + 1} name`}
+            aria-label={`Variable ${position + 1} name`}
             placeholder="name"
             value={key}
-            onChange={(e) => replace(i, e.target.value, value)}
+            onChange={(event) => replace(position, event.target.value, value)}
           />
           <input
             className="input input--mono"
-            aria-label={`Variable ${i + 1} value`}
+            aria-label={`Variable ${position + 1} value`}
             placeholder="value"
             value={value}
-            onChange={(e) => replace(i, key, e.target.value)}
+            onChange={(event) => replace(position, key, event.target.value)}
           />
           <button
             type="button"
             className="btn btn--ghost btn--icon"
-            aria-label={`Remove variable ${key || i + 1}`}
-            onClick={() => onChange(Object.fromEntries(entries.filter((_, n) => n !== i)))}
+            aria-label={`Remove variable ${key || position + 1}`}
+            onClick={() =>
+              onChange(Object.fromEntries(entries.filter((_, index) => index !== position)))
+            }
           >
             <Trash2 />
           </button>
@@ -63,7 +69,7 @@ export function VariablesEditor({
       ))}
       {unknown.length > 0 && (
         <span className="field__warning">
-          Not defined, sent as written: {unknown.map((n) => `{{${n}}}`).join(', ')}
+          Not defined, sent as written: {unknown.map((name) => `{{${name}}}`).join(', ')}
         </span>
       )}
     </section>

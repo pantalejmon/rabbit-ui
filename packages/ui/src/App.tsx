@@ -29,8 +29,8 @@ const ICON_SIZE_PX = 16;
 const ICON_STROKE = 1.75;
 
 /** A request refused for want of a session (it expired, or someone signed out elsewhere). */
-function onError(e: unknown) {
-  if (e instanceof ApiError && e.problem.error === 'unauthenticated') {
+function onError(error: unknown) {
+  if (error instanceof ApiError && error.problem.error === 'unauthenticated') {
     void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
   }
 }
@@ -42,8 +42,8 @@ const queryClient: QueryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: STALE_MS,
-      retry: (failures, e) =>
-        !(e instanceof ApiError && NOT_RETRIED_STATUS.has(e.status)) && failures < 1,
+      retry: (failures, error) =>
+        !(error instanceof ApiError && NOT_RETRIED_STATUS.has(error.status)) && failures < 1,
     },
   },
 });

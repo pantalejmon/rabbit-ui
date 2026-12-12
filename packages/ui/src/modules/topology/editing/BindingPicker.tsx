@@ -34,13 +34,15 @@ export function BindingPicker({
   const candidates = useMemo(
     () =>
       topology.nodes
-        .filter((n) => (end === 'source' ? canBind(fixed, n) : canBind(n, fixed)))
-        .sort((a, b) => naturalCompare(displayName(a), displayName(b))),
+        .filter((node) => (end === 'source' ? canBind(fixed, node) : canBind(node, fixed)))
+        .sort((leftNode, rightNode) =>
+          naturalCompare(displayName(leftNode), displayName(rightNode)),
+        ),
     [topology, fixed, end],
   );
   const needle = filter.trim().toLowerCase();
   const matching = needle
-    ? candidates.filter((n) => displayName(n).toLowerCase().includes(needle))
+    ? candidates.filter((candidate) => displayName(candidate).toLowerCase().includes(needle))
     : candidates;
   const shown = matching.slice(0, MAX_LISTED);
   const pick = (other: TopologyNode) =>
@@ -58,8 +60,8 @@ export function BindingPicker({
     >
       <form
         className="form-section"
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={(event) => {
+          event.preventDefault();
           if (shown[0]) {
             pick(shown[0]);
           }
@@ -68,7 +70,7 @@ export function BindingPicker({
         <input
           className="input"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(event) => setFilter(event.target.value)}
           placeholder={end === 'source' ? 'Queue or exchange name' : 'Exchange name'}
           aria-label={end === 'source' ? 'Find the destination' : 'Find the source exchange'}
           autoFocus
@@ -82,12 +84,12 @@ export function BindingPicker({
         </p>
       </form>
       <ul className="edge-list" aria-label="Candidates">
-        {shown.map((n) => (
-          <li key={n.id}>
-            <button onClick={() => pick(n)}>
-              {n.kind === 'queue' ? <Inbox aria-hidden /> : <ArrowRightLeft aria-hidden />}
-              <span className="edge-list__name mono">{displayName(n)}</span>
-              <span className="text-3 small">{n.type}</span>
+        {shown.map((node) => (
+          <li key={node.id}>
+            <button onClick={() => pick(node)}>
+              {node.kind === 'queue' ? <Inbox aria-hidden /> : <ArrowRightLeft aria-hidden />}
+              <span className="edge-list__name mono">{displayName(node)}</span>
+              <span className="text-3 small">{node.type}</span>
             </button>
           </li>
         ))}

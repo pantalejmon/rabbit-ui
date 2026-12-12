@@ -6,9 +6,9 @@ export function EditIssues({ issues, field }: { issues: readonly EditIssue[]; fi
     <>
       {issues
         .filter((issue) => issue.field === field)
-        .map((issue, n) => (
+        .map((issue, index) => (
           <span
-            key={n}
+            key={index}
             className={
               issue.severity === 'error'
                 ? 'field__error'

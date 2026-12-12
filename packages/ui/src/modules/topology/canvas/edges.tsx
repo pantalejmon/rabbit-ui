@@ -16,56 +16,56 @@ import { fmtRate } from '@platform/format/format.util';
 export type GraphEdge = Edge<{ edge: TopologyEdge }, 'topology'>;
 
 /** The text on an edge: routing key, header match, consumers, rate, … */
-export function edgeLabel(e: TopologyEdge): string | undefined {
-  if (e.kind === 'dead-letter') {
-    return e.routingKey !== undefined
-      ? `dead-letter, key ${e.routingKey || '(empty)'}`
+export function edgeLabel(edge: TopologyEdge): string | undefined {
+  if (edge.kind === 'dead-letter') {
+    return edge.routingKey !== undefined
+      ? `dead-letter, key ${edge.routingKey || '(empty)'}`
       : 'dead-letter';
   }
-  if (e.kind === 'alternate') {
+  if (edge.kind === 'alternate') {
     return 'unroutable';
   }
-  if (e.kind === 'shovel') {
-    return `shovel ${e.shovel?.name ?? ''}`.trim();
+  if (edge.kind === 'shovel') {
+    return `shovel ${edge.shovel?.name ?? ''}`.trim();
   }
-  if (e.kind === 'federation') {
-    return `federation ${e.federation?.upstream ?? ''}`.trim();
+  if (edge.kind === 'federation') {
+    return `federation ${edge.federation?.upstream ?? ''}`.trim();
   }
-  if (e.kind === 'publish') {
-    return e.publishRate ? fmtRate(e.publishRate) : undefined;
+  if (edge.kind === 'publish') {
+    return edge.publishRate ? fmtRate(edge.publishRate) : undefined;
   }
-  if (e.kind === 'consume') {
-    return e.consumers === 1 ? '1 consumer' : `${e.consumers ?? 0} consumers`;
+  if (edge.kind === 'consume') {
+    return edge.consumers === 1 ? '1 consumer' : `${edge.consumers ?? 0} consumers`;
   }
-  if (e.arguments && 'x-match' in e.arguments) {
-    const parts = Object.entries(e.arguments)
-      .filter(([k]) => k !== 'x-match')
-      .map(([k, v]) => `${k}=${String(v)}`);
-    return `${String(e.arguments['x-match'])}: ${parts.join(' ')}`;
+  if (edge.arguments && 'x-match' in edge.arguments) {
+    const parts = Object.entries(edge.arguments)
+      .filter(([name]) => name !== 'x-match')
+      .map(([key, value]) => `${key}=${String(value)}`);
+    return `${String(edge.arguments['x-match'])}: ${parts.join(' ')}`;
   }
-  return e.routingKey || undefined;
+  return edge.routingKey || undefined;
 }
 
 /** Bezier curvature of every edge – the image export draws the same curves. */
 export const EDGE_CURVATURE = 0.35;
 
 /** The classes that style an edge's stroke (topology.css); shovel and link state included. */
-export function edgeClassName(e: TopologyEdge): string {
-  const linkState = e.shovel?.state ?? e.federation?.status;
-  return `tedge tedge--${e.kind}${e.implicit ? ' tedge--implicit' : ''}${linkState ? ` tedge--${linkState}` : ''}`;
+export function edgeClassName(edge: TopologyEdge): string {
+  const linkState = edge.shovel?.state ?? edge.federation?.status;
+  return `tedge tedge--${edge.kind}${edge.implicit ? ' tedge--implicit' : ''}${linkState ? ` tedge--${linkState}` : ''}`;
 }
 
 export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<GraphEdge>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data } = props;
-  const e = data!.edge;
+  const edge = data!.edge;
   const { highlight, store, ratesAvailable, marks, onSelectEdge } = useCanvas();
-  const showLabels = useViewportStore((s) => s.transform[2] > 0.6);
-  const targetStats = useNodeStats(store, e.target);
-  const sourceStats = useNodeStats(store, e.source);
-  const rate = ratesAvailable ? edgeRate(e, sourceStats, targetStats) : 0;
+  const showLabels = useViewportStore((viewportStore) => viewportStore.transform[2] > 0.6);
+  const targetStats = useNodeStats(store, edge.target);
+  const sourceStats = useNodeStats(store, edge.source);
+  const rate = ratesAvailable ? edgeRate(edge, sourceStats, targetStats) : 0;
   const animation = flowAnimation(rate);
   // Shovel or federation link state, styled the same way (`terminated` and `error` are failures).
-  const linkState = e.shovel?.state ?? e.federation?.status;
+  const linkState = edge.shovel?.state ?? edge.federation?.status;
 
   const [path, lx, ly] = getBezierPath({
     sourceX,
@@ -78,8 +78,8 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
   });
   const dim = highlight ? !highlight.edges.has(id) : false;
   const hit = highlight ? highlight.edges.has(id) : false;
-  const label = edgeLabel(e);
-  const cls = edgeClassName(e);
+  const label = edgeLabel(edge);
+  const cls = edgeClassName(edge);
 
   return (
     <>
@@ -110,7 +110,7 @@ export const TopologyEdgeView = memo(function TopologyEdgeView(props: EdgeProps<
       {label && (showLabels || hit) && (
         <EdgeLabelRenderer>
           <div
-            className={`tedge-label tedge-label--${e.kind}${linkState ? ` tedge-label--${linkState}` : ''} nodrag nopan`}
+            className={`tedge-label tedge-label--${edge.kind}${linkState ? ` tedge-label--${linkState}` : ''} nodrag nopan`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
             data-dim={dim}
             data-hit={hit}

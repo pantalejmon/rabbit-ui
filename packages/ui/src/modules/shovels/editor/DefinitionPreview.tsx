@@ -23,9 +23,13 @@ export function DefinitionPreview({
       <header className="side-section__header">
         <h3>Definition</h3>
         <div className="segmented" role="group" aria-label="Format">
-          {FORMATS.map((f) => (
-            <button key={f} aria-pressed={format === f} onClick={() => setFormat(f)}>
-              {COMMAND_FORMAT_LABEL[f]}
+          {FORMATS.map((commandFormat) => (
+            <button
+              key={commandFormat}
+              aria-pressed={format === commandFormat}
+              onClick={() => setFormat(commandFormat)}
+            >
+              {COMMAND_FORMAT_LABEL[commandFormat]}
             </button>
           ))}
         </div>

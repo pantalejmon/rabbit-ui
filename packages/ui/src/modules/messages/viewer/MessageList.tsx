@@ -9,22 +9,22 @@ import { MessageDetail } from './MessageDetail';
  * Messages in a list; one expands at a time. Peek, stream reader and tail differ only in
  * what the leading column shows (position, offset, time) and how a message is keyed.
  */
-export function MessageList<T extends ViewedMessage>({
+export function MessageList<TMessage extends ViewedMessage>({
   messages,
   emptyText,
   notice,
-  label = (_, i) => String(i + 1),
-  keyOf = (_, i) => i,
+  label = (_, index) => String(index + 1),
+  keyOf = (_, index) => index,
   openFirst = true,
   moveBackHref,
 }: {
-  messages: readonly T[];
+  messages: readonly TMessage[];
   emptyText: string;
   /** Shown above the list, e.g. that consumed messages exist nowhere else. */
   notice?: ReactNode;
-  label?: (message: T, index: number) => string;
+  label?: (message: TMessage, index: number) => string;
   /** Stable key – needed when messages are added at the top. */
-  keyOf?: (message: T, index: number) => string | number;
+  keyOf?: (message: TMessage, index: number) => string | number;
   openFirst?: boolean;
   /** For messages of a queue: a link that moves its messages back to where one died. */
   moveBackHref?: ((toQueue: string) => string) | undefined;
@@ -39,10 +39,10 @@ export function MessageList<T extends ViewedMessage>({
     <>
       {notice}
       <ol className="message-list">
-        {messages.map((m, i) => {
-          const key = keyOf(m, i);
+        {messages.map((message, index) => {
+          const key = keyOf(message, index);
           const expanded = open === key;
-          const deaths = Array.isArray(m.properties.headers?.['x-death']);
+          const deaths = Array.isArray(message.properties.headers?.['x-death']);
           return (
             <li key={key} className="message-list__item">
               <button
@@ -51,18 +51,20 @@ export function MessageList<T extends ViewedMessage>({
                 onClick={() => setOpen(expanded ? null : key)}
               >
                 {expanded ? <ChevronDown /> : <ChevronRight />}
-                <span className="message-list__index">{label(m, i)}</span>
-                <span className="mono message-list__key">{m.routing_key || '(empty key)'}</span>
+                <span className="message-list__index">{label(message, index)}</span>
+                <span className="mono message-list__key">
+                  {message.routing_key || '(empty key)'}
+                </span>
                 <span className="message-list__via">
-                  via <span className="mono">{m.exchange || '(default exchange)'}</span>
+                  via <span className="mono">{message.exchange || '(default exchange)'}</span>
                 </span>
                 <span className="message-list__badges">
-                  {m.redelivered && <Badge tone="warn">Redelivered</Badge>}
+                  {message.redelivered && <Badge tone="warn">Redelivered</Badge>}
                   {deaths && <Badge tone="err">Dead-lettered</Badge>}
-                  <span className="message-list__size">{fmtBytes(m.payload_bytes)}</span>
+                  <span className="message-list__size">{fmtBytes(message.payload_bytes)}</span>
                 </span>
               </button>
-              {expanded && <MessageDetail message={m} moveBackHref={moveBackHref} />}
+              {expanded && <MessageDetail message={message} moveBackHref={moveBackHref} />}
             </li>
           );
         })}

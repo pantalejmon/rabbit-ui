@@ -16,7 +16,7 @@ type Format = 'png' | 'svg';
 /** `rabbit-ui-local-a-shop-2026-12-04T14-05.png` – safe on every file system. */
 function fileName(connId: string, vhost: string, format: Format): string {
   const stamp = new Date().toISOString().slice(0, 16).replace(/:/g, '-');
-  const safe = (s: string) => s.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'root';
+  const safe = (name: string) => name.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'root';
   return `rabbit-ui-${safe(connId)}-${safe(vhost)}-${stamp}.${format}`;
 }
 
@@ -39,19 +39,20 @@ export function ExportMenu({
   const open = popover !== null;
   const root = useRef<HTMLDivElement>(null);
   const connections = useConnections();
-  const connectionName = connections.data?.find((c) => c.id === connId)?.name ?? connId;
+  const connectionName =
+    connections.data?.find((connection) => connection.id === connId)?.name ?? connId;
 
   useEffect(() => {
     if (!open) {
       return;
     }
-    const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) {
+    const onDown = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) {
         setPopover(null);
       }
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
         setPopover(null);
       }
     };
@@ -79,8 +80,8 @@ export function ExportMenu({
           ? new Blob([sceneSvg(scene)], { type: 'image/svg+xml' })
           : await scenePng(scene);
       downloadBlob(fileName(connId, vhost, format), blob);
-    } catch (e) {
-      setPopover({ problem: `Export failed: ${(e as Error).message}` });
+    } catch (error) {
+      setPopover({ problem: `Export failed: ${(error as Error).message}` });
     } finally {
       style.dispose();
     }

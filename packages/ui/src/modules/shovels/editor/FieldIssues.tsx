@@ -2,12 +2,14 @@ import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 
 /** Validation messages for one field (and its sub-fields). */
 export function FieldIssues({ issues, field }: { issues: readonly FormIssue[]; field: string }) {
-  const own = issues.filter((i) => i.field === field || i.field.startsWith(`${field}.`));
+  const own = issues.filter(
+    (issue) => issue.field === field || issue.field.startsWith(`${field}.`),
+  );
   return (
     <>
-      {own.map((issue, n) => (
+      {own.map((issue, index) => (
         <span
-          key={n}
+          key={index}
           className={
             issue.severity === 'error'
               ? 'field__error'
