@@ -90,7 +90,7 @@ Changing the host, port or user of a URI therefore needs the password typed agai
 
 ## Connectivity check
 
-`POST /api/connections/:id/shovels/check` (`apps/server/src/modules/shovels/shovel-check.ts`):
+`POST /api/connections/:id/shovels/check` (`apps/server/src/modules/shovels/shovel-connectivity.check.ts`, one `shovel-endpoint.check.ts` per end):
 
 - **Direct URIs** are checked through the Management API of the connection: vhost exists, the
   queue or exchange exists unless the shovel declares it.

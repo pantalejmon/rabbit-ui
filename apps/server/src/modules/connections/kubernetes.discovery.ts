@@ -10,7 +10,7 @@ import { KubeApiError } from '../../platform/kubernetes/kube-api.error.js';
 import { type KubeApi } from '../../platform/kubernetes/kube.api.js';
 import type { ConnectionRegistry } from './connection.registry.js';
 import type { DiscoveryOptions } from './kubernetes-discovery.dto.js';
-import { listManagedObjects } from './topology-resources.js';
+import { listManagedObjects } from './managed-objects.logic.js';
 
 const CLUSTERS = '/apis/rabbitmq.com/v1beta1';
 

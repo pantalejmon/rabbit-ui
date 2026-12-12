@@ -1,10 +1,11 @@
-import { connect, type Channel, type ChannelModel, type ConsumeMessage } from 'amqplib';
+import type { Channel, ConsumeMessage } from 'amqplib';
+import { AmqpSession } from '../../platform/amqp/amqp.session.js';
 import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract';
 import type { TailBinding, TailEvent } from '@rabbit-ui/core/messages/tail';
 import { amqpError } from './amqp-error.logic.js';
 import { toViewedMessage } from './amqp-delivery.logic.js';
 
-const CONNECT_TIMEOUT_MS = 8_000;
+const SESSION = { connectionName: 'rabbit-ui live tail', timeoutMs: 8_000 };
 /** Most messages per second sent to the browser. */
 const TAIL_MAX_RATE_PER_SECOND = 50;
 /** Ready messages the tail queue keeps while the browser catches up; the oldest are dropped. */
@@ -27,7 +28,7 @@ interface TailTarget {
  * never piles up in rabbit-ui. The queue disappears with the AMQP connection.
  */
 export class ExchangeTail {
-  private model: ChannelModel | undefined;
+  private session: AmqpSession | undefined;
   private channel: Channel | undefined;
   private readonly pending: ConsumeMessage[] = [];
   private send: ((event: TailEvent) => void) | undefined;
@@ -45,13 +46,9 @@ export class ExchangeTail {
   async open(): Promise<void> {
     const action = `tail exchange "${this.target.exchange}"`;
     try {
-      this.model = await connect(this.url, {
-        clientProperties: { connection_name: 'rabbit-ui live tail' },
-        timeout: CONNECT_TIMEOUT_MS,
-      });
-      this.model.on('error', () => undefined); // followed by 'close', handled there
-      this.model.on('close', () => void this.stop('The connection to the broker was closed.'));
-      const channel = await this.model.createChannel();
+      this.session = await AmqpSession.open(this.url, SESSION);
+      this.session.onClose(() => void this.stop('The connection to the broker was closed.'));
+      const channel = await this.session.channel();
       this.channel = channel;
       channel.on('error', (error: Error) => void this.stop(amqpError(error, action).message));
       const { queue } = await channel.assertQueue('', {
@@ -117,10 +114,9 @@ export class ExchangeTail {
       this.send?.({ type: 'ended', reason });
     }
     this.onEnd();
-    const model = this.model;
-    this.model = undefined;
+    const session = this.session;
+    this.session = undefined;
     this.channel = undefined;
-    // the connection may already be gone; there is nothing left to clean up then
-    await model?.close().catch(() => undefined);
+    await session?.close();
   }
 }

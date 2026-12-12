@@ -5,7 +5,7 @@ import { ValidationError } from '../../platform/http/validation.error.js';
 import type { WriteGuard } from '../../platform/write.guard.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import { ExchangeTail } from './exchange.tail.js';
-import { readStream } from './stream-reader.js';
+import { StreamReader } from './stream.reader.js';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** Open tails per rabbit-ui server; each holds an AMQP connection and a queue. */
@@ -53,7 +53,7 @@ export class AmqpMessageService {
         { path: 'queue', message: `"${req.queue}" is not a stream. Use peek for other queues.` },
       ]);
     }
-    return readStream(url, req);
+    return new StreamReader(url).read(req);
   }
 
   /**
