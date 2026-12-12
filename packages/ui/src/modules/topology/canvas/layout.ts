@@ -5,6 +5,8 @@ import { LatestOnlyQueue } from './layout-queue';
 export interface LayoutInput {
   nodes: Array<{ id: string; width: number; height: number }>;
   edges: Array<{ id: string; source: string; target: string }>;
+  /** Gap between layers, wide enough for the edge labels (`layerSpacing`). */
+  layerSpacingPx: number;
 }
 
 export type Positions = Map<string, { x: number; y: number }>;
@@ -21,7 +23,6 @@ const LARGE_GRAPH_NODES = 250;
 const BASE_OPTIONS: Record<string, string> = {
   'elk.algorithm': 'layered',
   'elk.direction': 'RIGHT',
-  'elk.layered.spacing.nodeNodeBetweenLayers': '110',
   'elk.spacing.nodeNode': '22',
   'elk.spacing.componentComponent': '48',
   'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
@@ -69,6 +70,7 @@ export function computeLayout(input: LayoutInput): Promise<Positions> {
     id: 'root',
     layoutOptions: {
       ...BASE_OPTIONS,
+      'elk.layered.spacing.nodeNodeBetweenLayers': String(input.layerSpacingPx),
       'elk.layered.nodePlacement.strategy':
         input.nodes.length > LARGE_GRAPH_NODES ? 'BRANDES_KOEPF' : 'NETWORK_SIMPLEX',
     },

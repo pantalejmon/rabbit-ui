@@ -99,6 +99,7 @@ function Graph({ graph, showSame }: { graph: CompareGraph; showSame: boolean }) 
         <TopologyCanvas
           view={view}
           nodes={layout.nodes}
+          labelMaxPx={layout.labelMaxPx}
           edges={edges}
           onNodesChange={layout.onNodesChange}
           editing={false}

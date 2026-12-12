@@ -20,6 +20,7 @@ export interface UpdateSource {
 /** Messages on `GET /api/connections/:id/topology/stream` (server-sent events, `event:` = `type`). */
 export type TopologyStreamEvent =
   | { type: 'topology'; topology: Topology }
+  /** Only the nodes whose stats changed since the last event; the others keep theirs. */
   | { type: 'stats'; stats: Record<string, NodeStats>; at: string }
   | { type: 'source'; source: UpdateSource }
   | { type: 'problem'; problem: ApiProblem };

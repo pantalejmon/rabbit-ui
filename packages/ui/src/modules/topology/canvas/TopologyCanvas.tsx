@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -54,6 +54,7 @@ export function TopologyCanvas({
   editing,
   handlers,
   legend = <Legend />,
+  labelMaxPx,
   children,
 }: {
   view: Topology | undefined;
@@ -64,6 +65,8 @@ export function TopologyCanvas({
   handlers: CanvasHandlers;
   /** Replaces the topology legend, e.g. with what the Compare page's colours mean. */
   legend?: ReactNode;
+  /** The widest an edge label may be in the gap between layers. */
+  labelMaxPx?: number | undefined;
   children?: ReactNode;
 }) {
   const find = (id: string | null) => view?.nodes.find((n) => n.id === id);
@@ -119,6 +122,11 @@ export function TopologyCanvas({
       minZoom={MIN_ZOOM}
       maxZoom={MAX_ZOOM}
       onlyRenderVisibleElements={nodes.length > LARGE_GRAPH_NODES}
+      style={
+        labelMaxPx === undefined
+          ? undefined
+          : ({ '--edge-label-max': `${labelMaxPx}px` } as CSSProperties)
+      }
     >
       <Background
         variant={BackgroundVariant.Dots}

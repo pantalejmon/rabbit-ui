@@ -60,7 +60,7 @@ export function useTopologyStream(
       setLastUpdate(Date.now());
     });
     on('stats', (e) => {
-      store.update(e.stats);
+      store.merge(e.stats);
       setProblem(undefined);
       setStatus('live');
       setLastUpdate(Date.now());

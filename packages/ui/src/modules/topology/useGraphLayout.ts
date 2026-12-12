@@ -5,7 +5,8 @@ import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import type { GraphEdge } from './canvas/edges';
 import { fitTargets } from './canvas/fit-targets';
 import { computeLayout, type Positions } from './canvas/layout';
-import { layoutEdges } from './canvas/layout-input';
+import { edgeLabel } from './canvas/edges';
+import { labelMaxPx, layerSpacing, layoutEdges } from './canvas/layout-input';
 import { NODE_SIZE, type GraphNode } from './canvas/node-model';
 
 const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
@@ -17,7 +18,10 @@ const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
 
 type Position = { x: number; y: number };
 
-const FIT_PADDING = '40px';
+/** Room for the overlays: zoom controls on the left, the legend at the bottom (#127). */
+const FIT_PADDING = { top: '24px', right: '32px', bottom: '64px', left: '80px' } as const;
+const FIT_INSET_X_PX = 32 + 80;
+const FIT_INSET_Y_PX = 24 + 64;
 const FIT_MAX_ZOOM = 1.1;
 const FIT_MIN_ZOOM = 0.15;
 const REFIT_DURATION_MS = 250;
@@ -45,6 +49,7 @@ export function useGraphLayout(
   const width = useViewportStore((s) => s.width);
   const height = useViewportStore((s) => s.height);
   const layoutKey = useMemo(() => structureKey(view), [view]);
+  const spacing = useMemo(() => layerSpacing((view?.edges ?? []).map(edgeLabel)), [view]);
   // positions remember the structure they belong to; a mismatch means "laying out"
   const [layout, setLayout] = useState<{ key: string; positions: Positions }>({
     key: '',
@@ -66,6 +71,7 @@ export function useGraphLayout(
         .sort((a, b) => LAYOUT_ORDER[a.kind] - LAYOUT_ORDER[b.kind])
         .map((n) => ({ id: n.id, ...NODE_SIZE[n.kind] })),
       edges: layoutEdges(view.edges).map((e) => ({ id: e.id, source: e.source, target: e.target })),
+      layerSpacingPx: spacing,
     })
       .then((positions) => !cancelled && setLayout({ key, positions }))
       // keep the old positions on failure, but stop showing "laying out"
@@ -108,7 +114,12 @@ export function useGraphLayout(
       return;
     }
     fitPending.current = false;
-    const targets = fitTargets(nodes, { width, height }, FIT_MIN_ZOOM);
+    // the part of the canvas the fit may use: without the room kept for the overlays
+    const targets = fitTargets(
+      nodes,
+      { width: width - FIT_INSET_X_PX, height: height - FIT_INSET_Y_PX },
+      FIT_MIN_ZOOM,
+    );
     void flow.fitView({
       padding: FIT_PADDING,
       maxZoom: FIT_MAX_ZOOM,
@@ -130,6 +141,8 @@ export function useGraphLayout(
 
   return {
     nodes,
+    /** For the canvas: labels end in an ellipsis rather than run under the next card. */
+    labelMaxPx: labelMaxPx(spacing),
     onNodesChange,
     layingOut,
     refit,

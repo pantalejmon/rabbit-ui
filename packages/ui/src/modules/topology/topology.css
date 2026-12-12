@@ -622,7 +622,8 @@
 
 .tedge-label {
   position: absolute;
-  max-width: 200px;
+  /* set by the canvas to fit the gap between layers (layout-input.ts) */
+  max-width: var(--edge-label-max, 200px);
   padding: 1px 6px;
   overflow: hidden;
   background: var(--surface-1);
