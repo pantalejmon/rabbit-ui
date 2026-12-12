@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { updatesDisabledBecause, type UpdateEnvironment } from '../src/updates.js';
+import { updatesDisabledBecause } from '../src/updates.logic.js';
+import type { UpdateEnvironment } from '../src/updates.dto.js';
 
 const installed = (platform: NodeJS.Platform, env: NodeJS.ProcessEnv = {}): UpdateEnvironment => ({
   isPackaged: true,

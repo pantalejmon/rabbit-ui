@@ -1,13 +1,9 @@
 import { net, protocol, type BrowserWindow, type Session } from 'electron';
-import { withSecurityHeaders } from './content-security.js';
-import type { EmbeddedServer } from './embedded-server.js';
-import { APP_SCHEME, serverUrl } from './navigation.js';
-import {
-  uiDrawsWindowControls,
-  windowControlsRequest,
-  type WindowCommand,
-  type WindowControlsState,
-} from './window-controls.js';
+import { withSecurityHeaders } from './content-security.logic.js';
+import type { EmbeddedServer } from './embedded.server.js';
+import { APP_SCHEME, serverUrl } from './navigation.logic.js';
+import { uiDrawsWindowControls, windowControlsRequest } from './window-controls.logic.js';
+import type { WindowCommand, WindowControlsState } from './window-controls.dto.js';
 
 /** Must run before the app is ready: the scheme behaves like https (storage, fetch, streams). */
 export function registerAppScheme(): void {

@@ -1,13 +1,13 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron';
 import { VERSION } from '@rabbit-ui/server/version';
-import { registerAppScheme, serveAppScheme } from './app-protocol.js';
-import { startEmbeddedServer, type EmbeddedServer } from './embedded-server.js';
-import { createMainWindow } from './main-window.js';
-import { prepareLogFile } from './log-file.js';
-import { buildMacMenu } from './menu.js';
-import { checkForUpdates } from './updates.js';
-import { WindowStateStore } from './window-state-store.js';
+import { registerAppScheme, serveAppScheme } from './app-protocol.logic.js';
+import { EmbeddedServer } from './embedded.server.js';
+import { createMainWindow } from './main-window.logic.js';
+import { prepareLogFile } from './log-file.logic.js';
+import { buildMacMenu } from './menu.logic.js';
+import { checkForUpdates } from './updates.logic.js';
+import { WindowStateStore } from './window-state.store.js';
 
 /** Cookies, storage and cache of the window – kept between runs, apart from Electron's default. */
 const APP_PARTITION = 'persist:rabbit-ui';
@@ -41,7 +41,7 @@ function closeOnQuit(server: EmbeddedServer): void {
     closing = true;
     const deadline = new Promise<void>((resolve) => setTimeout(resolve, QUIT_TIMEOUT_MS));
     void Promise.race([server.close(), deadline])
-      .catch((e: unknown) => console.error('Closing the server failed', e))
+      .catch((error: unknown) => console.error('Closing the server failed', error))
       // exit, not quit: a second quit while one is under way is ignored, and the windows are
       // closed already
       .finally(() => app.exit(0));
@@ -55,7 +55,7 @@ async function start(): Promise<void> {
   const uiDir = app.isPackaged ? join(process.resourcesPath, 'ui') : undefined;
   const logFile = prepareLogFile(dataDir);
   const revealLog = () => shell.showItemInFolder(logFile);
-  const server = await startEmbeddedServer(dataDir, uiDir, { file: logFile, reveal: revealLog });
+  const server = await EmbeddedServer.start(dataDir, uiDir, { file: logFile, reveal: revealLog });
   closeOnQuit(server);
 
   const appSession = session.fromPartition(APP_PARTITION);
@@ -88,9 +88,12 @@ async function start(): Promise<void> {
 
 // One instance: a second one would start its own server over the same saved connections.
 if (app.requestSingleInstanceLock()) {
-  start().catch((e: unknown) => {
+  start().catch((error: unknown) => {
     // an invalid config file is the usual cause; its message says what to fix
-    dialog.showErrorBox('rabbit-ui cannot start', e instanceof Error ? e.message : String(e));
+    dialog.showErrorBox(
+      'rabbit-ui cannot start',
+      error instanceof Error ? error.message : String(error),
+    );
     app.exit(1);
   });
 } else {

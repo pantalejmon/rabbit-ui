@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { screen, type BrowserWindow } from 'electron';
-import { restoreWindowState, type WindowState } from './window-state.js';
+import { restoreWindowState } from './window-state.logic.js';
+import type { WindowState } from './window-state.dto.js';
 
 const STATE_FILE_NAME = 'window-state.json';
 
@@ -22,7 +23,7 @@ export class WindowStateStore {
     }
     return restoreWindowState(
       saved,
-      screen.getAllDisplays().map((d) => d.workArea),
+      screen.getAllDisplays().map((display) => display.workArea),
     );
   }
 
@@ -32,8 +33,8 @@ export class WindowStateStore {
       const state: WindowState = { ...window.getNormalBounds(), maximized: window.isMaximized() };
       try {
         writeFileSync(this.file, JSON.stringify(state));
-      } catch (e) {
-        console.warn(`Cannot save the window state: ${(e as Error).message}`);
+      } catch (error) {
+        console.warn(`Cannot save the window state: ${(error as Error).message}`);
       }
     });
   }

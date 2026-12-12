@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { windowControlsRequest } from '../src/window-controls.js';
+import { windowControlsRequest } from '../src/window-controls.logic.js';
 
 describe('windowControlsRequest', () => {
   it('reads the state with GET /_window', () => {

@@ -2,6 +2,11 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.4 – 2026-12-12
+
+- Code quality: the desktop app follows the rules – `EmbeddedServer` and `KeychainVault` are classes, types in
+  `*.dto.ts`, files named by role, no single-letter names. No behaviour change.
+
 ## 0.37.3 – 2026-12-12
 
 - Code quality: `packages/core` follows the rules too – types in `*.dto.ts`, domain functions in `*.logic.ts`,

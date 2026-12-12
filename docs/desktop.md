@@ -75,7 +75,7 @@ installer), `--mac`, `--win`. It never publishes.
 ## Logs
 
 The embedded server has no console, so it writes its log to `logs/server.log` in the data
-directory (`log-file.ts`, `prepareLogFile`): created with mode `0600`, one line per event as it
+directory (`log-file.logic.ts`, `prepareLogFile`): created with mode `0600`, one line per event as it
 happens – written synchronously, so a crash keeps everything before it. A log larger than 5 MB at
 start is moved to `server.log.1`, replacing the one before; the log never grows past two files.
 Authorization and cookie headers are redacted as on every server.

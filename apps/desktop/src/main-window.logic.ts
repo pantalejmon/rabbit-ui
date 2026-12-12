@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, nativeImage, shell, type Session } from 'electron';
-import { APP_ORIGIN, externalUrl, isAppUrl } from './navigation.js';
-import { windowShortcut, type WindowAction } from './shortcuts.js';
-import { TITLE_BAR_HEIGHT_PX, titleBarOverlay } from './title-bar.js';
-import { uiDrawsWindowControls } from './window-controls.js';
-import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from './window-state.js';
-import type { WindowStateStore } from './window-state-store.js';
+import { APP_ORIGIN, externalUrl, isAppUrl } from './navigation.logic.js';
+import { windowShortcut } from './shortcuts.logic.js';
+import { TITLE_BAR_HEIGHT_PX, titleBarOverlay } from './title-bar.logic.js';
+import { uiDrawsWindowControls } from './window-controls.logic.js';
+import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from './window-state.logic.js';
+import type { WindowStateStore } from './window-state.store.js';
+import type { WindowAction } from './shortcuts.dto.js';
 
 const APP_TITLE = 'rabbit-ui';
 /** Size of the macOS window buttons, to centre them in the top bar. */

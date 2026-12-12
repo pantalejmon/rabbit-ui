@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type KeyInput, windowShortcut } from '../src/shortcuts.js';
+import { windowShortcut } from '../src/shortcuts.logic.js';
+import type { KeyInput } from '../src/shortcuts.dto.js';
 
 const press = (key: string, modifiers: Partial<KeyInput> = {}): KeyInput => ({
   type: 'keyDown',

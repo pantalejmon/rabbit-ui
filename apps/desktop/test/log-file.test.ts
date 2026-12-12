@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { prepareLogFile } from '../src/log-file.js';
+import { prepareLogFile } from '../src/log-file.logic.js';
 
 const dataDir = () => mkdtempSync(join(tmpdir(), 'rabbit-ui-logs-'));
 

@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_FILE_NAME, desktopConfig } from '../src/desktop-config.js';
+import { CONFIG_FILE_NAME, desktopConfig } from '../src/desktop-config.logic.js';
 
 const dataDir = () => mkdtempSync(join(tmpdir(), 'rabbit-ui-desktop-'));
 const options = (dir: string, env: NodeJS.ProcessEnv = {}) => ({

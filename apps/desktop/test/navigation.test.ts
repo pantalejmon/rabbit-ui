@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { externalUrl, isAppUrl, serverUrl } from '../src/navigation.js';
+import { externalUrl, isAppUrl, serverUrl } from '../src/navigation.logic.js';
 
 const SERVER = 'http://127.0.0.1:40123';
 

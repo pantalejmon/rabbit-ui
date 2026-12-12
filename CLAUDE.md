@@ -137,7 +137,7 @@ packages/core/src/                  apps/server/src/                 packages/ui
 └── platform/    api-problem, access,                                     shell/ ui/ api/ auth/
                  auth-contract, audit-contract, form-issue                connections/ files/
                                                                           format/ storage/ styles/
-apps/desktop/src/   main.ts, embedded-server, app-protocol, main-window, menu, window-state, navigation, updates, …
+apps/desktop/src/   main.ts, embedded.server, keychain.vault, app-protocol, main-window, menu, window-state, updates, …
 ```
 
 - **Group by module, not by file kind.** A change to shovels belongs in one directory per package.

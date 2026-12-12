@@ -15,12 +15,12 @@ directories:
 files:
   - dist/**
   - package.json
-  # the window icon on Linux (main-window.ts)
+  # the window icon on Linux (main-window.logic.ts)
   - build/icon.png
   # the workspace packages ship their build only
   - '!**/node_modules/@rabbit-ui/*/{src,test}/**'
   - '!**/node_modules/@rabbit-ui/*/{tsconfig*.json,vitest*.ts}'
-# The server serves the UI from here (embedded-server.ts); outside the archive, as plain files.
+# The server serves the UI from here (embedded.server.ts); outside the archive, as plain files.
 extraResources:
   - from: ../../packages/ui/dist
     to: ui
@@ -44,7 +44,7 @@ win:
   target:
     - target: nsis
       arch: x64
-    # one .exe that runs without installing; it does not update itself (updates.ts)
+    # one .exe that runs without installing; it does not update itself (updates.logic.ts)
     - target: portable
       arch: x64
 portable:
