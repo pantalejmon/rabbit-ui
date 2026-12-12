@@ -105,6 +105,12 @@ the last full read by name (`mergeQueueStats`): on 5 000 queues 0.6 MB instead o
 broker per tick. A queue that appears or disappears in between waits for the structure refresh its
 event triggers.
 
+A `stats` event carries **only the nodes whose figures changed** since the last event
+(`changedStats`); the browser keeps the others (`StatsStore.merge`) and still records a sample for
+every node, so the sparklines advance once per tick. A `topology` event carries all stats, so a
+browser that joins late starts complete. On the idle 5 000-queue test vhost a tick went from 583 KB
+to under 1 KB.
+
 In the browser one stream per (connection, vhost) is shared by the graph and the sidebar explorer
 (`TopologyFeedProvider`). It is open while the topology page is shown or the explorer lists
 something, and closed otherwise.
@@ -234,6 +240,12 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
   where the flow starts – the node nearest the top-left corner and what fits around it at 15 % –
   rather than at the middle of the layout, which on a large graph is mostly empty space
   (`canvas/fit-targets.ts`). _Fit view_ still shows the whole graph.
+- **The gap between layers follows the widest edge label** (`layerSpacing`, 110–150 px): a label
+  sits halfway between its cards, and a wider one was cut off under the next card. Above 150 px
+  the fitted zoom of a small vhost would drop below 60 %, where labels hide, so a longer label ends
+  in an ellipsis to fit its gap (`--edge-label-max`), with the full text as its tooltip.
+- Every fit keeps room for the overlays – the zoom controls on the left, the legend at the bottom –
+  so they do not cover the first nodes.
 
 ### Reducing a large graph
 

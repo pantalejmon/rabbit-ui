@@ -249,6 +249,7 @@ export function TopologyView({
           <TopologyCanvas
             view={view}
             nodes={layout.nodes}
+            labelMaxPx={layout.labelMaxPx}
             edges={edges}
             onNodesChange={layout.onNodesChange}
             editing={editing}

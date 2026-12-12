@@ -2,6 +2,15 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.34.2 – 2026-12-12
+
+- Live topology: a stats tick carries only the nodes whose figures changed – under 1 KB instead
+  of 583 KB on an idle 5 000-queue vhost; sparklines still advance every tick (#125).
+- Graph: edge labels are no longer cut off under the cards – the gap between layers follows the
+  widest label, and longer ones end in an ellipsis with the full text as tooltip (#130).
+- Graph: fitting keeps room for the zoom controls and the legend, which covered the first nodes
+  of a large graph (#127).
+
 ## 0.34.1 – 2026-12-12
 
 - The UI is served precompressed (brotli and gzip, made at build time): about 0.56 MB instead of

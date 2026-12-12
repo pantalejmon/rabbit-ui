@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
-import { queueId } from '@rabbit-ui/core/topology/model';
+import { queueId, type NodeStats } from '@rabbit-ui/core/topology/model';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { MAX_PUBLISHER_CHANNELS } from '../src/modules/topology/client-source.js';
@@ -337,8 +337,20 @@ describe('topology endpoints', () => {
       state.metrics = undefined;
     });
 
+    /** q1's stats after each stats event, as the browser holds them: ticks carry only changes. */
     function q1Stats(events: TopologyStreamEvent[]) {
-      return events.flatMap((e) => (e.type === 'stats' ? [e.stats[queueId('v', 'q1')]] : []));
+      const id = queueId('v', 'q1');
+      let current: NodeStats | undefined;
+      const seen: Array<NodeStats | undefined> = [];
+      for (const e of events) {
+        if (e.type === 'topology') {
+          current = e.topology.nodes.find((n) => n.id === id)?.stats;
+        } else if (e.type === 'stats') {
+          current = e.stats[id] ?? current;
+          seen.push(current);
+        }
+      }
+      return seen;
     }
 
     it('takes counts and rates from the metrics endpoint and says so', async () => {
@@ -384,6 +396,11 @@ rabbitmq_detailed_queue_messages{vhost="v",queue="q1"} 42
       const last = q1Stats(events).at(-1);
       expect(last).toMatchObject({ messages: 42 });
       expect(last?.publishIn).toBeUndefined();
+      // 42 stands still: once sent, later ticks leave q1 out
+      const ticks = events.filter((e) => e.type === 'stats');
+      expect(ticks.at(-1)?.type === 'stats' && ticks.at(-1)?.stats).not.toHaveProperty(
+        queueId('v', 'q1'),
+      );
     });
 
     it('falls back to the management counts and reports why while the endpoint fails', async () => {

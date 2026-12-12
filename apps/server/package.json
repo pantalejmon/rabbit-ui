@@ -1,6 +1,6 @@
 {
   "name": "@rabbit-ui/server",
-  "version": "0.34.1",
+  "version": "0.34.2",
   "description": "rabbit-ui backend: serves the UI and talks to RabbitMQ on its behalf",
   "license": "MIT",
   "type": "module",

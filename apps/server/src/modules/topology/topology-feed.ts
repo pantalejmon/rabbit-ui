@@ -1,6 +1,7 @@
 import { buildTopology, extractStats, structureKey } from '@rabbit-ui/core/topology/build';
+import { changedStats } from '@rabbit-ui/core/topology/stats-delta';
 import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract';
-import type { Topology } from '@rabbit-ui/core/topology/model';
+import type { NodeStats, Topology } from '@rabbit-ui/core/topology/model';
 import type { Caller } from '../../platform/auth/caller.js';
 import { toProblem } from '../../platform/http/problem.js';
 import type { PrometheusSource } from '../connections/management-client-factory.js';
@@ -19,6 +20,8 @@ export class TopologyFeed {
   private stopped = false;
   private raw: RawTopology | undefined;
   private topology: Topology | undefined;
+  /** The stats every subscriber has: from the last topology or stats event. */
+  private sentStats: Record<string, NodeStats> = {};
   private key: string | undefined;
   private structureDirty = true;
   private lastStructureAt = 0;
@@ -158,14 +161,21 @@ export class TopologyFeed {
         buildTopology({ vhost: this.vhost, ...toBuildInput(this.raw) }),
       );
       const key = structureKey(topology);
+      const stats = extractStats(topology);
       if (key !== this.key) {
         this.key = key;
         this.topology = topology;
         this.broadcast({ type: 'topology', topology });
       } else {
         this.topology = { ...this.topology!, nodes: topology.nodes };
-        this.broadcast({ type: 'stats', stats: extractStats(topology), at: topology.generatedAt });
+        // only what changed: on 5 000 queues most figures stand still between ticks
+        this.broadcast({
+          type: 'stats',
+          stats: changedStats(this.sentStats, stats),
+          at: topology.generatedAt,
+        });
       }
+      this.sentStats = stats;
       this.failures = 0;
     } catch (e) {
       this.failures++;

@@ -47,6 +47,14 @@ export class StatsStore {
     this.notify();
   }
 
+  /**
+   * Applies a stats tick that carries only the nodes that changed: the others keep their figures
+   * and still get a sample, so every sparkline advances once per tick.
+   */
+  merge(changed: Record<string, NodeStats>): void {
+    this.update({ ...this.stats, ...changed });
+  }
+
   reset(): void {
     this.stats = {};
     this.history.clear();
