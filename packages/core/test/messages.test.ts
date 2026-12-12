@@ -36,8 +36,8 @@ const withProps = (props: Partial<MessageDraft['properties']>) =>
   draft({ properties: { ...emptyDraft().properties, ...props } });
 const NOW = new Date('2026-12-03T10:00:00.000Z');
 const ctx = (patch: Partial<RenderContext> = {}): RenderContext => {
-  let n = 0;
-  return { seq: 1, now: NOW, uuid: () => `id-${++n}`, variables: {}, ...patch };
+  let counter = 0;
+  return { seq: 1, now: NOW, uuid: () => `id-${++counter}`, variables: {}, ...patch };
 };
 
 describe('message draft validation', () => {
@@ -80,7 +80,7 @@ describe('message draft validation', () => {
         ],
       }),
     );
-    expect(issues.map((i) => i.field)).toEqual([
+    expect(issues.map((issue) => issue.field)).toEqual([
       'headers.0',
       'headers.1',
       'headers.2',
@@ -173,7 +173,11 @@ describe('templates', () => {
     );
     expect(rendered).toMatchObject({ exchange: '{{seq}}', routingKey: 'orders.2' });
     const ids = [rendered.payload, rendered.headers[0]!.value, rendered.properties.messageId];
-    expect(ids.map((t) => t.match(/id-\d/)?.[0]).sort()).toEqual(['id-1', 'id-2', 'id-3']);
+    expect(ids.map((rendered) => rendered.match(/id-\d/)?.[0]).sort()).toEqual([
+      'id-1',
+      'id-2',
+      'id-3',
+    ]);
   });
 
   it('renders a batch with seq running from 1', () => {
@@ -183,18 +187,22 @@ describe('templates', () => {
       now: NOW,
       uuid: () => 'u',
     });
-    expect(batch.map((d) => d.routingKey)).toEqual(['k.1', 'k.2', 'k.3']);
+    expect(batch.map((messageDraft) => messageDraft.routingKey)).toEqual(['k.1', 'k.2', 'k.3']);
   });
 
   it('lists placeholders that are neither built in nor defined', () => {
-    const d = draft({ routingKey: '{{region}}.{{seq}}', payload: '{{tenant}}' });
-    expect(unknownPlaceholders(d, { region: 'eu' })).toEqual(['tenant']);
+    const messageDraft = draft({ routingKey: '{{region}}.{{seq}}', payload: '{{tenant}}' });
+    expect(unknownPlaceholders(messageDraft, { region: 'eu' })).toEqual(['tenant']);
   });
 
   it('round-trips through an export file', () => {
-    const t = { name: 'Order', draft: draft({ routingKey: 'a' }), variables: { region: 'eu' } };
-    expect(parseTemplateFile(JSON.parse(JSON.stringify(templateFile([t]))))).toEqual({
-      templates: [t],
+    const template = {
+      name: 'Order',
+      draft: draft({ routingKey: 'a' }),
+      variables: { region: 'eu' },
+    };
+    expect(parseTemplateFile(JSON.parse(JSON.stringify(templateFile([template]))))).toEqual({
+      templates: [template],
       errors: [],
     });
   });
@@ -330,7 +338,7 @@ describe('peek side effects', () => {
   it('warns about redelivery and order on every requeue', () => {
     expect(
       peekSideEffects(classic, 'requeue')
-        .map((e) => e.message)
+        .map((sideEffect) => sideEffect.message)
         .join(),
     ).toMatch(/redelivered.*order/);
   });
@@ -375,7 +383,7 @@ describe('peek side effects', () => {
   });
 
   it('turns the empty-properties array of the API into an object', () => {
-    const m = normaliseGotMessage({
+    const peekedMessage = normaliseGotMessage({
       payload_bytes: 1,
       redelivered: false,
       exchange: '',
@@ -385,6 +393,6 @@ describe('peek side effects', () => {
       payload: 'x',
       payload_encoding: 'string',
     });
-    expect(m.properties).toEqual({});
+    expect(peekedMessage.properties).toEqual({});
   });
 });

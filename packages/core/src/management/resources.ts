@@ -254,11 +254,11 @@ export interface Policy {
   definition: Arguments;
 }
 
-export interface RuntimeParameter<T = unknown> {
+export interface RuntimeParameter<TValue = unknown> {
   name: string;
   vhost: string;
   component: string;
-  value: T;
+  value: TValue;
 }
 
 export interface Permission {
@@ -341,8 +341,8 @@ export interface Definitions {
 }
 
 /** Envelope returned when `page` is passed to a list endpoint. */
-export interface Page<T> {
-  items: T[];
+export interface Page<TItem> {
+  items: TItem[];
   page: number;
   page_count: number;
   page_size: number;

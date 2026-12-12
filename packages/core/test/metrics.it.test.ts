@@ -36,23 +36,25 @@ async function read(): Promise<MetricsSnapshot> {
   return snapshotFromSamples(parsePrometheusText(text, isBrokerMetric), VHOST, Date.now());
 }
 
-async function readUntil(done: (s: MetricsSnapshot) => boolean): Promise<MetricsSnapshot> {
+async function readUntil(
+  done: (metricsSnapshot: MetricsSnapshot) => boolean,
+): Promise<MetricsSnapshot> {
   const deadline = Date.now() + METRICS_WAIT_MS;
   for (;;) {
-    const s = await read();
-    if (done(s) || Date.now() > deadline) {
-      return s;
+    const metricsSnapshot = await read();
+    if (done(metricsSnapshot) || Date.now() > deadline) {
+      return metricsSnapshot;
     }
-    await new Promise((r) => setTimeout(r, POLL_MS));
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
 
 async function publish(count: number) {
-  for (let i = 0; i < count; i++) {
+  for (let index = 0; index < count; index++) {
     await admin.publish(VHOST, '', {
       properties: {},
       routing_key: QUEUE,
-      payload: `m${i}`,
+      payload: `m${index}`,
       payload_encoding: 'string',
     });
   }
@@ -70,8 +72,10 @@ describe('rabbitmq_prometheus', () => {
     'reports the message count of a queue',
     async () => {
       await publish(PUBLISHED);
-      const s = await readUntil((x) => x.queues.get(ID)?.messages === PUBLISHED);
-      expect(s.queues.get(ID)).toMatchObject({
+      const snapshot = await readUntil(
+        (metricsSnapshot) => metricsSnapshot.queues.get(ID)?.messages === PUBLISHED,
+      );
+      expect(snapshot.queues.get(ID)).toMatchObject({
         messages: PUBLISHED,
         ready: PUBLISHED,
         consumers: 0,
@@ -96,7 +100,9 @@ describe('rabbitmq_prometheus', () => {
       const before = await read();
       const publishedBefore = before.queues.get(ID)?.published ?? 0;
       await publish(PUBLISHED);
-      const after = await readUntil((x) => (x.queues.get(ID)?.published ?? 0) > publishedBefore);
+      const after = await readUntil(
+        (metricsSnapshot) => (metricsSnapshot.queues.get(ID)?.published ?? 0) > publishedBefore,
+      );
       expect(statsFromSnapshots(before, after).get(ID)?.publishIn).toBeGreaterThan(0);
     },
     METRICS_WAIT_MS + 5000,

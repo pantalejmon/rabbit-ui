@@ -93,20 +93,20 @@ export function isBrokerMetric(name: string): boolean {
  * 4.0 or later. Missing data cannot tell: an idle exchange has no samples on 4.x either.
  */
 export function reportsTraffic(samples: readonly Sample[]): boolean {
-  const version = samples.find((s) => s.name === BUILD_INFO)?.labels['rabbitmq_version'];
+  const version = samples.find((sample) => sample.name === BUILD_INFO)?.labels['rabbitmq_version'];
   return version !== undefined && versionAtLeast(version, TRAFFIC_METRICS_SINCE);
 }
 
 const emptyQueue = (): QueueSample => ({ published: 0, deliverGet: 0, acked: 0, redelivered: 0 });
 const emptyExchange = (): ExchangeSample => ({ published: 0, routed: 0 });
 
-function entry<V>(map: Map<string, V>, key: string, create: () => V): V {
-  let v = map.get(key);
-  if (!v) {
-    v = create();
-    map.set(key, v);
+function entry<TValue>(map: Map<string, TValue>, key: string, create: () => TValue): TValue {
+  let value = map.get(key);
+  if (!value) {
+    value = create();
+    map.set(key, value);
   }
-  return v;
+  return value;
 }
 
 /**
@@ -120,23 +120,23 @@ export function snapshotFromSamples(
 ): MetricsSnapshot {
   const queues = new Map<string, QueueSample>();
   const exchanges = new Map<string, ExchangeSample>();
-  for (const s of samples) {
-    if (s.labels.vhost !== vhost || !s.name.startsWith(PREFIX)) {
+  for (const sample of samples) {
+    if (sample.labels.vhost !== vhost || !sample.name.startsWith(PREFIX)) {
       continue;
     }
-    const short = s.name.slice(PREFIX.length);
-    const { queue, exchange } = s.labels;
+    const short = sample.name.slice(PREFIX.length);
+    const { queue, exchange } = sample.labels;
     if (short === ROUTED && queue !== undefined && exchange !== undefined) {
-      entry(queues, queueId(vhost, queue), emptyQueue).published += s.value;
-      entry(exchanges, exchangeId(vhost, exchange), emptyExchange).routed += s.value;
+      entry(queues, queueId(vhost, queue), emptyQueue).published += sample.value;
+      entry(exchanges, exchangeId(vhost, exchange), emptyExchange).routed += sample.value;
     } else if (short === EXCHANGE_PUBLISHED && exchange !== undefined) {
-      entry(exchanges, exchangeId(vhost, exchange), emptyExchange).published += s.value;
+      entry(exchanges, exchangeId(vhost, exchange), emptyExchange).published += sample.value;
     } else if (queue !== undefined && short in QUEUE_COUNTERS) {
-      entry(queues, queueId(vhost, queue), emptyQueue)[QUEUE_COUNTERS[short]!] += s.value;
+      entry(queues, queueId(vhost, queue), emptyQueue)[QUEUE_COUNTERS[short]!] += sample.value;
     } else if (queue !== undefined && short in QUEUE_GAUGES) {
-      const q = entry(queues, queueId(vhost, queue), emptyQueue);
+      const queueSample = entry(queues, queueId(vhost, queue), emptyQueue);
       const key = QUEUE_GAUGES[short]!;
-      q[key] = Math.max(q[key] ?? s.value, s.value);
+      queueSample[key] = Math.max(queueSample[key] ?? sample.value, sample.value);
     }
   }
   return { at, queues, exchanges };
@@ -166,9 +166,9 @@ export function statsFromSnapshots(
   const seconds = previous ? (current.at - previous.at) / MS_PER_S : 0;
   const withRates = seconds > 0;
   const stats = new Map<string, NodeStats>();
-  for (const [id, q] of current.queues) {
+  for (const [id, queueSample] of current.queues) {
     const before = previous?.queues.get(id);
-    const { published, deliverGet, acked, redelivered, ...gauges } = q;
+    const { published, deliverGet, acked, redelivered, ...gauges } = queueSample;
     stats.set(id, {
       ...gauges,
       ...(withRates && {
@@ -180,11 +180,11 @@ export function statsFromSnapshots(
     });
   }
   if (withRates) {
-    for (const [id, x] of current.exchanges) {
+    for (const [id, exchangeSample] of current.exchanges) {
       const before = previous!.exchanges.get(id);
       stats.set(id, {
-        publishIn: rate(before?.published, x.published, seconds),
-        publishOut: rate(before?.routed, x.routed, seconds),
+        publishIn: rate(before?.published, exchangeSample.published, seconds),
+        publishOut: rate(before?.routed, exchangeSample.routed, seconds),
       });
     }
   }
@@ -202,19 +202,19 @@ export function withMetrics(
   stats: ReadonlyMap<string, NodeStats>,
   ratesKnown: boolean,
 ): TopologyNode[] {
-  return nodes.map((n) => {
-    if (n.kind === 'remote' || n.missing) {
-      return n;
+  return nodes.map((node) => {
+    if (node.kind === 'remote' || node.missing) {
+      return node;
     }
     const idle: NodeStats = !ratesKnown
       ? {}
-      : n.kind === 'queue'
+      : node.kind === 'queue'
         ? { publishIn: 0, deliver: 0, ack: 0, redeliver: 0 }
         : { publishIn: 0, publishOut: 0 };
-    const reported = stats.get(n.id);
+    const reported = stats.get(node.id);
     if (!reported && !ratesKnown) {
-      return n;
+      return node;
     }
-    return { ...n, stats: { ...n.stats, ...idle, ...reported } };
+    return { ...node, stats: { ...node.stats, ...idle, ...reported } };
   });
 }

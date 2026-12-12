@@ -158,8 +158,8 @@ export const QUEUE_ARGS: readonly ArgSpec[] = [
 ];
 
 export function queueKindOf(args: Arguments): QueueKind {
-  const t = args['x-queue-type'];
-  return t === 'quorum' || t === 'stream' ? t : 'classic';
+  const queueType = args['x-queue-type'];
+  return queueType === 'quorum' || queueType === 'stream' ? queueType : 'classic';
 }
 
 /** Parses a form string into the argument's JSON type. */

@@ -14,13 +14,13 @@ export function isBase64(text: string): boolean {
 
 export function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64.replace(/\s+/g, ''));
-  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
-  for (const b of bytes) {
-    binary += String.fromCharCode(b);
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
   }
   return btoa(binary);
 }
@@ -65,9 +65,9 @@ export function hexDump(bytes: Uint8Array): string {
   const lines: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += HEX_ROW_BYTES) {
     const row = bytes.subarray(offset, offset + HEX_ROW_BYTES);
-    const hex = Array.from(row, (b) => b.toString(16).padStart(2, '0')).join(' ');
-    const ascii = Array.from(row, (b) =>
-      b >= PRINTABLE_FIRST && b <= PRINTABLE_LAST ? String.fromCharCode(b) : '.',
+    const hex = Array.from(row, (byte) => byte.toString(16).padStart(2, '0')).join(' ');
+    const ascii = Array.from(row, (byte) =>
+      byte >= PRINTABLE_FIRST && byte <= PRINTABLE_LAST ? String.fromCharCode(byte) : '.',
     ).join('');
     lines.push(
       `${offset.toString(16).padStart(8, '0')}  ${hex.padEnd(HEX_ROW_BYTES * 3 - 1)}  ${ascii}`,

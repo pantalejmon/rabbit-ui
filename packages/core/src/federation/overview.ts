@@ -42,22 +42,24 @@ export interface FederationOverviewInput {
   policies: readonly Policy[];
 }
 
-function definitionString(p: Policy, key: string): string | undefined {
-  const v = p.definition[key];
-  return typeof v === 'string' ? v : undefined;
+function definitionString(policy: Policy, key: string): string | undefined {
+  const value = policy.definition[key];
+  return typeof value === 'string' ? value : undefined;
 }
 
-function use(p: Policy, viaSet?: string): PolicyUse {
+function use(policy: Policy, viaSet?: string): PolicyUse {
   return {
-    name: p.name,
-    pattern: p.pattern,
-    applyTo: p['apply-to'],
+    name: policy.name,
+    pattern: policy.pattern,
+    applyTo: policy['apply-to'],
     ...(viaSet !== undefined && { viaSet }),
   };
 }
 
-const byVhostAndName = (a: { vhost: string; name: string }, b: { vhost: string; name: string }) =>
-  a.vhost.localeCompare(b.vhost) || a.name.localeCompare(b.name);
+const byVhostAndName = (
+  left: { vhost: string; name: string },
+  right: { vhost: string; name: string },
+) => left.vhost.localeCompare(right.vhost) || left.name.localeCompare(right.name);
 
 /**
  * Upstreams and sets with what uses them: the sets that list an upstream, the policies that
@@ -68,48 +70,57 @@ export function federationOverview(input: FederationOverviewInput): {
   sets: UpstreamSetRow[];
 } {
   const upstreamNames = (vhost: string) =>
-    input.upstreams.filter((u) => u.vhost === vhost).map((u) => u.name);
+    input.upstreams.filter((upstream) => upstream.vhost === vhost).map((upstream) => upstream.name);
   const membersOf = (vhost: string, setName: string): string[] => {
-    const set = input.sets.find((s) => s.vhost === vhost && s.name === setName);
+    const set = input.sets.find((set) => set.vhost === vhost && set.name === setName);
     if (setName !== ALL_UPSTREAMS && !set) {
       return [];
     }
     return setUpstreams(setName, set?.value, upstreamNames(vhost));
   };
 
-  const upstreams = input.upstreams.map((u): UpstreamRow => {
+  const upstreams = input.upstreams.map((upstream): UpstreamRow => {
     const policies = input.policies
-      .filter((p) => p.vhost === u.vhost)
-      .flatMap((p) => {
-        if (definitionString(p, UPSTREAM_KEY) === u.name) {
-          return [use(p)];
+      .filter((policy) => policy.vhost === upstream.vhost)
+      .flatMap((policy) => {
+        if (definitionString(policy, UPSTREAM_KEY) === upstream.name) {
+          return [use(policy)];
         }
-        const set = definitionString(p, SET_KEY);
-        return set !== undefined && membersOf(u.vhost, set).includes(u.name) ? [use(p, set)] : [];
+        const set = definitionString(policy, SET_KEY);
+        return set !== undefined && membersOf(upstream.vhost, set).includes(upstream.name)
+          ? [use(policy, set)]
+          : [];
       });
     return {
-      name: u.name,
-      vhost: u.vhost,
-      definition: redactUriFields(u.value, UPSTREAM_URI_KEYS),
+      name: upstream.name,
+      vhost: upstream.vhost,
+      definition: redactUriFields(upstream.value, UPSTREAM_URI_KEYS),
       sets: input.sets
-        .filter((s) => s.vhost === u.vhost && membersOf(s.vhost, s.name).includes(u.name))
-        .map((s) => s.name),
+        .filter(
+          (set) =>
+            set.vhost === upstream.vhost && membersOf(set.vhost, set.name).includes(upstream.name),
+        )
+        .map((set) => set.name),
       policies,
-      links: input.links.filter((l) => l.vhost === u.vhost && l.upstream === u.name),
+      links: input.links.filter(
+        (link) => link.vhost === upstream.vhost && link.upstream === upstream.name,
+      ),
     };
   });
 
-  const sets = input.sets.map((s): UpstreamSetRow => {
-    const members = setUpstreams(s.name, s.value, []);
-    const existing = upstreamNames(s.vhost);
+  const sets = input.sets.map((set): UpstreamSetRow => {
+    const members = setUpstreams(set.name, set.value, []);
+    const existing = upstreamNames(set.vhost);
     return {
-      name: s.name,
-      vhost: s.vhost,
-      definition: Array.isArray(s.value) ? (s.value as Record<string, unknown>[]) : [],
-      missing: members.filter((m) => !existing.includes(m)),
+      name: set.name,
+      vhost: set.vhost,
+      definition: Array.isArray(set.value) ? (set.value as Record<string, unknown>[]) : [],
+      missing: members.filter((member) => !existing.includes(member)),
       policies: input.policies
-        .filter((p) => p.vhost === s.vhost && definitionString(p, SET_KEY) === s.name)
-        .map((p) => use(p)),
+        .filter(
+          (policy) => policy.vhost === set.vhost && definitionString(policy, SET_KEY) === set.name,
+        )
+        .map((policy) => use(policy)),
     };
   });
 

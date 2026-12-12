@@ -14,19 +14,21 @@ export function withInternalExchanges(
 ): Definitions {
   const key = (vhost: string | undefined, name: string) => `${vhost ?? ''}\0${name}`;
   const exported = new Set(
-    (defs.exchanges ?? []).map((e) => key(perVhost ? undefined : e.vhost, e.name)),
+    (defs.exchanges ?? []).map((exchange) =>
+      key(perVhost ? undefined : exchange.vhost, exchange.name),
+    ),
   );
   const missing = listed
-    .filter((e) => e.internal && !e.name.startsWith('amq.'))
-    .filter((e) => !exported.has(key(perVhost ? undefined : e.vhost, e.name)))
-    .map((e) => ({
-      name: e.name,
-      ...(perVhost ? {} : { vhost: e.vhost }),
-      type: e.type,
-      durable: e.durable,
-      auto_delete: e.auto_delete,
+    .filter((exchange) => exchange.internal && !exchange.name.startsWith('amq.'))
+    .filter((exchange) => !exported.has(key(perVhost ? undefined : exchange.vhost, exchange.name)))
+    .map((exchange) => ({
+      name: exchange.name,
+      ...(perVhost ? {} : { vhost: exchange.vhost }),
+      type: exchange.type,
+      durable: exchange.durable,
+      auto_delete: exchange.auto_delete,
       internal: true,
-      arguments: e.arguments ?? {},
+      arguments: exchange.arguments ?? {},
     }));
   if (missing.length === 0) {
     return defs;

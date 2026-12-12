@@ -40,26 +40,28 @@ const BUILTIN_TYPES: Record<string, string> = {
   'amq.rabbitmq.trace': 'topic',
 };
 
-const isInternal = (o: AnyRecord) => {
-  const args = o.arguments as AnyRecord | undefined;
+const isInternal = (record: AnyRecord) => {
+  const args = record.arguments as AnyRecord | undefined;
   return args !== undefined && 'x-internal-purpose' in args;
 };
 
 /** One side's lists in `vhost` (when given), moved into `as` – the target's vhost. */
 function side(defs: Definitions, vhost: string | undefined, as: string | undefined) {
-  const pick = <T extends AnyRecord>(list: readonly T[] | undefined) =>
+  const pick = <TResource extends AnyRecord>(list: readonly TResource[] | undefined) =>
     (list ?? [])
-      .filter((o) => vhost === undefined || o.vhost === vhost)
-      .map((o) => (as === undefined ? o : { ...o, vhost: as }));
-  const bindings = pick(defs.bindings as AnyRecord[] | undefined).filter((b) => b.source !== '');
+      .filter((resource) => vhost === undefined || resource.vhost === vhost)
+      .map((resource) => (as === undefined ? resource : { ...resource, vhost: as }));
+  const bindings = pick(defs.bindings as AnyRecord[] | undefined).filter(
+    (record) => record.source !== '',
+  );
   // built-in exchanges are drawn only where bindings use them, the same way on both sides
   const builtins = new Map<string, AnyRecord>();
-  for (const b of bindings) {
-    const name = String(b.source);
+  for (const binding of bindings) {
+    const name = String(binding.source);
     if (name.startsWith('amq.')) {
-      builtins.set(`${String(b.vhost)}\0${name}`, {
+      builtins.set(`${String(binding.vhost)}\0${name}`, {
         name,
-        vhost: b.vhost,
+        vhost: binding.vhost,
         type: BUILTIN_TYPES[name] ?? 'topic',
         durable: true,
         auto_delete: false,
@@ -69,23 +71,24 @@ function side(defs: Definitions, vhost: string | undefined, as: string | undefin
     }
   }
   const exchanges = pick(defs.exchanges as AnyRecord[] | undefined).filter(
-    (x) => x.name !== '' && !String(x.name).startsWith('amq.') && !isInternal(x),
+    (record) =>
+      record.name !== '' && !String(record.name).startsWith('amq.') && !isInternal(record),
   );
   const parameters = pick(defs.parameters as AnyRecord[] | undefined);
   return {
     exchanges: [...exchanges, ...builtins.values()] as unknown as Exchange[],
     queues: pick(defs.queues as AnyRecord[] | undefined).filter(
-      (q) => !isInternal(q),
+      (record) => !isInternal(record),
     ) as unknown as Queue[],
     bindings: bindings as unknown as Binding[],
     policies: pick(defs.policies as AnyRecord[] | undefined) as unknown as Policy[],
     shovels: mergeShovels(
       parameters
-        .filter((p) => p.component === 'shovel')
-        .map((p) => ({
-          name: String(p.name),
-          vhost: String(p.vhost),
-          value: (p.value ?? {}) as ShovelValue,
+        .filter((parameter) => parameter.component === 'shovel')
+        .map((parameter) => ({
+          name: String(parameter.name),
+          vhost: String(parameter.vhost),
+          value: (parameter.value ?? {}) as ShovelValue,
         })),
       undefined,
     ),
@@ -103,54 +106,56 @@ function rekey(edge: TopologyEdge): TopologyEdge {
   };
 }
 
-function nodeShape(n: TopologyNode): AnyRecord {
-  const { 'x-queue-type': _, ...args } = n.arguments;
+function nodeShape(node: TopologyNode): AnyRecord {
+  const { 'x-queue-type': _, ...args } = node.arguments;
   return {
-    type: n.type,
-    durable: n.durable,
-    'auto-delete': n.autoDelete,
-    ...(n.kind === 'exchange' ? { internal: n.internal ?? false } : {}),
+    type: node.type,
+    durable: node.durable,
+    'auto-delete': node.autoDelete,
+    ...(node.kind === 'exchange' ? { internal: node.internal ?? false } : {}),
     arguments: args,
-    policy: n.policy ?? null,
-    'effective policy': n.effectivePolicy,
+    policy: node.policy ?? null,
+    'effective policy': node.effectivePolicy,
   };
 }
 
 /** How an edge end reads in the details, e.g. `queue orders` or `jobs on broker-b/shop`. */
-function endName(n: TopologyNode | undefined, id: string): string {
-  if (!n) {
+function endName(node: TopologyNode | undefined, id: string): string {
+  if (!node) {
     return id;
   }
-  if (n.kind === 'remote') {
-    return `${displayName(n)} on ${n.remote?.host || 'this broker'}/${n.remote?.vhost ?? ''}`;
+  if (node.kind === 'remote') {
+    return `${displayName(node)} on ${node.remote?.host || 'this broker'}/${node.remote?.vhost ?? ''}`;
   }
-  return `${n.kind} ${displayName(n)}`;
+  return `${node.kind} ${displayName(node)}`;
 }
 
-function edgeShape(e: TopologyEdge, nodes: ReadonlyMap<string, TopologyNode>): AnyRecord {
+function edgeShape(edge: TopologyEdge, nodes: ReadonlyMap<string, TopologyNode>): AnyRecord {
   return {
-    from: endName(nodes.get(e.source), e.source),
-    to: endName(nodes.get(e.target), e.target),
-    ...(e.kind === 'dead-letter' ? { 'routing key': e.routingKey ?? null } : {}),
-    ...(e.origin ? { 'set by': e.origin } : {}),
+    from: endName(nodes.get(edge.source), edge.source),
+    to: endName(nodes.get(edge.target), edge.target),
+    ...(edge.kind === 'dead-letter' ? { 'routing key': edge.routingKey ?? null } : {}),
+    ...(edge.origin ? { 'set by': edge.origin } : {}),
   };
 }
 
-function mark(a: AnyRecord | undefined, b: AnyRecord | undefined): GraphMark {
-  if (!a && !b) {
+function mark(source: AnyRecord | undefined, target: AnyRecord | undefined): GraphMark {
+  if (!source && !target) {
     // drawn only because something points at it, on both sides
     return { status: 'same' };
   }
-  if (!b) {
-    return { status: 'only-source', source: a! };
+  if (!target) {
+    return { status: 'only-source', source: source! };
   }
-  if (!a) {
-    return { status: 'only-target', target: b };
+  if (!source) {
+    return { status: 'only-target', target: target };
   }
-  const fields = Object.keys(a).filter((f) => canonical(a[f]) !== canonical(b[f]));
+  const fields = Object.keys(source).filter(
+    (field) => canonical(source[field]) !== canonical(target[field]),
+  );
   return fields.length === 0
-    ? { status: 'same', source: a, target: b }
-    : { status: 'changed', fields, source: a, target: b };
+    ? { status: 'same', source: source, target: target }
+    : { status: 'changed', fields, source: source, target: target };
 }
 
 /**
@@ -170,25 +175,27 @@ export function compareGraph(
   }
   const vhost = scope.targetVhost;
   const build = (defs: Definitions, from: string | undefined) => {
-    const t = buildTopology({ vhost, ...side(defs, from, vhost) });
+    const topology = buildTopology({ vhost, ...side(defs, from, vhost) });
     return {
-      nodes: t.nodes,
-      byId: new Map(t.nodes.map((n) => [n.id, n])),
-      edges: t.edges.map(rekey),
+      nodes: topology.nodes,
+      byId: new Map(topology.nodes.map((node) => [node.id, node])),
+      edges: topology.edges.map(rekey),
     };
   };
-  const a = build(source, scope.sourceVhost);
-  const b = build(target, scope.targetVhost);
+  const sourceGraph = build(source, scope.sourceVhost);
+  const targetGraph = build(target, scope.targetVhost);
 
   const marks: Record<string, GraphMark> = {};
   // a node drawn only because something points at it (`missing`) does not exist on that side
   const real = (nodes: TopologyNode[]) =>
-    new Map(nodes.filter((n) => !n.missing).map((n) => [n.id, n]));
-  const nodesA = real(a.nodes);
-  const nodesB = real(b.nodes);
-  const drawn = new Map([...a.nodes, ...b.nodes].map((n) => [n.id, n]));
+    new Map(nodes.filter((node) => !node.missing).map((node) => [node.id, node]));
+  const nodesA = real(sourceGraph.nodes);
+  const nodesB = real(targetGraph.nodes);
+  const drawn = new Map(
+    [...sourceGraph.nodes, ...targetGraph.nodes].map((node) => [node.id, node]),
+  );
   const nodes = new Map(
-    [...drawn].map(([id, n]) => [id, nodesB.get(id) ?? nodesA.get(id) ?? n] as const),
+    [...drawn].map(([id, node]) => [id, nodesB.get(id) ?? nodesA.get(id) ?? node] as const),
   );
   for (const id of nodes.keys()) {
     const na = nodesA.get(id);
@@ -196,20 +203,24 @@ export function compareGraph(
     marks[id] = mark(na && nodeShape(na), nb && nodeShape(nb));
   }
 
-  const edgesA = new Map(a.edges.map((e) => [e.id, e]));
-  const edgesB = new Map(b.edges.map((e) => [e.id, e]));
+  const edgesA = new Map(sourceGraph.edges.map((edge) => [edge.id, edge]));
+  const edgesB = new Map(targetGraph.edges.map((edge) => [edge.id, edge]));
   const edges = new Map([...edgesA, ...edgesB]);
   for (const id of edges.keys()) {
     const ea = edgesA.get(id);
     const eb = edgesB.get(id);
-    marks[id] = mark(ea && edgeShape(ea, a.byId), eb && edgeShape(eb, b.byId));
+    marks[id] = mark(ea && edgeShape(ea, sourceGraph.byId), eb && edgeShape(eb, targetGraph.byId));
   }
 
   return {
     topology: {
       vhost: vhost ?? null,
-      nodes: [...nodes.values()].sort((x, y) => x.id.localeCompare(y.id)),
-      edges: [...edges.values()].sort((x, y) => x.id.localeCompare(y.id)),
+      nodes: [...nodes.values()].sort((leftNode, rightNode) =>
+        leftNode.id.localeCompare(rightNode.id),
+      ),
+      edges: [...edges.values()].sort((leftEdge, rightEdge) =>
+        leftEdge.id.localeCompare(rightEdge.id),
+      ),
       warnings: [],
       generatedAt: new Date().toISOString(),
     },

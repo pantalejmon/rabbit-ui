@@ -49,12 +49,12 @@ export class PrometheusClient {
         headers: { accept: 'text/plain' },
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
-    } catch (e) {
+    } catch (error) {
       throw new PrometheusError(
         timeout.aborted
           ? `No answer from ${this.baseUrl} within ${this.timeoutMs} ms`
-          : `Cannot reach ${this.baseUrl} (${findErrorCode(e) ?? String(e)})`,
-        { cause: e },
+          : `Cannot reach ${this.baseUrl} (${findErrorCode(error) ?? String(error)})`,
+        { cause: error },
       );
     }
     // The management listener, a common mix-up, answers 406 to a text Accept header.

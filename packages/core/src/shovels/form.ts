@@ -84,46 +84,48 @@ export function emptyShovelForm(vhost = '/'): ShovelForm {
   };
 }
 
-const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
-const uris = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : []);
+const str = (value: unknown) => (typeof value === 'string' ? value : undefined);
+const uris = (value: unknown) =>
+  Array.isArray(value) ? value.map(String) : typeof value === 'string' ? [value] : [];
 
-function parseDeleteAfter(v: unknown): DeleteAfter {
-  if (typeof v === 'number') {
-    return v;
+function parseDeleteAfter(value: unknown): DeleteAfter {
+  if (typeof value === 'number') {
+    return value;
   }
-  if (v === 'queue-length') {
+  if (value === 'queue-length') {
     return 'queue-length';
   }
-  if (typeof v === 'string' && /^\d+$/.test(v)) {
-    return Number(v);
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    return Number(value);
   }
   return 'never';
 }
 
 /** Parameter value → form. Unknown keys end up in `extra`. */
-export function shovelFormFromValue(name: string, vhost: string, v: ShovelValue): ShovelForm {
-  const srcProto: ShovelProtocol = v['src-protocol'] === 'amqp10' ? 'amqp10' : 'amqp091';
-  const destProto: ShovelProtocol = v['dest-protocol'] === 'amqp10' ? 'amqp10' : 'amqp091';
-  const srcTarget = srcProto === 'amqp10' ? 'address' : 'src-exchange' in v ? 'exchange' : 'queue';
+export function shovelFormFromValue(name: string, vhost: string, value: ShovelValue): ShovelForm {
+  const srcProto: ShovelProtocol = value['src-protocol'] === 'amqp10' ? 'amqp10' : 'amqp091';
+  const destProto: ShovelProtocol = value['dest-protocol'] === 'amqp10' ? 'amqp10' : 'amqp091';
+  const srcTarget =
+    srcProto === 'amqp10' ? 'address' : 'src-exchange' in value ? 'exchange' : 'queue';
   const destTarget =
     destProto === 'amqp10'
       ? 'address'
-      : 'dest-exchange' in v
+      : 'dest-exchange' in value
         ? 'exchange'
-        : 'dest-queue' in v
+        : 'dest-queue' in value
           ? 'queue'
           : 'original';
-  const extra = Object.fromEntries(Object.entries(v).filter(([k]) => !MODELLED.has(k)));
+  const extra = Object.fromEntries(Object.entries(value).filter(([key]) => !MODELLED.has(key)));
   return {
     name,
     vhost,
     src: {
       protocol: srcProto,
-      uris: uris(v['src-uri']),
+      uris: uris(value['src-uri']),
       target: srcTarget,
       name:
         str(
-          v[
+          value[
             srcTarget === 'address'
               ? 'src-address'
               : srcTarget === 'exchange'
@@ -131,21 +133,21 @@ export function shovelFormFromValue(name: string, vhost: string, v: ShovelValue)
                 : 'src-queue'
           ],
         ) ?? '',
-      routingKey: str(v['src-exchange-key']) ?? '',
-      predeclared: v['src-predeclared'] === true,
+      routingKey: str(value['src-exchange-key']) ?? '',
+      predeclared: value['src-predeclared'] === true,
       prefetchCount:
-        typeof v['src-prefetch-count'] === 'number' ? v['src-prefetch-count'] : undefined,
-      deleteAfter: parseDeleteAfter(v['src-delete-after']),
+        typeof value['src-prefetch-count'] === 'number' ? value['src-prefetch-count'] : undefined,
+      deleteAfter: parseDeleteAfter(value['src-delete-after']),
     },
     dest: {
       protocol: destProto,
-      uris: uris(v['dest-uri']),
+      uris: uris(value['dest-uri']),
       target: destTarget,
       name:
         destTarget === 'original'
           ? ''
           : (str(
-              v[
+              value[
                 destTarget === 'address'
                   ? 'dest-address'
                   : destTarget === 'exchange'
@@ -153,74 +155,76 @@ export function shovelFormFromValue(name: string, vhost: string, v: ShovelValue)
                     : 'dest-queue'
               ],
             ) ?? ''),
-      routingKey: str(v['dest-exchange-key']) ?? '',
-      predeclared: v['dest-predeclared'] === true,
-      addForwardHeaders: v['dest-add-forward-headers'] === true,
-      addTimestampHeader: v['dest-add-timestamp-header'] === true,
+      routingKey: str(value['dest-exchange-key']) ?? '',
+      predeclared: value['dest-predeclared'] === true,
+      addForwardHeaders: value['dest-add-forward-headers'] === true,
+      addTimestampHeader: value['dest-add-timestamp-header'] === true,
     },
     ackMode:
-      (['on-confirm', 'on-publish', 'no-ack'] as const).find((m) => m === v['ack-mode']) ??
-      'on-confirm',
-    reconnectDelay: typeof v['reconnect-delay'] === 'number' ? v['reconnect-delay'] : undefined,
+      (['on-confirm', 'on-publish', 'no-ack'] as const).find(
+        (mode) => mode === value['ack-mode'],
+      ) ?? 'on-confirm',
+    reconnectDelay:
+      typeof value['reconnect-delay'] === 'number' ? value['reconnect-delay'] : undefined,
     extra,
   };
 }
 
 /** Form → parameter value accepted by `PUT /api/parameters/shovel/…`. */
-export function shovelValueFromForm(f: ShovelForm): ShovelValue {
-  const v: ShovelValue = { ...f.extra };
+export function shovelValueFromForm(shovelForm: ShovelForm): ShovelValue {
+  const value: ShovelValue = { ...shovelForm.extra };
   const uriValue = (list: string[]) => {
-    const clean = list.map((u) => u.trim()).filter(Boolean);
+    const clean = list.map((uri) => uri.trim()).filter(Boolean);
     return clean.length === 1 ? clean[0] : clean;
   };
 
-  v['src-protocol'] = f.src.protocol;
-  v['src-uri'] = uriValue(f.src.uris);
-  if (f.src.protocol === 'amqp10') {
-    v['src-address'] = f.src.name;
-  } else if (f.src.target === 'exchange') {
-    v['src-exchange'] = f.src.name;
-    if (f.src.routingKey) {
-      v['src-exchange-key'] = f.src.routingKey;
+  value['src-protocol'] = shovelForm.src.protocol;
+  value['src-uri'] = uriValue(shovelForm.src.uris);
+  if (shovelForm.src.protocol === 'amqp10') {
+    value['src-address'] = shovelForm.src.name;
+  } else if (shovelForm.src.target === 'exchange') {
+    value['src-exchange'] = shovelForm.src.name;
+    if (shovelForm.src.routingKey) {
+      value['src-exchange-key'] = shovelForm.src.routingKey;
     }
   } else {
-    v['src-queue'] = f.src.name;
+    value['src-queue'] = shovelForm.src.name;
   }
-  if (f.src.prefetchCount !== undefined) {
-    v['src-prefetch-count'] = f.src.prefetchCount;
+  if (shovelForm.src.prefetchCount !== undefined) {
+    value['src-prefetch-count'] = shovelForm.src.prefetchCount;
   }
-  if (f.src.deleteAfter !== 'never') {
-    v['src-delete-after'] = f.src.deleteAfter;
+  if (shovelForm.src.deleteAfter !== 'never') {
+    value['src-delete-after'] = shovelForm.src.deleteAfter;
   }
-  if (f.src.predeclared && f.src.protocol === 'amqp091') {
-    v['src-predeclared'] = true;
+  if (shovelForm.src.predeclared && shovelForm.src.protocol === 'amqp091') {
+    value['src-predeclared'] = true;
   }
 
-  v['dest-protocol'] = f.dest.protocol;
-  v['dest-uri'] = uriValue(f.dest.uris);
-  if (f.dest.protocol === 'amqp10') {
-    v['dest-address'] = f.dest.name;
-  } else if (f.dest.target === 'exchange') {
-    v['dest-exchange'] = f.dest.name;
-    if (f.dest.routingKey) {
-      v['dest-exchange-key'] = f.dest.routingKey;
+  value['dest-protocol'] = shovelForm.dest.protocol;
+  value['dest-uri'] = uriValue(shovelForm.dest.uris);
+  if (shovelForm.dest.protocol === 'amqp10') {
+    value['dest-address'] = shovelForm.dest.name;
+  } else if (shovelForm.dest.target === 'exchange') {
+    value['dest-exchange'] = shovelForm.dest.name;
+    if (shovelForm.dest.routingKey) {
+      value['dest-exchange-key'] = shovelForm.dest.routingKey;
     }
-  } else if (f.dest.target === 'queue') {
-    v['dest-queue'] = f.dest.name;
+  } else if (shovelForm.dest.target === 'queue') {
+    value['dest-queue'] = shovelForm.dest.name;
   }
-  if (f.dest.predeclared && f.dest.protocol === 'amqp091') {
-    v['dest-predeclared'] = true;
+  if (shovelForm.dest.predeclared && shovelForm.dest.protocol === 'amqp091') {
+    value['dest-predeclared'] = true;
   }
-  if (f.dest.addForwardHeaders) {
-    v['dest-add-forward-headers'] = true;
+  if (shovelForm.dest.addForwardHeaders) {
+    value['dest-add-forward-headers'] = true;
   }
-  if (f.dest.addTimestampHeader) {
-    v['dest-add-timestamp-header'] = true;
+  if (shovelForm.dest.addTimestampHeader) {
+    value['dest-add-timestamp-header'] = true;
   }
 
-  v['ack-mode'] = f.ackMode;
-  if (f.reconnectDelay !== undefined) {
-    v['reconnect-delay'] = f.reconnectDelay;
+  value['ack-mode'] = shovelForm.ackMode;
+  if (shovelForm.reconnectDelay !== undefined) {
+    value['reconnect-delay'] = shovelForm.reconnectDelay;
   }
-  return v;
+  return value;
 }

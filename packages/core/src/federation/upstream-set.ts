@@ -24,8 +24,8 @@ export function emptyUpstreamSetForm(vhost = '/'): UpstreamSetForm {
 }
 
 function memberFromValue(raw: unknown): UpstreamSetMember {
-  const m = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const { upstream, exchange, queue, ...extra } = m;
+  const member = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const { upstream, exchange, queue, ...extra } = member;
   return {
     upstream: typeof upstream === 'string' ? upstream : '',
     exchange: typeof exchange === 'string' ? exchange : '',
@@ -42,14 +42,14 @@ export function upstreamSetFormFromValue(
   return { name, vhost, members: Array.isArray(value) ? value.map(memberFromValue) : [] };
 }
 
-export function upstreamSetValueFromForm(f: UpstreamSetForm): Record<string, unknown>[] {
-  return f.members
-    .filter((m) => m.upstream.trim())
-    .map((m) => ({
-      ...m.extra,
-      upstream: m.upstream.trim(),
-      ...(m.exchange && { exchange: m.exchange }),
-      ...(m.queue && { queue: m.queue }),
+export function upstreamSetValueFromForm(setForm: UpstreamSetForm): Record<string, unknown>[] {
+  return setForm.members
+    .filter((member) => member.upstream.trim())
+    .map((member) => ({
+      ...member.extra,
+      upstream: member.upstream.trim(),
+      ...(member.exchange && { exchange: member.exchange }),
+      ...(member.queue && { queue: member.queue }),
     }));
 }
 
@@ -62,43 +62,46 @@ export function setUpstreams(
   if (setName === ALL_UPSTREAMS) {
     return [...allUpstreams];
   }
-  return upstreamSetFormFromValue(setName, '', value).members.map((m) => m.upstream);
+  return upstreamSetFormFromValue(setName, '', value).members.map((member) => member.upstream);
 }
 
 /** Validates a set against the upstreams that exist in its vhost. */
-export function validateUpstreamSet(f: UpstreamSetForm, upstreams: readonly string[]): FormIssue[] {
+export function validateUpstreamSet(
+  setForm: UpstreamSetForm,
+  upstreams: readonly string[],
+): FormIssue[] {
   const issues: FormIssue[] = [];
   const add = (field: string, severity: FormIssue['severity'], message: string) =>
     issues.push({ field, severity, message });
 
-  if (!f.name.trim()) {
+  if (!setForm.name.trim()) {
     add('name', 'error', 'Name is required');
-  } else if (f.name.trim() === ALL_UPSTREAMS) {
+  } else if (setForm.name.trim() === ALL_UPSTREAMS) {
     add(
       'name',
       'error',
       '"all" is reserved – the broker always resolves it to every upstream and ignores a set of that name',
     );
   }
-  if (f.members.every((m) => !m.upstream.trim())) {
+  if (setForm.members.every((member) => !member.upstream.trim())) {
     add('members', 'error', 'Add at least one upstream');
   }
   const seen = new Set<string>();
-  f.members.forEach((m, i) => {
-    const name = m.upstream.trim();
+  setForm.members.forEach((member, index) => {
+    const name = member.upstream.trim();
     if (!name) {
       return;
     }
     if (!upstreams.includes(name)) {
       add(
-        `members.${i}.upstream`,
+        `members.${index}.upstream`,
         'warning',
         `No upstream "${name}" in this vhost – the set skips it until one is created`,
       );
     }
     if (seen.has(name)) {
       // RabbitMQ 3.13 opens two connections for it but lists one link.
-      add(`members.${i}.upstream`, 'warning', `"${name}" is listed twice – keep one entry`);
+      add(`members.${index}.upstream`, 'warning', `"${name}" is listed twice – keep one entry`);
     }
     seen.add(name);
   });

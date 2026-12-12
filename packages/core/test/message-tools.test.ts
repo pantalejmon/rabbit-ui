@@ -168,9 +168,9 @@ describe('move shovel', () => {
 
 describe('dead-letter sources', () => {
   it('lists every queue whose dead-letter exchange reaches the queue', () => {
-    const t = buildTopology({ vhost: 'shop', ...fixture });
+    const topology = buildTopology({ vhost: 'shop', ...fixture });
     // orders.created by argument, both payments queues through the payments-dlx policy
-    expect(deadLetterSources(t, 'shop', 'orders.dlq')).toEqual([
+    expect(deadLetterSources(topology, 'shop', 'orders.dlq')).toEqual([
       'orders.created',
       'payments.incoming',
       'payments.refunds',
@@ -178,7 +178,7 @@ describe('dead-letter sources', () => {
   });
 
   it('finds the single original queue of a dead-letter queue', () => {
-    const t = buildTopology({
+    const topology = buildTopology({
       vhost: 'v',
       exchanges: [
         {
@@ -232,7 +232,7 @@ describe('dead-letter sources', () => {
         },
       ],
     });
-    expect(deadLetterSources(t, 'v', 'dlq')).toEqual(['work']);
-    expect(deadLetterSources(t, 'v', 'other')).toEqual([]);
+    expect(deadLetterSources(topology, 'v', 'dlq')).toEqual(['work']);
+    expect(deadLetterSources(topology, 'v', 'other')).toEqual([]);
   });
 });

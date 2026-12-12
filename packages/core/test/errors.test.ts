@@ -29,9 +29,9 @@ describe('classifyTransportError', () => {
   const wrapped = (code: string) => new TypeError('fetch failed', { cause: { code } });
 
   it('finds codes in nested causes', () => {
-    const e = classifyTransportError(wrapped('ECONNREFUSED'), ctx);
-    expect(e.kind).toBe('network');
-    expect(e.message).toContain('mq:15672');
+    const error = classifyTransportError(wrapped('ECONNREFUSED'), ctx);
+    expect(error.kind).toBe('network');
+    expect(error.message).toContain('mq:15672');
   });
   it('detects TLS problems', () =>
     expect(classifyTransportError(wrapped('SELF_SIGNED_CERT_IN_CHAIN'), ctx).kind).toBe('tls'));

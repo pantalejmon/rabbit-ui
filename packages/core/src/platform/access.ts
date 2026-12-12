@@ -78,7 +78,7 @@ export interface AccessSubject {
 function names(rule: AccessRule, subject: AccessSubject): boolean {
   return (
     (rule.users?.includes(subject.name) ?? false) ||
-    (rule.groups?.some((g) => subject.groups?.includes(g)) ?? false)
+    (rule.groups?.some((group) => subject.groups?.includes(group)) ?? false)
   );
 }
 

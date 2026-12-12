@@ -18,7 +18,7 @@ export function encodeSegment(value: string): string {
  */
 export function apiPath(strings: TemplateStringsArray, ...values: string[]): string {
   return strings.reduce(
-    (acc, part, i) => acc + part + (i < values.length ? encodeSegment(values[i]!) : ''),
+    (acc, part, index) => acc + part + (index < values.length ? encodeSegment(values[index]!) : ''),
     '',
   );
 }
@@ -34,8 +34,8 @@ export function queryString(
     }
     search.set(key, Array.isArray(value) ? value.join(',') : String(value));
   }
-  const s = search.toString();
-  return s ? `?${s}` : '';
+  const query = search.toString();
+  return query ? `?${query}` : '';
 }
 
 /** Normalises a user-entered management URL to `scheme://host:port[/prefix]/api`. */

@@ -59,15 +59,15 @@ export function matchPolicy(
   policies: readonly Policy[],
 ): PolicyMatch | undefined {
   const matching = policies.filter(
-    (p) => appliesTo(p['apply-to'], target) && compile(p.pattern)?.test(target.name),
+    (policy) => appliesTo(policy['apply-to'], target) && compile(policy.pattern)?.test(target.name),
   );
   if (matching.length === 0) {
     return undefined;
   }
-  const top = Math.max(...matching.map((p) => p.priority));
+  const top = Math.max(...matching.map((policy) => policy.priority));
   const best = matching
-    .filter((p) => p.priority === top)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .filter((policy) => policy.priority === top)
+    .sort((leftPolicy, rightPolicy) => leftPolicy.name.localeCompare(rightPolicy.name));
   return { policy: best[0]!, tiedWith: best.slice(1) };
 }
 

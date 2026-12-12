@@ -25,8 +25,8 @@ export function deathReasonLabel(reason: string): string {
   return DEATH_REASON_LABEL[reason as DeathReason] ?? reason;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * Reads `x-death` from message headers. The newest death comes first. Entries
@@ -37,19 +37,19 @@ export function deathRecords(headers: Record<string, unknown> | undefined): Deat
   if (!Array.isArray(raw)) {
     return [];
   }
-  return raw.filter(isRecord).flatMap((d) => {
-    if (typeof d.queue !== 'string' || typeof d.reason !== 'string') {
+  return raw.filter(isRecord).flatMap((death) => {
+    if (typeof death.queue !== 'string' || typeof death.reason !== 'string') {
       return [];
     }
     const record: DeathRecord = {
-      queue: d.queue,
-      reason: d.reason,
-      count: typeof d.count === 'number' ? d.count : 1,
-      exchange: typeof d.exchange === 'string' ? d.exchange : '',
-      routingKeys: Array.isArray(d['routing-keys'])
-        ? d['routing-keys'].filter((k): k is string => typeof k === 'string')
+      queue: death.queue,
+      reason: death.reason,
+      count: typeof death.count === 'number' ? death.count : 1,
+      exchange: typeof death.exchange === 'string' ? death.exchange : '',
+      routingKeys: Array.isArray(death['routing-keys'])
+        ? death['routing-keys'].filter((key): key is string => typeof key === 'string')
         : [],
-      ...(typeof d.time === 'number' ? { time: d.time } : {}),
+      ...(typeof death.time === 'number' ? { time: death.time } : {}),
     };
     return [record];
   });

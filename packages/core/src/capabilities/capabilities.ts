@@ -46,14 +46,14 @@ export const USER_TAGS = ['administrator', 'monitoring', 'policymaker', 'managem
 
 export function normaliseTags(tags: WhoAmI['tags']): string[] {
   const list = Array.isArray(tags) ? tags : tags.split(',');
-  return list.map((t) => t.trim()).filter(Boolean);
+  return list.map((tag) => tag.trim()).filter(Boolean);
 }
 
 /** Tags implied by the RabbitMQ tag hierarchy. */
 export function effectiveTags(tags: string[]): Set<string> {
   const set = new Set(tags);
   if (set.has('administrator')) {
-    USER_TAGS.forEach((t) => set.add(t));
+    USER_TAGS.forEach((tag) => set.add(tag));
   }
   if (set.has('monitoring') || set.has('policymaker')) {
     set.add('management');
@@ -180,7 +180,9 @@ export function evaluateCapabilities(input: DetectInput): Capabilities {
     has.has('administrator') ? undefined : needTag('administrator'),
   );
 
-  const prometheusListener = overview.listeners?.some((l) => l.protocol.includes('prometheus'));
+  const prometheusListener = overview.listeners?.some((listener) =>
+    listener.protocol.includes('prometheus'),
+  );
   const prom = prometheusListener ? 'available' : plugin('rabbitmq_prometheus');
   set(
     'prometheus',
@@ -200,7 +202,7 @@ export function evaluateCapabilities(input: DetectInput): Capabilities {
     },
     user: { name: whoami.name, tags },
     plugins,
-    exchangeTypes: (overview.exchange_types ?? []).map((t) => t.name),
+    exchangeTypes: (overview.exchange_types ?? []).map((exchangeType) => exchangeType.name),
     features,
     detectedAt: new Date().toISOString(),
   };
@@ -221,14 +223,17 @@ export async function detectCapabilities(
   try {
     const nodes = await client.nodes(signal);
     const lists = nodes
-      .map((n) => n.enabled_plugins)
-      .filter((p): p is string[] => Array.isArray(p));
+      .map((node) => node.enabled_plugins)
+      .filter((node): node is string[] => Array.isArray(node));
     if (lists.length > 0) {
       plugins = [...new Set(lists.flat())].sort();
     }
-  } catch (e) {
-    if (!isManagementApiError(e) || (e.kind !== 'forbidden' && e.kind !== 'unauthorized')) {
-      throw e;
+  } catch (error) {
+    if (
+      !isManagementApiError(error) ||
+      (error.kind !== 'forbidden' && error.kind !== 'unauthorized')
+    ) {
+      throw error;
     }
   }
 
@@ -249,13 +254,16 @@ async function probe(fn: () => Promise<unknown>): Promise<FeatureStatus> {
   try {
     await fn();
     return 'available';
-  } catch (e) {
-    if (isManagementApiError(e) && e.kind === 'not_found') {
+  } catch (error) {
+    if (isManagementApiError(error) && error.kind === 'not_found') {
       return 'unavailable';
     }
-    if (isManagementApiError(e) && (e.kind === 'forbidden' || e.kind === 'unauthorized')) {
+    if (
+      isManagementApiError(error) &&
+      (error.kind === 'forbidden' || error.kind === 'unauthorized')
+    ) {
       return 'unknown';
     }
-    throw e;
+    throw error;
   }
 }

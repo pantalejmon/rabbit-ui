@@ -6,8 +6,8 @@ import type { ShovelValue } from './form.js';
 export const SHOVEL_URI_KEYS = ['src-uri', 'dest-uri'] as const;
 
 /** Copy of a parameter value with passwords in every URI replaced by `***`. */
-export function redactShovelValue(v: ShovelValue): ShovelValue {
-  return redactUriFields(v, SHOVEL_URI_KEYS);
+export function redactShovelValue(value: ShovelValue): ShovelValue {
+  return redactUriFields(value, SHOVEL_URI_KEYS);
 }
 
 export type ShovelState = 'running' | 'starting' | 'terminated' | 'pending' | 'unknown';
@@ -33,35 +33,37 @@ export function mergeShovels(
 ): ShovelRow[] {
   const rows = new Map<string, ShovelRow>();
   const key = (vhost: string, name: string) => `${vhost}\0${name}`;
-  for (const d of definitions ?? []) {
-    rows.set(key(d.vhost, d.name), {
-      name: d.name,
-      vhost: d.vhost,
+  for (const definition of definitions ?? []) {
+    rows.set(key(definition.vhost, definition.name), {
+      name: definition.name,
+      vhost: definition.vhost,
       type: 'dynamic',
-      definition: redactShovelValue(d.value),
+      definition: redactShovelValue(definition.value),
       state: statuses ? 'pending' : 'unknown',
     });
   }
-  for (const s of statuses ?? []) {
-    const k = key(s.vhost, s.name);
-    const row = rows.get(k);
-    const state: ShovelState = ['running', 'starting', 'terminated'].includes(s.state)
-      ? (s.state as ShovelState)
+  for (const status of statuses ?? []) {
+    const id = key(status.vhost, status.name);
+    const row = rows.get(id);
+    const state: ShovelState = ['running', 'starting', 'terminated'].includes(status.state)
+      ? (status.state as ShovelState)
       : 'unknown';
     if (row) {
-      row.status = s;
+      row.status = status;
       row.state = state;
     } else {
-      rows.set(k, {
-        name: s.name,
-        vhost: s.vhost,
-        type: s.type === 'static' ? 'static' : 'dynamic',
-        status: s,
+      rows.set(id, {
+        name: status.name,
+        vhost: status.vhost,
+        type: status.type === 'static' ? 'static' : 'dynamic',
+        status: status,
         state,
       });
     }
   }
   return [...rows.values()].sort(
-    (a, b) => a.vhost.localeCompare(b.vhost) || a.name.localeCompare(b.name),
+    (leftShovelRow, rightShovelRow) =>
+      leftShovelRow.vhost.localeCompare(rightShovelRow.vhost) ||
+      leftShovelRow.name.localeCompare(rightShovelRow.name),
   );
 }

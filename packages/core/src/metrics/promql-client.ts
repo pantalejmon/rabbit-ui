@@ -32,17 +32,20 @@ interface VectorResult {
 function isVectorAnswer(
   body: unknown,
 ): body is { status: 'success'; data: { resultType: 'vector'; result: VectorResult[] } } {
-  const b = body as { status?: unknown; data?: { resultType?: unknown; result?: unknown } } | null;
+  const payload = body as {
+    status?: unknown;
+    data?: { resultType?: unknown; result?: unknown };
+  } | null;
   return (
-    b?.status === 'success' &&
-    b.data?.resultType === 'vector' &&
-    Array.isArray(b.data.result) &&
-    b.data.result.every(
-      (r: Partial<VectorResult> | null) =>
-        typeof r?.metric === 'object' &&
-        r.metric !== null &&
-        Array.isArray(r.value) &&
-        typeof r.value[1] === 'string',
+    payload?.status === 'success' &&
+    payload.data?.resultType === 'vector' &&
+    Array.isArray(payload.data.result) &&
+    payload.data.result.every(
+      (result: Partial<VectorResult> | null) =>
+        typeof result?.metric === 'object' &&
+        result.metric !== null &&
+        Array.isArray(result.value) &&
+        typeof result.value[1] === 'string',
     )
   );
 }
@@ -85,12 +88,12 @@ export class PromqlClient {
         body: new URLSearchParams({ query: expr }).toString(),
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
-    } catch (e) {
+    } catch (error) {
       throw new PrometheusError(
         timeout.aborted
           ? `No answer from ${this.baseUrl} within ${this.timeoutMs} ms`
-          : `Cannot reach ${this.baseUrl} (${findErrorCode(e) ?? String(e)})`,
-        { cause: e },
+          : `Cannot reach ${this.baseUrl} (${findErrorCode(error) ?? String(error)})`,
+        { cause: error },
       );
     }
     if (res.status === HTTP_UNAUTHORIZED || res.status === HTTP_FORBIDDEN) {

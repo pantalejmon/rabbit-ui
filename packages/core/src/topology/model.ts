@@ -151,14 +151,14 @@ export function parseNodeId(id: string): {
   vhost: string;
   name: string;
 } {
-  const m = /^([xq]):([^/]*)\/(.*)$/.exec(id);
-  if (!m) {
+  const match = /^([xq]):([^/]*)\/(.*)$/.exec(id);
+  if (!match) {
     throw new Error(`Invalid node id ${id}`);
   }
   return {
-    kind: m[1] === 'x' ? 'exchange' : 'queue',
-    vhost: decodeURIComponent(m[2]!),
-    name: decodeURIComponent(m[3]!),
+    kind: match[1] === 'x' ? 'exchange' : 'queue',
+    vhost: decodeURIComponent(match[2]!),
+    name: decodeURIComponent(match[3]!),
   };
 }
 

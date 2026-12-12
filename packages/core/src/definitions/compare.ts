@@ -71,49 +71,51 @@ export function compareScopeError(scope: CompareScope): string | undefined {
 const isBuiltinExchange = (name: string) => name === '' || name.startsWith('amq.');
 
 /** Objects the broker declares for itself, e.g. federation's upstream exchange and queue. */
-const isInternal = (o: AnyRecord) => {
-  const args = o.arguments as AnyRecord | undefined;
+const isInternal = (record: AnyRecord) => {
+  const args = record.arguments as AnyRecord | undefined;
   return args !== undefined && 'x-internal-purpose' in args;
 };
 
 /** A classic queue may or may not carry `x-queue-type: classic` depending on how it was read. */
-function normalizeQueue(o: AnyRecord): AnyRecord {
-  const args = { ...((o.arguments as AnyRecord | undefined) ?? {}) };
+function normalizeQueue(record: AnyRecord): AnyRecord {
+  const args = { ...((record.arguments as AnyRecord | undefined) ?? {}) };
   if (args['x-queue-type'] === 'classic') {
     delete args['x-queue-type'];
   }
-  return { ...o, arguments: args };
+  return { ...record, arguments: args };
 }
 
 /** Every `amqp(s)://` string inside a value with its password replaced by `***`. */
-export function redactUris(v: unknown): unknown {
-  if (typeof v === 'string') {
-    return /^amqps?:\/\//i.test(v) ? redactAmqpUri(v) : v;
+export function redactUris(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return /^amqps?:\/\//i.test(value) ? redactAmqpUri(value) : value;
   }
-  if (Array.isArray(v)) {
-    return v.map(redactUris);
+  if (Array.isArray(value)) {
+    return value.map(redactUris);
   }
-  if (v && typeof v === 'object') {
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactUris(x)]));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entryValue]) => [key, redactUris(entryValue)]),
+    );
   }
-  return v;
+  return value;
 }
 
-const hasMask = (v: unknown) => JSON.stringify(v ?? null).includes(MASK);
+const hasMask = (value: unknown) => JSON.stringify(value ?? null).includes(MASK);
 
 /** The items of one side that a topology comparison looks at, in `vhost` when given. */
 function items(defs: Definitions, kind: CompareKind, list: keyof Definitions, vhost?: string) {
   return ((defs[list] as AnyRecord[] | undefined) ?? [])
-    .filter((o) => vhost === undefined || o.vhost === vhost)
-    .filter((o) => {
+    .filter((record) => vhost === undefined || record.vhost === vhost)
+    .filter((record) => {
       switch (kind) {
         case 'exchange':
-          return !isBuiltinExchange(String(o.name ?? '')) && !isInternal(o);
+          return !isBuiltinExchange(String(record.name ?? '')) && !isInternal(record);
         case 'queue':
-          return !isInternal(o);
+          return !isInternal(record);
         case 'binding':
           // the default exchange's implicit bindings are not definitions
-          return o.source !== '';
+          return record.source !== '';
         default:
           return true;
       }
@@ -125,20 +127,22 @@ function items(defs: Definitions, kind: CompareKind, list: keyof Definitions, vh
  * which matters in a vhost whose default queue type is not classic. RabbitMQ 4.2+ exports
  * exchanges without `internal` (docs/compatibility.md); missing means not internal.
  */
-function comparable(kind: CompareKind, o: AnyRecord): AnyRecord {
+function comparable(kind: CompareKind, record: AnyRecord): AnyRecord {
   if (kind === 'queue') {
-    return normalizeQueue(o);
+    return normalizeQueue(record);
   }
   if (kind === 'exchange') {
-    return { ...o, internal: o.internal ?? false };
+    return { ...record, internal: record.internal ?? false };
   }
-  return kind === 'parameter' ? (redactUris(o) as AnyRecord) : o;
+  return kind === 'parameter' ? (redactUris(record) as AnyRecord) : record;
 }
 
-function changedFields(kind: CompareKind, a: AnyRecord, b: AnyRecord): string[] {
-  const sa = comparableShape(kind, a) ?? {};
-  const sb = comparableShape(kind, b) ?? {};
-  return Object.keys(sa).filter((f) => canonical(sa[f]) !== canonical(sb[f]));
+function changedFields(kind: CompareKind, source: AnyRecord, target: AnyRecord): string[] {
+  const sourceShape = comparableShape(kind, source) ?? {};
+  const targetShape = comparableShape(kind, target) ?? {};
+  return Object.keys(sourceShape).filter(
+    (field) => canonical(sourceShape[field]) !== canonical(targetShape[field]),
+  );
 }
 
 /**
@@ -160,46 +164,67 @@ export function compareTopology(
   const { sourceVhost, targetVhost } = scope;
   const out: CompareItem[] = [];
   for (const [list, kind] of LISTS) {
-    const moved = items(source, kind, list, sourceVhost).map((o) =>
-      targetVhost === undefined ? o : { ...o, vhost: targetVhost },
+    const moved = items(source, kind, list, sourceVhost).map((record) =>
+      targetVhost === undefined ? record : { ...record, vhost: targetVhost },
     );
     const theirs = new Map(
-      items(target, kind, list, targetVhost).map((o) => [definitionKey(kind, o), o]),
+      items(target, kind, list, targetVhost).map((record) => [definitionKey(kind, record), record]),
     );
 
-    for (const o of moved) {
-      const key = definitionKey(kind, o);
-      const t = theirs.get(key);
+    for (const record of moved) {
+      const key = definitionKey(kind, record);
+      const theirEntry = theirs.get(key);
       theirs.delete(key);
-      const label = definitionLabel(kind, o);
-      if (!t) {
+      const label = definitionLabel(kind, record);
+      if (!theirEntry) {
         out.push({
           kind,
           key,
           label,
           status: 'only-source',
-          action: hasMask(o) ? 'manual' : 'import',
-          source: o,
+          action: hasMask(record) ? 'manual' : 'import',
+          source: record,
         });
         continue;
       }
-      const fields = changedFields(kind, comparable(kind, o), comparable(kind, t));
+      const fields = changedFields(kind, comparable(kind, record), comparable(kind, theirEntry));
       if (fields.length === 0) {
-        out.push({ kind, key, label, status: 'same', action: 'none', source: o, target: t });
+        out.push({
+          kind,
+          key,
+          label,
+          status: 'same',
+          action: 'none',
+          source: record,
+          target: theirEntry,
+        });
         continue;
       }
       const action: CompareAction =
-        kind === 'queue' || kind === 'exchange' ? 'recreate' : hasMask(o) ? 'manual' : 'import';
-      out.push({ kind, key, label, status: 'changed', action, fields, source: o, target: t });
-    }
-    for (const [key, t] of theirs) {
+        kind === 'queue' || kind === 'exchange'
+          ? 'recreate'
+          : hasMask(record)
+            ? 'manual'
+            : 'import';
       out.push({
         kind,
         key,
-        label: definitionLabel(kind, t),
+        label,
+        status: 'changed',
+        action,
+        fields,
+        source: record,
+        target: theirEntry,
+      });
+    }
+    for (const [key, record] of theirs) {
+      out.push({
+        kind,
+        key,
+        label: definitionLabel(kind, record),
         status: 'only-target',
         action: 'manual',
-        target: t,
+        target: record,
       });
     }
   }
@@ -215,8 +240,8 @@ export function alignmentDefinitions(compared: readonly CompareItem[]): Definiti
   const out: Record<string, AnyRecord[]> = {};
   for (const [list, kind] of LISTS) {
     const picked = compared
-      .filter((i) => i.kind === kind && i.action === 'import' && i.source !== undefined)
-      .map((i) => i.source!);
+      .filter((item) => item.kind === kind && item.action === 'import' && item.source !== undefined)
+      .map((item) => item.source!);
     if (picked.length > 0) {
       out[list] = picked;
     }

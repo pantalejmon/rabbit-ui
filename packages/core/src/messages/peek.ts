@@ -107,6 +107,9 @@ export interface PeekedMessage extends Omit<GotMessage, 'properties'> {
  */
 export type ViewedMessage = Omit<PeekedMessage, 'message_count'>;
 
-export function normaliseGotMessage(m: GotMessage): PeekedMessage {
-  return { ...m, properties: Array.isArray(m.properties) ? {} : m.properties };
+export function normaliseGotMessage(gotMessage: GotMessage): PeekedMessage {
+  return {
+    ...gotMessage,
+    properties: Array.isArray(gotMessage.properties) ? {} : gotMessage.properties,
+  };
 }

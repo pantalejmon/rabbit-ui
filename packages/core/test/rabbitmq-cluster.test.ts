@@ -42,12 +42,12 @@ describe('discoveredCluster', () => {
   });
 
   it('uses the TLS listeners when the cluster has no others', () => {
-    const c = discoveredCluster(
+    const discovered = discoveredCluster(
       cluster({ spec: { tls: { secretName: 'tls', disableNonTLSListeners: true } } }),
       defaults,
     );
-    expect(c?.managementUrl).toBe('https://orders.messaging.svc:15671');
-    expect(c?.amqpUrl).toBe('amqps://orders.messaging.svc:5671');
+    expect(discovered?.managementUrl).toBe('https://orders.messaging.svc:15671');
+    expect(discovered?.amqpUrl).toBe('amqps://orders.messaging.svc:5671');
     const both = discoveredCluster(cluster({ spec: { tls: { secretName: 'tls' } } }), defaults);
     expect(both?.managementUrl).toBe('http://orders.messaging.svc:15672');
   });
@@ -71,12 +71,15 @@ describe('discoveredCluster', () => {
   });
 
   it('falls back to the cluster name while the operator has not written its status', () => {
-    const c = discoveredCluster({ metadata: { name: 'new', namespace: 'team-a' } }, defaults);
-    expect(c).toMatchObject({
+    const discovered = discoveredCluster(
+      { metadata: { name: 'new', namespace: 'team-a' } },
+      defaults,
+    );
+    expect(discovered).toMatchObject({
       id: 'k8s-team-a-new',
       managementUrl: 'http://new.team-a.svc:15672',
     });
-    expect(c?.secret).toBeUndefined();
+    expect(discovered?.secret).toBeUndefined();
   });
 
   it('skips a resource without name or namespace', () => {

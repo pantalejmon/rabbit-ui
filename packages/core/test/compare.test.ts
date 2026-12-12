@@ -29,7 +29,7 @@ const binding = (source: string, destination: string, vhost = 'shop') => ({
 });
 
 const statusOf = (items: ReturnType<typeof compareTopology>) =>
-  Object.fromEntries(items.map((i) => [i.label, [i.status, i.action]]));
+  Object.fromEntries(items.map((item) => [item.label, [item.status, item.action]]));
 
 describe('compareTopology', () => {
   it('sorts items into only-source, only-target, changed and same', () => {

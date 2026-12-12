@@ -4,7 +4,7 @@ import { exchangeId as X, queueId as Q } from '../src/topology/model.js';
 import { headersMatch, simulateRoute, topicMatches } from '../src/topology/routing.js';
 import { fixture } from './topology.fixture.js';
 
-const t = buildTopology({ vhost: 'shop', ...fixture });
+const topology = buildTopology({ vhost: 'shop', ...fixture });
 
 describe('topicMatches', () => {
   it.each([
@@ -48,15 +48,25 @@ describe('headersMatch', () => {
 
 describe('simulateRoute', () => {
   it('routes via topic bindings and exchange-to-exchange bindings', () => {
-    const r = simulateRoute(t, { exchangeId: X('shop', 'orders'), routingKey: 'order.created' });
-    expect(r.queues.sort()).toEqual([Q('shop', 'audit.log'), Q('shop', 'orders.created')].sort());
-    expect(r.exchanges).toContain(X('shop', 'audit'));
-    expect(r.unroutable).toBe(false);
+    const routeResult = simulateRoute(topology, {
+      exchangeId: X('shop', 'orders'),
+      routingKey: 'order.created',
+    });
+    expect(routeResult.queues.sort()).toEqual(
+      [Q('shop', 'audit.log'), Q('shop', 'orders.created')].sort(),
+    );
+    expect(routeResult.exchanges).toContain(X('shop', 'audit'));
+    expect(routeResult.unroutable).toBe(false);
   });
 
   it('names the bindings each exchange matched and where they lead', () => {
-    const r = simulateRoute(t, { exchangeId: X('shop', 'orders'), routingKey: 'order.created' });
-    const first = r.steps.find((s) => s.nodeId === X('shop', 'orders') && s.matches);
+    const routeResult = simulateRoute(topology, {
+      exchangeId: X('shop', 'orders'),
+      routingKey: 'order.created',
+    });
+    const first = routeResult.steps.find(
+      (step) => step.nodeId === X('shop', 'orders') && step.matches,
+    );
     expect(first?.matches).toContainEqual({
       binding: '"order.created"',
       destination: 'queue orders.created',
@@ -65,41 +75,46 @@ describe('simulateRoute', () => {
 
   it('uses the alternate exchange only when no binding matched', () => {
     // payments has no catch-all binding → unknown key goes to its policy AE
-    const r = simulateRoute(t, {
+    const routeResult = simulateRoute(topology, {
       exchangeId: X('shop', 'payments'),
       routingKey: 'payment.unknown',
     });
-    expect(r.queues).toEqual([Q('shop', 'orders.unrouted')]);
-    expect(r.steps.some((s) => s.message.includes('alternate exchange'))).toBe(true);
+    expect(routeResult.queues).toEqual([Q('shop', 'orders.unrouted')]);
+    expect(routeResult.steps.some((step) => step.message.includes('alternate exchange'))).toBe(
+      true,
+    );
   });
 
   it('e2e match counts as a match – the AE is not used', () => {
     // orders binds "#" to audit, so nothing is ever unroutable at orders itself
-    const r = simulateRoute(t, { exchangeId: X('shop', 'orders'), routingKey: 'order.cancelled' });
-    expect(r.queues).toEqual([Q('shop', 'audit.log')]);
+    const routeResult = simulateRoute(topology, {
+      exchangeId: X('shop', 'orders'),
+      routingKey: 'order.cancelled',
+    });
+    expect(routeResult.queues).toEqual([Q('shop', 'audit.log')]);
   });
 
   it('supports CC routing keys', () => {
-    const r = simulateRoute(t, {
+    const routeResult = simulateRoute(topology, {
       exchangeId: X('shop', 'payments'),
       routingKey: 'payment.incoming',
       cc: ['payment.refund'],
     });
-    expect(r.queues.sort()).toEqual(
+    expect(routeResult.queues.sort()).toEqual(
       [Q('shop', 'payments.incoming'), Q('shop', 'payments.refunds')].sort(),
     );
   });
 
   it('routes headers exchanges', () => {
     expect(
-      simulateRoute(t, {
+      simulateRoute(topology, {
         exchangeId: X('shop', 'events.headers'),
         routingKey: '',
         headers: { country: 'pl' },
       }).queues,
     ).toEqual([Q('shop', 'events.eu')]);
     expect(
-      simulateRoute(t, {
+      simulateRoute(topology, {
         exchangeId: X('shop', 'events.headers'),
         routingKey: '',
         headers: { country: 'de' },
@@ -108,17 +123,27 @@ describe('simulateRoute', () => {
   });
 
   it('routes the default exchange by queue name', () => {
-    const r = simulateRoute(t, { exchangeId: X('shop', ''), routingKey: 'orders.dlq' });
-    expect(r.queues).toEqual([Q('shop', 'orders.dlq')]);
+    const routeResult = simulateRoute(topology, {
+      exchangeId: X('shop', ''),
+      routingKey: 'orders.dlq',
+    });
+    expect(routeResult.queues).toEqual([Q('shop', 'orders.dlq')]);
   });
 
   it('marks plugin exchange types as uncertain instead of unroutable', () => {
-    const r = simulateRoute(t, { exchangeId: X('shop', 'hash'), routingKey: 'x' });
-    expect(r).toMatchObject({ uncertain: [X('shop', 'hash')], unroutable: false, queues: [] });
+    const routeResult = simulateRoute(topology, { exchangeId: X('shop', 'hash'), routingKey: 'x' });
+    expect(routeResult).toMatchObject({
+      uncertain: [X('shop', 'hash')],
+      unroutable: false,
+      queues: [],
+    });
   });
 
   it('warns about publishing to internal exchanges', () => {
-    const r = simulateRoute(t, { exchangeId: X('shop', 'audit'), routingKey: 'x' });
-    expect(r.steps[0]).toMatchObject({ tone: 'warn' });
+    const routeResult = simulateRoute(topology, {
+      exchangeId: X('shop', 'audit'),
+      routingKey: 'x',
+    });
+    expect(routeResult.steps[0]).toMatchObject({ tone: 'warn' });
   });
 });

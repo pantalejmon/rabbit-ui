@@ -10,10 +10,12 @@ export interface UriPlace {
 /** Where a shovel or federation URI points. `?` for whatever cannot be parsed. */
 export function uriPlace(uri: string | undefined): UriPlace {
   try {
-    const p = parseAmqpUri(uri ?? '');
+    const amqpUriParts = parseAmqpUri(uri ?? '');
     return {
-      host: isLocalUri(p) ? '' : `${p.host}${p.port ? `:${p.port}` : ''}`,
-      vhost: effectiveVhost(p),
+      host: isLocalUri(amqpUriParts)
+        ? ''
+        : `${amqpUriParts.host}${amqpUriParts.port ? `:${amqpUriParts.port}` : ''}`,
+      vhost: effectiveVhost(amqpUriParts),
     };
   } catch {
     // unparseable – drawn as an unknown remote

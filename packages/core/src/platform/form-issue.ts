@@ -8,5 +8,5 @@ export interface FormIssue {
 
 /** Errors block saving; warnings and info explain consequences. */
 export function hasErrors(issues: readonly FormIssue[]): boolean {
-  return issues.some((i) => i.severity === 'error');
+  return issues.some((issue) => issue.severity === 'error');
 }

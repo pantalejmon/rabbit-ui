@@ -130,24 +130,24 @@ export function managedIndex(
   objects: readonly ManagedObject[],
 ): ReadonlyMap<string, ManagedObject> {
   const index = new Map<string, ManagedObject>();
-  for (const o of objects) {
-    const key = o.binding
+  for (const object of objects) {
+    const key = object.binding
       ? bindingKey(
-          o.vhost,
-          o.name,
-          o.binding.destinationType,
-          o.binding.destination,
-          o.binding.routingKey,
+          object.vhost,
+          object.name,
+          object.binding.destinationType,
+          object.binding.destination,
+          object.binding.routingKey,
         )
-      : managedKey(o.kind, o.vhost, o.name);
+      : managedKey(object.kind, object.vhost, object.name);
     if (!index.has(key)) {
-      index.set(key, o);
+      index.set(key, object);
     }
   }
   return index;
 }
 
 /** "Queue messaging/orders" – how the UI names the resource. */
-export function resourceLabel(o: ManagedObject): string {
-  return `${o.resource.kind} ${o.resource.namespace}/${o.resource.name}`;
+export function resourceLabel(managed: ManagedObject): string {
+  return `${managed.resource.kind} ${managed.resource.namespace}/${managed.resource.name}`;
 }

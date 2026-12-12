@@ -53,7 +53,7 @@ describe('roleFor', () => {
 describe('allows', () => {
   it('orders the roles: each may do what the ones before it may', () => {
     for (const action of Object.keys(ACTION_ROLE) as (keyof typeof ACTION_ROLE)[]) {
-      const allowedBy = ROLES.filter((r) => allows(r, action));
+      const allowedBy = ROLES.filter((role) => allows(role, action));
       expect(allowedBy).toEqual(ROLES.slice(ROLES.indexOf(ACTION_ROLE[action])));
     }
   });

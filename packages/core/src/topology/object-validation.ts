@@ -47,25 +47,25 @@ function checkName(name: string, what: string, out: EditIssue[]) {
   }
 }
 
-export function validateQueue(q: QueueInput): EditIssue[] {
+export function validateQueue(queueInput: QueueInput): EditIssue[] {
   const out: EditIssue[] = [];
-  checkName(q.name, 'Queue', out);
-  if (q.type !== 'classic') {
-    if (!q.durable) {
+  checkName(queueInput.name, 'Queue', out);
+  if (queueInput.type !== 'classic') {
+    if (!queueInput.durable) {
       out.push({
         field: 'durable',
         severity: 'error',
-        message: `${q.type} queues are always durable`,
+        message: `${queueInput.type} queues are always durable`,
       });
     }
-    if (q.autoDelete) {
+    if (queueInput.autoDelete) {
       out.push({
         field: 'autoDelete',
         severity: 'error',
-        message: `${q.type} queues cannot be auto-delete`,
+        message: `${queueInput.type} queues cannot be auto-delete`,
       });
     }
-  } else if (!q.durable) {
+  } else if (!queueInput.durable) {
     out.push({
       field: 'durable',
       severity: 'warning',
@@ -73,19 +73,19 @@ export function validateQueue(q: QueueInput): EditIssue[] {
         'Transient non-exclusive queues are a deprecated feature – RabbitMQ 4.x rejects them unless explicitly permitted.',
     });
   }
-  for (const [key, value] of Object.entries(q.arguments)) {
+  for (const [key, value] of Object.entries(queueInput.arguments)) {
     if (key === 'x-queue-type') {
       continue;
     }
-    const spec = QUEUE_ARGS.find((a) => a.key === key);
+    const spec = QUEUE_ARGS.find((argSpec) => argSpec.key === key);
     if (!spec) {
       continue;
     }
-    if (!spec.appliesTo.includes(q.type)) {
+    if (!spec.appliesTo.includes(queueInput.type)) {
       out.push({
         field: `arguments.${key}`,
         severity: 'error',
-        message: `${key} is not supported by ${q.type} queues`,
+        message: `${key} is not supported by ${queueInput.type} queues`,
       });
       continue;
     }
@@ -114,7 +114,7 @@ export function validateQueue(q: QueueInput): EditIssue[] {
       });
     }
   }
-  const prio = q.arguments['x-max-priority'];
+  const prio = queueInput.arguments['x-max-priority'];
   if (typeof prio === 'number' && (prio < 1 || prio > 255)) {
     out.push({
       field: 'arguments.x-max-priority',
@@ -129,8 +129,8 @@ export function validateQueue(q: QueueInput): EditIssue[] {
     });
   }
   if (
-    q.arguments['x-dead-letter-strategy'] === 'at-least-once' &&
-    q.arguments['x-overflow'] !== 'reject-publish'
+    queueInput.arguments['x-dead-letter-strategy'] === 'at-least-once' &&
+    queueInput.arguments['x-overflow'] !== 'reject-publish'
   ) {
     out.push({
       field: 'arguments.x-dead-letter-strategy',
@@ -138,14 +138,14 @@ export function validateQueue(q: QueueInput): EditIssue[] {
       message: 'at-least-once dead-lettering requires overflow = reject-publish',
     });
   }
-  if (q.arguments['x-overflow'] === 'reject-publish-dlx' && q.type === 'quorum') {
+  if (queueInput.arguments['x-overflow'] === 'reject-publish-dlx' && queueInput.type === 'quorum') {
     out.push({
       field: 'arguments.x-overflow',
       severity: 'error',
       message: 'reject-publish-dlx is not supported by quorum queues',
     });
   }
-  if (q.type === 'quorum' && !('x-delivery-limit' in q.arguments)) {
+  if (queueInput.type === 'quorum' && !('x-delivery-limit' in queueInput.arguments)) {
     out.push({
       field: 'arguments.x-delivery-limit',
       severity: 'info',
@@ -155,24 +155,24 @@ export function validateQueue(q: QueueInput): EditIssue[] {
   return out;
 }
 
-export function validateExchange(x: ExchangeInput): EditIssue[] {
+export function validateExchange(exchangeInput: ExchangeInput): EditIssue[] {
   const out: EditIssue[] = [];
-  checkName(x.name, 'Exchange', out);
-  if (x.type === 'x-delayed-message' && !x.arguments['x-delayed-type']) {
+  checkName(exchangeInput.name, 'Exchange', out);
+  if (exchangeInput.type === 'x-delayed-message' && !exchangeInput.arguments['x-delayed-type']) {
     out.push({
       field: 'arguments.x-delayed-type',
       severity: 'error',
       message: 'Delayed-message exchanges need x-delayed-type (e.g. direct)',
     });
   }
-  if (x.internal) {
+  if (exchangeInput.internal) {
     out.push({
       field: 'internal',
       severity: 'info',
       message: 'Internal exchanges only receive messages from other exchanges.',
     });
   }
-  if (!x.durable) {
+  if (!exchangeInput.durable) {
     out.push({
       field: 'durable',
       severity: 'warning',
@@ -183,8 +183,8 @@ export function validateExchange(x: ExchangeInput): EditIssue[] {
 }
 
 /** Builds queue arguments including `x-queue-type`. */
-export function queueArguments(q: QueueInput): Arguments {
-  return { ...q.arguments, 'x-queue-type': q.type };
+export function queueArguments(queueInput: QueueInput): Arguments {
+  return { ...queueInput.arguments, 'x-queue-type': queueInput.type };
 }
 
 /** Destructive actions on these environments require typing the object name. */

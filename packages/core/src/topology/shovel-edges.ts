@@ -13,33 +13,33 @@ interface Endpoint {
 /** Endpoints from the definition, or from the (redacted) status when the definition is hidden. */
 function endpoints(row: ShovelRow): { src: Endpoint; dest: Endpoint } | undefined {
   if (row.definition) {
-    const f = shovelFormFromValue(row.name, row.vhost, row.definition);
-    const ep = (e: ShovelEndpointForm): Endpoint => ({
-      uri: e.uris[0],
-      object: e.target,
-      name: e.name,
+    const shovelForm = shovelFormFromValue(row.name, row.vhost, row.definition);
+    const ep = (endpointForm: ShovelEndpointForm): Endpoint => ({
+      uri: endpointForm.uris[0],
+      object: endpointForm.target,
+      name: endpointForm.name,
     });
-    return { src: ep(f.src), dest: ep(f.dest) };
+    return { src: ep(shovelForm.src), dest: ep(shovelForm.dest) };
   }
-  const s: ShovelStatus | undefined = row.status;
-  if (!s) {
+  const status: ShovelStatus | undefined = row.status;
+  if (!status) {
     return undefined;
   }
   const pick = (side: 'src' | 'dest'): Endpoint => {
-    const q = s[`${side}_queue`];
-    const x = s[`${side}_exchange`];
-    const a = s[`${side}_address`];
+    const queue = status[`${side}_queue`];
+    const exchange = status[`${side}_exchange`];
+    const address = status[`${side}_address`];
     return {
-      uri: s[`${side}_uri`],
+      uri: status[`${side}_uri`],
       object:
-        q !== undefined
+        queue !== undefined
           ? 'queue'
-          : x !== undefined
+          : exchange !== undefined
             ? 'exchange'
-            : a !== undefined
+            : address !== undefined
               ? 'address'
               : 'original',
-      name: q ?? x ?? a ?? '',
+      name: queue ?? exchange ?? address ?? '',
     };
   };
   return { src: pick('src'), dest: pick('dest') };
@@ -60,25 +60,28 @@ export function addShovels(
     if (!ep) {
       continue;
     }
-    const resolve = (e: Endpoint): string => {
-      const place = uriPlace(e.uri);
+    const resolve = (endpoint: Endpoint): string => {
+      const place = uriPlace(endpoint.uri);
       if (
         place.host === '' &&
         place.vhost === vhost &&
-        (e.object === 'queue' || e.object === 'exchange')
+        (endpoint.object === 'queue' || endpoint.object === 'exchange')
       ) {
-        const id = e.object === 'queue' ? queueId(vhost, e.name) : exchangeId(vhost, e.name);
+        const id =
+          endpoint.object === 'queue'
+            ? queueId(vhost, endpoint.name)
+            : exchangeId(vhost, endpoint.name);
         // Not declared yet – the shovel will create it.
         return nodes.has(id)
           ? id
-          : remoteNode(nodes, 'shovel', place, e.object, e.name, 'not declared yet');
+          : remoteNode(nodes, 'shovel', place, endpoint.object, endpoint.name, 'not declared yet');
       }
-      return remoteNode(nodes, 'shovel', place, e.object, e.name);
+      return remoteNode(nodes, 'shovel', place, endpoint.object, endpoint.name);
     };
 
     // Only shovels with at least one end in this vhost belong to its graph.
-    const touches = (e: Endpoint) => {
-      const place = uriPlace(e.uri);
+    const touches = (endpoint: Endpoint) => {
+      const place = uriPlace(endpoint.uri);
       return place.host === '' && place.vhost === vhost;
     };
     if (!touches(ep.src) && !touches(ep.dest)) {

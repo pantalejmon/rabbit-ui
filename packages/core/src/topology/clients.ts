@@ -76,7 +76,9 @@ const addUnique = (list: string[], value: string | undefined) => {
 export function clientLayer(input: ClientLayerInput): ClientLayer {
   const clients = new Map<string, ClientLayer['clients'][number]>();
   const network = new Map(
-    input.connections.filter((c) => c.type !== 'direct').map((c) => [c.name, c]),
+    input.connections
+      .filter((connection) => connection.type !== 'direct')
+      .map((connection) => [connection.name, connection]),
   );
 
   /** The client a connection belongs to, created on first sight; undefined for direct ones. */
@@ -103,14 +105,18 @@ export function clientLayer(input: ClientLayerInput): ClientLayer {
     return client;
   };
 
-  for (const c of network.values()) {
-    const client = clientOf(c.name, { vhost: c.vhost, user: c.user, host: c.peer_host });
+  for (const connection of network.values()) {
+    const client = clientOf(connection.name, {
+      vhost: connection.vhost,
+      user: connection.user,
+      host: connection.peer_host,
+    });
     if (client) {
       client.connections += 1;
-      addUnique(client.users, c.user);
-      addUnique(client.hosts, c.peer_host);
-      const product = c.client_properties?.product;
-      const version = c.client_properties?.version;
+      addUnique(client.users, connection.user);
+      addUnique(client.hosts, connection.peer_host);
+      const product = connection.client_properties?.product;
+      const version = connection.client_properties?.version;
       addUnique(
         client.products,
         typeof product === 'string'
@@ -122,9 +128,13 @@ export function clientLayer(input: ClientLayerInput): ClientLayer {
 
   const consumes = new Map<string, ClientLayer['consumes'][number]>();
   for (const consumer of input.consumers) {
-    const d = consumer.channel_details;
+    const channelDetails = consumer.channel_details;
     const vhost = consumer.queue.vhost;
-    const client = clientOf(d.connection_name, { vhost, user: d.user, host: d.peer_host });
+    const client = clientOf(channelDetails.connection_name, {
+      vhost,
+      user: channelDetails.user,
+      host: channelDetails.peer_host,
+    });
     if (!client) {
       continue;
     }
@@ -145,30 +155,32 @@ export function clientLayer(input: ClientLayerInput): ClientLayer {
 
   const publishes = new Map<string, ClientLayer['publishes'][number]>();
   for (const channel of input.channels) {
-    const d = channel.connection_details;
-    const client = clientOf(d?.name, {
+    const connectionDetails = channel.connection_details;
+    const client = clientOf(connectionDetails?.name, {
       vhost: channel.vhost,
       user: channel.user,
-      host: d?.peer_host,
+      host: connectionDetails?.peer_host,
     });
     if (!client) {
       continue;
     }
-    for (const p of channel.publishes ?? []) {
-      const key = JSON.stringify([client.vhost, client.name, p.exchange.name]);
+    for (const publish of channel.publishes ?? []) {
+      const key = JSON.stringify([client.vhost, client.name, publish.exchange.name]);
       const edge = publishes.get(key) ?? {
         vhost: client.vhost,
         client: client.name,
-        exchange: p.exchange.name,
+        exchange: publish.exchange.name,
         rate: 0,
       };
-      edge.rate += p.stats?.publish_details?.rate ?? 0;
+      edge.rate += publish.stats?.publish_details?.rate ?? 0;
       publishes.set(key, edge);
     }
   }
 
   return {
-    clients: [...clients.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    clients: [...clients.values()].sort((leftItem, rightItem) =>
+      leftItem.name.localeCompare(rightItem.name),
+    ),
     consumes: [...consumes.values()],
     publishes: [...publishes.values()],
     publishers: input.publishers,
@@ -182,11 +194,11 @@ export function clientLayer(input: ClientLayerInput): ClientLayer {
  * direction – client → exchange for publishing, queue → client for consuming. Edges to objects
  * outside the topology (another vhost, filtered out by the server) are left out.
  */
-export function withClients(t: Topology, layer: ClientLayer): Topology {
-  const ids = new Set(t.nodes.map((n) => n.id));
-  const inScope = (vhost: string) => t.vhost === null || t.vhost === vhost;
+export function withClients(topology: Topology, layer: ClientLayer): Topology {
+  const ids = new Set(topology.nodes.map((node) => node.id));
+  const inScope = (vhost: string) => topology.vhost === null || topology.vhost === vhost;
   const nodes: TopologyNode[] = layer.clients
-    .filter((c) => inScope(c.vhost))
+    .filter((client) => inScope(client.vhost))
     .map(({ vhost, name, ...client }) => ({
       id: clientId(vhost, name),
       kind: 'client',
@@ -201,32 +213,36 @@ export function withClients(t: Topology, layer: ClientLayer): Topology {
       client,
     }));
   const edges: TopologyEdge[] = [];
-  for (const c of layer.consumes) {
-    const source = queueId(c.vhost, c.queue);
-    const target = clientId(c.vhost, c.client);
-    if (inScope(c.vhost) && ids.has(source)) {
+  for (const consume of layer.consumes) {
+    const source = queueId(consume.vhost, consume.queue);
+    const target = clientId(consume.vhost, consume.client);
+    if (inScope(consume.vhost) && ids.has(source)) {
       edges.push({
         id: `consume:${source}->${target}`,
         kind: 'consume',
         source,
         target,
-        consumers: c.consumers,
-        prefetch: c.prefetch,
+        consumers: consume.consumers,
+        prefetch: consume.prefetch,
       });
     }
   }
-  for (const p of layer.publishes) {
-    const source = clientId(p.vhost, p.client);
-    const target = exchangeId(p.vhost, p.exchange);
-    if (inScope(p.vhost) && ids.has(target)) {
+  for (const publish of layer.publishes) {
+    const source = clientId(publish.vhost, publish.client);
+    const target = exchangeId(publish.vhost, publish.exchange);
+    if (inScope(publish.vhost) && ids.has(target)) {
       edges.push({
         id: `publish:${source}->${target}`,
         kind: 'publish',
         source,
         target,
-        publishRate: p.rate,
+        publishRate: publish.rate,
       });
     }
   }
-  return { ...t, nodes: [...t.nodes, ...nodes], edges: [...t.edges, ...edges] };
+  return {
+    ...topology,
+    nodes: [...topology.nodes, ...nodes],
+    edges: [...topology.edges, ...edges],
+  };
 }

@@ -2,42 +2,46 @@ import { describe, expect, it } from 'vitest';
 import { diffDefinitions, selectDefinitions } from '../src/definitions/diff.js';
 import { validateExchange, validateQueue } from '../src/topology/object-validation.js';
 
-const q = (o: Partial<Parameters<typeof validateQueue>[0]>) =>
+const validate = (overrides: Partial<Parameters<typeof validateQueue>[0]>) =>
   validateQueue({
     name: 'q',
     type: 'classic',
     durable: true,
     autoDelete: false,
     arguments: {},
-    ...o,
+    ...overrides,
   });
 const errs = (issues: Array<{ severity: string; message: string }>) =>
-  issues.filter((i) => i.severity === 'error').map((i) => i.message);
+  issues.filter((issue) => issue.severity === 'error').map((issue) => issue.message);
 
 describe('validateQueue', () => {
   it('rejects reserved names and type-incompatible settings', () => {
-    expect(errs(q({ name: 'amq.mine' }))).toEqual([expect.stringMatching(/reserved/)]);
-    expect(errs(q({ type: 'quorum', durable: false }))).toEqual([
+    expect(errs(validate({ name: 'amq.mine' }))).toEqual([expect.stringMatching(/reserved/)]);
+    expect(errs(validate({ type: 'quorum', durable: false }))).toEqual([
       expect.stringMatching(/always durable/),
     ]);
-    expect(errs(q({ type: 'stream', arguments: { 'x-max-priority': 5 } }))).toEqual([
+    expect(errs(validate({ type: 'stream', arguments: { 'x-max-priority': 5 } }))).toEqual([
       expect.stringMatching(/not supported by stream/),
     ]);
     expect(
-      errs(q({ type: 'quorum', arguments: { 'x-overflow': 'reject-publish-dlx' } })),
+      errs(validate({ type: 'quorum', arguments: { 'x-overflow': 'reject-publish-dlx' } })),
     ).toHaveLength(1);
-    expect(errs(q({ type: 'stream', arguments: { 'x-max-age': '7 days' } }))).toEqual([
+    expect(errs(validate({ type: 'stream', arguments: { 'x-max-age': '7 days' } }))).toEqual([
       expect.stringMatching(/unit/),
     ]);
   });
   it('warns about deprecated transient queues and explains quorum defaults', () => {
     expect(
-      q({ durable: false }).some((i) => i.severity === 'warning' && /deprecated/.test(i.message)),
+      validate({ durable: false }).some(
+        (editIssue) => editIssue.severity === 'warning' && /deprecated/.test(editIssue.message),
+      ),
     ).toBe(true);
-    expect(q({ type: 'quorum' }).some((i) => /default of 20/.test(i.message))).toBe(true);
+    expect(
+      validate({ type: 'quorum' }).some((editIssue) => /default of 20/.test(editIssue.message)),
+    ).toBe(true);
   });
   it('accepts a sensible stream', () =>
-    expect(errs(q({ type: 'stream', arguments: { 'x-max-age': '7D' } }))).toEqual([]));
+    expect(errs(validate({ type: 'stream', arguments: { 'x-max-age': '7D' } }))).toEqual([]));
 });
 
 describe('validateExchange', () => {
@@ -113,7 +117,7 @@ describe('diffDefinitions', () => {
   };
   const diff = diffDefinitions(incoming, current);
   it('classifies create / same / conflict', () => {
-    expect(diff.map((d) => [d.kind, d.label, d.status])).toEqual([
+    expect(diff.map((diffItem) => [diffItem.kind, diffItem.label, diffItem.status])).toEqual([
       ['queue', 'a · v', 'conflict'],
       ['queue', 'b · v', 'create'],
       ['binding', 'x → b [k] · v', 'create'],
@@ -123,9 +127,13 @@ describe('diffDefinitions', () => {
   it('selects a subset for import', () => {
     const picked = selectDefinitions(
       incoming,
-      new Set(diff.filter((d) => d.status === 'create').map((d) => `${d.kind}:${d.key}`)),
+      new Set(
+        diff
+          .filter((diffItem) => diffItem.status === 'create')
+          .map((diffItem) => `${diffItem.kind}:${diffItem.key}`),
+      ),
     );
-    expect(picked.queues?.map((x) => x.name)).toEqual(['b']);
+    expect(picked.queues?.map((queue) => queue.name)).toEqual(['b']);
     expect(picked.bindings).toHaveLength(1);
     expect(picked.policies).toBeUndefined();
   });

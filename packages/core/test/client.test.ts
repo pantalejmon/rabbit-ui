@@ -46,7 +46,7 @@ describe('ManagementClient', () => {
     );
     const err = await client(fetch)
       .nodes()
-      .catch((e: unknown) => e);
+      .catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ManagementApiError);
     expect(err).toMatchObject({ kind: 'forbidden', status: 401, brokerReason: 'Not monitor user' });
     expect(fetch).toHaveBeenCalledTimes(1); // not retryable
@@ -91,7 +91,7 @@ describe('ManagementClient', () => {
     const fetch = vi.fn<FetchLike>(async () => new Response(null, { status: 400 }));
     const err = await client(fetch)
       .federationLinks('/')
-      .catch((e: unknown) => e);
+      .catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ManagementApiError);
     expect(err).toMatchObject({ kind: 'not_found', status: 400 });
   });
@@ -100,7 +100,7 @@ describe('ManagementClient', () => {
     const fetch = vi.fn<FetchLike>(async () => json(400, { error: 'bad_request', reason: 'x' }));
     const err = await client(fetch)
       .federationLinks('/')
-      .catch((e: unknown) => e);
+      .catch((error: unknown) => error);
     expect(err).toMatchObject({ kind: 'bad_request', brokerReason: 'x' });
   });
 
@@ -112,10 +112,10 @@ describe('ManagementClient', () => {
 
   it('lists the bindings of a queue and of either side of an exchange', async () => {
     const fetch = vi.fn<FetchLike>(async () => json(200, []));
-    const c = client(fetch);
-    await c.queueBindings('/', 'billing');
-    await c.exchangeBindings('/', 'orders', 'source');
-    await c.exchangeBindings('/', 'orders', 'destination');
+    const managementClient = client(fetch);
+    await managementClient.queueBindings('/', 'billing');
+    await managementClient.exchangeBindings('/', 'orders', 'source');
+    await managementClient.exchangeBindings('/', 'orders', 'destination');
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       'http://mq:15672/api/queues/%2F/billing/bindings',
       'http://mq:15672/api/exchanges/%2F/orders/bindings/source',
@@ -124,13 +124,13 @@ describe('ManagementClient', () => {
   });
 
   it('collects pages until page_count', async () => {
-    const c = client(vi.fn<FetchLike>());
+    const managementClient = client(vi.fn<FetchLike>());
     const pages = [
       { items: [1, 2], page: 1, page_count: 2 },
       { items: [3], page: 2, page_count: 2 },
     ];
-    const fetchPage = vi.fn(async (p: number) => pages[p - 1] as never);
-    await expect(c.collectPages<number>(fetchPage)).resolves.toEqual([1, 2, 3]);
+    const fetchPage = vi.fn(async (page: number) => pages[page - 1] as never);
+    await expect(managementClient.collectPages<number>(fetchPage)).resolves.toEqual([1, 2, 3]);
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 });

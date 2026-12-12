@@ -35,8 +35,8 @@ export interface TopologyInput {
   federationLinks?: readonly FederationLink[] | undefined;
 }
 
-function str(v: unknown): string | undefined {
-  return typeof v === 'string' ? v : undefined;
+function str(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
 }
 
 /**
@@ -45,12 +45,19 @@ function str(v: unknown): string | undefined {
  * whether configured through arguments or policies.
  */
 export function buildTopology(input: TopologyInput): Topology {
-  const inVhost = <T extends { vhost: string }>(o: T) =>
-    input.vhost === undefined || o.vhost === input.vhost;
+  const inVhost = <TResource extends { vhost: string }>(resource: TResource) =>
+    input.vhost === undefined || resource.vhost === input.vhost;
   const policies = (input.policies ?? []).filter(inVhost);
   const operatorPolicies = (input.operatorPolicies ?? []).filter(inVhost);
-  const policyByName = new Map(policies.map((p) => [`${p.vhost}\0${p.name}`, p]));
-  const operatorByName = new Map(operatorPolicies.map((p) => [`${p.vhost}\0${p.name}`, p]));
+  const policyByName = new Map(
+    policies.map((policy) => [`${policy.vhost}\0${policy.name}`, policy]),
+  );
+  const operatorByName = new Map(
+    operatorPolicies.map((operatorPolicy) => [
+      `${operatorPolicy.vhost}\0${operatorPolicy.name}`,
+      operatorPolicy,
+    ]),
+  );
 
   const nodes = new Map<string, TopologyNode>();
   const edges: TopologyEdge[] = [];
@@ -65,19 +72,19 @@ export function buildTopology(input: TopologyInput): Topology {
     reportedOperator: string | null | undefined,
     id: string,
   ): { policy?: string; operatorPolicy?: string; user?: Arguments; operator?: Arguments } => {
-    const local = <P extends Policy>(list: readonly P[]) => {
-      const m = matchPolicy(
+    const local = <TPolicy extends Policy>(list: readonly TPolicy[]) => {
+      const policyMatch = matchPolicy(
         { kind, name, queueType },
-        list.filter((p) => p.vhost === vhost),
+        list.filter((policy) => policy.vhost === vhost),
       );
-      if (m && m.tiedWith.length > 0) {
+      if (policyMatch && policyMatch.tiedWith.length > 0) {
         warnings.push({
           code: 'ambiguous-policy',
-          message: `Policies ${[m.policy, ...m.tiedWith].map((p) => `"${p.name}"`).join(', ')} have the same priority and all match "${name}"`,
+          message: `Policies ${[policyMatch.policy, ...policyMatch.tiedWith].map((policy) => `"${policy.name}"`).join(', ')} have the same priority and all match "${name}"`,
           nodeIds: [id],
         });
       }
-      return m?.policy;
+      return policyMatch?.policy;
     };
     // Trust what the broker reports; resolve locally only when the field is absent.
     const user =
@@ -104,23 +111,31 @@ export function buildTopology(input: TopologyInput): Topology {
     };
   };
 
-  for (const x of input.exchanges.filter(inVhost)) {
-    const id = exchangeId(x.vhost, x.name);
-    const p = resolve(x.vhost, 'exchange', x.name, undefined, x.policy, undefined, id);
-    const rates = x.message_stats;
+  for (const exchange of input.exchanges.filter(inVhost)) {
+    const id = exchangeId(exchange.vhost, exchange.name);
+    const resolved = resolve(
+      exchange.vhost,
+      'exchange',
+      exchange.name,
+      undefined,
+      exchange.policy,
+      undefined,
+      id,
+    );
+    const rates = exchange.message_stats;
     nodes.set(id, {
       id,
       kind: 'exchange',
-      vhost: x.vhost,
-      name: x.name,
-      type: x.type,
-      durable: x.durable,
-      autoDelete: x.auto_delete,
-      internal: x.internal,
-      arguments: x.arguments ?? {},
-      ...(p.policy ? { policy: p.policy } : {}),
-      effectivePolicy: mergePolicyDefinitions(p.user, p.operator),
-      builtin: x.name === '' || x.name.startsWith('amq.'),
+      vhost: exchange.vhost,
+      name: exchange.name,
+      type: exchange.type,
+      durable: exchange.durable,
+      autoDelete: exchange.auto_delete,
+      internal: exchange.internal,
+      arguments: exchange.arguments ?? {},
+      ...(resolved.policy ? { policy: resolved.policy } : {}),
+      effectivePolicy: mergePolicyDefinitions(resolved.user, resolved.operator),
+      builtin: exchange.name === '' || exchange.name.startsWith('amq.'),
       ...(rates
         ? {
             stats: {
@@ -132,35 +147,48 @@ export function buildTopology(input: TopologyInput): Topology {
     });
   }
 
-  for (const q of input.queues.filter(inVhost)) {
-    const id = queueId(q.vhost, q.name);
-    const type = q.type ?? str(q.arguments?.['x-queue-type']) ?? 'classic';
-    const p = resolve(q.vhost, 'queue', q.name, type, q.policy, q.operator_policy, id);
-    const effective = q.effective_policy_definition ?? mergePolicyDefinitions(p.user, p.operator);
-    const ms = q.message_stats;
+  for (const queue of input.queues.filter(inVhost)) {
+    const id = queueId(queue.vhost, queue.name);
+    const type = queue.type ?? str(queue.arguments?.['x-queue-type']) ?? 'classic';
+    const resolved = resolve(
+      queue.vhost,
+      'queue',
+      queue.name,
+      type,
+      queue.policy,
+      queue.operator_policy,
+      id,
+    );
+    const effective =
+      queue.effective_policy_definition ?? mergePolicyDefinitions(resolved.user, resolved.operator);
+    const ms = queue.message_stats;
     nodes.set(id, {
       id,
       kind: 'queue',
-      vhost: q.vhost,
-      name: q.name,
+      vhost: queue.vhost,
+      name: queue.name,
       type,
-      durable: q.durable,
-      autoDelete: q.auto_delete,
-      exclusive: q.exclusive ?? false,
-      arguments: q.arguments ?? {},
-      ...(p.policy ? { policy: p.policy } : {}),
-      ...(p.operatorPolicy ? { operatorPolicy: p.operatorPolicy } : {}),
+      durable: queue.durable,
+      autoDelete: queue.auto_delete,
+      exclusive: queue.exclusive ?? false,
+      arguments: queue.arguments ?? {},
+      ...(resolved.policy ? { policy: resolved.policy } : {}),
+      ...(resolved.operatorPolicy ? { operatorPolicy: resolved.operatorPolicy } : {}),
       effectivePolicy: effective,
       builtin: false,
-      ...((q.leader ?? q.node) ? { node: (q.leader ?? q.node)! } : {}),
-      ...(q.members ? { members: q.members } : {}),
+      ...((queue.leader ?? queue.node) ? { node: (queue.leader ?? queue.node)! } : {}),
+      ...(queue.members ? { members: queue.members } : {}),
       stats: {
-        ...(q.messages !== undefined ? { messages: q.messages } : {}),
-        ...(q.messages_ready !== undefined ? { ready: q.messages_ready } : {}),
-        ...(q.messages_unacknowledged !== undefined ? { unacked: q.messages_unacknowledged } : {}),
-        ...(q.consumers !== undefined ? { consumers: q.consumers } : {}),
-        ...(q.consumer_utilisation != null ? { consumerUtilisation: q.consumer_utilisation } : {}),
-        ...(q.state ? { state: q.state } : {}),
+        ...(queue.messages !== undefined ? { messages: queue.messages } : {}),
+        ...(queue.messages_ready !== undefined ? { ready: queue.messages_ready } : {}),
+        ...(queue.messages_unacknowledged !== undefined
+          ? { unacked: queue.messages_unacknowledged }
+          : {}),
+        ...(queue.consumers !== undefined ? { consumers: queue.consumers } : {}),
+        ...(queue.consumer_utilisation != null
+          ? { consumerUtilisation: queue.consumer_utilisation }
+          : {}),
+        ...(queue.state ? { state: queue.state } : {}),
         ...(ms
           ? {
               publishIn: ms.publish_details?.rate ?? 0,
@@ -204,24 +232,24 @@ export function buildTopology(input: TopologyInput): Topology {
     return id;
   };
 
-  for (const b of input.bindings.filter(inVhost)) {
-    const source = exchangeId(b.vhost, b.source);
+  for (const binding of input.bindings.filter(inVhost)) {
+    const source = exchangeId(binding.vhost, binding.source);
     const target =
-      b.destination_type === 'queue'
-        ? queueId(b.vhost, b.destination)
-        : exchangeId(b.vhost, b.destination);
+      binding.destination_type === 'queue'
+        ? queueId(binding.vhost, binding.destination)
+        : exchangeId(binding.vhost, binding.destination);
     if (!nodes.has(source) || !nodes.has(target)) {
       continue;
     } // object deleted between requests
     edges.push({
-      id: `b:${source}>${target}:${b.properties_key ?? b.routing_key}`,
+      id: `b:${source}>${target}:${binding.properties_key ?? binding.routing_key}`,
       kind: 'binding',
       source,
       target,
-      routingKey: b.routing_key,
-      ...(b.properties_key !== undefined ? { propertiesKey: b.properties_key } : {}),
-      ...(Object.keys(b.arguments ?? {}).length ? { arguments: b.arguments } : {}),
-      ...(b.source === '' ? { implicit: true } : {}),
+      routingKey: binding.routing_key,
+      ...(binding.properties_key !== undefined ? { propertiesKey: binding.properties_key } : {}),
+      ...(Object.keys(binding.arguments ?? {}).length ? { arguments: binding.arguments } : {}),
+      ...(binding.source === '' ? { implicit: true } : {}),
     });
   }
 
@@ -279,24 +307,28 @@ export function buildTopology(input: TopologyInput): Topology {
 
   return {
     vhost: input.vhost ?? null,
-    nodes: [...nodes.values()].sort((a, b) => a.id.localeCompare(b.id)),
-    edges: edges.sort((a, b) => a.id.localeCompare(b.id)),
+    nodes: [...nodes.values()].sort((leftNode, rightNode) =>
+      leftNode.id.localeCompare(rightNode.id),
+    ),
+    edges: edges.sort((leftEdge, rightEdge) => leftEdge.id.localeCompare(rightEdge.id)),
     warnings,
     generatedAt: new Date().toISOString(),
   };
 }
 
 /** Topology without volatile stats – compare these to decide whether a re-layout is needed. */
-export function structureKey(t: Topology): string {
-  const nodes = t.nodes.map(({ stats: _s, ...rest }) => rest);
-  return JSON.stringify([nodes, t.edges]);
+export function structureKey(topology: Topology): string {
+  const nodes = topology.nodes.map(({ stats: _s, ...rest }) => rest);
+  return JSON.stringify([nodes, topology.edges]);
 }
 
-export function extractStats(t: Topology): Record<string, NonNullable<TopologyNode['stats']>> {
+export function extractStats(
+  topology: Topology,
+): Record<string, NonNullable<TopologyNode['stats']>> {
   const out: Record<string, NonNullable<TopologyNode['stats']>> = {};
-  for (const n of t.nodes) {
-    if (n.stats) {
-      out[n.id] = n.stats;
+  for (const node of topology.nodes) {
+    if (node.stats) {
+      out[node.id] = node.stats;
     }
   }
   return out;

@@ -68,43 +68,49 @@ export function emptyUpstreamForm(vhost = '/'): UpstreamForm {
   };
 }
 
-function numberOf(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+function numberOf(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
-export function upstreamFormFromValue(name: string, vhost: string, v: UpstreamValue): UpstreamForm {
-  const uri = v['uri'];
-  const ackMode = v['ack-mode'];
+export function upstreamFormFromValue(
+  name: string,
+  vhost: string,
+  upstreamValue: UpstreamValue,
+): UpstreamForm {
+  const uri = upstreamValue['uri'];
+  const ackMode = upstreamValue['ack-mode'];
   const form: UpstreamForm = {
     name,
     vhost,
     uris: Array.isArray(uri) ? uri.map(String) : [typeof uri === 'string' ? uri : ''],
-    exchange: typeof v['exchange'] === 'string' ? v['exchange'] : '',
-    queue: typeof v['queue'] === 'string' ? v['queue'] : '',
-    ackMode: ACK_MODES.find((m) => m === ackMode) ?? 'on-confirm',
-    trustUserId: v['trust-user-id'] === true,
-    extra: Object.fromEntries(Object.entries(v).filter(([k]) => !MODELLED.has(k))),
+    exchange: typeof upstreamValue['exchange'] === 'string' ? upstreamValue['exchange'] : '',
+    queue: typeof upstreamValue['queue'] === 'string' ? upstreamValue['queue'] : '',
+    ackMode: ACK_MODES.find((mode) => mode === ackMode) ?? 'on-confirm',
+    trustUserId: upstreamValue['trust-user-id'] === true,
+    extra: Object.fromEntries(
+      Object.entries(upstreamValue).filter(([field]) => !MODELLED.has(field)),
+    ),
   };
   for (const [field, key] of Object.entries(NUMBER_KEYS) as [keyof typeof NUMBER_KEYS, string][]) {
-    form[field] = numberOf(v[key]);
+    form[field] = numberOf(upstreamValue[key]);
   }
   return form;
 }
 
-export function upstreamValueFromForm(f: UpstreamForm): UpstreamValue {
-  const uris = f.uris.map((u) => u.trim()).filter(Boolean);
+export function upstreamValueFromForm(upstreamForm: UpstreamForm): UpstreamValue {
+  const uris = upstreamForm.uris.map((uri) => uri.trim()).filter(Boolean);
   const value: UpstreamValue = {
-    ...f.extra,
+    ...upstreamForm.extra,
     uri: uris.length === 1 ? uris[0] : uris,
-    ...(f.exchange && { exchange: f.exchange }),
-    ...(f.queue && { queue: f.queue }),
-    'ack-mode': f.ackMode,
-    ...(f.trustUserId && { 'trust-user-id': true }),
+    ...(upstreamForm.exchange && { exchange: upstreamForm.exchange }),
+    ...(upstreamForm.queue && { queue: upstreamForm.queue }),
+    'ack-mode': upstreamForm.ackMode,
+    ...(upstreamForm.trustUserId && { 'trust-user-id': true }),
   };
   for (const [field, key] of Object.entries(NUMBER_KEYS) as [keyof typeof NUMBER_KEYS, string][]) {
-    const n = f[field];
-    if (n !== undefined) {
-      value[key] = n;
+    const fieldValue = upstreamForm[field];
+    if (fieldValue !== undefined) {
+      value[key] = fieldValue;
     }
   }
   return value;
@@ -120,35 +126,38 @@ const NUMBER_MINIMUM: Record<keyof typeof NUMBER_KEYS, number> = {
 };
 
 /** Validates a form. Errors block saving; warnings and info explain consequences. */
-export function validateUpstream(f: UpstreamForm): FormIssue[] {
+export function validateUpstream(upstreamForm: UpstreamForm): FormIssue[] {
   const issues: FormIssue[] = [];
   const add = (field: string, severity: FormIssue['severity'], message: string) =>
     issues.push({ field, severity, message });
 
-  if (!f.name.trim()) {
+  if (!upstreamForm.name.trim()) {
     add('name', 'error', 'Name is required');
   }
-  if (!f.vhost) {
+  if (!upstreamForm.vhost) {
     add('vhost', 'error', 'Vhost is required');
   }
-  if (f.uris.every((u) => !u.trim())) {
+  if (upstreamForm.uris.every((uri) => !uri.trim())) {
     add('uris', 'error', 'Upstream URI is required');
   }
-  f.uris.forEach((u, i) => {
-    if (!u.trim()) {
+  upstreamForm.uris.forEach((uri, index) => {
+    if (!uri.trim()) {
       return;
     }
-    for (const w of checkAmqpUri(u)) {
-      add(`uris.${i}`, w.severity, w.message);
+    for (const uriWarning of checkAmqpUri(uri)) {
+      add(`uris.${index}`, uriWarning.severity, uriWarning.message);
     }
   });
   for (const field of Object.keys(NUMBER_KEYS) as (keyof typeof NUMBER_KEYS)[]) {
-    const n = f[field];
-    if (n !== undefined && (!Number.isInteger(n) || n < NUMBER_MINIMUM[field])) {
+    const fieldValue = upstreamForm[field];
+    if (
+      fieldValue !== undefined &&
+      (!Number.isInteger(fieldValue) || fieldValue < NUMBER_MINIMUM[field])
+    ) {
       add(field, 'error', `Must be a whole number of at least ${NUMBER_MINIMUM[field]}`);
     }
   }
-  if (f.ackMode === 'no-ack') {
+  if (upstreamForm.ackMode === 'no-ack') {
     add(
       'ackMode',
       'warning',

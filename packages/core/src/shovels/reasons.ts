@@ -131,7 +131,7 @@ export function explainShovelReason(reason: string | undefined): ReasonExplanati
     : /destination|dest/i.test(reason)
       ? 'destination'
       : undefined;
-  const rule = RULES.find((r) => r.test.test(reason));
+  const rule = RULES.find((rule) => rule.test.test(reason));
   if (!rule) {
     return {
       title: 'Shovel terminated',

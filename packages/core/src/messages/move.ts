@@ -76,9 +76,9 @@ export function deadLetterSources(
 ): string[] {
   const target = queueId(vhost, queue);
   const out = new Map<string, string[]>();
-  for (const e of topology.edges) {
-    if (e.kind === 'binding' || e.kind === 'alternate') {
-      (out.get(e.source) ?? out.set(e.source, []).get(e.source)!).push(e.target);
+  for (const edge of topology.edges) {
+    if (edge.kind === 'binding' || edge.kind === 'alternate') {
+      (out.get(edge.source) ?? out.set(edge.source, []).get(edge.source)!).push(edge.target);
     }
   }
   const reaches = (start: string): boolean => {
@@ -96,14 +96,14 @@ export function deadLetterSources(
     }
     return false;
   };
-  const byId = new Map(topology.nodes.map((n) => [n.id, n]));
+  const byId = new Map(topology.nodes.map((node) => [node.id, node]));
   const sources = new Set<string>();
-  for (const e of topology.edges) {
-    if (e.kind !== 'dead-letter' || e.source === target) {
+  for (const edge of topology.edges) {
+    if (edge.kind !== 'dead-letter' || edge.source === target) {
       continue;
     }
-    const node = byId.get(e.source);
-    if (node?.kind === 'queue' && reaches(e.target)) {
+    const node = byId.get(edge.source);
+    if (node?.kind === 'queue' && reaches(edge.target)) {
       sources.add(node.name);
     }
   }

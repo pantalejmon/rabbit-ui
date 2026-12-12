@@ -1,9 +1,9 @@
 import type { NodeStats } from './model.js';
 
-function sameStats(a: NodeStats, b: NodeStats): boolean {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof NodeStats>;
+function sameStats(left: NodeStats, right: NodeStats): boolean {
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]) as Set<keyof NodeStats>;
   for (const key of keys) {
-    if (a[key] !== b[key]) {
+    if (left[key] !== right[key]) {
       return false;
     }
   }

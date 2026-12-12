@@ -81,43 +81,46 @@ const isNonNegativeInteger = (text: string) => /^\d+$/.test(text.trim());
 /** Problems that would make the broker reject the message or publish something unintended. */
 export function validateDraft(draft: MessageDraft): DraftIssue[] {
   const issues: DraftIssue[] = [];
-  const p = draft.properties;
+  const properties = draft.properties;
   if (
-    p.priority.trim() &&
-    !(isNonNegativeInteger(p.priority) && Number(p.priority) <= MAX_PRIORITY)
+    properties.priority.trim() &&
+    !(isNonNegativeInteger(properties.priority) && Number(properties.priority) <= MAX_PRIORITY)
   ) {
     issues.push({
       field: 'properties.priority',
       message: `Priority must be a whole number from 0 to ${MAX_PRIORITY}`,
     });
   }
-  if (p.expiration.trim() && !isNonNegativeInteger(p.expiration)) {
+  if (properties.expiration.trim() && !isNonNegativeInteger(properties.expiration)) {
     issues.push({
       field: 'properties.expiration',
       message: 'Expiration is a TTL in milliseconds – a whole number',
     });
   }
   const seen = new Set<string>();
-  draft.headers.forEach((h, i) => {
-    const field = `headers.${i}`;
-    if (!h.key.trim()) {
+  draft.headers.forEach((header, index) => {
+    const field = `headers.${index}`;
+    if (!header.key.trim()) {
       issues.push({ field, message: 'Header name is required' });
-    } else if (seen.has(h.key)) {
-      issues.push({ field, message: `Header "${h.key}" is set twice` });
+    } else if (seen.has(header.key)) {
+      issues.push({ field, message: `Header "${header.key}" is set twice` });
     }
-    seen.add(h.key);
-    if (h.type === 'number' && (h.value.trim() === '' || !Number.isFinite(Number(h.value)))) {
-      issues.push({ field, message: `"${h.key}" is not a number` });
+    seen.add(header.key);
+    if (
+      header.type === 'number' &&
+      (header.value.trim() === '' || !Number.isFinite(Number(header.value)))
+    ) {
+      issues.push({ field, message: `"${header.key}" is not a number` });
     }
-    if (h.type === 'boolean' && h.value !== 'true' && h.value !== 'false') {
-      issues.push({ field, message: `"${h.key}" must be true or false` });
+    if (header.type === 'boolean' && header.value !== 'true' && header.value !== 'false') {
+      issues.push({ field, message: `"${header.key}" must be true or false` });
     }
   });
   if (draft.payloadFormat === 'json') {
     try {
       JSON.parse(draft.payload);
-    } catch (e) {
-      issues.push({ field: 'payload', message: `Invalid JSON: ${(e as Error).message}` });
+    } catch (error) {
+      issues.push({ field: 'payload', message: `Invalid JSON: ${(error as Error).message}` });
     }
   }
   if (draft.payloadFormat === 'base64' && !isBase64(draft.payload)) {
@@ -126,20 +129,20 @@ export function validateDraft(draft: MessageDraft): DraftIssue[] {
   return issues;
 }
 
-function headerValue(h: HeaderRow): unknown {
-  switch (h.type) {
+function headerValue(headerRow: HeaderRow): unknown {
+  switch (headerRow.type) {
     case 'number':
-      return Number(h.value);
+      return Number(headerRow.value);
     case 'boolean':
-      return h.value === 'true';
+      return headerRow.value === 'true';
     case 'string':
-      return h.value;
+      return headerRow.value;
   }
 }
 
 /** Typed header rows → header table. Call after `validateDraft` reported nothing. */
 export function headersFromRows(rows: readonly HeaderRow[]): Record<string, unknown> {
-  return Object.fromEntries(rows.map((h) => [h.key, headerValue(h)]));
+  return Object.fromEntries(rows.map((row) => [row.key, headerValue(row)]));
 }
 
 /** Header table → editor rows; values that are neither text, number nor boolean become JSON text. */
@@ -161,26 +164,26 @@ export function rowsFromHeaders(headers: Record<string, unknown> | undefined): H
 
 /** The draft as the Management API publish body. `now` fills the timestamp property. */
 export function toPublishBody(draft: MessageDraft, now: Date): PublishBody {
-  const p = draft.properties;
+  const draftProperties = draft.properties;
   const text = (value: string) => (value.trim() ? value.trim() : undefined);
   const properties: MessageProperties = {
-    delivery_mode: p.persistent ? 2 : 1,
-    content_type: text(p.contentType),
-    content_encoding: text(p.contentEncoding),
-    priority: p.priority.trim() ? Number(p.priority) : undefined,
-    correlation_id: text(p.correlationId),
-    reply_to: text(p.replyTo),
-    expiration: text(p.expiration),
-    message_id: text(p.messageId),
-    type: text(p.type),
-    app_id: text(p.appId),
-    user_id: text(p.userId),
-    timestamp: p.timestamp ? Math.floor(now.getTime() / 1000) : undefined,
+    delivery_mode: draftProperties.persistent ? 2 : 1,
+    content_type: text(draftProperties.contentType),
+    content_encoding: text(draftProperties.contentEncoding),
+    priority: draftProperties.priority.trim() ? Number(draftProperties.priority) : undefined,
+    correlation_id: text(draftProperties.correlationId),
+    reply_to: text(draftProperties.replyTo),
+    expiration: text(draftProperties.expiration),
+    message_id: text(draftProperties.messageId),
+    type: text(draftProperties.type),
+    app_id: text(draftProperties.appId),
+    user_id: text(draftProperties.userId),
+    timestamp: draftProperties.timestamp ? Math.floor(now.getTime() / 1000) : undefined,
     headers: draft.headers.length > 0 ? headersFromRows(draft.headers) : undefined,
   };
   return {
     properties: Object.fromEntries(
-      Object.entries(properties).filter(([, v]) => v !== undefined),
+      Object.entries(properties).filter(([, fieldValue]) => fieldValue !== undefined),
     ) as MessageProperties,
     routing_key: draft.routingKey,
     payload: draft.payloadFormat === 'base64' ? draft.payload.replace(/\s+/g, '') : draft.payload,

@@ -31,7 +31,7 @@ const PLACEHOLDER = /\{\{\s*([A-Za-z_][\w.-]*)\s*\}\}/g;
 
 /** Names used as `{{name}}` in the text, in order of first use. */
 export function placeholders(text: string): string[] {
-  return [...new Set(Array.from(text.matchAll(PLACEHOLDER), (m) => m[1]!))];
+  return [...new Set(Array.from(text.matchAll(PLACEHOLDER), (match) => match[1]!))];
 }
 
 function builtin(name: string, ctx: RenderContext): string | undefined {
@@ -57,14 +57,14 @@ export function renderText(text: string, ctx: RenderContext): string {
 
 /** The fields placeholders are allowed in. */
 function templatedTexts(draft: MessageDraft): string[] {
-  const p = draft.properties;
+  const properties = draft.properties;
   return [
     draft.routingKey,
     draft.payload,
-    p.messageId,
-    p.correlationId,
-    p.type,
-    ...draft.headers.map((h) => h.value),
+    properties.messageId,
+    properties.correlationId,
+    properties.type,
+    ...draft.headers.map((header) => header.value),
   ];
 }
 
@@ -74,31 +74,33 @@ export function unknownPlaceholders(
   variables: Record<string, string>,
 ): string[] {
   const known = new Set<string>([...BUILTIN_VARIABLES, ...Object.keys(variables)]);
-  return [...new Set(templatedTexts(draft).flatMap(placeholders))].filter((n) => !known.has(n));
+  return [...new Set(templatedTexts(draft).flatMap(placeholders))].filter(
+    (name) => !known.has(name),
+  );
 }
 
 /** The draft with every placeholder filled for one message. */
 export function renderDraft(draft: MessageDraft, ctx: RenderContext): MessageDraft {
-  const r = (text: string) => renderText(text, ctx);
+  const render = (text: string) => renderText(text, ctx);
   return {
     ...draft,
-    routingKey: r(draft.routingKey),
-    payload: r(draft.payload),
+    routingKey: render(draft.routingKey),
+    payload: render(draft.payload),
     properties: {
       ...draft.properties,
-      messageId: r(draft.properties.messageId),
-      correlationId: r(draft.properties.correlationId),
-      type: r(draft.properties.type),
+      messageId: render(draft.properties.messageId),
+      correlationId: render(draft.properties.correlationId),
+      type: render(draft.properties.type),
     },
-    headers: draft.headers.map((h) => ({ ...h, value: r(h.value) })),
+    headers: draft.headers.map((header) => ({ ...header, value: render(header.value) })),
   };
 }
 
 // ------------------------------------------------------------------ file import
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const str = (v: unknown, fallback: string) => (typeof v === 'string' ? v : fallback);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const str = (value: unknown, fallback: string) => (typeof value === 'string' ? value : fallback);
 const PAYLOAD_FORMATS: readonly PayloadFormat[] = ['json', 'text', 'base64'];
 const HEADER_TYPES: readonly HeaderRow['type'][] = ['string', 'number', 'boolean'];
 
@@ -106,10 +108,10 @@ function parseHeaders(value: unknown): HeaderRow[] {
   if (!Array.isArray(value)) {
     return [];
   }
-  return value.filter(isRecord).map((h) => ({
-    key: str(h.key, ''),
-    type: HEADER_TYPES.find((t) => t === h.type) ?? 'string',
-    value: str(h.value, ''),
+  return value.filter(isRecord).map((header) => ({
+    key: str(header.key, ''),
+    type: HEADER_TYPES.find((headerType) => headerType === header.type) ?? 'string',
+    value: str(header.value, ''),
   }));
 }
 
@@ -137,7 +139,9 @@ function parseDraft(value: Record<string, unknown>): MessageDraft {
     },
     headers: parseHeaders(value.headers),
     payload: str(value.payload, base.payload),
-    payloadFormat: PAYLOAD_FORMATS.find((f) => f === value.payloadFormat) ?? base.payloadFormat,
+    payloadFormat:
+      PAYLOAD_FORMATS.find((payloadFormat) => payloadFormat === value.payloadFormat) ??
+      base.payloadFormat,
   };
 }
 
@@ -157,19 +161,24 @@ export function parseTemplateFile(json: unknown): {
   }
   const templates: MessageTemplate[] = [];
   const errors: string[] = [];
-  json.templates.forEach((t: unknown, i: number) => {
-    if (!isRecord(t) || typeof t.name !== 'string' || !t.name.trim() || !isRecord(t.draft)) {
-      errors.push(`Entry ${i + 1} has no name or no message`);
+  json.templates.forEach((template: unknown, index: number) => {
+    if (
+      !isRecord(template) ||
+      typeof template.name !== 'string' ||
+      !template.name.trim() ||
+      !isRecord(template.draft)
+    ) {
+      errors.push(`Entry ${index + 1} has no name or no message`);
       return;
     }
-    const variables = isRecord(t.variables)
+    const variables = isRecord(template.variables)
       ? Object.fromEntries(
-          Object.entries(t.variables).filter(
-            (e): e is [string, string] => typeof e[1] === 'string',
+          Object.entries(template.variables).filter(
+            (variable): variable is [string, string] => typeof variable[1] === 'string',
           ),
         )
       : {};
-    templates.push({ name: t.name.trim(), draft: parseDraft(t.draft), variables });
+    templates.push({ name: template.name.trim(), draft: parseDraft(template.draft), variables });
   });
   return { templates, errors };
 }
@@ -187,9 +196,9 @@ export interface BatchOptions {
 
 /** `count` rendered copies of the draft, `{{seq}}` running from 1. */
 export function renderBatch(draft: MessageDraft, options: BatchOptions): MessageDraft[] {
-  return Array.from({ length: options.count }, (_, i) =>
+  return Array.from({ length: options.count }, (_, index) =>
     renderDraft(draft, {
-      seq: i + 1,
+      seq: index + 1,
       now: options.now,
       uuid: options.uuid,
       variables: options.variables,

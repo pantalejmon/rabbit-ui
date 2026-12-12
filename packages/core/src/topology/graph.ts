@@ -7,34 +7,34 @@ export type Direction = 'both' | 'upstream' | 'downstream';
  * flow direction (exchange → queue → dead-letter exchange …).
  */
 export function neighborhood(
-  t: Pick<Topology, 'edges'>,
+  topology: Pick<Topology, 'edges'>,
   start: readonly string[],
   depth: number,
   direction: Direction = 'both',
-  edgeFilter: (e: TopologyEdge) => boolean = () => true,
+  edgeFilter: (edge: TopologyEdge) => boolean = () => true,
 ): Set<string> {
   const out = new Map<string, TopologyEdge[]>();
   const inc = new Map<string, TopologyEdge[]>();
-  for (const e of t.edges) {
-    if (!edgeFilter(e)) {
+  for (const edge of topology.edges) {
+    if (!edgeFilter(edge)) {
       continue;
     }
-    (out.get(e.source) ?? out.set(e.source, []).get(e.source)!).push(e);
-    (inc.get(e.target) ?? inc.set(e.target, []).get(e.target)!).push(e);
+    (out.get(edge.source) ?? out.set(edge.source, []).get(edge.source)!).push(edge);
+    (inc.get(edge.target) ?? inc.set(edge.target, []).get(edge.target)!).push(edge);
   }
   const seen = new Set(start);
   let frontier = [...start];
-  for (let d = 0; d < depth && frontier.length; d++) {
+  for (let step = 0; step < depth && frontier.length; step++) {
     const next: string[] = [];
     for (const id of frontier) {
       if (direction !== 'upstream') {
-        for (const e of out.get(id) ?? []) {
-          visit(e.target);
+        for (const edge of out.get(id) ?? []) {
+          visit(edge.target);
         }
       }
       if (direction !== 'downstream') {
-        for (const e of inc.get(id) ?? []) {
-          visit(e.source);
+        for (const edge of inc.get(id) ?? []) {
+          visit(edge.source);
         }
       }
     }
@@ -51,14 +51,14 @@ export function neighborhood(
 
 /** How many nodes a focus of 1, 2, … `maxDepth` hops around `start` shows, the start included. */
 export function neighborhoodSizes(
-  t: Pick<Topology, 'edges'>,
+  topology: Pick<Topology, 'edges'>,
   start: string,
   maxDepth: number,
   direction: Direction = 'both',
 ): number[] {
   const sizes: number[] = [];
   for (let depth = 1; depth <= maxDepth; depth++) {
-    sizes.push(neighborhood(t, [start], depth, direction).size);
+    sizes.push(neighborhood(topology, [start], depth, direction).size);
   }
   return sizes;
 }
@@ -80,10 +80,14 @@ export function readableDepth(sizes: readonly number[], preferred: number): numb
 }
 
 /** Keeps nodes matching `keep` and the edges between them. */
-export function filterNodes(t: Topology, keep: (n: TopologyNode) => boolean): Topology {
-  const nodes = t.nodes.filter(keep);
-  const ids = new Set(nodes.map((n) => n.id));
-  return { ...t, nodes, edges: t.edges.filter((e) => ids.has(e.source) && ids.has(e.target)) };
+export function filterNodes(topology: Topology, keep: (node: TopologyNode) => boolean): Topology {
+  const nodes = topology.nodes.filter(keep);
+  const ids = new Set(nodes.map((node) => node.id));
+  return {
+    ...topology,
+    nodes,
+    edges: topology.edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target)),
+  };
 }
 
 export interface ViewFilter {
@@ -103,60 +107,61 @@ export interface ViewFilter {
   keep?: readonly string[];
 }
 
-export function compileSearch(search: string | undefined): ((s: string) => boolean) | undefined {
-  const q = search?.trim();
-  if (!q) {
+export function compileSearch(search: string | undefined): ((text: string) => boolean) | undefined {
+  const query = search?.trim();
+  if (!query) {
     return undefined;
   }
-  const re = /^\/(.+)\/([a-z]*)$/.exec(q);
+  const re = /^\/(.+)\/([a-z]*)$/.exec(query);
   if (re) {
     try {
-      const r = new RegExp(re[1]!, re[2]!.includes('i') ? re[2] : `${re[2]}i`);
-      return (s) => r.test(s);
+      const pattern = new RegExp(re[1]!, re[2]!.includes('i') ? re[2] : `${re[2]}i`);
+      return (text) => pattern.test(text);
     } catch {
       /* fall through to substring */
     }
   }
-  const lower = q.toLowerCase();
-  return (s) => s.toLowerCase().includes(lower);
+  const lower = query.toLowerCase();
+  return (text) => text.toLowerCase().includes(lower);
 }
 
 /** Applies the toolbar filters of the topology view. */
-export function applyViewFilter(t: Topology, f: ViewFilter): Topology {
-  const hideDefault = f.hideDefaultExchange ?? true;
-  const hideBuiltins = f.hideUnusedBuiltins ?? true;
-  const kinds = f.edgeKinds ? new Set(f.edgeKinds) : undefined;
+export function applyViewFilter(topology: Topology, viewFilter: ViewFilter): Topology {
+  const hideDefault = viewFilter.hideDefaultExchange ?? true;
+  const hideBuiltins = viewFilter.hideUnusedBuiltins ?? true;
+  const kinds = viewFilter.edgeKinds ? new Set(viewFilter.edgeKinds) : undefined;
 
-  const keep = new Set(f.keep);
-  let edges = t.edges.filter(
-    (e) => (!kinds || kinds.has(e.kind)) && !(hideDefault && e.implicit && !keep.has(e.source)),
+  const keep = new Set(viewFilter.keep);
+  let edges = topology.edges.filter(
+    (edge) =>
+      (!kinds || kinds.has(edge.kind)) && !(hideDefault && edge.implicit && !keep.has(edge.source)),
   );
-  const used = new Set(edges.flatMap((e) => [e.source, e.target]));
+  const used = new Set(edges.flatMap((edge) => [edge.source, edge.target]));
 
-  let view = filterNodes({ ...t, edges }, (n) => {
-    if (keep.has(n.id)) {
+  let view = filterNodes({ ...topology, edges }, (node) => {
+    if (keep.has(node.id)) {
       return true;
     }
-    if (n.kind === 'exchange' && n.name === '' && hideDefault && !used.has(n.id)) {
+    if (node.kind === 'exchange' && node.name === '' && hideDefault && !used.has(node.id)) {
       return false;
     }
-    if (n.builtin && n.name !== '' && hideBuiltins && !used.has(n.id)) {
+    if (node.builtin && node.name !== '' && hideBuiltins && !used.has(node.id)) {
       return false;
     }
-    if (f.hideExclusive && n.exclusive) {
+    if (viewFilter.hideExclusive && node.exclusive) {
       return false;
     }
-    if (f.hideAutoDelete && n.autoDelete) {
+    if (viewFilter.hideAutoDelete && node.autoDelete) {
       return false;
     }
     return true;
   });
 
-  const match = compileSearch(f.search);
+  const match = compileSearch(viewFilter.search);
   if (match) {
-    const hits = view.nodes.filter((n) => match(n.name)).map((n) => n.id);
+    const hits = view.nodes.filter((node) => match(node.name)).map((node) => node.id);
     const keep = neighborhood(view, hits, 1);
-    view = filterNodes(view, (n) => keep.has(n.id));
+    view = filterNodes(view, (node) => keep.has(node.id));
   }
   edges = view.edges;
   return { ...view, edges };

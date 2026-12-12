@@ -109,7 +109,11 @@ export class ManagementClient {
    * Performs a request against `path` (relative to `/api`, already encoded –
    * build it with `apiPath`). Throws `ManagementApiError` on any failure.
    */
-  async request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+  async request<TResult>(
+    method: string,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<TResult> {
     const attempts = IDEMPOTENT.has(method) ? this.retries + 1 : 1;
     let lastError: ManagementApiError | undefined;
     for (let attempt = 0; attempt < attempts; attempt++) {
@@ -117,18 +121,22 @@ export class ManagementClient {
         await delay(200 * 2 ** (attempt - 1), options.signal);
       }
       try {
-        return await this.requestOnce<T>(method, path, options);
-      } catch (e) {
-        if (!isManagementApiError(e) || !e.retryable || options.signal?.aborted) {
-          throw e;
+        return await this.requestOnce<TResult>(method, path, options);
+      } catch (error) {
+        if (!isManagementApiError(error) || !error.retryable || options.signal?.aborted) {
+          throw error;
         }
-        lastError = e;
+        lastError = error;
       }
     }
     throw lastError!;
   }
 
-  private async requestOnce<T>(method: string, path: string, options: RequestOptions): Promise<T> {
+  private async requestOnce<TResult>(
+    method: string,
+    path: string,
+    options: RequestOptions,
+  ): Promise<TResult> {
     const url = this.baseUrl + path + queryString(options.query ?? {});
     const timeout = AbortSignal.timeout(options.timeoutMs ?? this.timeoutMs);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
@@ -147,20 +155,20 @@ export class ManagementClient {
     let res: Response;
     try {
       res = await this.fetchImpl(url, { method, headers, body, signal });
-    } catch (e) {
+    } catch (error) {
       if (timeout.aborted && !options.signal?.aborted) {
         throw new ManagementApiError({
           kind: 'timeout',
           message: `No response from ${this.baseUrl} within ${options.timeoutMs ?? this.timeoutMs} ms`,
           method,
           path,
-          cause: e,
+          cause: error,
         });
       }
       if (options.signal?.aborted) {
-        throw e;
+        throw error;
       }
-      throw classifyTransportError(e, { method, path, baseUrl: this.baseUrl });
+      throw classifyTransportError(error, { method, path, baseUrl: this.baseUrl });
     }
 
     const text = await res.text();
@@ -178,7 +186,7 @@ export class ManagementClient {
       });
     }
     if (res.status === 204 || text.length === 0) {
-      return undefined as T;
+      return undefined as TResult;
     }
     const json = tryParseJson(text);
     if (json === undefined) {
@@ -190,24 +198,24 @@ export class ManagementClient {
         path,
       });
     }
-    return json as T;
+    return json as TResult;
   }
 
-  private get<T>(path: string, query?: RequestOptions['query'], signal?: AbortSignal) {
-    return this.request<T>('GET', path, { query, ...(signal ? { signal } : {}) });
+  private get<TResult>(path: string, query?: RequestOptions['query'], signal?: AbortSignal) {
+    return this.request<TResult>('GET', path, { query, ...(signal ? { signal } : {}) });
   }
 
-  private listQuery(o: ListOptions = {}): RequestOptions['query'] {
-    return { columns: o.columns, disable_stats: o.disableStats || undefined };
+  private listQuery(options: ListOptions = {}): RequestOptions['query'] {
+    return { columns: options.columns, disable_stats: options.disableStats || undefined };
   }
 
-  private pageQuery(o: PageOptions): RequestOptions['query'] {
+  private pageQuery(pageOptions: PageOptions): RequestOptions['query'] {
     return {
-      ...this.listQuery(o),
-      page: o.page,
-      page_size: o.pageSize ?? 100,
-      name: o.name,
-      use_regex: o.useRegex || undefined,
+      ...this.listQuery(pageOptions),
+      page: pageOptions.page,
+      page_size: pageOptions.pageSize ?? 100,
+      name: pageOptions.name,
+      use_regex: pageOptions.useRegex || undefined,
     };
   }
 
@@ -231,30 +239,46 @@ export class ManagementClient {
     return this.get<WhoAmI>('/whoami', undefined, signal);
   }
 
-  vhosts(o?: ListOptions) {
-    return this.get<Vhost[]>('/vhosts', this.listQuery(o), o?.signal);
+  vhosts(options?: ListOptions) {
+    return this.get<Vhost[]>('/vhosts', this.listQuery(options), options?.signal);
   }
 
   // ----------------------------------------------------------------- topology
 
-  exchanges(vhost?: string, o?: ListOptions) {
-    return this.get<Exchange[]>(this.scoped('exchanges', vhost), this.listQuery(o), o?.signal);
+  exchanges(vhost?: string, options?: ListOptions) {
+    return this.get<Exchange[]>(
+      this.scoped('exchanges', vhost),
+      this.listQuery(options),
+      options?.signal,
+    );
   }
 
-  exchangesPage(vhost: string | undefined, o: PageOptions) {
-    return this.get<Page<Exchange>>(this.scoped('exchanges', vhost), this.pageQuery(o), o.signal);
+  exchangesPage(vhost: string | undefined, pageOptions: PageOptions) {
+    return this.get<Page<Exchange>>(
+      this.scoped('exchanges', vhost),
+      this.pageQuery(pageOptions),
+      pageOptions.signal,
+    );
   }
 
   exchange(vhost: string, name: string, signal?: AbortSignal) {
     return this.get<Exchange>(apiPath`/exchanges/${vhost}/${name}`, undefined, signal);
   }
 
-  queues(vhost?: string, o?: ListOptions) {
-    return this.get<Queue[]>(this.scoped('queues', vhost), this.listQuery(o), o?.signal);
+  queues(vhost?: string, options?: ListOptions) {
+    return this.get<Queue[]>(
+      this.scoped('queues', vhost),
+      this.listQuery(options),
+      options?.signal,
+    );
   }
 
-  queuesPage(vhost: string | undefined, o: PageOptions) {
-    return this.get<Page<Queue>>(this.scoped('queues', vhost), this.pageQuery(o), o.signal);
+  queuesPage(vhost: string | undefined, pageOptions: PageOptions) {
+    return this.get<Page<Queue>>(
+      this.scoped('queues', vhost),
+      this.pageQuery(pageOptions),
+      pageOptions.signal,
+    );
   }
 
   queue(vhost: string, name: string, signal?: AbortSignal) {
@@ -269,14 +293,14 @@ export class ManagementClient {
     return this.get<Consumer[]>(this.scoped('consumers', vhost), undefined, signal);
   }
 
-  connections(vhost?: string, o?: ListOptions) {
+  connections(vhost?: string, options?: ListOptions) {
     const path = vhost === undefined ? '/connections' : apiPath`/vhosts/${vhost}/connections`;
-    return this.get<Connection[]>(path, this.listQuery(o), o?.signal);
+    return this.get<Connection[]>(path, this.listQuery(options), options?.signal);
   }
 
-  channels(vhost?: string, o?: ListOptions) {
+  channels(vhost?: string, options?: ListOptions) {
     const path = vhost === undefined ? '/channels' : apiPath`/vhosts/${vhost}/channels`;
-    return this.get<Channel[]>(path, this.listQuery(o), o?.signal);
+    return this.get<Channel[]>(path, this.listQuery(options), options?.signal);
   }
 
   channel(name: string, signal?: AbortSignal) {
@@ -294,12 +318,12 @@ export class ManagementClient {
   }
 
   /** Runtime parameters of one component (`shovel`, `federation-upstream`, …). Requires `policymaker`. */
-  parameters<T = unknown>(component: string, vhost?: string, signal?: AbortSignal) {
+  parameters<TValue = unknown>(component: string, vhost?: string, signal?: AbortSignal) {
     const path =
       vhost === undefined
         ? apiPath`/parameters/${component}`
         : apiPath`/parameters/${component}/${vhost}`;
-    return this.get<RuntimeParameter<T>[]>(path, undefined, signal);
+    return this.get<RuntimeParameter<TValue>[]>(path, undefined, signal);
   }
 
   /** Runtime parameters of every component and vhost. Requires `policymaker`. */
@@ -323,8 +347,13 @@ export class ManagementClient {
     return this.request<void>('DELETE', apiPath`/parameters/${component}/${vhost}/${name}`);
   }
 
-  parameter<T = unknown>(component: string, vhost: string, name: string, signal?: AbortSignal) {
-    return this.get<RuntimeParameter<T>>(
+  parameter<TValue = unknown>(
+    component: string,
+    vhost: string,
+    name: string,
+    signal?: AbortSignal,
+  ) {
+    return this.get<RuntimeParameter<TValue>>(
       apiPath`/parameters/${component}/${vhost}/${name}`,
       undefined,
       signal,
@@ -337,8 +366,8 @@ export class ManagementClient {
       this.scoped('federation-links', vhost),
       undefined,
       signal,
-    ).catch((e: unknown) => {
-      throw missingRouteAsNotFound(e);
+    ).catch((error: unknown) => {
+      throw missingRouteAsNotFound(error);
     });
   }
 
@@ -433,8 +462,10 @@ export class ManagementClient {
     destinationType: 'queue' | 'exchange',
     destination: string,
   ) {
-    const t = destinationType === 'queue' ? 'q' : 'e';
-    return this.get<Binding[]>(apiPath`/bindings/${vhost}/e/${source}/${t}/${destination}`);
+    const destinationLetter = destinationType === 'queue' ? 'q' : 'e';
+    return this.get<Binding[]>(
+      apiPath`/bindings/${vhost}/e/${source}/${destinationLetter}/${destination}`,
+    );
   }
 
   createBinding(
@@ -444,10 +475,14 @@ export class ManagementClient {
     destination: string,
     def: { routing_key?: string; arguments?: Arguments },
   ) {
-    const t = destinationType === 'queue' ? 'q' : 'e';
-    return this.request<void>('POST', apiPath`/bindings/${vhost}/e/${source}/${t}/${destination}`, {
-      body: def,
-    });
+    const destinationLetter = destinationType === 'queue' ? 'q' : 'e';
+    return this.request<void>(
+      'POST',
+      apiPath`/bindings/${vhost}/e/${source}/${destinationLetter}/${destination}`,
+      {
+        body: def,
+      },
+    );
   }
 
   /**
@@ -461,7 +496,7 @@ export class ManagementClient {
     destination: string,
     propertiesKey: string,
   ) {
-    const t = destinationType === 'queue' ? 'q' : 'e';
+    const destinationLetter = destinationType === 'queue' ? 'q' : 'e';
     let key = propertiesKey;
     try {
       key = decodeURIComponent(propertiesKey);
@@ -470,7 +505,7 @@ export class ManagementClient {
     }
     return this.request<void>(
       'DELETE',
-      apiPath`/bindings/${vhost}/e/${source}/${t}/${destination}/${key}`,
+      apiPath`/bindings/${vhost}/e/${source}/${destinationLetter}/${destination}/${key}`,
     );
   }
 
@@ -512,11 +547,11 @@ export class ManagementClient {
    * Fetches all pages of a paged list endpoint. Use on brokers with many
    * objects instead of the unpaged variant to keep individual responses small.
    */
-  async collectPages<T>(
-    fetchPage: (page: number) => Promise<Page<T>>,
+  async collectPages<TItem>(
+    fetchPage: (page: number) => Promise<Page<TItem>>,
     maxPages = 1000,
-  ): Promise<T[]> {
-    const items: T[] = [];
+  ): Promise<TItem[]> {
+    const items: TItem[] = [];
     for (let page = 1; page <= maxPages; page++) {
       const res = await fetchPage(page);
       items.push(...res.items);
@@ -551,22 +586,22 @@ export function authHeaders(auth: ManagementAuth): Record<string, string> {
   }
 }
 
-function base64(s: string): string {
-  const bytes = new TextEncoder().encode(s);
+function base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
   let bin = '';
-  for (const b of bytes) {
-    bin += String.fromCharCode(b);
+  for (const byte of bytes) {
+    bin += String.fromCharCode(byte);
   }
   return btoa(bin);
 }
 
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    const t = setTimeout(resolve, ms);
+    const timeout = setTimeout(resolve, ms);
     signal?.addEventListener(
       'abort',
       () => {
-        clearTimeout(t);
+        clearTimeout(timeout);
         reject(signal.reason);
       },
       { once: true },
@@ -578,21 +613,21 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
  * Without the plugin that serves it, a path with a vhost segment (`/federation-links/%2F`) is
  * answered 400 with an empty body, not 404 (3.12 to 4.x, docs/compatibility.md).
  */
-function missingRouteAsNotFound(e: unknown): unknown {
+function missingRouteAsNotFound(error: unknown): unknown {
   if (
-    isManagementApiError(e) &&
-    e.kind === 'bad_request' &&
-    e.brokerError === undefined &&
-    e.brokerReason === undefined
+    isManagementApiError(error) &&
+    error.kind === 'bad_request' &&
+    error.brokerError === undefined &&
+    error.brokerReason === undefined
   ) {
     return new ManagementApiError({
       kind: 'not_found',
       message: 'Not available – the plugin serving this endpoint is not enabled',
-      status: e.status,
-      method: e.method,
-      path: e.path,
-      cause: e,
+      status: error.status,
+      method: error.method,
+      path: error.path,
+      cause: error,
     });
   }
-  return e;
+  return error;
 }

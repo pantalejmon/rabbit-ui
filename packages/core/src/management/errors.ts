@@ -67,8 +67,8 @@ export class ManagementApiError extends Error {
   }
 }
 
-export function isManagementApiError(e: unknown): e is ManagementApiError {
-  return e instanceof ManagementApiError;
+export function isManagementApiError(error: unknown): error is ManagementApiError {
+  return error instanceof ManagementApiError;
 }
 
 /**
@@ -123,24 +123,24 @@ const TLS_CODES = new Set([
 ]);
 
 /** Walks `cause` chains (undici wraps socket errors) to find a Node error code. */
-export function findErrorCode(e: unknown, depth = 0): string | undefined {
-  if (!e || typeof e !== 'object' || depth > 5) {
+export function findErrorCode(error: unknown, depth = 0): string | undefined {
+  if (!error || typeof error !== 'object' || depth > 5) {
     return undefined;
   }
-  const code = (e as { code?: unknown }).code;
+  const code = (error as { code?: unknown }).code;
   if (typeof code === 'string') {
     return code;
   }
-  return findErrorCode((e as { cause?: unknown }).cause, depth + 1);
+  return findErrorCode((error as { cause?: unknown }).cause, depth + 1);
 }
 
 /** Maps a thrown fetch error (no HTTP response) to a typed error. */
 export function classifyTransportError(
-  e: unknown,
+  error: unknown,
   ctx: { method: string; path: string; baseUrl: string },
 ): ManagementApiError {
-  const code = findErrorCode(e);
-  const base = { method: ctx.method, path: ctx.path, cause: e };
+  const code = findErrorCode(error);
+  const base = { method: ctx.method, path: ctx.path, cause: error };
   if (TLS_CODES.has(code ?? '') || /certificate|ssl|tls/i.test(String(code ?? ''))) {
     return new ManagementApiError({
       ...base,

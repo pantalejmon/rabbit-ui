@@ -3,26 +3,31 @@ import { displayName } from './model.js';
 
 /** AMQP 0-9-1 topic matching: `*` = exactly one word, `#` = zero or more words. */
 export function topicMatches(pattern: string, routingKey: string): boolean {
-  const p = pattern.split('.');
-  const k = routingKey === '' ? [] : routingKey.split('.');
+  const patternWords = pattern.split('.');
+  const keyWords = routingKey === '' ? [] : routingKey.split('.');
   // Memoised recursion over (pattern index, key index).
   const memo = new Map<number, boolean>();
-  const match = (i: number, j: number): boolean => {
-    const key = i * (k.length + 1) + j;
+  const match = (patternIndex: number, keyIndex: number): boolean => {
+    const key = patternIndex * (keyWords.length + 1) + keyIndex;
     const cached = memo.get(key);
     if (cached !== undefined) {
       return cached;
     }
-    let r: boolean;
-    if (i === p.length) {
-      r = j === k.length;
-    } else if (p[i] === '#') {
-      r = match(i + 1, j) || (j < k.length && match(i, j + 1));
+    let matched: boolean;
+    if (patternIndex === patternWords.length) {
+      matched = keyIndex === keyWords.length;
+    } else if (patternWords[patternIndex] === '#') {
+      matched =
+        match(patternIndex + 1, keyIndex) ||
+        (keyIndex < keyWords.length && match(patternIndex, keyIndex + 1));
     } else {
-      r = j < k.length && (p[i] === '*' || p[i] === k[j]) && match(i + 1, j + 1);
+      matched =
+        keyIndex < keyWords.length &&
+        (patternWords[patternIndex] === '*' || patternWords[patternIndex] === keyWords[keyIndex]) &&
+        match(patternIndex + 1, keyIndex + 1);
     }
-    memo.set(key, r);
-    return r;
+    memo.set(key, matched);
+    return matched;
   };
   // An empty pattern matches only the empty key; "" splits into [""] – normalise.
   if (pattern === '') {
@@ -41,20 +46,20 @@ export function headersMatch(
   const mode = String(bindingArgs['x-match'] ?? 'all');
   const withX = mode.endsWith('-with-x');
   const entries = Object.entries(bindingArgs).filter(
-    ([k]) => k !== 'x-match' && (withX || !k.startsWith('x-')),
+    ([name]) => name !== 'x-match' && (withX || !name.startsWith('x-')),
   );
   if (entries.length === 0) {
     return mode.startsWith('all');
   }
-  const test = ([k, v]: [string, unknown]) => {
-    if (!(k in headers)) {
+  const test = ([key, value]: [string, unknown]) => {
+    if (!(key in headers)) {
       return false;
     }
     // A binding value of `void` (undefined/null) matches on key presence only.
-    if (v === null || v === undefined) {
+    if (value === null || value === undefined) {
       return true;
     }
-    return String(headers[k]) === String(v);
+    return String(headers[key]) === String(value);
   };
   return mode.startsWith('any') ? entries.some(test) : entries.every(test);
 }
@@ -78,14 +83,14 @@ export interface RouteStep {
 }
 
 /** How a matched binding reads in the trace: its key, or why the key does not matter. */
-function bindingText(type: string, e: TopologyEdge): string {
+function bindingText(type: string, edge: TopologyEdge): string {
   if (type === 'fanout') {
     return 'fanout, any key';
   }
   if (type === 'headers') {
     return 'header match';
   }
-  return `"${e.routingKey ?? ''}"`;
+  return `"${edge.routingKey ?? ''}"`;
 }
 
 export interface RouteResult {
@@ -108,13 +113,13 @@ const SIMULATABLE = new Set(['direct', 'fanout', 'topic', 'headers']);
  * bindings and alternate exchanges (used when an exchange matched no binding).
  */
 export function simulateRoute(
-  t: Pick<Topology, 'nodes' | 'edges'>,
+  topology: Pick<Topology, 'nodes' | 'edges'>,
   req: RouteRequest,
 ): RouteResult {
-  const byId = new Map(t.nodes.map((n) => [n.id, n]));
+  const byId = new Map(topology.nodes.map((node) => [node.id, node]));
   const out = new Map<string, TopologyEdge[]>();
-  for (const e of t.edges) {
-    (out.get(e.source) ?? out.set(e.source, []).get(e.source)!).push(e);
+  for (const edge of topology.edges) {
+    (out.get(edge.source) ?? out.set(edge.source, []).get(edge.source)!).push(edge);
   }
 
   const queues = new Set<string>();
@@ -144,47 +149,49 @@ export function simulateRoute(
     });
   }
 
-  const effectiveType = (x: TopologyNode): string =>
-    x.type === 'x-delayed-message' ? String(x.arguments['x-delayed-type'] ?? 'unknown') : x.type;
+  const effectiveType = (node: TopologyNode): string =>
+    node.type === 'x-delayed-message'
+      ? String(node.arguments['x-delayed-type'] ?? 'unknown')
+      : node.type;
 
-  const route = (x: TopologyNode) => {
-    if (visited.has(x.id)) {
+  const route = (node: TopologyNode) => {
+    if (visited.has(node.id)) {
       return;
     }
-    visited.add(x.id);
-    if (x.missing) {
+    visited.add(node.id);
+    if (node.missing) {
       steps.push({
-        nodeId: x.id,
-        message: `"${x.name}" does not exist – message dropped`,
+        nodeId: node.id,
+        message: `"${node.name}" does not exist – message dropped`,
         tone: 'err',
       });
       return;
     }
-    const type = effectiveType(x);
-    const bindings = (out.get(x.id) ?? []).filter((e) => e.kind === 'binding');
+    const type = effectiveType(node);
+    const bindings = (out.get(node.id) ?? []).filter((edge) => edge.kind === 'binding');
     let matched: TopologyEdge[];
 
-    if (x.name === '' && x.kind === 'exchange') {
-      matched = bindings.filter((e) => keys.includes(e.routingKey ?? ''));
+    if (node.name === '' && node.kind === 'exchange') {
+      matched = bindings.filter((binding) => keys.includes(binding.routingKey ?? ''));
     } else if (!SIMULATABLE.has(type)) {
-      uncertain.push(x.id);
+      uncertain.push(node.id);
       steps.push({
-        nodeId: x.id,
-        message: `"${displayName(x)}" is of type ${x.type} – routing cannot be simulated; it may deliver to any of its ${bindings.length} bindings`,
+        nodeId: node.id,
+        message: `"${displayName(node)}" is of type ${node.type} – routing cannot be simulated; it may deliver to any of its ${bindings.length} bindings`,
         tone: 'warn',
       });
       return;
     } else {
-      matched = bindings.filter((e) => {
+      matched = bindings.filter((binding) => {
         switch (type) {
           case 'fanout':
             return true;
           case 'direct':
-            return keys.includes(e.routingKey ?? '');
+            return keys.includes(binding.routingKey ?? '');
           case 'topic':
-            return keys.some((k) => topicMatches(e.routingKey ?? '', k));
+            return keys.some((key) => topicMatches(binding.routingKey ?? '', key));
           case 'headers':
-            return headersMatch(e.arguments ?? {}, headers);
+            return headersMatch(binding.arguments ?? {}, headers);
           default:
             return false;
         }
@@ -192,11 +199,11 @@ export function simulateRoute(
     }
 
     if (matched.length === 0) {
-      const ae = (out.get(x.id) ?? []).find((e) => e.kind === 'alternate');
+      const ae = (out.get(node.id) ?? []).find((edge) => edge.kind === 'alternate');
       if (ae) {
         steps.push({
-          nodeId: x.id,
-          message: `No binding of "${displayName(x)}" matched – using its alternate exchange`,
+          nodeId: node.id,
+          message: `No binding of "${displayName(node)}" matched – using its alternate exchange`,
           tone: 'warn',
         });
         edgeIds.add(ae.id);
@@ -206,8 +213,8 @@ export function simulateRoute(
         }
       } else {
         steps.push({
-          nodeId: x.id,
-          message: `No binding of "${displayName(x)}" matched`,
+          nodeId: node.id,
+          message: `No binding of "${displayName(node)}" matched`,
           tone: 'info',
         });
       }
@@ -215,20 +222,20 @@ export function simulateRoute(
     }
 
     steps.push({
-      nodeId: x.id,
-      message: `"${displayName(x)}" (${type}) matched ${matched.length} binding${matched.length > 1 ? 's' : ''}`,
+      nodeId: node.id,
+      message: `"${displayName(node)}" (${type}) matched ${matched.length} binding${matched.length > 1 ? 's' : ''}`,
       tone: 'ok',
-      matches: matched.map((e) => {
-        const target = byId.get(e.target);
+      matches: matched.map((edge) => {
+        const target = byId.get(edge.target);
         return {
-          binding: bindingText(type, e),
-          destination: target ? `${target.kind} ${displayName(target)}` : e.target,
+          binding: bindingText(type, edge),
+          destination: target ? `${target.kind} ${displayName(target)}` : edge.target,
         };
       }),
     });
-    for (const e of matched) {
-      edgeIds.add(e.id);
-      const target = byId.get(e.target);
+    for (const edge of matched) {
+      edgeIds.add(edge.id);
+      const target = byId.get(edge.target);
       if (!target) {
         continue;
       }

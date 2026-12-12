@@ -58,8 +58,8 @@ export interface DiscoveredCluster {
   secret?: { namespace: string; name: string; usernameKey: string; passwordKey: string };
 }
 
-const slug = (s: string) =>
-  s
+const slug = (text: string) =>
+  text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
@@ -88,7 +88,9 @@ export function discoveredCluster(
   const service = cluster.status?.defaultUser?.serviceReference;
   const host = `${service?.name ?? clusterName}.${service?.namespace ?? namespace}.svc`;
   const tlsOnly = Boolean(cluster.spec?.tls?.secretName && cluster.spec.tls.disableNonTLSListeners);
-  const environment = ENVIRONMENTS.find((e) => e === annotations[ANNOTATION_ENVIRONMENT]);
+  const environment = ENVIRONMENTS.find(
+    (environmentTag) => environmentTag === annotations[ANNOTATION_ENVIRONMENT],
+  );
   const readOnly = annotations[ANNOTATION_READ_ONLY];
   const ref = cluster.status?.defaultUser?.secretReference;
   return {

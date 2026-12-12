@@ -26,11 +26,11 @@ async function linkUntil(
 ): Promise<FederationLink | undefined> {
   const deadline = Date.now() + LINK_WAIT_MS;
   for (;;) {
-    const link = (await admin.federationLinks(VHOST)).find((l) => l.upstream === UPSTREAM);
+    const link = (await admin.federationLinks(VHOST)).find((link) => link.upstream === UPSTREAM);
     if (done(link) || Date.now() > deadline) {
       return link;
     }
-    await new Promise((r) => setTimeout(r, POLL_MS));
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
 
@@ -61,7 +61,7 @@ describe('federation links', () => {
   it(
     'lists the link a policy starts, without the upstream password',
     async () => {
-      const link = await linkUntil((l) => l?.status === 'running');
+      const link = await linkUntil((link) => link?.status === 'running');
       expect(link).toMatchObject({
         type: 'exchange',
         exchange: EXCHANGE,
@@ -76,7 +76,7 @@ describe('federation links', () => {
   it(
     'draws the link on the graph from the upstream vhost to the local exchange',
     async () => {
-      await linkUntil((l) => l?.status === 'running');
+      await linkUntil((link) => link?.status === 'running');
       const [exchanges, queues, bindings, federationLinks] = await Promise.all([
         admin.exchanges(VHOST),
         admin.queues(VHOST),
@@ -85,10 +85,10 @@ describe('federation links', () => {
       ]);
       const graph = buildTopology({ vhost: VHOST, exchanges, queues, bindings, federationLinks });
       const edge = graph.edges.find(
-        (e) => e.kind === 'federation' && e.federation?.upstream === UPSTREAM,
+        (edge) => edge.kind === 'federation' && edge.federation?.upstream === UPSTREAM,
       );
       expect(edge?.target).toBe(exchangeId(VHOST, EXCHANGE));
-      expect(graph.nodes.find((n) => n.id === edge?.source)?.remote).toMatchObject({
+      expect(graph.nodes.find((node) => node.id === edge?.source)?.remote).toMatchObject({
         vhost: 'shop',
         object: 'exchange',
         via: 'federation',
@@ -100,11 +100,13 @@ describe('federation links', () => {
   it(
     'restarts a link by vhost, id and node',
     async () => {
-      const link = await linkUntil((l) => l?.status === 'running');
+      const link = await linkUntil((link) => link?.status === 'running');
       await expect(
         admin.restartFederationLink(VHOST, link!.id, link!.node),
       ).resolves.toBeUndefined();
-      expect(await linkUntil((l) => l?.status === 'running')).toMatchObject({ status: 'running' });
+      expect(await linkUntil((link) => link?.status === 'running')).toMatchObject({
+        status: 'running',
+      });
     },
     2 * LINK_WAIT_MS + 5000,
   );

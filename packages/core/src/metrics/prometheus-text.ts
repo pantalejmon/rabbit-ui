@@ -18,16 +18,16 @@ function parseValue(token: string): number {
 /** Reads a quoted label value starting after its opening quote; returns the value and the index after the closing quote. */
 function readQuoted(line: string, start: number): [string, number] | undefined {
   let value = '';
-  for (let i = start; i < line.length; i++) {
-    const c = line[i];
-    if (c === '"') {
-      return [value, i + 1];
+  for (let index = start; index < line.length; index++) {
+    const char = line[index];
+    if (char === '"') {
+      return [value, index + 1];
     }
-    if (c === '\\') {
-      const next = line[++i];
+    if (char === '\\') {
+      const next = line[++index];
       value += next === 'n' ? '\n' : (next ?? '');
     } else {
-      value += c;
+      value += char;
     }
   }
   return undefined;
@@ -36,15 +36,15 @@ function readQuoted(line: string, start: number): [string, number] | undefined {
 /** `{a="1",b="2"}` from `start` (the brace); returns the labels and the index after `}`. */
 function readLabels(line: string, start: number): [Record<string, string>, number] | undefined {
   const labels: Record<string, string> = {};
-  let i = start + 1;
-  while (i < line.length) {
-    while (line[i] === ' ' || line[i] === ',') {
-      i++;
+  let index = start + 1;
+  while (index < line.length) {
+    while (line[index] === ' ' || line[index] === ',') {
+      index++;
     }
-    if (line[i] === '}') {
-      return [labels, i + 1];
+    if (line[index] === '}') {
+      return [labels, index + 1];
     }
-    const eq = line.indexOf('=', i);
+    const eq = line.indexOf('=', index);
     if (eq < 0 || line[eq + 1] !== '"') {
       return undefined;
     }
@@ -52,8 +52,8 @@ function readLabels(line: string, start: number): [Record<string, string>, numbe
     if (!quoted) {
       return undefined;
     }
-    labels[line.slice(i, eq).trim()] = quoted[0];
-    i = quoted[1];
+    labels[line.slice(index, eq).trim()] = quoted[0];
+    index = quoted[1];
   }
   return undefined;
 }

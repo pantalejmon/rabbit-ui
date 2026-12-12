@@ -83,11 +83,9 @@ describe('queueRecreatePlan', () => {
   });
 
   it('still moves the messages of a queue without bindings', () => {
-    expect(queueRecreatePlan('a', 'b', [], 'unused').map((s) => s.kind)).toEqual([
-      'declare',
-      'move',
-      'delete',
-    ]);
+    expect(
+      queueRecreatePlan('a', 'b', [], 'unused').map((recreateStep) => recreateStep.kind),
+    ).toEqual(['declare', 'move', 'delete']);
   });
 });
 

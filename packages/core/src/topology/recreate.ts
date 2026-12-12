@@ -40,13 +40,13 @@ export function recreateTempName(name: string, now: Date): string {
 /** The bindings an edit carries over: explicit ones, not the default exchange's. */
 export function bindingSpecs(bindings: readonly Binding[]): BindingSpec[] {
   return bindings
-    .filter((b) => b.source !== '')
-    .map((b) => ({
-      source: b.source,
-      destinationType: b.destination_type,
-      destination: b.destination,
-      routingKey: b.routing_key,
-      arguments: b.arguments,
+    .filter((binding) => binding.source !== '')
+    .map((binding) => ({
+      source: binding.source,
+      destinationType: binding.destination_type,
+      destination: binding.destination,
+      routingKey: binding.routing_key,
+      arguments: binding.arguments,
     }));
 }
 
@@ -58,7 +58,7 @@ export function graphBindings(
   topology: Pick<Topology, 'nodes' | 'edges'>,
   node: TopologyNode,
 ): { incoming: BindingSpec[]; outgoing: BindingSpec[] } {
-  const byId = new Map(topology.nodes.map((n) => [n.id, n]));
+  const byId = new Map(topology.nodes.map((node) => [node.id, node]));
   const spec = (sourceId: string, targetId: string, key?: string, args?: Arguments) => {
     const source = byId.get(sourceId);
     const target = byId.get(targetId);
@@ -75,15 +75,15 @@ export function graphBindings(
   };
   const incoming: BindingSpec[] = [];
   const outgoing: BindingSpec[] = [];
-  for (const e of topology.edges) {
-    if (e.kind !== 'binding' || e.implicit) {
+  for (const edge of topology.edges) {
+    if (edge.kind !== 'binding' || edge.implicit) {
       continue;
     }
-    const b = spec(e.source, e.target, e.routingKey, e.arguments);
-    if (b && e.target === node.id) {
-      incoming.push(b);
-    } else if (b && e.source === node.id) {
-      outgoing.push(b);
+    const binding = spec(edge.source, edge.target, edge.routingKey, edge.arguments);
+    if (binding && edge.target === node.id) {
+      incoming.push(binding);
+    } else if (binding && edge.source === node.id) {
+      outgoing.push(binding);
     }
   }
   return { incoming, outgoing };
@@ -94,25 +94,28 @@ export function referencesTo(
   topology: Pick<Topology, 'nodes' | 'edges'>,
   node: TopologyNode,
 ): { kind: 'dead-letter' | 'alternate' | 'shovel' | 'federation'; name: string }[] {
-  const byId = new Map(topology.nodes.map((n) => [n.id, n]));
+  const byId = new Map(topology.nodes.map((node) => [node.id, node]));
   const out: { kind: 'dead-letter' | 'alternate' | 'shovel' | 'federation'; name: string }[] = [];
-  for (const e of topology.edges) {
-    if (e.kind === 'dead-letter' || e.kind === 'alternate') {
-      if (e.target === node.id) {
-        out.push({ kind: e.kind, name: byId.get(e.source)?.name ?? e.source });
+  for (const edge of topology.edges) {
+    if (edge.kind === 'dead-letter' || edge.kind === 'alternate') {
+      if (edge.target === node.id) {
+        out.push({ kind: edge.kind, name: byId.get(edge.source)?.name ?? edge.source });
       }
     } else if (
-      (e.kind === 'shovel' || e.kind === 'federation') &&
-      (e.source === node.id || e.target === node.id)
+      (edge.kind === 'shovel' || edge.kind === 'federation') &&
+      (edge.source === node.id || edge.target === node.id)
     ) {
-      const name = e.kind === 'shovel' ? e.shovel?.name : e.federation?.upstream;
-      out.push({ kind: e.kind, name: name ?? '' });
+      const name = edge.kind === 'shovel' ? edge.shovel?.name : edge.federation?.upstream;
+      out.push({ kind: edge.kind, name: name ?? '' });
     }
   }
   return out;
 }
 
-const toQueue = (b: BindingSpec, queue: string): BindingSpec => ({ ...b, destination: queue });
+const toQueue = (spec: BindingSpec, queue: string): BindingSpec => ({
+  ...spec,
+  destination: queue,
+});
 
 /**
  * Steps for queue `name` (bound by `bindings`) to become queue `newName` with the edited
@@ -127,8 +130,8 @@ export function queueRecreatePlan(
 ): RecreateStep[] {
   const handOver = (from: string, to: string, declareTo: boolean): RecreateStep[] => [
     ...(declareTo ? [{ kind: 'declare', object: 'queue', name: to } as const] : []),
-    ...bindings.map((b) => ({ kind: 'bind', binding: toQueue(b, to) }) as const),
-    ...bindings.map((b) => ({ kind: 'unbind', binding: toQueue(b, from) }) as const),
+    ...bindings.map((binding) => ({ kind: 'bind', binding: toQueue(binding, to) }) as const),
+    ...bindings.map((binding) => ({ kind: 'unbind', binding: toQueue(binding, from) }) as const),
     { kind: 'move', from, to },
     { kind: 'delete', object: 'queue', name: from },
   ];
@@ -151,17 +154,19 @@ export function exchangeRecreatePlan(
   incoming: readonly BindingSpec[],
 ): RecreateStep[] {
   const rebind: RecreateStep[] = [
-    ...outgoing.map((b) => ({ kind: 'bind', binding: { ...b, source: newName } }) as const),
-    ...incoming.map((b) => ({ kind: 'bind', binding: { ...b, destination: newName } }) as const),
+    ...outgoing.map((spec) => ({ kind: 'bind', binding: { ...spec, source: newName } }) as const),
+    ...incoming.map(
+      (spec) => ({ kind: 'bind', binding: { ...spec, destination: newName } }) as const,
+    ),
   ];
   const remove: RecreateStep = { kind: 'delete', object: 'exchange', name };
   const declare: RecreateStep = { kind: 'declare', object: 'exchange', name: newName };
   return newName === name ? [remove, declare, ...rebind] : [declare, ...rebind, remove];
 }
 
-function bindingText(b: BindingSpec): string {
-  const key = b.routingKey === '' ? '' : ` with key ${b.routingKey}`;
-  return `${b.source} to ${b.destinationType} ${b.destination}${key}`;
+function bindingText(spec: BindingSpec): string {
+  const key = spec.routingKey === '' ? '' : ` with key ${spec.routingKey}`;
+  return `${spec.source} to ${spec.destinationType} ${spec.destination}${key}`;
 }
 
 /** One line per step, for the preview and the progress list. */

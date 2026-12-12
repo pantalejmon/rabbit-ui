@@ -41,8 +41,8 @@ export interface FailedLink {
   error?: string;
 }
 
-interface Listed<T> {
-  items: T[];
+interface Listed<TItem> {
+  items: TItem[];
   total: number;
 }
 
@@ -56,7 +56,7 @@ export interface Attention {
   federation?: Listed<FailedLink>;
 }
 
-function listed<T>(all: T[], limit: number): Listed<T> {
+function listed<TItem>(all: TItem[], limit: number): Listed<TItem> {
   return { items: all.slice(0, limit), total: all.length };
 }
 
@@ -70,18 +70,21 @@ export function attentionOf(
   limit = ATTENTION_LIMIT,
 ): Attention {
   const piling = input.queues
-    .filter((q) => q.type !== 'stream' && (q.messages_ready ?? 0) > 0 && (q.consumers ?? 0) === 0)
-    .map((q) => ({ vhost: q.vhost, name: q.name, ready: q.messages_ready ?? 0 }))
-    .sort((a, b) => b.ready - a.ready);
+    .filter(
+      (queue) =>
+        queue.type !== 'stream' && (queue.messages_ready ?? 0) > 0 && (queue.consumers ?? 0) === 0,
+    )
+    .map((queue) => ({ vhost: queue.vhost, name: queue.name, ready: queue.messages_ready ?? 0 }))
+    .sort((leftQueue, rightQueue) => rightQueue.ready - leftQueue.ready);
   const down = input.queues
-    .filter((q) => !HEALTHY_QUEUE_STATES.has(q.state))
-    .map((q) => ({ vhost: q.vhost, name: q.name, state: q.state ?? 'unknown' }));
+    .filter((queue) => !HEALTHY_QUEUE_STATES.has(queue.state))
+    .map((queue) => ({ vhost: queue.vhost, name: queue.name, state: queue.state ?? 'unknown' }));
   const shovels = (input.shovels ?? [])
-    .filter((s) => s.state === 'terminated')
-    .map((s) => ({
-      vhost: s.vhost,
-      name: s.name,
-      ...(s.reason !== undefined && { reason: s.reason }),
+    .filter((status) => status.state === 'terminated')
+    .map((status) => ({
+      vhost: status.vhost,
+      name: status.name,
+      ...(status.reason !== undefined && { reason: status.reason }),
     }));
   const result: Attention = {
     piling: listed(piling, limit),
@@ -90,13 +93,13 @@ export function attentionOf(
   };
   if (input.federationLinks) {
     const failed = input.federationLinks
-      .filter((l) => !HEALTHY_LINK_STATES.has(l.status))
-      .map((l) => ({
-        vhost: l.vhost,
-        upstream: l.upstream,
-        object: l.exchange ?? l.queue ?? '',
-        status: l.status,
-        ...(l.error !== undefined && { error: l.error }),
+      .filter((federationLink) => !HEALTHY_LINK_STATES.has(federationLink.status))
+      .map((federationLink) => ({
+        vhost: federationLink.vhost,
+        upstream: federationLink.upstream,
+        object: federationLink.exchange ?? federationLink.queue ?? '',
+        status: federationLink.status,
+        ...(federationLink.error !== undefined && { error: federationLink.error }),
       }));
     result.federation = listed(failed, limit);
   }

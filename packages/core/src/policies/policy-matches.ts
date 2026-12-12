@@ -31,7 +31,7 @@ export function policyMatches(
     return [];
   }
   const competing = others
-    .filter((p) => p.vhost === policy.vhost && p.name !== policy.name)
+    .filter((candidate) => candidate.vhost === policy.vhost && candidate.name !== policy.name)
     .concat(policy);
   const rows: PolicyMatchRow[] = [];
   for (const node of topology.nodes) {

@@ -42,7 +42,9 @@ const RATES: Record<Rate, { metrics: string[]; by: string }> = {
 };
 
 function countersOf(rate: Rate): string[] {
-  return Object.keys(QUEUE_COUNTERS).filter((m) => COUNTER_RATE[QUEUE_COUNTERS[m]!] === rate);
+  return Object.keys(QUEUE_COUNTERS).filter(
+    (metric) => COUNTER_RATE[QUEUE_COUNTERS[metric]!] === rate,
+  );
 }
 
 /** One label matcher: `name="value"`, also `!=`, `=~` and `!~`. */
@@ -87,14 +89,16 @@ export interface PromqlQueries {
 
 /** What to ask a Prometheus server for one vhost of the cluster `selector` picks. */
 export function promqlQueries(selector: string, vhost: string): PromqlQueries {
-  const gauges = PREFIXES.flatMap((p) => Object.keys(QUEUE_GAUGES).map((m) => p + m));
+  const gauges = PREFIXES.flatMap((prefix) =>
+    Object.keys(QUEUE_GAUGES).map((metric) => prefix + metric),
+  );
   // One term per metric: rate() drops the name, so two metrics of one queue would collide
-  const rates = PREFIXES.flatMap((p) =>
+  const rates = PREFIXES.flatMap((prefix) =>
     (Object.entries(RATES) as Array<[Rate, (typeof RATES)[Rate]]>).flatMap(
       ([rate, { metrics, by }]) =>
         metrics.map(
-          (m) =>
-            `label_replace(sum by (${by}) (rate(${series([p + m], vhost, selector)}[${RATE_WINDOW}])), ${quote(RATE_LABEL)}, ${quote(`${p}:${rate}:${m}`)}, "", "")`,
+          (metric) =>
+            `label_replace(sum by (${by}) (rate(${series([prefix + metric], vhost, selector)}[${RATE_WINDOW}])), ${quote(RATE_LABEL)}, ${quote(`${prefix}:${rate}:${metric}`)}, "", "")`,
         ),
     ),
   );
@@ -130,8 +134,8 @@ function add(
   field: 'publishIn' | 'publishOut' | Exclude<Rate, 'exchangeIn' | 'routed'>,
   value: number,
 ) {
-  const s = stats.get(id) ?? {};
-  stats.set(id, { ...s, [field]: (s[field] ?? 0) + value });
+  const nodeStats = stats.get(id) ?? {};
+  stats.set(id, { ...nodeStats, [field]: (nodeStats[field] ?? 0) + value });
 }
 
 /**
@@ -140,43 +144,47 @@ function add(
  */
 export function statsFromPromql(answers: PromqlAnswers, vhost: string): PromqlStats {
   const usesDetailed = [...answers.counts, ...answers.rates].some(
-    (s) => s.name.startsWith(DETAILED) || rateOf(s)?.prefix === DETAILED,
+    (sample) => sample.name.startsWith(DETAILED) || rateOf(sample)?.prefix === DETAILED,
   );
   const prefix: Prefix = usesDetailed ? DETAILED : PER_OBJECT;
   const stats = new Map<string, NodeStats>();
-  for (const s of answers.counts) {
-    const gauge = s.name.startsWith(prefix) ? QUEUE_GAUGES[s.name.slice(prefix.length)] : undefined;
-    const queue = s.labels.queue;
-    if (gauge !== undefined && queue !== undefined && Number.isFinite(s.value)) {
+  for (const count of answers.counts) {
+    const gauge = count.name.startsWith(prefix)
+      ? QUEUE_GAUGES[count.name.slice(prefix.length)]
+      : undefined;
+    const queue = count.labels.queue;
+    if (gauge !== undefined && queue !== undefined && Number.isFinite(count.value)) {
       const id = queueId(vhost, queue);
-      stats.set(id, { ...stats.get(id), [gauge]: s.value });
+      stats.set(id, { ...stats.get(id), [gauge]: count.value });
     }
   }
 
-  const versions = answers.versions.map((s) => s.labels.rabbitmq_version);
+  const versions = answers.versions.map((version) => version.labels.rabbitmq_version);
   const traffic =
     versions.length > 0 &&
-    versions.every((v) => v !== undefined && versionAtLeast(v, TRAFFIC_METRICS_SINCE));
+    versions.every(
+      (version) => version !== undefined && versionAtLeast(version, TRAFFIC_METRICS_SINCE),
+    );
   if (!traffic) {
     return { stats, traffic };
   }
-  for (const s of answers.rates) {
-    const which = rateOf(s);
-    if (which?.prefix !== prefix || !Number.isFinite(s.value)) {
+  for (const rate of answers.rates) {
+    const which = rateOf(rate);
+    if (which?.prefix !== prefix || !Number.isFinite(rate.value)) {
       continue;
     }
-    const { queue } = s.labels;
+    const { queue } = rate.labels;
     // Prometheus drops empty labels: a series kept per exchange without one is the default exchange
-    const exchange = exchangeId(vhost, s.labels.exchange ?? '');
+    const exchange = exchangeId(vhost, rate.labels.exchange ?? '');
     if (which.rate === 'routed') {
       if (queue !== undefined) {
-        add(stats, queueId(vhost, queue), 'publishIn', s.value);
+        add(stats, queueId(vhost, queue), 'publishIn', rate.value);
       }
-      add(stats, exchange, 'publishOut', s.value);
+      add(stats, exchange, 'publishOut', rate.value);
     } else if (which.rate === 'exchangeIn') {
-      add(stats, exchange, 'publishIn', s.value);
+      add(stats, exchange, 'publishIn', rate.value);
     } else if (queue !== undefined) {
-      add(stats, queueId(vhost, queue), which.rate, s.value);
+      add(stats, queueId(vhost, queue), which.rate, rate.value);
     }
   }
   return { stats, traffic };

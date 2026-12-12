@@ -23,7 +23,7 @@ describe('withInternalExchanges', () => {
       [listed('orders', false), listed('audit', true), listed('amq.rabbitmq.trace', true)],
       true,
     );
-    expect(defs.exchanges?.map((e) => e.name)).toEqual(['orders', 'audit']);
+    expect(defs.exchanges?.map((exchange) => exchange.name)).toEqual(['orders', 'audit']);
     expect(defs.exchanges?.[1]).toEqual({
       name: 'audit',
       type: 'topic',
@@ -40,7 +40,7 @@ describe('withInternalExchanges', () => {
       [listed('audit', true, 'shop'), listed('audit', true, 'staging')],
       false,
     );
-    expect(defs.exchanges?.map((e) => `${e.vhost}/${e.name}`)).toEqual([
+    expect(defs.exchanges?.map((exchange) => `${exchange.vhost}/${exchange.name}`)).toEqual([
       'shop/audit',
       'staging/audit',
     ]);

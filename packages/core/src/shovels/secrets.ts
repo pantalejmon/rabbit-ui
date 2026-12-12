@@ -8,15 +8,15 @@ export interface KnownCredential {
 }
 
 function samePlace(
-  a: AmqpUriParts,
-  b: { host: string; port?: number | undefined; username?: string | undefined },
+  uri: AmqpUriParts,
+  known: { host: string; port?: number | undefined; username?: string | undefined },
 ) {
-  const port = (p: AmqpUriParts | typeof b, scheme: string) =>
-    p.port ?? (scheme === 'amqps' ? 5671 : 5672);
+  const port = (place: AmqpUriParts | typeof known, scheme: string) =>
+    place.port ?? (scheme === 'amqps' ? 5671 : 5672);
   return (
-    a.host.toLowerCase() === b.host.toLowerCase() &&
-    port(a, a.scheme) === port(b, a.scheme) &&
-    a.username === b.username
+    uri.host.toLowerCase() === known.host.toLowerCase() &&
+    port(uri, uri.scheme) === port(known, uri.scheme) &&
+    uri.username === known.username
   );
 }
 
@@ -28,51 +28,53 @@ function samePlace(
  *
  * Returns the restored value and the URIs whose password could not be restored.
  */
-export function restoreMaskedPasswords<T extends Record<string, unknown>>(
-  next: T,
-  previous: T | undefined,
+export function restoreMaskedPasswords<TValue extends Record<string, unknown>>(
+  next: TValue,
+  previous: TValue | undefined,
   known: readonly KnownCredential[],
   uriKeys: readonly string[],
-): { value: T; unresolved: string[] } {
+): { value: TValue; unresolved: string[] } {
   const prevUris = uriKeys
     .map((key) => previous?.[key])
-    .flatMap((u) => (Array.isArray(u) ? u : u === undefined ? [] : [u]))
+    .flatMap((uriKey) => (Array.isArray(uriKey) ? uriKey : uriKey === undefined ? [] : [uriKey]))
     .map(String)
-    .flatMap((u) => {
+    .flatMap((uriKey) => {
       try {
-        return [parseAmqpUri(u)];
+        return [parseAmqpUri(uriKey)];
       } catch {
         return [];
       }
     });
   const unresolved: string[] = [];
   const fix = (uri: string): string => {
-    let p: AmqpUriParts;
+    let amqpUriParts: AmqpUriParts;
     try {
-      p = parseAmqpUri(uri);
+      amqpUriParts = parseAmqpUri(uri);
     } catch {
       return uri;
     }
-    if (p.password !== MASK) {
+    if (amqpUriParts.password !== MASK) {
       return uri;
     }
-    const fromPrev = prevUris.find((q) => q.password !== undefined && samePlace(p, q));
-    const fromKnown = known.find((k) => samePlace(p, k));
+    const fromPrev = prevUris.find(
+      (uri) => uri.password !== undefined && samePlace(amqpUriParts, uri),
+    );
+    const fromKnown = known.find((knownCredential) => samePlace(amqpUriParts, knownCredential));
     const password = fromPrev?.password ?? fromKnown?.password;
     if (password === undefined) {
       unresolved.push(uri);
       return uri;
     }
-    return buildAmqpUri({ ...p, password });
+    return buildAmqpUri({ ...amqpUriParts, password });
   };
   const value: Record<string, unknown> = { ...next };
   for (const key of uriKeys) {
-    const u = next[key];
-    if (typeof u === 'string') {
-      value[key] = fix(u);
-    } else if (Array.isArray(u)) {
-      value[key] = u.map((x) => fix(String(x)));
+    const uri = next[key];
+    if (typeof uri === 'string') {
+      value[key] = fix(uri);
+    } else if (Array.isArray(uri)) {
+      value[key] = uri.map((item) => fix(String(item)));
     }
   }
-  return { value: value as T, unresolved };
+  return { value: value as TValue, unresolved };
 }

@@ -28,53 +28,54 @@ const LISTS: Array<[keyof Definitions, DefinitionKind]> = [
   ['parameters', 'parameter'],
 ];
 
-export function definitionKey(kind: DefinitionKind, o: AnyRecord): string {
-  const s = (k: string) => String(o[k] ?? '');
+export function definitionKey(kind: DefinitionKind, record: AnyRecord): string {
+  const field = (key: string) => String(record[key] ?? '');
   switch (kind) {
     case 'vhost':
     case 'user':
-      return s('name');
+      return field('name');
     case 'permission':
-      return `${s('vhost')}|${s('user')}`;
+      return `${field('vhost')}|${field('user')}`;
     case 'binding':
-      return `${s('vhost')}|${s('source')}|${s('destination_type')}|${s('destination')}|${s('routing_key')}|${JSON.stringify(o.arguments ?? {})}`;
+      return `${field('vhost')}|${field('source')}|${field('destination_type')}|${field('destination')}|${field('routing_key')}|${JSON.stringify(record.arguments ?? {})}`;
     case 'parameter':
-      return `${s('vhost')}|${s('component')}|${s('name')}`;
+      return `${field('vhost')}|${field('component')}|${field('name')}`;
     default:
-      return `${s('vhost')}|${s('name')}`;
+      return `${field('vhost')}|${field('name')}`;
   }
 }
 
 /** How an item is named in lists: `name · vhost`, `source → destination [key] · vhost`, … */
-export function definitionLabel(kind: DefinitionKind, o: AnyRecord): string {
-  const s = (k: string) => String(o[k] ?? '');
+export function definitionLabel(kind: DefinitionKind, record: AnyRecord): string {
+  const field = (key: string) => String(record[key] ?? '');
   switch (kind) {
     case 'vhost':
     case 'user':
-      return s('name');
+      return field('name');
     case 'permission':
-      return `${s('user')} @ ${s('vhost')}`;
+      return `${field('user')} @ ${field('vhost')}`;
     case 'binding':
-      return `${s('source') || '(default)'} → ${s('destination')}${s('routing_key') ? ` [${s('routing_key')}]` : ''} · ${s('vhost')}`;
+      return `${field('source') || '(default)'} → ${field('destination')}${field('routing_key') ? ` [${field('routing_key')}]` : ''} · ${field('vhost')}`;
     case 'parameter':
-      return `${s('component')} ${s('name')} · ${s('vhost')}`;
+      return `${field('component')} ${field('name')} · ${field('vhost')}`;
     default:
-      return `${s('name')} · ${s('vhost')}`;
+      return `${field('name')} · ${field('vhost')}`;
   }
 }
 
 /** The fields that matter for equality (ignores runtime / version noise). */
 export function comparableShape(
   kind: DefinitionKind,
-  o: AnyRecord,
+  record: AnyRecord,
 ): Record<string, unknown> | null {
-  const pick = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, o[k] ?? null]));
+  const pick = (...keys: string[]) =>
+    Object.fromEntries(keys.map((key) => [key, record[key] ?? null]));
   switch (kind) {
     case 'exchange':
       // RabbitMQ 4.2+ exports leave `internal` out (docs/compatibility.md): missing is false
       return {
         ...pick('type', 'durable', 'auto_delete', 'arguments'),
-        internal: o.internal ?? false,
+        internal: record.internal ?? false,
       };
     case 'queue':
       return pick('durable', 'auto_delete', 'arguments');
@@ -92,17 +93,17 @@ export function comparableShape(
 }
 
 /** JSON with object keys sorted, so equal values give equal strings. */
-export function canonical(v: unknown): string {
-  if (Array.isArray(v)) {
-    return `[${v.map(canonical).join(',')}]`;
+export function canonical(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonical).join(',')}]`;
   }
-  if (v && typeof v === 'object') {
-    return `{${Object.keys(v as AnyRecord)
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value as AnyRecord)
       .sort()
-      .map((k) => `${JSON.stringify(k)}:${canonical((v as AnyRecord)[k])}`)
+      .map((key) => `${JSON.stringify(key)}:${canonical((value as AnyRecord)[key])}`)
       .join(',')}}`;
   }
-  return JSON.stringify(v);
+  return JSON.stringify(value);
 }
 
 /**
@@ -119,16 +120,18 @@ export function diffDefinitions(incoming: Definitions, current: Definitions): Di
   const out: DiffItem[] = [];
   for (const [list, kind] of LISTS) {
     const now = new Map<string, AnyRecord>();
-    for (const o of (current[list] as AnyRecord[] | undefined) ?? []) {
-      now.set(definitionKey(kind, o), o);
+    for (const record of (current[list] as AnyRecord[] | undefined) ?? []) {
+      now.set(definitionKey(kind, record), record);
     }
-    for (const o of (incoming[list] as AnyRecord[] | undefined) ?? []) {
-      const key = definitionKey(kind, o);
+    for (const record of (incoming[list] as AnyRecord[] | undefined) ?? []) {
+      const key = definitionKey(kind, record);
       const existing = now.get(key);
       let status: DiffStatus = 'create';
       let detail: string | undefined;
       if (existing) {
-        if (canonical(comparableShape(kind, o)) === canonical(comparableShape(kind, existing))) {
+        if (
+          canonical(comparableShape(kind, record)) === canonical(comparableShape(kind, existing))
+        ) {
           status = 'same';
         } else if (kind === 'queue' || kind === 'exchange') {
           status = 'conflict';
@@ -141,7 +144,7 @@ export function diffDefinitions(incoming: Definitions, current: Definitions): Di
       out.push({
         kind,
         key,
-        label: definitionLabel(kind, o),
+        label: definitionLabel(kind, record),
         status,
         ...(detail ? { detail } : {}),
       });
@@ -159,7 +162,7 @@ export function withVhost(defs: Definitions, vhost: string): Definitions {
   for (const [list] of LISTS) {
     const items = defs[list] as AnyRecord[] | undefined;
     if (Array.isArray(items) && list !== 'vhosts' && list !== 'users') {
-      out[list] = items.map((o) => ('vhost' in o ? o : { ...o, vhost }));
+      out[list] = items.map((item) => ('vhost' in item ? item : { ...item, vhost }));
     }
   }
   return out as Definitions;
@@ -169,8 +172,8 @@ export function withVhost(defs: Definitions, vhost: string): Definitions {
 export function selectDefinitions(defs: Definitions, selected: ReadonlySet<string>): Definitions {
   const out: Definitions = {};
   for (const [list, kind] of LISTS) {
-    const items = (defs[list] as AnyRecord[] | undefined)?.filter((o) =>
-      selected.has(`${kind}:${definitionKey(kind, o)}`),
+    const items = (defs[list] as AnyRecord[] | undefined)?.filter((record) =>
+      selected.has(`${kind}:${definitionKey(kind, record)}`),
     );
     if (items?.length) {
       (out as AnyRecord)[list] = items;
@@ -181,7 +184,7 @@ export function selectDefinitions(defs: Definitions, selected: ReadonlySet<strin
 
 /** Definitions export as the management API would produce for one vhost, from a cluster-wide export. */
 export function definitionsForVhost(defs: Definitions, vhost: string): Definitions {
-  const inV = (o: { vhost: string }) => o.vhost === vhost;
+  const inV = (scoped: { vhost: string }) => scoped.vhost === vhost;
   return {
     ...(defs.rabbit_version ? { rabbit_version: defs.rabbit_version } : {}),
     ...(defs.rabbitmq_version ? { rabbitmq_version: defs.rabbitmq_version } : {}),
