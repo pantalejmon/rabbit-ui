@@ -10,7 +10,9 @@ import { Panel } from '@platform/ui/Panel';
 import { useAmqpAccess } from '../useAmqpAccess';
 import { MessageList } from '../viewer/MessageList';
 import { TailControls } from './TailControls';
-import { TAIL_BUFFER, useTail, type ShownMessage } from './useTail';
+import { TAIL_BUFFER, useTail } from './useTail';
+import type { ShownMessage } from './tail.dto';
+import type { JSX } from 'react';
 
 function matches(shownMessage: ShownMessage, text: string): boolean {
   const needle = text.toLowerCase();
@@ -30,7 +32,7 @@ export function TailPanel({
   connId: string;
   vhost: string;
   initialExchange: string | undefined;
-}) {
+}): JSX.Element {
   const access = useWriteAccess(connId, 'message.tail');
   const amqp = useAmqpAccess(connId);
   const tail = useTail(connId);

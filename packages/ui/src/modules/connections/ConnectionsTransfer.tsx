@@ -6,6 +6,7 @@ import { problemText } from '@platform/api/http.util';
 import { connectionsApi } from '@platform/connections/connections.api';
 import { downloadJson } from '@platform/files/download.util';
 import { Notice } from '@platform/ui/Notice';
+import type { JSX } from 'react';
 
 /** The server refuses larger request bodies. */
 const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
@@ -27,7 +28,10 @@ async function readConnectionsFile(file: File): Promise<unknown> {
  * Export and import of connections (docs/configuration.md#import-and-export): the buttons, and
  * what the last import did. Export files never hold passwords or tokens.
  */
-export function useConnectionsTransfer(canImport: boolean) {
+export function useConnectionsTransfer(canImport: boolean): {
+  buttons: JSX.Element;
+  notice: JSX.Element | null;
+} {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<ImportConnectionsResult>();

@@ -5,6 +5,7 @@ import type {
   HeaderType,
   MessageDraft,
 } from '@rabbit-ui/core/messages/draft.dto';
+import type { JSX } from 'react';
 
 const TYPES: readonly HeaderType[] = ['string', 'number', 'boolean'];
 
@@ -17,7 +18,7 @@ export function HeadersEditor({
   draft: MessageDraft;
   issues: readonly DraftIssue[];
   onChange: (draft: MessageDraft) => void;
-}) {
+}): JSX.Element {
   const rows = draft.headers;
   const setRows = (headers: HeaderRow[]) => onChange({ ...draft, headers });
   const update = (index: number, patch: Partial<HeaderRow>) =>

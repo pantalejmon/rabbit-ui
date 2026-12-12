@@ -1,8 +1,9 @@
 import { useReactFlow, useViewportStore } from '@xyflow/react';
 import { Maximize, Minus, Plus } from 'lucide-react';
+import type { JSX } from 'react';
 
 /** Zoom in and out, the current zoom (click for 100 %) and fit to screen. */
-export function ZoomControls({ onFit }: { onFit: () => void }) {
+export function ZoomControls({ onFit }: { onFit: () => void }): JSX.Element {
   const flow = useReactFlow();
   const zoom = useViewportStore((viewportStore) => viewportStore.transform[2]);
   return (

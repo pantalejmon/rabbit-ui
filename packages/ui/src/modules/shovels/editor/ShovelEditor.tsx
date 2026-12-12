@@ -21,8 +21,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useVhosts } from '@platform/connections/useVhosts';
-import { localUri } from '../endpoint-uri';
-import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state';
+import { localUri } from '../endpoint-uri.logic';
+import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state.logic';
 import { shovelsApi } from '../shovels.api';
 import { DefinitionPreview } from './DefinitionPreview';
 import { DeliverySection } from './DeliverySection';
@@ -30,6 +30,7 @@ import { EndpointEditor } from './EndpointEditor';
 import { FieldIssues } from './FieldIssues';
 import { ConnectivityCheck, ShovelReview } from './ShovelReview';
 import { ShovelStatus } from './ShovelStatus';
+import type { JSX } from 'react';
 
 function initialForm(
   base: ShovelRow | undefined,
@@ -68,7 +69,7 @@ export function ShovelEditor({
   /** The Kubernetes resource declaring the shovel being edited. */
   managedBy?: ManagedObject | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const editing = !!row;
   const [form, setForm] = useState<ShovelForm>(() =>

@@ -6,7 +6,11 @@ import { useLocalStorage } from '@platform/storage/useLocalStorage';
  * Publish templates of one connection, kept in this browser. Teams share them
  * by exporting a file (docs/messages.md).
  */
-export function useTemplates(connId: string) {
+export function useTemplates(connId: string): {
+  templates: MessageTemplate[];
+  save: (incoming: readonly MessageTemplate[]) => void;
+  remove: (name: string) => void;
+} {
   const [templates, setTemplates] = useLocalStorage<MessageTemplate[]>(
     `rabbit-ui.messages.templates.${connId}`,
     [],

@@ -15,6 +15,7 @@ import { useTopologySnapshot } from '../useTopologySnapshot';
 import { QueuePicker } from '../viewer/QueuePicker';
 import { DestinationFields } from './DestinationFields';
 import { MoveProgress } from './MoveProgress';
+import type { JSX } from 'react';
 
 const destinationText = (moveDestination: MoveDestination) =>
   moveDestination.kind === 'queue'
@@ -33,7 +34,7 @@ export function MovePanel({
   initialQueue: string | undefined;
   /** A queue to move to, e.g. where a dead-lettered message came from (`?to=`). */
   initialDestination?: string | undefined;
-}) {
+}): JSX.Element {
   const access = useWriteAccess(connId, 'message.move');
   const shovels = useCapabilities(connId).data?.features['shovels.manage'];
   const [queueName, setQueueName] = useState(initialQueue ?? '');

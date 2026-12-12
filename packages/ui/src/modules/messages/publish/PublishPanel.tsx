@@ -23,8 +23,9 @@ import { useTopologySnapshot } from '../useTopologySnapshot';
 import { sectionHref } from '@platform/shell/navigation.logic';
 import { TargetSection } from './TargetSection';
 import { TemplatesBar } from './TemplatesBar';
-import { randomUuid } from './uuid';
+import { randomUuid } from './uuid.util';
 import { VariablesEditor } from './VariablesEditor';
+import type { JSX } from 'react';
 
 /** Shown in the route preview instead of a random id, so the preview does not flicker. */
 const PREVIEW_UUID = '00000000-0000-4000-8000-000000000000';
@@ -37,7 +38,7 @@ export function PublishPanel({
   connId: string;
   vhost: string;
   initialExchange: string | undefined;
-}) {
+}): JSX.Element {
   const access = useWriteAccess(connId, 'message.publish');
   const [draft, setDraft] = useState<MessageDraft>(() => ({
     ...emptyDraft(),

@@ -1,6 +1,8 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { PolicyKeySpec } from '@rabbit-ui/core/policies/policy-keys.dto';
-import { specOf, type DefinitionRow } from './policy-definition';
+import { specOf } from './policy-definition.logic';
+import type { DefinitionRow } from './policy-definition.dto';
+import type { JSX } from 'react';
 
 /** Key/value editor for a policy definition with the keys RabbitMQ understands. */
 export function DefinitionEditor({
@@ -11,7 +13,7 @@ export function DefinitionEditor({
   rows: DefinitionRow[];
   keys: PolicyKeySpec[];
   onChange: (rows: DefinitionRow[]) => void;
-}) {
+}): JSX.Element {
   const set = (index: number, patch: Partial<DefinitionRow>) =>
     onChange(rows.map((row, position) => (position === index ? { ...row, ...patch } : row)));
   return (

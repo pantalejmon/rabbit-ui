@@ -1,47 +1,21 @@
-import type { ReactNode, RefObject } from 'react';
+import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
 import {
   FlaskConical,
   Group,
-  RotateCcw,
   Pencil,
   Plug,
   Plus,
+  RotateCcw,
   Search,
   TriangleAlert,
 } from 'lucide-react';
-import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
+import type { ReactNode, RefObject } from 'react';
 import { EdgeSwatch } from './canvas/EdgeSwatch';
 import { SourceIndicator } from './canvas/SourceIndicator';
-import type { TopologyStream } from './live/useTopologyStream';
-import {
-  EDGE_KINDS,
-  EDGE_LABEL,
-  OPTIONAL_EDGE_KINDS,
-  toggleEdgeKind,
-  type ViewFilters,
-} from './view-filters';
-
-export interface ToolbarState {
-  search: string;
-  filters: ViewFilters;
-  grouping: boolean;
-  simulating: boolean;
-  editing: boolean;
-  canEdit: boolean;
-  findings: number;
-  showFindings: boolean;
-}
-
-export interface ToolbarActions {
-  setSearch: (text: string) => void;
-  setFilters: (filters: ViewFilters) => void;
-  toggleGrouping: () => void;
-  toggleSimulator: () => void;
-  toggleEditing: () => void;
-  create: (kind: 'exchange' | 'queue') => void;
-  toggleFindings: () => void;
-  resetLayout: () => void;
-}
+import type { TopologyStream } from './live/topology-stream.dto';
+import type { ToolbarActions, ToolbarState } from './topology-toolbar.dto';
+import { EDGE_KINDS, EDGE_LABEL, OPTIONAL_EDGE_KINDS, toggleEdgeKind } from './view-filters.logic';
+import type { JSX } from 'react';
 
 /** Search, what to show, and the tools that work on the graph. */
 export function TopologyToolbar({
@@ -59,7 +33,7 @@ export function TopologyToolbar({
   searchRef: RefObject<HTMLInputElement | null>;
   /** Saving the graph as an image – needs the laid-out nodes, which the toolbar does not hold. */
   exportMenu?: ReactNode;
-}) {
+}): JSX.Element {
   const { filters } = state;
   const filterToggle = (
     key: 'hideDefaultExchange' | 'hideUnusedBuiltins' | 'hideExclusive',

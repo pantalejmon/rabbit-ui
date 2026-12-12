@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract.dto';
 import { fmtDateTime, fmtInt } from '@platform/format/format.util';
 import { Badge } from '@platform/ui/Badge';
+import type { JSX } from 'react';
 
 const keyOf = (entry: AuditEntry, index: number) => `${entry.at}-${index}`;
 
@@ -18,7 +19,7 @@ const hasDetail = (entry: AuditEntry) =>
 
 const COLUMNS = 7;
 
-export function AuditTable({ entries }: { entries: AuditEntry[] }) {
+export function AuditTable({ entries }: { entries: AuditEntry[] }): JSX.Element {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="table-wrap">

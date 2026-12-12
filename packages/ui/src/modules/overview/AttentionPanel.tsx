@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'wouter';
 import { usePoll } from '@platform/shell/usePoll';
 import { overviewApi } from './overview.api';
+import type { JSX } from 'react';
 
 /** The list reads every queue of the broker (~0.5 s on 6 000 queues): not more often than this. */
 const ATTENTION_MIN_POLL_MS = 15_000;
@@ -74,7 +75,7 @@ function moreOf(attention: Attention): number {
 }
 
 /** What on the broker someone should look at, each a link to where it is – docs/topology.md. */
-export function AttentionPanel({ connId }: { connId: string }) {
+export function AttentionPanel({ connId }: { connId: string }): JSX.Element {
   const poll = usePoll();
   const attention = useQuery({
     queryKey: ['attention', connId],

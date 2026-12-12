@@ -24,8 +24,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { useVhosts } from '@platform/connections/useVhosts';
 import { federationApi, federationQueryKey } from './federation.api';
-import { linkLabel, linkTarget, linkTone } from './link-state';
+import { linkLabel, linkTarget, linkTone } from './link-state.logic';
 import { UpstreamFields } from './UpstreamFields';
+import type { JSX } from 'react';
 
 export function UpstreamEditor({
   connId,
@@ -47,7 +48,7 @@ export function UpstreamEditor({
   /** The Kubernetes resource declaring the upstream being edited. */
   managedBy?: ManagedObject | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<UpstreamForm>(() =>
     row

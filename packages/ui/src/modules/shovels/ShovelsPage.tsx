@@ -19,16 +19,19 @@ import { useConnections } from '@platform/connections/useConnections';
 import { usePoll } from '@platform/shell/usePoll';
 import { ShovelEditor } from './editor/ShovelEditor';
 import { ImportSummary } from './list/ImportSummary';
-import { countStates, filterRows, type StateFilter } from './list/shovel-filter';
-import { exportShovels, importShovels, type ImportOutcome } from './list/shovel-transfer';
+import { countStates, filterRows } from './list/shovel-filter.logic';
+import { exportShovels, importShovels } from './list/shovel-transfer.logic';
 import { shovelKey, ShovelsTable } from './list/ShovelsTable';
 import { shovelsApi } from './shovels.api';
 import './shovels.css';
+import type { StateFilter } from './list/shovel-filter.dto';
+import type { ImportOutcome } from './list/shovel-transfer.dto';
+import type { JSX } from 'react';
 
 type EditorState =
   { mode: 'edit'; row: ShovelRow } | { mode: 'new' } | { mode: 'clone'; row: ShovelRow } | null;
 
-export function ShovelsPage({ connId }: { connId: string }) {
+export function ShovelsPage({ connId }: { connId: string }): JSX.Element {
   const poll = usePoll();
   const { vhost } = useCurrent();
   const [search, setSearchParams] = useSearchParams();

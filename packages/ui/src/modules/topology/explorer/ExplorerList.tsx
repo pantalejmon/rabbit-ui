@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import type { StatsStore } from '../live/stats-store';
-import { explorerKeyAction, type ExplorerAction } from './explorer-keys';
-import type { ExplorerRow } from './explorer-rows';
+import type { StatsStore } from '../live/stats.store';
+import { explorerKeyAction } from './explorer-keys.logic';
 import { ExplorerRowContent } from './ExplorerRowView';
+import type { ExplorerAction } from './explorer-keys.dto';
+import type { ExplorerRow } from './explorer-rows.dto';
+import type { JSX } from 'react';
 
 /** Every row has this height; the list draws only the rows in view (1 000-node vhosts). */
 const EXPLORER_ROW_PX = 28;
@@ -49,7 +51,7 @@ export function ExplorerList({
   onActivate: (key: string) => void;
   onAction: (action: ExplorerAction) => void;
   label: string;
-}) {
+}): JSX.Element {
   const idPrefix = useId();
   const { ref, scrollTop, setScrollTop, height } = useViewport();
   const activeIndex = rows.findIndex((row) => row.key === activeKey);

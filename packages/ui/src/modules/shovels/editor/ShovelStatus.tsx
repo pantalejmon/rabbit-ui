@@ -3,11 +3,12 @@ import { explainShovelReason, failedEndpoint } from '@rabbit-ui/core/shovels/rea
 import { fmtInt } from '@platform/format/format.util';
 import { Notice } from '@platform/ui/Notice';
 import { Stat } from '@platform/ui/Stat';
+import type { JSX } from 'react';
 
 const count = (value: number | undefined) => (value === undefined ? '—' : fmtInt(value));
 
 /** Live figures of a shovel and, when it stopped, what the reason means. */
-export function ShovelStatus({ row }: { row: ShovelRow }) {
+export function ShovelStatus({ row }: { row: ShovelRow }): JSX.Element {
   const status = row.status;
   const explanation = row.state === 'terminated' ? explainShovelReason(status?.reason) : undefined;
   const endpoint = failedEndpoint(row.definition, explanation?.side);

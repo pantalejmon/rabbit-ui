@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNodesInitialized, useNodesState, useReactFlow, useViewportStore } from '@xyflow/react';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
-import type { GraphEdge } from './canvas/edges';
-import { fitTargets } from './canvas/fit-targets';
-import { computeLayout, type Positions } from './canvas/layout';
-import { edgeLabel } from './canvas/edges';
-import { labelMaxPx, layerSpacing, layoutEdges } from './canvas/layout-input';
-import { NODE_SIZE, type GraphNode } from './canvas/node-model';
+import { fitTargets } from './canvas/fit-targets.logic';
+import { computeLayout } from './canvas/layout.logic';
+import { edgeLabel } from './canvas/edge.logic';
+import { labelMaxPx, layerSpacing, layoutEdges } from './canvas/layout-input.logic';
+import { NODE_SIZE } from './canvas/node-model.logic';
+import type { GraphEdge } from './canvas/edges.dto';
+import type { Positions } from './canvas/layout.dto';
+import type { GraphNode } from './canvas/node-model.dto';
+import type { GraphLayout, Position } from './graph-layout.dto';
 
 const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
   client: 0,
@@ -15,8 +18,6 @@ const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
   queue: 2,
   remote: 2,
 };
-
-type Position = { x: number; y: number };
 
 /** Room for the overlays: zoom controls on the left, the legend at the bottom (#127). */
 const FIT_PADDING = { top: '24px', right: '32px', bottom: '64px', left: '80px' } as const;
@@ -46,7 +47,7 @@ export function useGraphLayout(
   view: Topology | undefined,
   storageKey: string,
   selectedNodeId: string | undefined,
-) {
+): GraphLayout {
   const flow = useReactFlow<GraphNode, GraphEdge>();
   const width = useViewportStore((viewportStore) => viewportStore.width);
   const height = useViewportStore((viewportStore) => viewportStore.height);

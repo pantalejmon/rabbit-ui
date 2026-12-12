@@ -5,7 +5,7 @@ import {
   layoutEdges,
   MAX_LAYER_SPACING_PX,
   MIN_LAYER_SPACING_PX,
-} from '../src/modules/topology/canvas/layout-input';
+} from '../src/modules/topology/canvas/layout-input.logic';
 
 describe('layoutEdges', () => {
   it("leaves the default exchange's implicit bindings out of the layout", () => {

@@ -12,11 +12,13 @@ import { useMutation } from '@tanstack/react-query';
 import { GitCompare } from 'lucide-react';
 import { useState } from 'react';
 import { useConnections } from '@platform/connections/useConnections';
-import { ALL_VHOSTS, fileDefinitions, sourceName, type CompareSource } from './compare-sources';
+import { ALL_VHOSTS, fileDefinitions, sourceName } from './compare-sources.logic';
 import './compare.css';
 import { CompareResult } from './CompareResult';
 import { definitionsApi } from './definitions.api';
 import { SourcePicker } from './SourcePicker';
+import type { CompareSource } from './compare-sources.dto';
+import type { JSX } from 'react';
 
 interface Side {
   definitions: Definitions;
@@ -42,7 +44,7 @@ async function load(source: CompareSource): Promise<Side> {
 const vhostOf = (compareSource: CompareSource) =>
   compareSource.vhost === ALL_VHOSTS ? undefined : compareSource.vhost;
 
-export function ComparePage({ connId }: { connId: string }) {
+export function ComparePage({ connId }: { connId: string }): JSX.Element {
   const { vhost } = useCurrent();
   const connections = useConnections();
   const [source, setSource] = useState<CompareSource | undefined>();

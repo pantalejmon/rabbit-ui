@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeStats, TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import type { GraphNode } from '../src/modules/topology/canvas/node-model';
-import { pngScale } from '../src/modules/topology/export/scene-png';
-import {
-  buildScene,
-  fitText,
-  SCENE_LAYOUT,
-  type StyleSource,
-} from '../src/modules/topology/export/scene';
-import { sceneSvg } from '../src/modules/topology/export/scene-svg';
+import { pngScale } from '../src/modules/topology/export/scene-png.logic';
+import { buildScene, fitText, SCENE_LAYOUT } from '../src/modules/topology/export/scene.logic';
+import { sceneSvg } from '../src/modules/topology/export/scene-svg.logic';
+import type { GraphNode } from '../src/modules/topology/canvas/node-model.dto';
+import type { StyleSource } from '../src/modules/topology/export/scene.dto';
 
 /** Tokens resolve to their own name, strokes to a recognisable style per class. */
 const style: StyleSource = {

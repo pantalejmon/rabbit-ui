@@ -20,8 +20,9 @@ import {
   definitionRows,
   keysFor,
   patternError,
-  type DefinitionRow,
-} from './policy-definition';
+} from './policy-definition.logic';
+import type { DefinitionRow } from './policy-definition.dto';
+import type { JSX } from 'react';
 
 export const TOPOLOGY_SNAPSHOT_STALE_MS = 15_000;
 
@@ -48,7 +49,7 @@ export function PolicyEditor({
   onClose: () => void;
   /** Asks to delete the policy being edited. */
   onDelete?: (() => void) | undefined;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [name, setName] = useState(existing?.name ?? '');
   const [vhost, setVhost] = useState(existing?.vhost ?? defaultVhost);

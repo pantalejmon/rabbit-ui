@@ -4,7 +4,9 @@ import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
 import { FileUp } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useVhosts } from '@platform/connections/useVhosts';
-import { ALL_VHOSTS, FILE_VHOST, fileVhosts, type CompareSource } from './compare-sources';
+import { ALL_VHOSTS, FILE_VHOST, fileVhosts } from './compare-sources.logic';
+import type { CompareSource } from './compare-sources.dto';
+import type { JSX } from 'react';
 
 /** Picks one side of a comparison: a connection and vhost, or a definitions file. */
 export function SourcePicker({
@@ -19,7 +21,7 @@ export function SourcePicker({
   value: CompareSource | undefined;
   onChange: (source: CompareSource | undefined) => void;
   connections: readonly ConnectionSummary[];
-}) {
+}): JSX.Element {
   const [fileError, setFileError] = useState<string | undefined>();
   const fileInput = useRef<HTMLInputElement>(null);
   const type = value?.type ?? 'connection';

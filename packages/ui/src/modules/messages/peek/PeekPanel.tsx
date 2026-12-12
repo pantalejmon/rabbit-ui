@@ -23,6 +23,7 @@ import { messagesApi } from '../messages.api';
 import { MessageList } from '../viewer/MessageList';
 import { QueuePicker } from '../viewer/QueuePicker';
 import { SideEffects } from './SideEffects';
+import type { JSX } from 'react';
 
 const DEFAULT_COUNT = 10;
 const MODES: ReadonlyArray<{ value: PeekMode; label: string }> = [
@@ -38,7 +39,7 @@ export function PeekPanel({
   connId: string;
   vhost: string;
   initialQueue: string | undefined;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [, setSearch] = useSearchParams();
   const access = useWriteAccess(connId, 'message.peek');

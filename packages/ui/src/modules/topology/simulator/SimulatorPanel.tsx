@@ -6,7 +6,8 @@ import { Badge } from '@platform/ui/Badge';
 import { Field } from '@platform/ui/Field';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { PanelSection, SidePanel } from '../details/SidePanel';
-import type { SimulationInput } from './simulation';
+import type { SimulationInput } from './simulation.dto';
+import type { JSX } from 'react';
 
 function routingKeyPlaceholder(type: string | undefined): string | undefined {
   if (type === 'topic') {
@@ -44,7 +45,7 @@ export function SimulatorPanel({
   result: RouteResult | undefined;
   onSelectNode: (id: string) => void;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const exchanges = useMemo(
     () =>
       topology.nodes

@@ -8,7 +8,8 @@ import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';
 import { topologyApi } from '../topology.api';
 import { QueueFormFields } from './QueueFormFields';
-import { emptyQueueForm, queueDraftOf } from './queue-form';
+import { emptyQueueForm, queueDraftOf } from './queue-form.logic';
+import type { JSX } from 'react';
 
 export function CreateQueueDrawer({
   connId,
@@ -24,7 +25,7 @@ export function CreateQueueDrawer({
   exchanges: TopologyNode[];
   onClose: () => void;
   onCreated: (name: string) => void;
-}) {
+}): JSX.Element {
   const [form, setForm] = useState(() => emptyQueueForm(defaultKind));
   const [bindTo, setBindTo] = useState('');
   const [bindKey, setBindKey] = useState('');

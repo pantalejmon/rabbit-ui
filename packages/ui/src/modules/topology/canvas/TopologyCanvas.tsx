@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import {
   Background,
   BackgroundVariant,
@@ -8,14 +9,17 @@ import {
   type OnNodesChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
-import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { canBind } from './connection-rules';
-import { edgeTypes, type GraphEdge } from './edges';
+import type { CSSProperties, ReactNode } from 'react';
+import { canBind } from './connection-rules.logic';
+import type { GraphEdge } from './edges.dto';
 import { Legend } from './Legend';
-import { nodeColorToken, type GraphNode } from './node-model';
-import { nodeTypes } from './node-types';
+import { nodeColorToken } from './node-model.logic';
+import type { GraphNode } from './node-model.dto';
+import { nodeTypes } from './node-types.constants';
+import type { CanvasHandlers } from './topology-canvas.dto';
+import { edgeTypes } from './TopologyEdgeView';
 import { ZoomControls } from './ZoomControls';
+import type { JSX } from 'react';
 
 /** Above this many nodes only the visible part of the graph is rendered. */
 const LARGE_GRAPH_NODES = 300;
@@ -23,17 +27,6 @@ const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
 const DOT_GAP_PX = 20;
 const MINIMAP_SIZE = { width: 160, height: 100 };
-
-export interface CanvasHandlers {
-  onSelectNode: (id: string) => void;
-  onSelectEdge: (id: string) => void;
-  onClearSelection: () => void;
-  onHover: (id: string | null) => void;
-  onExpandGroup: (id: string) => void;
-  onMoveNode: (id: string, position: { x: number; y: number }) => void;
-  onBind: (source: TopologyNode, target: TopologyNode) => void;
-  onFit: () => void;
-}
 
 /** The graph node under the pointer where a drag ended, if any. */
 function nodeIdAt(event: MouseEvent | TouchEvent): string | null {
@@ -68,7 +61,7 @@ export function TopologyCanvas({
   /** The widest an edge label may be in the gap between layers. */
   labelMaxPx?: number | undefined;
   children?: ReactNode;
-}) {
+}): JSX.Element {
   const find = (id: string | null) => view?.nodes.find((node) => node.id === id);
   return (
     <ReactFlow<GraphNode, GraphEdge>

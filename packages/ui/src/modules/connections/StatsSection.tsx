@@ -1,11 +1,7 @@
 import { Field } from '@platform/ui/Field';
-import {
-  PROMETHEUS_AUTH_LABEL,
-  STATS_SOURCE_LABEL,
-  type AuthType,
-  type ConnectionForm,
-  type StatsSourceType,
-} from './connection-form';
+import { PROMETHEUS_AUTH_LABEL, STATS_SOURCE_LABEL } from './connection-form.logic';
+import type { AuthType, ConnectionForm, StatsSourceType } from './connection-form.dto';
+import type { JSX } from 'react';
 
 const SOURCES: readonly StatsSourceType[] = ['management', 'nodes', 'server'];
 const AUTH_TYPES: readonly AuthType[] = ['none', 'basic', 'bearer'];
@@ -26,7 +22,7 @@ export function StatsSection({
   form: ConnectionForm;
   update: (patch: Partial<ConnectionForm>) => void;
   editing: boolean;
-}) {
+}): JSX.Element {
   return (
     <section className="form-section">
       <h3 className="form-section__title">Statistics</h3>

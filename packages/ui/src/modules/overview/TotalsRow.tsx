@@ -2,6 +2,7 @@ import type { Overview } from '@rabbit-ui/core/management/resources.dto';
 import { fmtCompact, fmtInt, fmtRate } from '@platform/format/format.util';
 import { Skeleton } from '@platform/ui/Skeleton';
 import { Stat } from '@platform/ui/Stat';
+import type { JSX } from 'react';
 
 /** Key figures of the whole broker. */
 export function TotalsRow({
@@ -10,7 +11,7 @@ export function TotalsRow({
 }: {
   overview: Overview | undefined;
   ratesAvailable: boolean;
-}) {
+}): JSX.Element {
   const totals = overview?.object_totals;
   const queues = overview?.queue_totals;
   const rates = overview?.message_stats;

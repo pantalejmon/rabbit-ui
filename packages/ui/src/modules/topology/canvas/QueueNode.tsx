@@ -1,11 +1,12 @@
-import { memo } from 'react';
-import type { NodeProps } from '@xyflow/react';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
 import { fmtCompact, fmtRate } from '@platform/format/format.util';
-import { useNodeStats } from '../live/stats-store';
-import { useCanvas } from './context';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import type { NodeProps } from '@xyflow/react';
+import { memo } from 'react';
+import { useNodeStats } from '../live/useNodeStats';
 import { NodeFrame, NodeHead } from './NodeFrame';
-import { NODE_SIZE, queueHealth, type GraphNode } from './node-model';
+import { NODE_SIZE, queueHealth } from './node-model.logic';
+import type { GraphNode } from './node-model.dto';
+import { useCanvas } from './useCanvas';
 
 /** Shown for a count the broker does not report – it collects no statistics, see the source. */
 const NOT_REPORTED = '–';

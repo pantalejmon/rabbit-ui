@@ -1,15 +1,7 @@
-import type { StreamOffset } from '@rabbit-ui/core/messages/stream.dto';
 import { Field } from '@platform/ui/Field';
-
-type OffsetKind = StreamOffset['kind'];
-
-export interface OffsetInput {
-  kind: OffsetKind;
-  /** Offset number as typed. */
-  offset: string;
-  /** `datetime-local` value, in the viewer's time zone. */
-  time: string;
-}
+import type { StreamOffset } from '@rabbit-ui/core/messages/stream.dto';
+import type { OffsetInput, OffsetKind } from './offset-picker.dto';
+import type { JSX } from 'react';
 
 const KINDS: ReadonlyArray<{ value: OffsetKind; label: string }> = [
   { value: 'first', label: 'First' },
@@ -52,7 +44,7 @@ export function OffsetPicker({
 }: {
   value: OffsetInput;
   onChange: (value: OffsetInput) => void;
-}) {
+}): JSX.Element {
   return (
     <div className="field">
       <span className="field__label">Start at</span>

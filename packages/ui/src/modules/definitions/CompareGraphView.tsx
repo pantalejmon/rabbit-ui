@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { TopologyCanvas } from '@modules/topology/canvas/TopologyCanvas';
+import { StatsStore } from '@modules/topology/live/stats.store';
+import '@modules/topology/topology.css';
+import { useGraphLayout } from '@modules/topology/useGraphLayout';
+import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph.dto';
+import type { CompareStatus } from '@rabbit-ui/core/definitions/compare.dto';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import { Panel as FlowPanel, ReactFlowProvider } from '@xyflow/react';
 import { X } from 'lucide-react';
-import type { CompareStatus } from '@rabbit-ui/core/definitions/compare.dto';
-import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph.dto';
-import { displayName } from '@rabbit-ui/core/topology/model.logic';
-import { CanvasContext, type Highlight } from '@modules/topology/canvas/context';
-import type { GraphEdge } from '@modules/topology/canvas/edges';
-import { TopologyCanvas, type CanvasHandlers } from '@modules/topology/canvas/TopologyCanvas';
-import { StatsStore } from '@modules/topology/live/stats-store';
-import { useGraphLayout } from '@modules/topology/useGraphLayout';
+import { useEffect, useMemo, useState } from 'react';
+import type { Highlight } from '@modules/topology/canvas/canvas-context.dto';
+import type { GraphEdge } from '@modules/topology/canvas/edges.dto';
+import type { CanvasHandlers } from '@modules/topology/canvas/topology-canvas.dto';
+import { CanvasContext } from '@modules/topology/canvas/useCanvas';
 import { FieldsDiff } from './FieldsDiff';
-import '@modules/topology/topology.css';
+import type { JSX } from 'react';
 
 const POSITIONS_KEY = 'rabbit-ui.compare.positions';
 
@@ -22,7 +25,7 @@ const STATUS_TEXT: Record<CompareStatus, string> = {
 };
 
 /** Both sides as one graph, each node and edge marked by how it differs. */
-export function CompareGraphView(props: { graph: CompareGraph; showSame: boolean }) {
+export function CompareGraphView(props: { graph: CompareGraph; showSame: boolean }): JSX.Element {
   return (
     <ReactFlowProvider>
       <Graph {...props} />

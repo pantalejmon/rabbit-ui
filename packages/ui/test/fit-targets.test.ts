@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fitTargets } from '../src/modules/topology/canvas/fit-targets';
-import type { GraphNode } from '../src/modules/topology/canvas/node-model';
+import { fitTargets } from '../src/modules/topology/canvas/fit-targets.logic';
+import type { GraphNode } from '../src/modules/topology/canvas/node-model.dto';
 
 const SIZE = { width: 200, height: 60 };
 const node = (id: string, left: number, top: number): GraphNode =>

@@ -1,5 +1,6 @@
 import { Notice } from '@platform/ui/Notice';
-import type { ImportOutcome } from './shovel-transfer';
+import type { ImportOutcome } from './shovel-transfer.dto';
+import type { JSX } from 'react';
 
 export function ImportSummary({
   outcomes,
@@ -7,7 +8,7 @@ export function ImportSummary({
 }: {
   outcomes: ImportOutcome[];
   onDismiss: () => void;
-}) {
+}): JSX.Element {
   const failed = outcomes.filter((outcome) => outcome.error);
   return (
     <Notice

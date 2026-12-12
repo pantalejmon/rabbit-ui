@@ -1,12 +1,19 @@
 import { buildAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
 import type { AmqpUriParts } from '@rabbit-ui/core/shovels/amqp-uri.dto';
 import { Field } from '@platform/ui/Field';
-import { defaultPort, safeParse } from '../endpoint-uri';
+import { defaultPort, safeParse } from '../endpoint-uri.logic';
+import type { JSX } from 'react';
 
 const SCHEMES: readonly AmqpUriParts['scheme'][] = ['amqp', 'amqps'];
 
 /** Field-by-field builder for a custom URI; the URI input below it stays the source of truth. */
-export function UriBuilder({ uri, onChange }: { uri: string; onChange: (uri: string) => void }) {
+export function UriBuilder({
+  uri,
+  onChange,
+}: {
+  uri: string;
+  onChange: (uri: string) => void;
+}): JSX.Element {
   const parts = safeParse(uri);
   if (!parts) {
     return (

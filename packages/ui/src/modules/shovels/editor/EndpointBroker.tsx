@@ -13,10 +13,11 @@ import {
   localUri,
   safeParse,
   uriForConnection,
-  type BrokerMode,
-} from '../endpoint-uri';
+} from '../endpoint-uri.logic';
 import { FieldIssues } from './FieldIssues';
 import { UriBuilder } from './UriBuilder';
+import type { BrokerMode } from '../endpoint-uri.dto';
+import type { JSX } from 'react';
 
 const MODE_LABEL: Record<BrokerMode, string> = {
   local: 'This broker',
@@ -44,7 +45,7 @@ export function EndpointBroker({
   connId: string;
   connections: readonly ConnectionSummary[];
   issues: readonly FormIssue[];
-}) {
+}): JSX.Element {
   const uri = uris[0] ?? '';
   const [mode, setMode] = useState<BrokerMode>(() => brokerModeOf(uri, connections));
   const parts = safeParse(uri);

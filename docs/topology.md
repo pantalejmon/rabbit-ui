@@ -127,7 +127,7 @@ something, and closed otherwise.
 
 ### Message flow
 
-Edges that carry messages show them as dots moving towards the target (`canvas/flow.ts`,
+Edges that carry messages show them as dots moving towards the target (`canvas/flow.logic.ts`,
 `FlowDots`), when the broker reports rates (message rates enabled, or a Prometheus source):
 
 - **How often** – a dot arrives as often as messages do, up to about 8 a second: at 0.2/s one
@@ -231,10 +231,10 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
 - `NETWORK_SIMPLEX` node placement (straighter edges) up to 250 nodes, `BRANDES_KOEPF` above
   (`LARGE_GRAPH_NODES`; ~1 s instead of ~3.5 s on the 1 000-node test graph).
 - `GREEDY` cycle breaking: dead-letter edges close cycles (queue → DLX → DLQ).
-- **The default exchange's implicit bindings are drawn but not laid out** (`canvas/layout-input.ts`):
+- **The default exchange's implicit bindings are drawn but not laid out** (`canvas/layout-input.logic.ts`):
   one edge per queue into a single node made ELK run for over five minutes on 1 000 queues
   instead of ~2.5 s. The default exchange is then placed as a component of its own.
-- **One layout at a time, newest waiting** (`canvas/layout-queue.ts`): a structure that changes
+- **One layout at a time, newest waiting** (`canvas/latest-only.queue.ts`): a structure that changes
   while a layout runs queues its own, and a newer change replaces a waiting one instead of adding
   to the line. A running layout is never interrupted, so a graph whose structure keeps changing
   still gets laid out.
@@ -250,7 +250,7 @@ ELK's layered algorithm, left to right, in a web worker (`canvas/layout.worker.t
 - **The first view of a graph too big to read whole** (it would need less than 15 % zoom) starts
   where the flow starts – the node nearest the top-left corner and what fits around it at 15 % –
   rather than at the middle of the layout, which on a large graph is mostly empty space
-  (`canvas/fit-targets.ts`). _Fit view_ still shows the whole graph.
+  (`canvas/fit-targets.logic.ts`). _Fit view_ still shows the whole graph.
 - **The gap between layers follows the widest edge label** (`layerSpacing`, 110–150 px): a label
   sits halfway between its cards, and a wider one was cut off under the next card. Above 150 px
   the fitted zoom of a small vhost would drop below 60 %, where labels hide, so a longer label ends
@@ -327,8 +327,8 @@ a collapsed rail two buttons open the rail on either list.
 | Shovel and federation edges | `…/topology/shovel-edges.logic.ts`, `federation-edges.logic.ts`, `remote-nodes.logic.ts` |
 | Clients layer               | `…/topology/clients.logic.ts`, `apps/server/…/topology/client-layer.source.ts`           |
 | Pollers, events, SSE        | `apps/server/src/modules/topology/`                                                      |
-| Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`                           |
-| Prometheus server (PromQL)  | `…/metrics/promql-*.ts`, `…/topology/promql-stats.ts`                                    |
+| Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus.stats.ts`                           |
+| Prometheus server (PromQL)  | `…/metrics/promql-*.ts`, `…/topology/promql.stats.ts`                                    |
 | Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                                      |
 | Nodes, edges, layout worker | `…/topology/canvas/`                                                                     |
 | Side panel                  | `…/topology/details/`                                                                    |

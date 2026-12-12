@@ -16,8 +16,9 @@ import { overviewApi } from './overview.api';
 import './overview.css';
 import { TotalsRow } from './TotalsRow';
 import { VhostsTable } from './VhostsTable';
+import type { JSX } from 'react';
 
-export function OverviewPage({ connId }: { connId: string }) {
+export function OverviewPage({ connId }: { connId: string }): JSX.Element {
   const poll = usePoll();
   const caps = useCapabilities(connId);
   const overview = useQuery({

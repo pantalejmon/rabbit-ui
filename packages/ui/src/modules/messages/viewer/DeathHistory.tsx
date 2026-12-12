@@ -2,6 +2,7 @@ import { Link } from 'wouter';
 import { Undo2 } from 'lucide-react';
 import { deathReasonLabel, deathRecords } from '@rabbit-ui/core/messages/dead-letter.logic';
 import { fmtDateTime } from '@platform/format/format.util';
+import type { JSX } from 'react';
 
 /** `x-death` explained: where the message died, why and how often – newest first. */
 export function DeathHistory({
@@ -11,7 +12,7 @@ export function DeathHistory({
   headers: Record<string, unknown> | undefined;
   /** Offered for the queue the message died in last – the move takes all ready messages. */
   moveBackHref?: ((toQueue: string) => string) | undefined;
-}) {
+}): JSX.Element | null {
   const records = deathRecords(headers);
   if (records.length === 0) {
     return null;

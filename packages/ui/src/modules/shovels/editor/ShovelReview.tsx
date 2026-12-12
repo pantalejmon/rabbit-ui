@@ -8,6 +8,7 @@ import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone.dto';
 import { shovelsApi } from '../shovels.api';
+import type { JSX } from 'react';
 
 const SEVERITY_TONE: Record<FormIssue['severity'], Tone> = {
   error: 'err',
@@ -22,7 +23,7 @@ const STEP_TONE: Record<ShovelCheckResult['steps'][number]['status'], Tone> = {
 };
 
 /** Validation of the form – everything except URI problems, which show under the field. */
-export function ShovelReview({ issues }: { issues: readonly FormIssue[] }) {
+export function ShovelReview({ issues }: { issues: readonly FormIssue[] }): JSX.Element {
   const errors = issues.filter((issue) => issue.severity === 'error');
   const advice = issues.filter(
     (issue) => issue.severity !== 'error' && !issue.field.includes('.uris.'),
@@ -59,7 +60,7 @@ export function ConnectivityCheck({
   request: ShovelCheckRequest;
   /** Check once when the editor opens – for a shovel that failed; it only reads. */
   runOnOpen?: boolean;
-}) {
+}): JSX.Element {
   const check = useMutation({ mutationFn: () => shovelsApi.check(connId, request) });
   const { mutate } = check;
   const started = useRef(false);

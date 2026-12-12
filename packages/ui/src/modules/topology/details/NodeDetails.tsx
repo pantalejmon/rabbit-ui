@@ -1,8 +1,7 @@
 import { Pencil, Plus } from 'lucide-react';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import type { StatsStore } from '../live/stats-store';
-import type { FocusState } from '../useViewGraph';
+import type { StatsStore } from '../live/stats.store';
 import { ArgumentsTable } from './ArgumentsTable';
 import { ClientProperties } from './ClientProperties';
 import { ConnectedEdges } from './ConnectedEdges';
@@ -12,6 +11,8 @@ import { ExchangeStats, QueueStats } from './LiveStats';
 import { MessageLinks } from './MessageLinks';
 import { NodeProperties, RemoteEndpoint } from './NodeProperties';
 import { PanelSection } from './SidePanel';
+import type { FocusState } from '../view-graph.dto';
+import type { JSX } from 'react';
 
 /** Name of a group member from its node id (`q:<vhost>/<name>`). */
 const memberName = (id: string): string => decodeURIComponent(id.split('/').slice(1).join('/'));
@@ -44,7 +45,7 @@ export function NodeDetails({
   focusSizes?: readonly number[] | undefined;
   /** New bindings from or to this node, where the user may create them. */
   bind?: { fromHere?: (() => void) | undefined; toHere?: (() => void) | undefined } | undefined;
-}) {
+}): JSX.Element {
   const group = isCollapsed(node) ? node.group : undefined;
   const hasPolicy =
     node.policy || node.operatorPolicy || Object.keys(node.effectivePolicy).length > 0;

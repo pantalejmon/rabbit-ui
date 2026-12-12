@@ -1,27 +1,10 @@
+import type { TailEvent } from '@rabbit-ui/core/messages/tail.dto';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TailedMessage, TailEvent } from '@rabbit-ui/core/messages/tail.dto';
 import { messagesApi } from '../messages.api';
+import type { ShownMessage, TailState, TailTarget } from './tail.dto';
 
 /** Messages kept in the browser; older ones are dropped from the bottom. */
 export const TAIL_BUFFER = 500;
-
-export interface ShownMessage extends TailedMessage {
-  /** Arrival number in this tail – a stable list key. */
-  seq: number;
-}
-
-export type TailState =
-  | { status: 'idle' }
-  | { status: 'starting' }
-  | { status: 'live'; queue: string; maxRatePerSecond: number; queueLimit: number }
-  | { status: 'ended'; reason: string };
-
-export interface TailTarget {
-  vhost: string;
-  exchange: string;
-  pattern: string;
-}
-
 /** Newest first; `items` arrive oldest first. */
 const prepend = (list: ShownMessage[], items: readonly ShownMessage[]) =>
   [...[...items].reverse(), ...list].slice(0, TAIL_BUFFER);
@@ -30,7 +13,16 @@ const prepend = (list: ShownMessage[], items: readonly ShownMessage[]) =>
  * A live tail over server-sent events. Closing the EventSource ends the tail on the
  * server, which deletes its queue – so leaving the page cleans up by itself.
  */
-export function useTail(connId: string) {
+export function useTail(connId: string): {
+  state: TailState;
+  messages: ShownMessage[];
+  held: number;
+  paused: boolean;
+  start: (target: TailTarget) => void;
+  stop: () => void;
+  setPaused: (next: boolean) => void;
+  clear: () => void;
+} {
   const source = useRef<EventSource | undefined>(undefined);
   const seq = useRef(0);
   const pausedRef = useRef(false);

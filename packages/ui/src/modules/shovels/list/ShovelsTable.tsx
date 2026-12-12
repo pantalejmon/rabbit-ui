@@ -7,8 +7,10 @@ import { fmtInt } from '@platform/format/format.util';
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { StatusDot } from '@platform/ui/StatusDot';
-import { summarize, type EndpointSummary } from './describe';
-import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state';
+import { summarize } from './describe.logic';
+import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state.logic';
+import type { EndpointSummary } from './describe.dto';
+import type { JSX } from 'react';
 
 export const shovelKey = (row: Pick<ShovelRow, 'vhost' | 'name'>): string =>
   `${row.vhost}/${row.name}`;
@@ -34,7 +36,7 @@ export function ShovelsTable({
   onOpen: (row: ShovelRow) => void;
   onRestart: (row: ShovelRow) => void;
   onClone: (row: ShovelRow) => void;
-}) {
+}): JSX.Element {
   const allSelected = rows.length > 0 && rows.every((row) => selected.has(shovelKey(row)));
   const toggle = (key: string) => {
     const next = new Set(selected);

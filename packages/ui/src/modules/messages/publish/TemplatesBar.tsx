@@ -6,6 +6,7 @@ import { downloadJson } from '@platform/files/download.util';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Notice } from '@platform/ui/Notice';
 import { useTemplates } from './useTemplates';
+import type { JSX } from 'react';
 
 /** Load, save, delete, import and export publish templates. */
 export function TemplatesBar({
@@ -17,7 +18,7 @@ export function TemplatesBar({
   /** The form as it is now, for saving. */
   current: Omit<MessageTemplate, 'name'>;
   onLoad: (template: MessageTemplate) => void;
-}) {
+}): JSX.Element {
   const { templates, save, remove } = useTemplates(connId);
   const [selected, setSelected] = useState('');
   const [name, setName] = useState('');

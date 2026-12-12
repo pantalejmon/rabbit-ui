@@ -2,6 +2,7 @@ import type { ShovelForm } from '@rabbit-ui/core/shovels/form.dto';
 import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { Field } from '@platform/ui/Field';
 import { FieldIssues } from './FieldIssues';
+import type { JSX } from 'react';
 
 const ACK_MODES: readonly ShovelForm['ackMode'][] = ['on-confirm', 'on-publish', 'no-ack'];
 
@@ -24,7 +25,7 @@ export function DeliverySection({
   form: ShovelForm;
   onChange: (form: ShovelForm) => void;
   issues: readonly FormIssue[];
-}) {
+}): JSX.Element {
   const setSrc = (patch: Partial<ShovelForm['src']>) =>
     onChange({ ...form, src: { ...form.src, ...patch } });
   const setDest = (patch: Partial<ShovelForm['dest']>) =>

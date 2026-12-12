@@ -5,6 +5,7 @@ import { EnvironmentBadge } from '@platform/connections/EnvironmentBadge';
 import { envColor } from '@platform/connections/environment.logic';
 import { DEFAULT_SECTION, sectionHref } from '@platform/shell/navigation.logic';
 import { Badge } from '@platform/ui/Badge';
+import type { JSX } from 'react';
 
 const SOURCE_LABEL: Record<ConnectionSummary['source'], string> = {
   config: 'Config file',
@@ -22,7 +23,7 @@ export function ConnectionsTable({
   canEdit: boolean;
   onEdit: (connection: ConnectionSummary) => void;
   onRemove: (connection: ConnectionSummary) => void;
-}) {
+}): JSX.Element {
   return (
     <div className="table-wrap">
       <table className="table">

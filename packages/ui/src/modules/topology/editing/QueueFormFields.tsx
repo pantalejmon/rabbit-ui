@@ -5,7 +5,9 @@ import { Field } from '@platform/ui/Field';
 import { EditIssues } from './EditIssues';
 import { QueueArgumentField } from './QueueArgumentField';
 import { RawArguments } from './RawArguments';
-import { specsFor, type QueueFormState } from './queue-form';
+import { specsFor } from './queue-form.logic';
+import type { QueueFormState } from './queue-form.dto';
+import type { JSX } from 'react';
 
 const QUEUE_KINDS: readonly QueueKind[] = ['classic', 'quorum', 'stream'];
 
@@ -32,7 +34,7 @@ export function QueueFormFields({
   onChange: (state: QueueFormState) => void;
   exchanges: TopologyNode[];
   issues: readonly EditIssue[];
-}) {
+}): JSX.Element {
   const set = (change: Partial<QueueFormState>) => onChange({ ...state, ...change });
   return (
     <>

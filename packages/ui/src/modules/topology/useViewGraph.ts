@@ -1,15 +1,10 @@
-import { useMemo } from 'react';
 import { applyViewFilter, filterNodes, neighborhood } from '@rabbit-ui/core/topology/graph.logic';
-import type { Direction } from '@rabbit-ui/core/topology/graph.dto';
 import { collapseGroups, suggestGroups } from '@rabbit-ui/core/topology/grouping.logic';
 import type { Topology } from '@rabbit-ui/core/topology/model.dto';
-import { EDGE_KINDS, type ViewFilters } from './view-filters';
-
-export interface FocusState {
-  nodeId: string;
-  depth: number;
-  direction: Direction;
-}
+import { useMemo } from 'react';
+import { EDGE_KINDS } from './view-filters.logic';
+import type { ViewFilters } from './view-filters.dto';
+import type { FocusState } from './view-graph.dto';
 
 /** The part of the topology on screen: filters, search, focus and collapsed groups applied. */
 export function useViewGraph({

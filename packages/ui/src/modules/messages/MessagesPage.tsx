@@ -8,6 +8,7 @@ import { PublishPanel } from './publish/PublishPanel';
 import { StreamPanel } from './stream/StreamPanel';
 import { TailPanel } from './tail/TailPanel';
 import './messages.css';
+import type { JSX } from 'react';
 
 const TABS = [
   { id: 'publish', label: 'Publish' },
@@ -41,7 +42,7 @@ function linkedTo(
  * Publishing and reading messages in one vhost. `?tab=`, `?exchange=` and
  * `?queue=` let other pages (topology details) open it pre-filled.
  */
-export function MessagesPage({ connId }: { connId: string }) {
+export function MessagesPage({ connId }: { connId: string }): JSX.Element {
   const vhost = useRequiredVhost(connId);
   const [search, setSearch] = useSearchParams();
   const requested = search.get('tab');

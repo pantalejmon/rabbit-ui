@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { fmtInt } from '@platform/format/format.util';
 import { canonical } from '@rabbit-ui/core/definitions/diff.logic';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
@@ -12,13 +12,15 @@ import {
   RECREATE_TEMP_MARK,
   referencesTo,
 } from '@rabbit-ui/core/topology/recreate.logic';
-import { fmtInt } from '@platform/format/format.util';
-import type { StatsStore } from '../live/stats-store';
-import { useNodeStats } from '../live/stats-store';
+import { useState } from 'react';
+import type { StatsStore } from '../live/stats.store';
+import { useNodeStats } from '../live/useNodeStats';
 import { topologyApi } from '../topology.api';
-import { EditObjectDrawer, type EditWarning } from './EditObjectDrawer';
+import { EditObjectDrawer } from './EditObjectDrawer';
 import { QueueFormFields } from './QueueFormFields';
-import { queueDraftOf, queueFormOf } from './queue-form';
+import type { EditWarning } from './edit-object-drawer.dto';
+import { queueDraftOf, queueFormOf } from './queue-form.logic';
+import type { JSX } from 'react';
 
 /** Why a queue with these numbers cannot be edited now, if it cannot. */
 function consumersBlock(consumers: number): string | undefined {
@@ -75,7 +77,7 @@ export function EditQueueDrawer({
   environment: string | undefined;
   managedBy: ManagedObject | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const [form, setForm] = useState(() => queueFormOf(node));
   const stats = useNodeStats(store, node.id);
   const draft = queueDraftOf(form);

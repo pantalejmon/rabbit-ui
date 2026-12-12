@@ -1,20 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { connectionPath, query } from '@platform/api/http.util';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract.dto';
 import type { Topology } from '@rabbit-ui/core/topology/model.dto';
-import { connectionPath, query } from '@platform/api/http.util';
-import { StatsStore } from './stats-store';
-
-export type StreamStatus = 'connecting' | 'live' | 'paused' | 'error';
-
-export interface TopologyStream {
-  topology: Topology | undefined;
-  store: StatsStore;
-  source: UpdateSource | undefined;
-  problem: ApiProblem | undefined;
-  status: StreamStatus;
-  lastUpdate: number | undefined;
-}
+import { useEffect, useMemo, useState } from 'react';
+import { StatsStore } from './stats.store';
+import type { StreamStatus, TopologyStream } from './topology-stream.dto';
 
 /** Subscribes to the server's topology stream (SSE). `intervalMs` 0 pauses it. */
 export function useTopologyStream(

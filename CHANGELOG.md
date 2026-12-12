@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.6 – 2026-12-12
+
+- Code quality: the UI modules follow the rules too, and ESLint now enforces them on every TypeScript file
+  in the repository – types in `*.dto.ts` (hook results are named: `GraphLayout`, `SelectionState`, …),
+  one hook or component per concern, files named by role, no single-letter names, explicit return types.
+  No behaviour change.
+
 ## 0.37.5 – 2026-12-12
 
 - Code quality: the UI's `platform/` follows the rules – one hook per file (`useMeta`, `useSettings`, …),

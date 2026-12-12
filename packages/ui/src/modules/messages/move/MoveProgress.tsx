@@ -7,6 +7,7 @@ import { problemText } from '@platform/api/http.util';
 import { brokerApi } from '@platform/api/broker.api';
 import { Notice } from '@platform/ui/Notice';
 import { shovelsApi } from '@modules/shovels/shovels.api';
+import type { JSX } from 'react';
 
 const PROGRESS_POLL_MS = 2_000;
 
@@ -24,7 +25,7 @@ export function MoveProgress({
   vhost: string;
   queue: string;
   move: MoveResult;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const isOurs = (shovelRow: ShovelRow) =>
     shovelRow.vhost === vhost && shovelRow.name === move.shovel;

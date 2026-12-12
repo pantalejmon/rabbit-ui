@@ -5,9 +5,15 @@ import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { simulateRoute } from '@rabbit-ui/core/topology/routing.logic';
 import type { HeaderValue } from '@rabbit-ui/core/topology/routing.dto';
 import { useTopologySnapshot } from '../useTopologySnapshot';
+import type { JSX } from 'react';
+import type { PredictedRoute } from './route-preview.dto';
 
 /** Where `draft` would land on `topology` – shared by the preview and the publish result. */
-export function predictRoute(topology: Topology, vhost: string, draft: MessageDraft) {
+export function predictRoute(
+  topology: Topology,
+  vhost: string,
+  draft: MessageDraft,
+): PredictedRoute {
   const route = simulateRoute(topology, {
     exchangeId: exchangeId(vhost, draft.exchange),
     routingKey: draft.routingKey,
@@ -33,7 +39,7 @@ export function RoutePreview({
   connId: string;
   vhost: string;
   draft: MessageDraft;
-}) {
+}): JSX.Element {
   const topology = useTopologySnapshot(connId, vhost);
   if (!topology.data) {
     return (

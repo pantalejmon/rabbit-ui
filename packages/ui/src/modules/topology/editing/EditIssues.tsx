@@ -1,7 +1,14 @@
 import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
+import type { JSX } from 'react';
 
 /** Validation messages for one field. */
-export function EditIssues({ issues, field }: { issues: readonly EditIssue[]; field: string }) {
+export function EditIssues({
+  issues,
+  field,
+}: {
+  issues: readonly EditIssue[];
+  field: string;
+}): JSX.Element {
   return (
     <>
       {issues

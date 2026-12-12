@@ -4,6 +4,7 @@ import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 import { fmtBytes } from '@platform/format/format.util';
 import { Badge } from '@platform/ui/Badge';
 import { MessageDetail } from './MessageDetail';
+import type { JSX } from 'react';
 
 /**
  * Messages in a list; one expands at a time. Peek, stream reader and tail differ only in
@@ -28,7 +29,7 @@ export function MessageList<TMessage extends ViewedMessage>({
   openFirst?: boolean;
   /** For messages of a queue: a link that moves its messages back to where one died. */
   moveBackHref?: ((toQueue: string) => string) | undefined;
-}) {
+}): JSX.Element {
   const [open, setOpen] = useState<string | number | null>(
     openFirst && messages.length > 0 ? keyOf(messages[0]!, 0) : null,
   );

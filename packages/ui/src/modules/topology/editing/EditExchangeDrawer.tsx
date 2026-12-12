@@ -12,9 +12,12 @@ import {
   referencesTo,
 } from '@rabbit-ui/core/topology/recreate.logic';
 import { topologyApi } from '../topology.api';
-import { EditObjectDrawer, type EditWarning } from './EditObjectDrawer';
+import { EditObjectDrawer } from './EditObjectDrawer';
 import { ExchangeFormFields } from './ExchangeFormFields';
-import { exchangeArgumentsOf, exchangeFormOf, type ExchangeFormState } from './exchange-form';
+import { exchangeArgumentsOf, exchangeFormOf } from './exchange-form.logic';
+import type { EditWarning } from './edit-object-drawer.dto';
+import type { ExchangeFormState } from './exchange-form.dto';
+import type { JSX } from 'react';
 
 const draftOf = (form: ExchangeFormState) => ({
   type: form.type,
@@ -66,7 +69,7 @@ export function EditExchangeDrawer({
   environment: string | undefined;
   managedBy: ManagedObject | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const [form, setForm] = useState(() => exchangeFormOf(node));
   const draft = draftOf(form);
   const issues = validateExchange({ name: form.name, ...draft });

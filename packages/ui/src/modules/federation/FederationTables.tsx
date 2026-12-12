@@ -7,10 +7,11 @@ import type {
 } from '@rabbit-ui/core/federation/overview.dto';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
-import { brokerOf } from '@modules/shovels/list/describe';
+import { brokerOf } from '@modules/shovels/list/describe.logic';
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { StatusDot } from '@platform/ui/StatusDot';
-import { linkLabel, linksSummary, linkTarget, linkTone } from './link-state';
+import { linkLabel, linksSummary, linkTarget, linkTone } from './link-state.logic';
+import type { JSX } from 'react';
 
 function firstUri(definition: Record<string, unknown>): string | undefined {
   const uri = definition['uri'];
@@ -48,7 +49,7 @@ export function UpstreamsTable({
   onOpen: (row: UpstreamRow) => void;
   /** The Kubernetes resource declaring an upstream, if any. */
   managedOf: (row: UpstreamRow) => ManagedObject | undefined;
-}) {
+}): JSX.Element {
   return (
     <div className="table-wrap">
       <table className="table table--top">
@@ -108,7 +109,7 @@ export function UpstreamSetsTable({
 }: {
   rows: readonly UpstreamSetRow[];
   onOpen: (row: UpstreamSetRow) => void;
-}) {
+}): JSX.Element {
   return (
     <div className="table-wrap">
       <table className="table table--top">
@@ -172,7 +173,7 @@ export function LinksTable({
   links: readonly FederationLink[];
   readOnly: boolean;
   onRestart: (link: FederationLink) => void;
-}) {
+}): JSX.Element {
   return (
     <div className="table-wrap">
       <table className="table table--top">

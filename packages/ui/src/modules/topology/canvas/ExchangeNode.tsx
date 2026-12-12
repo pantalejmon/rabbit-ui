@@ -1,12 +1,13 @@
-import { memo } from 'react';
-import type { NodeProps } from '@xyflow/react';
+import { fmtRate } from '@platform/format/format.util';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
-import { fmtRate } from '@platform/format/format.util';
-import { useNodeStats } from '../live/stats-store';
-import { useCanvas } from './context';
+import type { NodeProps } from '@xyflow/react';
+import { memo } from 'react';
+import { useNodeStats } from '../live/useNodeStats';
 import { NodeFrame, NodeHead } from './NodeFrame';
-import { NODE_SIZE, type GraphNode } from './node-model';
+import { NODE_SIZE } from './node-model.logic';
+import type { GraphNode } from './node-model.dto';
+import { useCanvas } from './useCanvas';
 
 export const ExchangeNode = memo(function ExchangeNode({ data }: NodeProps<GraphNode>) {
   const node = data.node;

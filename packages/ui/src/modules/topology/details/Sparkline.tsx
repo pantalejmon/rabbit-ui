@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 const VIEW_WIDTH = 100;
 const VIEW_HEIGHT = 40;
 
@@ -14,7 +15,7 @@ export function Sparkline({
   values: number[];
   label: string;
   format: (value: number) => string;
-}) {
+}): JSX.Element {
   if (values.length < 2) {
     return <p className="text-2 small">Collecting samples…</p>;
   }

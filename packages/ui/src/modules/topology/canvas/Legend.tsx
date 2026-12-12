@@ -2,6 +2,7 @@ import { Info, X } from 'lucide-react';
 import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { EdgeSwatch } from './EdgeSwatch';
+import type { JSX } from 'react';
 
 const EDGE_ROWS: ReadonlyArray<[EdgeKind, string]> = [
   ['binding', 'Binding'],
@@ -21,7 +22,7 @@ export function Legend({
 }: {
   clients?: boolean;
   kinds?: ReadonlySet<EdgeKind>;
-}) {
+}): JSX.Element {
   const [open, setOpen] = useLocalStorage('rabbit-ui.topology.legend', true);
   if (!open) {
     return (

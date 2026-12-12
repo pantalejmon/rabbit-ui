@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 /** The given fields of each side, as JSON, next to each other. */
 export function FieldsDiff({
   fields,
@@ -7,7 +8,7 @@ export function FieldsDiff({
   fields: readonly string[];
   source: Record<string, unknown> | undefined;
   target: Record<string, unknown> | undefined;
-}) {
+}): JSX.Element {
   const pick = (record: Record<string, unknown> | undefined) =>
     record
       ? JSON.stringify(

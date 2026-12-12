@@ -4,6 +4,7 @@ import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { EndpointBroker } from '@modules/shovels/editor/EndpointBroker';
 import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
 import { Field } from '@platform/ui/Field';
+import type { JSX } from 'react';
 
 const ACK_MODES: readonly UpstreamForm['ackMode'][] = ['on-confirm', 'on-publish', 'no-ack'];
 
@@ -31,7 +32,7 @@ export function UpstreamFields({
   issues: readonly FormIssue[];
   connId: string;
   connections: readonly ConnectionSummary[];
-}) {
+}): JSX.Element {
   const set = (patch: Partial<UpstreamForm>) => onChange({ ...form, ...patch });
   const numberInput = (field: NumberField, label: string, placeholder: string, hint?: string) => (
     <Field label={label} optional hint={hint}>

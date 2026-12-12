@@ -11,14 +11,14 @@ import type {
 import { connectionPath, request } from '@platform/api/http.util';
 
 export const messagesApi = {
-  publish: (connId: string, req: PublishRequest) =>
+  publish: (connId: string, req: PublishRequest): Promise<PublishResult> =>
     request<PublishResult>('POST', `${connectionPath(connId)}/messages/publish`, req),
-  peek: (connId: string, req: PeekRequest) =>
+  peek: (connId: string, req: PeekRequest): Promise<PeekResult> =>
     request<PeekResult>('POST', `${connectionPath(connId)}/messages/peek`, req),
-  readStream: (connId: string, req: StreamReadRequest) =>
+  readStream: (connId: string, req: StreamReadRequest): Promise<StreamReadResult> =>
     request<StreamReadResult>('POST', `${connectionPath(connId)}/messages/stream`, req),
-  move: (connId: string, req: MoveRequest) =>
+  move: (connId: string, req: MoveRequest): Promise<MoveResult> =>
     request<MoveResult>('POST', `${connectionPath(connId)}/messages/move`, req),
-  tailUrl: (connId: string, params: { vhost: string; exchange: string; pattern: string }) =>
+  tailUrl: (connId: string, params: { vhost: string; exchange: string; pattern: string }): string =>
     `${connectionPath(connId)}/messages/tail?${new URLSearchParams(params)}`,
 };

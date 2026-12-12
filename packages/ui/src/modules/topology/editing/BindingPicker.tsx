@@ -1,16 +1,15 @@
-import { useMemo, useState } from 'react';
-import { ArrowRightLeft, Inbox } from 'lucide-react';
-import { displayName } from '@rabbit-ui/core/topology/model.logic';
-import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { naturalCompare } from '@platform/format/format.util';
 import { Drawer } from '@platform/ui/Drawer';
-import { canBind } from '../canvas/connection-rules';
+import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import { ArrowRightLeft, Inbox } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { canBind } from '../canvas/connection-rules.logic';
+import type { BindingEnd } from './binding-picker.dto';
+import type { JSX } from 'react';
 
 /** Listed at most – typing narrows the rest. */
 const MAX_LISTED = 100;
-
-/** Which end of the new binding is already known. */
-export type BindingEnd = 'source' | 'target';
 
 /**
  * The other end of a new binding, picked from a list – the way to bind without dragging across
@@ -29,7 +28,7 @@ export function BindingPicker({
   end: BindingEnd;
   onPick: (source: TopologyNode, target: TopologyNode) => void;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const [filter, setFilter] = useState('');
   const candidates = useMemo(
     () =>

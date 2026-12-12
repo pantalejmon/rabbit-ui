@@ -2,12 +2,13 @@ import { Link } from 'wouter';
 import { ArrowUpRight, Pencil } from 'lucide-react';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { linkStatusTone } from '@modules/federation/link-state';
+import { linkStatusTone } from '@modules/federation/link-state.logic';
 import { sectionHref } from '@platform/shell/navigation.logic';
 import { fmtRate } from '@platform/format/format.util';
 import { StatusDot } from '@platform/ui/StatusDot';
 import { ArgumentsTable } from './ArgumentsTable';
 import { PanelSection } from './SidePanel';
+import type { JSX } from 'react';
 
 /** A node's name, with the broker and vhost for an end outside this vhost. */
 export function endpointName(node: TopologyNode): string {
@@ -84,7 +85,7 @@ export function EdgeDetails({
   onSelectNode: (id: string) => void;
   /** Present when the user may change this binding. */
   onEdit?: (() => void) | undefined;
-}) {
+}): JSX.Element {
   const text = explain(edge, source, target);
   const origin = originText(edge, source);
   const shovel = edge.shovel;

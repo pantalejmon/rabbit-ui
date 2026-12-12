@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { PanelSection } from '../details/SidePanel';
 import { topologyApi } from '../topology.api';
 import type { ConfirmOptions } from '@platform/ui/confirm-dialog.dto';
+import type { JSX } from 'react';
 
 interface Action {
   /** What the server checks the user's role against. */
@@ -175,7 +176,7 @@ export function DangerZone({
   allowed: (action: GuardedAction) => boolean;
   /** Called after an action that removed the selected object. */
   onDone: () => void;
-}) {
+}): JSX.Element | null {
   const [action, setAction] = useState<Action | null>(null);
   const [onlyIfUnused, setOnlyIfUnused] = useState(true);
   const mutation = useMutation({

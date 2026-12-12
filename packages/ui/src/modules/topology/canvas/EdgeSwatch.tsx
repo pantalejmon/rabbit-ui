@@ -1,4 +1,5 @@
 import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
+import type { JSX } from 'react';
 
 const STROKE: Record<EdgeKind, string> = {
   binding: 'var(--text-3)',
@@ -21,7 +22,7 @@ const DASH: Record<EdgeKind, string | undefined> = {
 };
 
 /** A short line drawn like the edge kind on the canvas – colour and dash, so it does not rely on colour alone. */
-export function EdgeSwatch({ kind }: { kind: EdgeKind }) {
+export function EdgeSwatch({ kind }: { kind: EdgeKind }): JSX.Element {
   return (
     <svg width="16" height="8" aria-hidden className="edge-swatch">
       <path

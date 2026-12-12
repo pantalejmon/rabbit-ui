@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Link2, TriangleAlert } from 'lucide-react';
+import type { JSX } from 'react';
 
 /** How long the button says "copied" (or why it could not) before it resets. */
 const FEEDBACK_MS = 2000;
@@ -12,7 +13,7 @@ const LABEL = {
 } as const;
 
 /** Copies an absolute link to `href` (an app path) and says whether that worked. */
-export function CopyLinkButton({ href }: { href: string }) {
+export function CopyLinkButton({ href }: { href: string }): JSX.Element {
   const [state, setState] = useState<keyof typeof LABEL>('idle');
   useEffect(() => {
     if (state === 'idle') {

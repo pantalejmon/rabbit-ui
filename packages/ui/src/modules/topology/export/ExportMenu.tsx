@@ -4,12 +4,13 @@ import type { TopologyEdge } from '@rabbit-ui/core/topology/model.dto';
 import { ImageDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useConnections } from '@platform/connections/useConnections';
-import type { GraphNode } from '../canvas/node-model';
-import type { StatsStore } from '../live/stats-store';
-import { readStyle } from './read-style';
-import { buildScene } from './scene';
-import { scenePng } from './scene-png';
-import { sceneSvg } from './scene-svg';
+import type { StatsStore } from '../live/stats.store';
+import { readStyle } from './read-style.logic';
+import { buildScene } from './scene.logic';
+import { scenePng } from './scene-png.logic';
+import { sceneSvg } from './scene-svg.logic';
+import type { GraphNode } from '../canvas/node-model.dto';
+import type { JSX } from 'react';
 
 type Format = 'png' | 'svg';
 
@@ -33,7 +34,7 @@ export function ExportMenu({
   nodes: readonly GraphNode[];
   edges: readonly TopologyEdge[];
   store: StatsStore;
-}) {
+}): JSX.Element {
   /** The menu, or the reason the last export failed – both close on Escape and outside clicks. */
   const [popover, setPopover] = useState<'menu' | { problem: string } | null>(null);
   const open = popover !== null;

@@ -2,10 +2,17 @@ import { useQuery } from '@tanstack/react-query';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { PanelSection } from './SidePanel';
+import type { JSX } from 'react';
 
 const CONSUMERS_REFRESH_MS = 10_000;
 
-export function ConsumersSection({ connId, node }: { connId: string; node: TopologyNode }) {
+export function ConsumersSection({
+  connId,
+  node,
+}: {
+  connId: string;
+  node: TopologyNode;
+}): JSX.Element {
   const queue = useQuery({
     queryKey: ['queue', connId, node.vhost, node.name],
     queryFn: () => brokerApi.queue(connId, node.vhost, node.name),

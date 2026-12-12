@@ -4,7 +4,8 @@ import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches.dto
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { Skeleton } from '@platform/ui/Skeleton';
-import { APPLY_TO_LABEL } from './policy-definition';
+import { APPLY_TO_LABEL } from './policy-definition.logic';
+import type { JSX } from 'react';
 
 export function PoliciesTable({
   policies,
@@ -20,7 +21,7 @@ export function PoliciesTable({
   matchesOf: (policy: Policy) => PolicyMatchRow[] | undefined;
   onEdit: (policy: Policy) => void;
   emptyLabel: string;
-}) {
+}): JSX.Element {
   if (policies.length === 0) {
     return <p className="panel__empty">{emptyLabel}</p>;
   }

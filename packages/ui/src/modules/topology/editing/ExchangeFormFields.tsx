@@ -3,7 +3,9 @@ import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
 import { Field } from '@platform/ui/Field';
 import { EditIssues } from './EditIssues';
 import { RawArguments } from './RawArguments';
-import { DELAYED_EXCHANGE, type ExchangeFormState } from './exchange-form';
+import { DELAYED_EXCHANGE } from './exchange-form.logic';
+import type { ExchangeFormState } from './exchange-form.dto';
+import type { JSX } from 'react';
 
 const CORE_TYPES = ['direct', 'fanout', 'topic', 'headers'];
 /** Exchange types a user cannot create directly. */
@@ -29,7 +31,7 @@ export function ExchangeFormFields({
   exchangeTypes: string[];
   exchanges: TopologyNode[];
   issues: readonly EditIssue[];
-}) {
+}): JSX.Element {
   const set = (change: Partial<ExchangeFormState>) => onChange({ ...state, ...change });
   const types = [...new Set([...CORE_TYPES, ...exchangeTypes, state.type])].filter(
     (exchangeType) => !HIDDEN_TYPES.has(exchangeType),

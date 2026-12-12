@@ -1,6 +1,7 @@
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone.dto';
-import type { StreamStatus, TopologyStream } from '../live/useTopologyStream';
+import type { StreamStatus, TopologyStream } from '../live/topology-stream.dto';
+import type { JSX } from 'react';
 
 const STATUS_TONE: Record<StreamStatus, Tone> = {
   live: 'ok',
@@ -16,7 +17,7 @@ function sentence(text: string): string {
 }
 
 /** How the graph stays current: live events or polling, how often, and where stats come from. */
-export function SourceIndicator({ stream }: { stream: TopologyStream }) {
+export function SourceIndicator({ stream }: { stream: TopologyStream }): JSX.Element {
   const { status, source } = stream;
   const statsFailing = source?.statsProblem !== undefined;
   let text = 'Connecting';

@@ -12,15 +12,11 @@ import { Badge } from '@platform/ui/Badge';
 import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
-import {
-  AUTH_LABEL,
-  connectionForm,
-  connectionInput,
-  type AuthType,
-  type ConnectionForm,
-} from './connection-form';
+import { AUTH_LABEL, connectionForm, connectionInput } from './connection-form.logic';
 import { ConnectionTestResult } from './ConnectionTestResult';
 import { StatsSection } from './StatsSection';
+import type { AuthType, ConnectionForm } from './connection-form.dto';
+import type { JSX } from 'react';
 
 const AUTH_TYPES: readonly AuthType[] = ['basic', 'bearer', 'none'];
 
@@ -30,7 +26,7 @@ export function ConnectionDrawer({
 }: {
   existing: ConnectionSummary | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<ConnectionForm>(() => connectionForm(existing));
   const [testResult, setTestResult] = useState<TestConnectionResult | null>(null);

@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { connectionsApi } from '@platform/connections/connections.api';
 import { Notice } from '@platform/ui/Notice';
+import type { JSX } from 'react';
 
 /** The server looks again every minute or so (docs/kubernetes.md#discovery). */
 const DISCOVERY_REFETCH_MS = 30_000;
 
 /** What went wrong finding RabbitMQ clusters in Kubernetes, when discovery is on. */
-export function DiscoveryNotices() {
+export function DiscoveryNotices(): JSX.Element | null {
   const status = useQuery({
     queryKey: ['kubernetes-discovery'],
     queryFn: connectionsApi.kubernetesDiscovery,

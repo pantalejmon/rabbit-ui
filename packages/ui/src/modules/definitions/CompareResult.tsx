@@ -15,6 +15,7 @@ import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone.dto';
 import { CompareGraphView } from './CompareGraphView';
 import { FieldsDiff } from './FieldsDiff';
+import type { JSX } from 'react';
 
 const STATUS_TONE: Record<CompareStatus, Tone> = {
   'only-source': 'ok',
@@ -53,7 +54,7 @@ export function CompareResult({
   sourceName: string;
   targetName: string;
   fileName: string;
-}) {
+}): JSX.Element {
   const [showSame, setShowSame] = useState(false);
   const [view, setView] = useLocalStorage<ResultView>('rabbit-ui.compare.view', 'list');
   const counts = useMemo(() => {

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Queue } from '@rabbit-ui/core/management/resources.dto';
 import { Field } from '@platform/ui/Field';
+import type { JSX } from 'react';
 
 /** Free-text queue name with suggestions, and a one-line summary of the chosen queue. */
 export function QueuePicker({
@@ -14,7 +15,7 @@ export function QueuePicker({
   queues: readonly Queue[] | undefined;
   value: string;
   onChange: (name: string) => void;
-}) {
+}): JSX.Element {
   const listId = useId();
   const queue = queues?.find((queue) => queue.name === value);
   return (

@@ -1,4 +1,5 @@
-import type { FlowAnimation } from './flow';
+import type { FlowAnimation } from './flow.dto';
+import type { JSX } from 'react';
 
 /** Share of the period after which a key time counts as the end. */
 const WHOLE_PERIOD = 0.999;
@@ -8,7 +9,13 @@ const WHOLE_PERIOD = 0.999;
  * previous one – negative begin times, so the stream is already under way when it appears – and
  * stays hidden between arriving and its next start.
  */
-export function FlowDots({ path, animation }: { path: string; animation: FlowAnimation }) {
+export function FlowDots({
+  path,
+  animation,
+}: {
+  path: string;
+  animation: FlowAnimation;
+}): JSX.Element {
   const { travelS, gapS, dots, periodS } = animation;
   const moving = travelS / periodS;
   const continuous = moving >= WHOLE_PERIOD;

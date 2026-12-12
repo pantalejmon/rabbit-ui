@@ -18,8 +18,9 @@ import { ConnectionDrawer } from './ConnectionDrawer';
 import { ConnectionsTable } from './ConnectionsTable';
 import { useConnectionsTransfer } from './ConnectionsTransfer';
 import { DiscoveryNotices } from './DiscoveryNotices';
+import type { JSX } from 'react';
 
-export function ConnectionsPage() {
+export function ConnectionsPage(): JSX.Element {
   const [search, setSearch] = useSearchParams();
   const queryClient = useQueryClient();
   const connections = useConnections();

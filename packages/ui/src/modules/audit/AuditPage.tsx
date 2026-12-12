@@ -8,6 +8,7 @@ import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { auditApi } from './audit.api';
 import { AuditTable } from './AuditTable';
 import './audit.css';
+import type { JSX } from 'react';
 
 /** Words of an entry the filter matches against. */
 function haystack(entry: AuditEntry): string {
@@ -24,7 +25,7 @@ function haystack(entry: AuditEntry): string {
 }
 
 /** The most recent writes made through rabbit-ui. Admins only – the server checks that too. */
-export function AuditPage() {
+export function AuditPage(): JSX.Element {
   const [filter, setFilter] = useState('');
   const audit = useQuery({ queryKey: ['audit'], queryFn: auditApi.recent });
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);

@@ -1,11 +1,7 @@
-import type { StreamFilter } from '@rabbit-ui/core/messages/stream.dto';
 import { Field } from '@platform/ui/Field';
-
-export interface FilterInput {
-  text: string;
-  headerKey: string;
-  headerValue: string;
-}
+import type { StreamFilter } from '@rabbit-ui/core/messages/stream.dto';
+import type { FilterInput } from './filter-fields.dto';
+import type { JSX } from 'react';
 
 export const EMPTY_FILTER: FilterInput = { text: '', headerKey: '', headerValue: '' };
 
@@ -29,7 +25,7 @@ export function FilterFields({
 }: {
   value: FilterInput;
   onChange: (value: FilterInput) => void;
-}) {
+}): JSX.Element {
   return (
     <>
       <Field

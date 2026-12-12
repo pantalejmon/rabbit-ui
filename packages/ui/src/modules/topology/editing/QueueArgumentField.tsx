@@ -2,6 +2,7 @@ import type { ArgSpec } from '@rabbit-ui/core/topology/queue-arguments.dto';
 import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { EditIssues } from './EditIssues';
+import type { JSX } from 'react';
 
 /** One known queue argument: checkbox, choice, exchange picker or text, with its help. */
 export function QueueArgumentField({
@@ -16,7 +17,7 @@ export function QueueArgumentField({
   onChange: (value: string) => void;
   exchanges: TopologyNode[];
   issues: readonly EditIssue[];
-}) {
+}): JSX.Element {
   if (spec.type === 'bool') {
     return (
       <div className="field span-2" title={spec.key}>

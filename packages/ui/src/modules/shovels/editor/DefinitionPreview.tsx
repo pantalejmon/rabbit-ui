@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Copy } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
-import { COMMAND_FORMAT_LABEL, shovelCommand, type CommandFormat } from './shovel-commands';
+import { COMMAND_FORMAT_LABEL, shovelCommand } from './shovel-commands.logic';
+import type { CommandFormat } from './shovel-commands.dto';
+import type { JSX } from 'react';
 
 const FORMATS: readonly CommandFormat[] = ['json', 'rabbitmqctl', 'curl'];
 
@@ -15,7 +17,7 @@ export function DefinitionPreview({
   vhost: string;
   value: Record<string, unknown>;
   connection: ConnectionSummary | undefined;
-}) {
+}): JSX.Element {
   const [format, setFormat] = useState<CommandFormat>('json');
   const text = shovelCommand(format, name || '<name>', vhost, value, connection);
   return (

@@ -8,11 +8,13 @@ import type { RailState } from '@platform/shell/shell.dto';
 import { useSettings } from '@platform/shell/useSettings';
 import { useSetExplorerActive, useTopologyFeed } from '../live/TopologyFeed';
 import { focusHref } from '../useFocusParam';
-import type { ExplorerAction } from './explorer-keys';
-import { explorerRows, type ExplorerSection } from './explorer-rows';
+import { explorerRows } from './explorer-rows.logic';
 import './explorer.css';
 import { ExplorerList } from './ExplorerList';
 import { ExplorerRail } from './ExplorerRail';
+import type { ExplorerAction } from './explorer-keys.dto';
+import type { ExplorerSection } from './explorer-rows.dto';
+import type { JSX } from 'react';
 
 type OpenSections = Record<ExplorerSection, boolean>;
 
@@ -23,7 +25,7 @@ const CLOSED: OpenSections = { queues: false, exchanges: false };
  * Queues and exchanges of the current vhost in the navigation rail; each opens on the graph,
  * focused on it (docs/topology.md#explorer).
  */
-export function TopologyExplorer({ rail }: { rail: RailState }) {
+export function TopologyExplorer({ rail }: { rail: RailState }): JSX.Element | null {
   const { connId, vhost } = useCurrent();
   const { setRailCollapsed } = useSettings();
   const [open, setOpen] = useLocalStorage<OpenSections>('rabbit-ui.explorer.open', CLOSED);

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { usePoll } from '@platform/shell/usePoll';
 import { topologyApi } from '../topology.api';
+import type { ClientLayerState } from './client-layer.dto';
 
 /**
  * The topology with the clients layer drawn in when `enabled` (docs/topology.md#clients). The
@@ -14,7 +15,7 @@ export function useClientLayer(
   vhost: string | undefined,
   topology: Topology | undefined,
   enabled: boolean,
-) {
+): ClientLayerState {
   const poll = usePoll();
   const layer = useQuery({
     queryKey: ['topology-clients', connId, vhost],

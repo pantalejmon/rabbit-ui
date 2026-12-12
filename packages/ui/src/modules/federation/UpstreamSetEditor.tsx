@@ -22,6 +22,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useVhosts } from '@platform/connections/useVhosts';
 import { federationApi, federationQueryKey } from './federation.api';
+import type { JSX } from 'react';
 
 const NEW_MEMBER: UpstreamSetMember = { upstream: '', exchange: '', queue: '', extra: {} };
 
@@ -43,7 +44,7 @@ export function UpstreamSetEditor({
   defaultVhost: string;
   readOnly: boolean;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<UpstreamSetForm>(() =>
     row

@@ -16,8 +16,11 @@ import { messagesApi } from '../messages.api';
 import { useAmqpAccess } from '../useAmqpAccess';
 import { MessageList } from '../viewer/MessageList';
 import { QueuePicker } from '../viewer/QueuePicker';
-import { EMPTY_FILTER, FilterFields, toStreamFilter, type FilterInput } from './FilterFields';
-import { OffsetPicker, toStreamOffset, type OffsetInput } from './OffsetPicker';
+import { EMPTY_FILTER, FilterFields, toStreamFilter } from './FilterFields';
+import { OffsetPicker, toStreamOffset } from './OffsetPicker';
+import type { FilterInput } from './filter-fields.dto';
+import type { OffsetInput } from './offset-picker.dto';
+import type { JSX } from 'react';
 
 const DEFAULT_COUNT = 20;
 
@@ -43,7 +46,7 @@ export function StreamPanel({
   connId: string;
   vhost: string;
   initialQueue: string | undefined;
-}) {
+}): JSX.Element {
   const amqp = useAmqpAccess(connId);
   const [queueName, setQueueName] = useState(initialQueue ?? '');
   const [offset, setOffset] = useState<OffsetInput>({ kind: 'first', offset: '', time: '' });

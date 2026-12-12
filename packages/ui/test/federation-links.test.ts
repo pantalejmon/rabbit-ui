@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
-import { linksSummary, linkTarget } from '../src/modules/federation/link-state';
+import { linksSummary, linkTarget } from '../src/modules/federation/link-state.logic';
 
 const link = (status: string, extra: Partial<FederationLink> = {}): FederationLink => ({
   id: `id-${status}`,

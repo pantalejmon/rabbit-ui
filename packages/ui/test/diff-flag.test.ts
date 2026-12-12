@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffFlag } from '../src/modules/topology/canvas/node-model';
+import { diffFlag } from '../src/modules/topology/canvas/node-model.logic';
 
 describe('diffFlag', () => {
   it('says in words which side a compared object is on, not by colour alone', () => {

@@ -3,6 +3,7 @@ import { FileUp, WandSparkles } from 'lucide-react';
 import type { DraftIssue, MessageDraft, PayloadFormat } from '@rabbit-ui/core/messages/draft.dto';
 import { base64ToBytes, bytesToBase64, isBase64 } from '@rabbit-ui/core/messages/payload.logic';
 import { fmtBytes } from '@platform/format/format.util';
+import type { JSX } from 'react';
 
 const FORMATS: ReadonlyArray<{ value: PayloadFormat; label: string; hint: string }> = [
   { value: 'json', label: 'JSON', hint: 'Checked before publishing.' },
@@ -23,7 +24,7 @@ export function PayloadEditor({
   draft: MessageDraft;
   issues: readonly DraftIssue[];
   onChange: (draft: MessageDraft) => void;
-}) {
+}): JSX.Element {
   const fileInput = useRef<HTMLInputElement>(null);
   const error = issues.find((issue) => issue.field === 'payload')?.message;
   const format = FORMATS.find((format) => format.value === draft.payloadFormat)!;

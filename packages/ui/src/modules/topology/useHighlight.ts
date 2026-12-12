@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import type { RouteResult } from '@rabbit-ui/core/topology/routing.dto';
-import type { Highlight } from './canvas/context';
+import type { Highlight } from './canvas/canvas-context.dto';
 
 /** What stays bright: the simulated route, or the hovered node and its edges. */
 export function useHighlight(

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { exchangeId, queueId } from '@rabbit-ui/core/topology/model.logic';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { explorerKeyAction } from '../src/modules/topology/explorer/explorer-keys';
-import { explorerRows, type ExplorerState } from '../src/modules/topology/explorer/explorer-rows';
+import { explorerKeyAction } from '../src/modules/topology/explorer/explorer-keys.logic';
+import { explorerRows } from '../src/modules/topology/explorer/explorer-rows.logic';
 import { focusHref, focusNodeId } from '../src/modules/topology/useFocusParam';
+import type { ExplorerState } from '../src/modules/topology/explorer/explorer-rows.dto';
 
 const VHOST = 'shop';
 

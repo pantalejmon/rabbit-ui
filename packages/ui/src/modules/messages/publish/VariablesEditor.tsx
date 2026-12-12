@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import type { JSX } from 'react';
 
 /**
  * Custom `{{name}}` values. Built-ins need no definition: `{{uuid}}` (new per
@@ -13,7 +14,7 @@ export function VariablesEditor({
   /** Placeholders used but not defined – they would be sent literally. */
   unknown: readonly string[];
   onChange: (variables: Record<string, string>) => void;
-}) {
+}): JSX.Element {
   const entries = Object.entries(variables);
   const replace = (index: number, key: string, value: string) =>
     onChange(

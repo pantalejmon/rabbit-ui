@@ -2,6 +2,7 @@ import type { Exchange, Queue } from '@rabbit-ui/core/management/resources.dto';
 import type { MoveDestination } from '@rabbit-ui/core/messages/move.dto';
 import { Field } from '@platform/ui/Field';
 import { QueuePicker } from '../viewer/QueuePicker';
+import type { JSX } from 'react';
 
 const KINDS: ReadonlyArray<{ value: MoveDestination['kind']; label: string }> = [
   { value: 'queue', label: 'Queue' },
@@ -19,7 +20,7 @@ export function DestinationFields({
   queues: readonly Queue[] | undefined;
   exchanges: readonly Exchange[] | undefined;
   onChange: (value: MoveDestination) => void;
-}) {
+}): JSX.Element {
   return (
     <>
       <div className="field">

@@ -1,5 +1,6 @@
 import type { DraftIssue, DraftProperties, MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
 import { Field } from '@platform/ui/Field';
+import type { JSX } from 'react';
 
 type TextProperty = Exclude<keyof DraftProperties, 'persistent' | 'timestamp'>;
 
@@ -41,7 +42,7 @@ export function PropertiesSection({
   draft: MessageDraft;
   issues: readonly DraftIssue[];
   onChange: (draft: MessageDraft) => void;
-}) {
+}): JSX.Element {
   const properties = draft.properties;
   const set = (patch: Partial<DraftProperties>) =>
     onChange({ ...draft, properties: { ...properties, ...patch } });

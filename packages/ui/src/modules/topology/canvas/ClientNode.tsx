@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import { NodeFrame, NodeHead } from './NodeFrame';
-import { NODE_SIZE, type GraphNode } from './node-model';
+import { NODE_SIZE } from './node-model.logic';
+import type { GraphNode } from './node-model.dto';
 
 /** An application connected to the broker – the clients layer (docs/topology.md#clients). */
 export const ClientNode = memo(function ClientNode({ data }: NodeProps<GraphNode>) {

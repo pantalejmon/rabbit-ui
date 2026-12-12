@@ -1,5 +1,6 @@
 import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches.dto';
 import { StatusDot } from '@platform/ui/StatusDot';
+import type { JSX } from 'react';
 
 const PREVIEW_LIMIT = 50;
 
@@ -10,7 +11,7 @@ export function MatchPreview({
 }: {
   matches: PolicyMatchRow[];
   loading: boolean;
-}) {
+}): JSX.Element {
   const applied = matches.filter((match) => match.applied).length;
   return (
     <section className="form-section">

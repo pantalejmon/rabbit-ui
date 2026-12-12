@@ -19,6 +19,7 @@ import './federation.css';
 import { LinksTable, UpstreamSetsTable, UpstreamsTable } from './FederationTables';
 import { UpstreamEditor } from './UpstreamEditor';
 import { UpstreamSetEditor } from './UpstreamSetEditor';
+import type { JSX } from 'react';
 
 type EditorState =
   { kind: 'upstream'; row?: UpstreamRow } | { kind: 'set'; row?: UpstreamSetRow } | null;
@@ -26,7 +27,7 @@ type EditorState =
 const inVhost = (vhost: string | undefined) => (row: { vhost: string }) =>
   vhost === undefined || row.vhost === vhost;
 
-export function FederationPage({ connId }: { connId: string }) {
+export function FederationPage({ connId }: { connId: string }): JSX.Element {
   const poll = usePoll();
   const { vhost } = useCurrent();
   const queryClient = useQueryClient();

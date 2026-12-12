@@ -2,6 +2,7 @@ import type { Capabilities } from '@rabbit-ui/core/capabilities/capabilities.dto
 import type { Overview } from '@rabbit-ui/core/management/resources.dto';
 import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
+import type { JSX } from 'react';
 
 export function BrokerPanel({
   caps,
@@ -9,7 +10,7 @@ export function BrokerPanel({
 }: {
   caps: Capabilities;
   overview: Overview | undefined;
-}) {
+}): JSX.Element {
   return (
     <Panel title="Broker">
       <dl className="kv">

@@ -4,6 +4,7 @@ import type { MessageProperties } from '@rabbit-ui/core/management/resources.dto
 import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 import { DeathHistory } from './DeathHistory';
 import { PayloadView } from './PayloadView';
+import type { JSX } from 'react';
 
 const PROPERTY_LABEL: Record<Exclude<keyof MessageProperties, 'headers'>, string> = {
   content_type: 'Content type',
@@ -39,7 +40,7 @@ export function MessageDetail({
 }: {
   message: ViewedMessage;
   moveBackHref?: ((toQueue: string) => string) | undefined;
-}) {
+}): JSX.Element {
   const props = message.properties;
   const keys = (Object.keys(PROPERTY_LABEL) as Array<keyof typeof PROPERTY_LABEL>).filter(
     (key) => props[key] !== undefined,

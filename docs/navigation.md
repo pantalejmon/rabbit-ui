@@ -10,7 +10,7 @@ queues that are not running, terminated shovels, failing federation links, and q
 messages but no consumer – the most messages first, streams left out (they keep their messages for
 readers to come). Ten of each kind at most, with a count of the rest.
 
-The server works the list out (`GET /api/connections/:id/attention`, `core/overview/attention.ts`)
+The server works the list out (`GET /api/connections/:id/attention`, `core/overview/attention.logic.ts`)
 from every queue of the broker with six columns, so the browser gets a few hundred bytes even on a
 large broker. That read takes about 0.5 s on 6 000 queues, so the list refreshes every 15 s at
 most, whatever the refresh setting. Shovels and federation links are left out when the user or the

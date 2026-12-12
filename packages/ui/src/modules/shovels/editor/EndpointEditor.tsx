@@ -7,8 +7,9 @@ import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { EndpointBroker, pickerConnection } from './EndpointBroker';
-import { safeParse } from '../endpoint-uri';
+import { safeParse } from '../endpoint-uri.logic';
 import { FieldIssues } from './FieldIssues';
+import type { JSX } from 'react';
 
 const OBJECTS_STALE_MS = 15_000;
 
@@ -34,7 +35,7 @@ export function EndpointEditor<TEndpoint extends ShovelEndpointForm>({
   connId: string;
   connections: readonly ConnectionSummary[];
   issues: readonly FormIssue[];
-}) {
+}): JSX.Element {
   const set = (patch: Partial<ShovelEndpointForm>) => onChange({ ...value, ...patch });
   const uri = value.uris[0] ?? '';
   const parts = safeParse(uri);

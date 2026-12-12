@@ -1,6 +1,7 @@
 import type { PublishResult } from '@rabbit-ui/core/messages/contract.dto';
 import { Link } from 'wouter';
 import { Notice } from '@platform/ui/Notice';
+import type { JSX } from 'react';
 
 const LISTED_POSITIONS = 10;
 
@@ -14,7 +15,7 @@ export function PublishOutcome({
   /** Where the batch should have landed, by the topology when it was sent. */
   landedIn?: string[] | undefined;
   peekHref: (queue: string) => string;
-}) {
+}): JSX.Element {
   const unrouted = result.unrouted.length;
   const positions = result.unrouted
     .slice(0, LISTED_POSITIONS)

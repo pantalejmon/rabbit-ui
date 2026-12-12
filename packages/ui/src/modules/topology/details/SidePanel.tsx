@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import type { JSX } from 'react';
 
 /** Panel docked to the right of the canvas (details, simulator). */
 export function SidePanel({
@@ -15,7 +16,7 @@ export function SidePanel({
   actions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <aside className="topo__panel" aria-label={label}>
       <header className="topo__panel-head">
@@ -44,7 +45,7 @@ export function PanelSection({
   title: string;
   meta?: ReactNode;
   children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <section className="topo__section">
       <header className="topo__section-head">

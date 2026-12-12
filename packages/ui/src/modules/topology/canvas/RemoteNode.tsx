@@ -2,7 +2,8 @@ import { memo } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import { NodeFrame } from './NodeFrame';
-import { NODE_SIZE, type GraphNode } from './node-model';
+import { NODE_SIZE } from './node-model.logic';
+import type { GraphNode } from './node-model.dto';
 
 /** Shovel endpoint or federation upstream outside this vhost – another vhost or broker. */
 export const RemoteNode = memo(function RemoteNode({ data }: NodeProps<GraphNode>) {

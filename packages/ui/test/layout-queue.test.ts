@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LatestOnlyQueue } from '../src/modules/topology/canvas/layout-queue';
+import { LatestOnlyQueue } from '../src/modules/topology/canvas/latest-only.queue';
 
 function queue() {
   const started: number[] = [];

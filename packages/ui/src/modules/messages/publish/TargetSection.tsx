@@ -4,6 +4,7 @@ import type { MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { RoutePreview } from './RoutePreview';
+import type { JSX } from 'react';
 
 /** Exchange and routing key, with the routing preview right under them. */
 export function TargetSection({
@@ -19,7 +20,7 @@ export function TargetSection({
   /** The first message of the batch with placeholders filled – what the route is computed for. */
   preview: MessageDraft;
   onChange: (draft: MessageDraft) => void;
-}) {
+}): JSX.Element {
   const listId = useId();
   const exchanges = useQuery({
     queryKey: ['exchanges', connId, vhost],

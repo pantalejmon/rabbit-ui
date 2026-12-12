@@ -15,6 +15,7 @@ import { useRef, useState } from 'react';
 import { useAccess } from '@platform/connections/useAccess';
 import { definitionsApi } from './definitions.api';
 import { ImportPreview, itemKey } from './ImportPreview';
+import type { JSX } from 'react';
 
 interface UploadedFile {
   name: string;
@@ -23,7 +24,7 @@ interface UploadedFile {
 
 type Outcome = { tone: 'ok' | 'err'; message: string };
 
-export function DefinitionsPage({ connId }: { connId: string }) {
+export function DefinitionsPage({ connId }: { connId: string }): JSX.Element {
   const { vhost } = useCurrent();
   const access = useWriteAccess(connId, 'definitions.import');
   const exportAccess = useAccess(connId).read('definitions.export');
