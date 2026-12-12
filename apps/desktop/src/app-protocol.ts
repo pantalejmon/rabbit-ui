@@ -42,6 +42,9 @@ export function serveAppScheme(
     // preflight the server does not answer; to the server every request is the window's own.
     headers.delete('origin');
     headers.set('authorization', `Bearer ${server.token}`);
+    // the server is local: compression gains nothing, and a body net.fetch already decoded must
+    // not reach the window still labelled as compressed
+    headers.delete('accept-encoding');
     const response = await net.fetch(target, {
       method: request.method,
       headers,

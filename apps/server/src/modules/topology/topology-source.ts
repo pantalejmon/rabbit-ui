@@ -39,6 +39,39 @@ const QUEUE_COLUMNS = [
   'message_stats.ack_details.rate',
   'message_stats.redeliver_details.rate',
 ];
+/**
+ * What changes between structure refreshes: counts, rates, state and where the queue runs. A tick
+ * without a structure refresh reads only these – a third of the bytes on 5 000 queues.
+ */
+const QUEUE_STATS_COLUMNS = [
+  'name',
+  'node',
+  'leader',
+  'members',
+  'state',
+  'messages',
+  'messages_ready',
+  'messages_unacknowledged',
+  'consumers',
+  'consumer_utilisation',
+  'message_stats.publish_details.rate',
+  'message_stats.deliver_get_details.rate',
+  'message_stats.ack_details.rate',
+  'message_stats.redeliver_details.rate',
+];
+
+/**
+ * The previous queues with fresh stats. A queue missing from `stats` keeps its old figures and one
+ * that is new is left out: both are structure changes, which the next structure refresh brings.
+ */
+export function mergeQueueStats(previous: readonly Queue[], stats: readonly Queue[]): Queue[] {
+  const byName = new Map(stats.map((s) => [s.name, s]));
+  return previous.map((q) => {
+    const fresh = byName.get(q.name);
+    return fresh ? { ...q, ...fresh, vhost: q.vhost } : q;
+  });
+}
+
 const EXCHANGE_COLUMNS = [
   'name',
   'vhost',
@@ -111,7 +144,11 @@ export async function fetchRaw(
     federationLinks,
   ] = await Promise.all([
     c.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
-    c.queues(vhost, { columns: QUEUE_COLUMNS }),
+    needStructure
+      ? c.queues(vhost, { columns: QUEUE_COLUMNS })
+      : c
+          .queues(vhost, { columns: QUEUE_STATS_COLUMNS })
+          .then((stats) => mergeQueueStats(previous!.queues, stats)),
     needStructure ? c.bindings(vhost) : Promise.resolve(previous!.bindings),
     needStructure ? optional(c.policies(vhost)) : Promise.resolve(previous!.policies),
     needStructure

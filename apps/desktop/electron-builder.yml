@@ -24,6 +24,8 @@ files:
 extraResources:
   - from: ../../packages/ui/dist
     to: ui
+    # the compressed copies are for browsers over a network; the window asks for plain files
+    filter: ['**/*', '!**/*.br', '!**/*.gz']
 # Plain JavaScript only – nothing to rebuild for Electron's Node.js.
 npmRebuild: false
 publish:

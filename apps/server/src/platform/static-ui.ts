@@ -13,7 +13,8 @@ export async function serveUi(
   if (!dir) {
     return false;
   }
-  await app.register(fastifyStatic, { root: dir, wildcard: false });
+  // .br / .gz written by the UI build (packages/ui/scripts/compress.mjs), sent when accepted
+  await app.register(fastifyStatic, { root: dir, wildcard: false, preCompressed: true });
   app.setNotFoundHandler((req, reply) => {
     if (req.method === 'GET' && !req.url.startsWith('/api/')) {
       return reply.sendFile('index.html');

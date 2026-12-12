@@ -62,6 +62,8 @@ installer), `--mac`, `--win`. It never publishes.
   forwarding each request to the server and adding the token on the way, so the page never sees
   it. The origin stays the same whatever port the server gets, so `localStorage` – theme,
   filters, layout – survives restarts. Server-sent events (live topology, tail) stream through.
+  `Accept-Encoding` is not forwarded: the server is local, and a body `net.fetch` already decoded
+  must not reach the window still labelled as compressed.
 - **Installed app.** electron-builder (`electron-builder.yml`) packs the compiled main process,
   the server and its production dependencies into the app archive; the built UI lies next to
   it in `resources/ui`, and the server is pointed there. The version is the app's version

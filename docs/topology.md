@@ -99,7 +99,11 @@ With `rabbitmq_event_exchange` and an AMQP URL on the connection, an `EventWatch
 `amq.rabbitmq.event` through a server-named, exclusive, auto-deleted queue. An event triggers a
 structure refresh after 300 ms (bursts such as a definitions import coalesce). Bindings and
 policies are still re-read every 60 s and after every reconnect, since events can be missed.
-Shovel status changes emit no events and are polled on every tick.
+Shovel status changes emit no events and are polled on every tick. Between structure refreshes a
+tick reads queues with the stats columns only – counts, rates, state, node – and lays them over
+the last full read by name (`mergeQueueStats`): on 5 000 queues 0.6 MB instead of 1.8 MB from the
+broker per tick. A queue that appears or disappears in between waits for the structure refresh its
+event triggers.
 
 In the browser one stream per (connection, vhost) is shared by the graph and the sidebar explorer
 (`TopologyFeedProvider`). It is open while the topology page is shown or the explorer lists

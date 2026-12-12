@@ -143,6 +143,11 @@ docker run --rm -p 15680:15680 \
 # → http://localhost:15680, sign in with a RabbitMQ user
 ```
 
+The UI's scripts and styles are compressed when the image is built (brotli and gzip, next to each
+file – `packages/ui/scripts/compress.mjs`) and sent compressed to browsers that accept it, with
+`Vary: Accept-Encoding`: about 0.56 MB instead of 2.4 MB, the layout worker included. The server
+does no compression of its own on requests, so a reverse proxy may still compress the API.
+
 - The image listens on `0.0.0.0` (`RABBIT_UI_HOST`), so it **needs authentication** and refuses to
   start without it. `RABBIT_UI_AUTH_MODE=rabbitmq` is the shortest way; for `basic` or `oidc`
   mount a config file and point `RABBIT_UI_CONFIG` at it.
