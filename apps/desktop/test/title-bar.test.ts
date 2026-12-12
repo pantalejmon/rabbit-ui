@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TITLE_BAR_HEIGHT_PX, titleBarOverlay } from '../src/title-bar.js';
+import { TITLE_BAR_HEIGHT_PX, titleBarOverlay } from '../src/title-bar.logic.js';
 
 describe('titleBarOverlay', () => {
   it('draws light symbols on the dark top bar', () => {

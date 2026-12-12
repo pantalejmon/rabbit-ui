@@ -4,7 +4,7 @@ import {
   MIN_WINDOW_HEIGHT,
   MIN_WINDOW_WIDTH,
   restoreWindowState,
-} from '../src/window-state.js';
+} from '../src/window-state.logic.js';
 
 const LAPTOP = { x: 0, y: 0, width: 1512, height: 944 };
 const RIGHT_MONITOR = { x: 1512, y: 0, width: 2560, height: 1415 };

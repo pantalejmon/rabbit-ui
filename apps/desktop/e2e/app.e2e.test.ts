@@ -32,8 +32,8 @@ async function embeddedServerOrigin(): Promise<string> {
   const port = await app.evaluate(() => {
     const handles = (process as unknown as { _getActiveHandles(): unknown[] })._getActiveHandles();
     const server = handles.find(
-      (h): h is { address(): { port: number } } =>
-        (h as { listening?: unknown }).listening === true,
+      (handle): handle is { address(): { port: number } } =>
+        (handle as { listening?: unknown }).listening === true,
     );
     return server?.address().port;
   });
@@ -88,7 +88,7 @@ describe('desktop app', () => {
     expect(await page.title()).toBe('rabbit-ui');
     await expect.poll(() => page.getByText('Test broker').count()).toBeGreaterThan(0);
     const session = await page.evaluate(() =>
-      fetch('/api/auth/session').then((r) => r.json() as Promise<unknown>),
+      fetch('/api/auth/session').then((response) => response.json() as Promise<unknown>),
     );
     expect(session).toMatchObject({ mode: 'desktop', role: 'admin' });
     expect(JSON.stringify(session)).not.toMatch(/token/i);
@@ -144,13 +144,13 @@ describe('desktop app', () => {
 
   it('answers window requests only on the window path', async () => {
     const state = await page.evaluate(() =>
-      fetch('/_window').then((r) => r.json() as Promise<unknown>),
+      fetch('/_window').then((response) => response.json() as Promise<unknown>),
     );
     expect(state).toMatchObject({ controls: true });
     const statuses = await page.evaluate(() =>
       Promise.all([
-        fetch('/_window/close').then((r) => r.status),
-        fetch('/_window/quit', { method: 'POST' }).then((r) => r.status),
+        fetch('/_window/close').then((response) => response.status),
+        fetch('/_window/quit', { method: 'POST' }).then((response) => response.status),
       ]),
     );
     expect(statuses).toEqual([404, 404]);
@@ -195,7 +195,7 @@ describe('desktop app', () => {
 
   it('serves the page with a Content-Security-Policy the UI does not violate', async () => {
     const policy = await page.evaluate(() =>
-      fetch('/').then((r) => r.headers.get('content-security-policy')),
+      fetch('/').then((response) => response.headers.get('content-security-policy')),
     );
     expect(policy).toContain("script-src 'self'");
     expect(consoleErrors).not.toContainEqual(expect.stringContaining('Content Security Policy'));
@@ -253,7 +253,9 @@ describe('desktop app', () => {
 
   it('imports connections from an export file and exports them without secrets', async () => {
     const exported = await page.evaluate(() =>
-      fetch('/api/connections/export').then((r) => r.json() as Promise<{ connections: unknown[] }>),
+      fetch('/api/connections/export').then(
+        (response) => response.json() as Promise<{ connections: unknown[] }>,
+      ),
     );
     expect(exported.connections).toHaveLength(1);
     const file = join(dataDir, 'import.json');

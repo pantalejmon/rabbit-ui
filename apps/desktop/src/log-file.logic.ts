@@ -21,9 +21,9 @@ export function prepareLogFile(dataDir: string, maxBytes = MAX_LOG_BYTES): strin
     if (statSync(file).size > maxBytes) {
       renameSync(file, `${file}.1`);
     }
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
-      throw e;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
     }
     // first start: nothing to move aside
   }

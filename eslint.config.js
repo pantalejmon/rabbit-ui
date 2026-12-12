@@ -7,7 +7,11 @@ import { fileNameRule } from './eslint/file-name.rule.js';
 
 /** Core has no package root: import the file that defines the thing. */
 /** Packages already following the code-quality rules of CLAUDE.md; the list grows until it is everything. */
-const QUALITY_RULES_FILES = ['apps/server/**/*.ts', 'packages/core/**/*.ts'];
+const QUALITY_RULES_FILES = [
+  'apps/server/**/*.ts',
+  'packages/core/**/*.ts',
+  'apps/desktop/**/*.ts',
+];
 
 const CORE_ROOT_IMPORT = {
   regex: '^@rabbit-ui/core$',

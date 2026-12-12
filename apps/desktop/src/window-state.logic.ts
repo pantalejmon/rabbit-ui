@@ -1,18 +1,4 @@
-/** Where the window was, as saved between runs. */
-export interface WindowState {
-  x?: number;
-  y?: number;
-  width: number;
-  height: number;
-  maximized: boolean;
-}
-
-export interface Area {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import type { Area, WindowState } from './window-state.dto.js';
 
 export const DEFAULT_WINDOW_STATE: WindowState = { width: 1440, height: 900, maximized: false };
 export const MIN_WINDOW_WIDTH = 960;
@@ -20,16 +6,17 @@ export const MIN_WINDOW_HEIGHT = 600;
 /** How much of the window's top edge must be on a screen to drag it back. */
 const MIN_VISIBLE_PX = 64;
 
-const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+const isInt = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value);
 
-function overlap(a: Area, b: Area): Area {
-  const x = Math.max(a.x, b.x);
-  const y = Math.max(a.y, b.y);
+function overlap(first: Area, second: Area): Area {
+  const left = Math.max(first.x, second.x);
+  const top = Math.max(first.y, second.y);
   return {
-    x,
-    y,
-    width: Math.min(a.x + a.width, b.x + b.width) - x,
-    height: Math.min(a.y + a.height, b.y + b.height) - y,
+    x: left,
+    y: top,
+    width: Math.min(first.x + first.width, second.x + second.width) - left,
+    height: Math.min(first.y + first.height, second.y + second.height) - top,
   };
 }
 
@@ -51,21 +38,28 @@ export function restoreWindowState(saved: unknown, screens: readonly Area[]): Wi
   if (typeof saved !== 'object' || saved === null) {
     return DEFAULT_WINDOW_STATE;
   }
-  const s = saved as Record<string, unknown>;
-  if (!isInt(s.width) || !isInt(s.height)) {
+  const record = saved as Record<string, unknown>;
+  if (!isInt(record.width) || !isInt(record.height)) {
     return DEFAULT_WINDOW_STATE;
   }
   const largest = screens.reduce(
-    (max, a) => ({ width: Math.max(max.width, a.width), height: Math.max(max.height, a.height) }),
+    (max, area) => ({
+      width: Math.max(max.width, area.width),
+      height: Math.max(max.height, area.height),
+    }),
     { width: MIN_WINDOW_WIDTH, height: MIN_WINDOW_HEIGHT },
   );
   const size = {
-    width: Math.min(Math.max(s.width, MIN_WINDOW_WIDTH), largest.width),
-    height: Math.min(Math.max(s.height, MIN_WINDOW_HEIGHT), largest.height),
+    width: Math.min(Math.max(record.width, MIN_WINDOW_WIDTH), largest.width),
+    height: Math.min(Math.max(record.height, MIN_WINDOW_HEIGHT), largest.height),
   };
-  const maximized = s.maximized === true;
-  if (isInt(s.x) && isInt(s.y) && reachable({ x: s.x, y: s.y, ...size }, screens)) {
-    return { x: s.x, y: s.y, ...size, maximized };
+  const maximized = record.maximized === true;
+  if (
+    isInt(record.x) &&
+    isInt(record.y) &&
+    reachable({ x: record.x, y: record.y, ...size }, screens)
+  ) {
+    return { x: record.x, y: record.y, ...size, maximized };
   }
   return { ...size, maximized };
 }

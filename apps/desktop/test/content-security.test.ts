@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTENT_SECURITY_POLICY, withSecurityHeaders } from '../src/content-security.js';
+import { CONTENT_SECURITY_POLICY, withSecurityHeaders } from '../src/content-security.logic.js';
 
 describe('withSecurityHeaders', () => {
   it('adds the policy and keeps status, headers and body', async () => {
