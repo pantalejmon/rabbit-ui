@@ -2,6 +2,17 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.34.0 – 2026-12-12
+
+Large vhosts (#121, #122, #123):
+
+- Above 1 500 objects the graph opens grouped by name prefix, with a notice and _Show all objects_ –
+  5 000 queues show in ~2 s instead of ~22 s.
+- Showing the default exchange no longer stalls the layout: its implicit binding to every queue is
+  drawn but left out of the layout (1 000 queues: ~2.6 s instead of over five minutes).
+- Layouts run one at a time with only the newest waiting, so quick structure changes no longer
+  queue up stale layouts.
+
 ## 0.33.2 – 2026-12-11
 
 - Dependencies: typescript-eslint 8.75.0, @fontsource-variable/inter and jetbrains-mono 5.3.1,

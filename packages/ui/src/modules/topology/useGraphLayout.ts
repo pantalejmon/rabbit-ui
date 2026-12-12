@@ -5,6 +5,7 @@ import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import type { GraphEdge } from './canvas/edges';
 import { fitTargets } from './canvas/fit-targets';
 import { computeLayout, type Positions } from './canvas/layout';
+import { layoutEdges } from './canvas/layout-input';
 import { NODE_SIZE, type GraphNode } from './canvas/node-model';
 
 const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
@@ -64,7 +65,7 @@ export function useGraphLayout(
       nodes: [...view.nodes]
         .sort((a, b) => LAYOUT_ORDER[a.kind] - LAYOUT_ORDER[b.kind])
         .map((n) => ({ id: n.id, ...NODE_SIZE[n.kind] })),
-      edges: view.edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
+      edges: layoutEdges(view.edges).map((e) => ({ id: e.id, source: e.source, target: e.target })),
     })
       .then((positions) => !cancelled && setLayout({ key, positions }))
       // keep the old positions on failure, but stop showing "laying out"

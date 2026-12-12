@@ -1,5 +1,6 @@
 import type { ElkNode } from 'elkjs/lib/elk.bundled.js';
 import LayoutWorker from './layout.worker?worker';
+import { LatestOnlyQueue } from './layout-queue';
 
 export interface LayoutInput {
   nodes: Array<{ id: string; width: number; height: number }>;
@@ -33,6 +34,13 @@ const BASE_OPTIONS: Record<string, string> = {
 let worker: Worker | undefined;
 let seq = 0;
 const pending = new Map<number, { resolve: (r: ElkNode) => void; reject: (e: Error) => void }>();
+const jobs = new LatestOnlyQueue<{ id: number; graph: ElkNode }>(
+  (job) => getWorker().postMessage(job),
+  (job) => {
+    pending.get(job.id)?.reject(new Error('superseded by a newer layout'));
+    pending.delete(job.id);
+  },
+);
 
 function getWorker(): Worker {
   if (!worker) {
@@ -40,6 +48,7 @@ function getWorker(): Worker {
     worker.onmessage = (e: MessageEvent<{ id: number; result?: ElkNode; error?: string }>) => {
       const p = pending.get(e.data.id);
       pending.delete(e.data.id);
+      jobs.done(e.data.id);
       if (!p) {
         return;
       }
@@ -68,7 +77,7 @@ export function computeLayout(input: LayoutInput): Promise<Positions> {
   };
   return new Promise<ElkNode>((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    getWorker().postMessage({ id, graph });
+    jobs.push({ id, graph });
   }).then((result) => {
     const positions: Positions = new Map();
     for (const c of result.children ?? []) {
