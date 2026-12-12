@@ -1,47 +1,21 @@
-import type { ReactNode, RefObject } from 'react';
+import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
 import {
   FlaskConical,
   Group,
-  RotateCcw,
   Pencil,
   Plug,
   Plus,
+  RotateCcw,
   Search,
   TriangleAlert,
 } from 'lucide-react';
-import type { EdgeKind } from '@rabbit-ui/core/topology/model.dto';
+import type { ReactNode, RefObject } from 'react';
 import { EdgeSwatch } from './canvas/EdgeSwatch';
 import { SourceIndicator } from './canvas/SourceIndicator';
-import type { TopologyStream } from './live/useTopologyStream';
-import {
-  EDGE_KINDS,
-  EDGE_LABEL,
-  OPTIONAL_EDGE_KINDS,
-  toggleEdgeKind,
-  type ViewFilters,
-} from './view-filters';
-
-export interface ToolbarState {
-  search: string;
-  filters: ViewFilters;
-  grouping: boolean;
-  simulating: boolean;
-  editing: boolean;
-  canEdit: boolean;
-  findings: number;
-  showFindings: boolean;
-}
-
-export interface ToolbarActions {
-  setSearch: (text: string) => void;
-  setFilters: (filters: ViewFilters) => void;
-  toggleGrouping: () => void;
-  toggleSimulator: () => void;
-  toggleEditing: () => void;
-  create: (kind: 'exchange' | 'queue') => void;
-  toggleFindings: () => void;
-  resetLayout: () => void;
-}
+import type { TopologyStream } from './live/topology-stream.dto';
+import type { ToolbarActions, ToolbarState } from './topology-toolbar.dto';
+import { EDGE_KINDS, EDGE_LABEL, OPTIONAL_EDGE_KINDS, toggleEdgeKind } from './view-filters.logic';
+import type { JSX } from 'react';
 
 /** Search, what to show, and the tools that work on the graph. */
 export function TopologyToolbar({
@@ -59,7 +33,7 @@ export function TopologyToolbar({
   searchRef: RefObject<HTMLInputElement | null>;
   /** Saving the graph as an image – needs the laid-out nodes, which the toolbar does not hold. */
   exportMenu?: ReactNode;
-}) {
+}): JSX.Element {
   const { filters } = state;
   const filterToggle = (
     key: 'hideDefaultExchange' | 'hideUnusedBuiltins' | 'hideExclusive',
@@ -84,27 +58,27 @@ export function TopologyToolbar({
           ref={searchRef}
           className="input"
           value={state.search}
-          onChange={(e) => actions.setSearch(e.target.value)}
+          onChange={(event) => actions.setSearch(event.target.value)}
           placeholder="Search, or /regex/"
           aria-label="Search the topology"
         />
         {!state.search && <kbd>/</kbd>}
       </div>
       <div className="topo__group" role="group" aria-label="Edges">
-        {EDGE_KINDS.filter((k) => !OPTIONAL_EDGE_KINDS.includes(k) || edgeCounts[k] > 0).map(
-          (kind) => (
-            <button
-              key={kind}
-              className="chip-toggle"
-              aria-pressed={!filters.hiddenEdgeKinds.includes(kind)}
-              onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}
-            >
-              <EdgeSwatch kind={kind} />
-              {EDGE_LABEL[kind]}
-              <span className="chip-toggle__count">{edgeCounts[kind]}</span>
-            </button>
-          ),
-        )}
+        {EDGE_KINDS.filter(
+          (edgeKind) => !OPTIONAL_EDGE_KINDS.includes(edgeKind) || edgeCounts[edgeKind] > 0,
+        ).map((kind) => (
+          <button
+            key={kind}
+            className="chip-toggle"
+            aria-pressed={!filters.hiddenEdgeKinds.includes(kind)}
+            onClick={() => actions.setFilters(toggleEdgeKind(filters, kind))}
+          >
+            <EdgeSwatch kind={kind} />
+            {EDGE_LABEL[kind]}
+            <span className="chip-toggle__count">{edgeCounts[kind]}</span>
+          </button>
+        ))}
       </div>
       <div className="topo__group" role="group" aria-label="Objects">
         {filterToggle(

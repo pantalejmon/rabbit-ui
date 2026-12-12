@@ -5,6 +5,7 @@ import { EnvironmentBadge } from '@platform/connections/EnvironmentBadge';
 import { envColor } from '@platform/connections/environment.logic';
 import { DEFAULT_SECTION, sectionHref } from '@platform/shell/navigation.logic';
 import { Badge } from '@platform/ui/Badge';
+import type { JSX } from 'react';
 
 const SOURCE_LABEL: Record<ConnectionSummary['source'], string> = {
   config: 'Config file',
@@ -20,9 +21,9 @@ export function ConnectionsTable({
 }: {
   connections: ConnectionSummary[];
   canEdit: boolean;
-  onEdit: (c: ConnectionSummary) => void;
-  onRemove: (c: ConnectionSummary) => void;
-}) {
+  onEdit: (connection: ConnectionSummary) => void;
+  onRemove: (connection: ConnectionSummary) => void;
+}): JSX.Element {
   return (
     <div className="table-wrap">
       <table className="table">
@@ -39,53 +40,53 @@ export function ConnectionsTable({
           </tr>
         </thead>
         <tbody>
-          {connections.map((c) => (
-            <tr key={c.id}>
+          {connections.map((connection) => (
+            <tr key={connection.id}>
               <td>
-                <Link href={sectionHref(c.id, DEFAULT_SECTION)} className="cell-primary">
+                <Link href={sectionHref(connection.id, DEFAULT_SECTION)} className="cell-primary">
                   <span
                     className="env-dot"
-                    style={{ background: envColor(c.environment, c.color) }}
+                    style={{ background: envColor(connection.environment, connection.color) }}
                     aria-hidden
                   />
-                  {c.name}
+                  {connection.name}
                 </Link>
               </td>
               <td>
                 <span className="badge-row">
-                  <EnvironmentBadge connection={c} />
-                  {c.readOnly && (
+                  <EnvironmentBadge connection={connection} />
+                  {connection.readOnly && (
                     <Badge tone="warn">
                       <Lock size={12} /> Read-only
                     </Badge>
                   )}
                 </span>
               </td>
-              <td className="mono text-2">{c.managementUrl}</td>
+              <td className="mono text-2">{connection.managementUrl}</td>
               <td className="mono text-2">
-                {c.auth.type === 'basic'
-                  ? c.auth.username
-                  : c.auth.type === 'bearer'
+                {connection.auth.type === 'basic'
+                  ? connection.auth.username
+                  : connection.auth.type === 'bearer'
                     ? 'OAuth 2 token'
                     : '—'}
               </td>
-              <td className="text-2">{SOURCE_LABEL[c.source]}</td>
+              <td className="text-2">{SOURCE_LABEL[connection.source]}</td>
               <td className="r nowrap">
-                {c.source === 'user' && canEdit && (
+                {connection.source === 'user' && canEdit && (
                   <>
                     <button
                       className="btn btn--ghost btn--icon btn--sm"
-                      aria-label={`Edit ${c.name}`}
+                      aria-label={`Edit ${connection.name}`}
                       title="Edit"
-                      onClick={() => onEdit(c)}
+                      onClick={() => onEdit(connection)}
                     >
                       <Pencil />
                     </button>
                     <button
                       className="btn btn--ghost btn--icon btn--sm"
-                      aria-label={`Remove ${c.name}`}
+                      aria-label={`Remove ${connection.name}`}
                       title="Remove"
-                      onClick={() => onRemove(c)}
+                      onClick={() => onRemove(connection)}
                     >
                       <Trash2 />
                     </button>

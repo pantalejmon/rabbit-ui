@@ -1,8 +1,10 @@
-import { ArrowRightLeft, ChevronRight, Inbox } from 'lucide-react';
-import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import { fmtInt } from '@platform/format/format.util';
-import { useNodeStats, type StatsStore } from '../live/stats-store';
-import type { ExplorerRow } from './explorer-rows';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import { ArrowRightLeft, ChevronRight, Inbox } from 'lucide-react';
+import { type StatsStore } from '../live/stats.store';
+import { useNodeStats } from '../live/useNodeStats';
+import type { RowProps } from './explorer-row-view.dto';
+import type { JSX } from 'react';
 
 const SECTION_LABEL = { queues: 'Queues', exchanges: 'Exchanges' } as const;
 const SECTION_ICON = { queues: Inbox, exchanges: ArrowRightLeft } as const;
@@ -16,13 +18,8 @@ function QueueCount({ store, id }: { store: StatsStore; id: string }) {
   );
 }
 
-export interface RowProps {
-  row: ExplorerRow;
-  store: StatsStore;
-}
-
 /** The content of one explorer line; the list positions it and handles clicks and keys. */
-export function ExplorerRowContent({ row, store }: RowProps) {
+export function ExplorerRowContent({ row, store }: RowProps): JSX.Element {
   if (row.type === 'section') {
     const Icon = SECTION_ICON[row.section];
     return (

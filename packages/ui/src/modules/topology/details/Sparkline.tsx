@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 const VIEW_WIDTH = 100;
 const VIEW_HEIGHT = 40;
 
@@ -14,19 +15,19 @@ export function Sparkline({
   values: number[];
   label: string;
   format: (value: number) => string;
-}) {
+}): JSX.Element {
   if (values.length < 2) {
     return <p className="text-2 small">Collecting samples…</p>;
   }
   const min = Math.min(...values);
   const max = Math.max(...values);
   const flat = min === max;
-  const y = (v: number) =>
-    flat ? VIEW_HEIGHT / 2 : VIEW_HEIGHT - (v / max) * (VIEW_HEIGHT - 2) - 1;
+  const toY = (value: number) =>
+    flat ? VIEW_HEIGHT / 2 : VIEW_HEIGHT - (value / max) * (VIEW_HEIGHT - 2) - 1;
   const line = values
-    .map((v, i) => {
-      const x = (i / (values.length - 1)) * VIEW_WIDTH;
-      return `${i ? 'L' : 'M'}${x.toFixed(2)},${y(v).toFixed(2)}`;
+    .map((value, index) => {
+      const pointX = (index / (values.length - 1)) * VIEW_WIDTH;
+      return `${index ? 'L' : 'M'}${pointX.toFixed(2)},${toY(value).toFixed(2)}`;
     })
     .join('');
   return (

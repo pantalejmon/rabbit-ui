@@ -16,8 +16,11 @@ import { messagesApi } from '../messages.api';
 import { useAmqpAccess } from '../useAmqpAccess';
 import { MessageList } from '../viewer/MessageList';
 import { QueuePicker } from '../viewer/QueuePicker';
-import { EMPTY_FILTER, FilterFields, toStreamFilter, type FilterInput } from './FilterFields';
-import { OffsetPicker, toStreamOffset, type OffsetInput } from './OffsetPicker';
+import { EMPTY_FILTER, FilterFields, toStreamFilter } from './FilterFields';
+import { OffsetPicker, toStreamOffset } from './OffsetPicker';
+import type { FilterInput } from './filter-fields.dto';
+import type { OffsetInput } from './offset-picker.dto';
+import type { JSX } from 'react';
 
 const DEFAULT_COUNT = 20;
 
@@ -43,7 +46,7 @@ export function StreamPanel({
   connId: string;
   vhost: string;
   initialQueue: string | undefined;
-}) {
+}): JSX.Element {
   const amqp = useAmqpAccess(connId);
   const [queueName, setQueueName] = useState(initialQueue ?? '');
   const [offset, setOffset] = useState<OffsetInput>({ kind: 'first', offset: '', time: '' });
@@ -55,7 +58,7 @@ export function StreamPanel({
     queryKey: ['queues', connId, vhost],
     queryFn: () => brokerApi.queues(connId, vhost),
   });
-  const queue = queues.data?.find((q) => q.name === queueName);
+  const queue = queues.data?.find((queue) => queue.name === queueName);
   const notStream = queue && queue.type !== 'stream';
   const start = toStreamOffset(offset);
   const countValid = Number.isInteger(count) && count >= 1 && count <= MAX_STREAM_READ_COUNT;
@@ -94,8 +97,8 @@ export function StreamPanel({
               <MessageList
                 messages={pages.messages}
                 emptyText="No messages matched."
-                label={(m) => `#${m.offset}`}
-                keyOf={(m) => m.offset}
+                label={(message) => `#${message.offset}`}
+                keyOf={(message) => message.offset}
               />
               <div className="stream-more">
                 {stopText && <span className="field__hint">{stopText}</span>}
@@ -138,7 +141,7 @@ export function StreamPanel({
               max={MAX_STREAM_READ_COUNT}
               value={count}
               aria-invalid={countValid ? undefined : true}
-              onChange={(e) => setCount(e.target.valueAsNumber)}
+              onChange={(event) => setCount(event.target.valueAsNumber)}
             />
           </Field>
           <FilterFields value={filter} onChange={setFilter} />

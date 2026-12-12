@@ -1,16 +1,19 @@
-import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
-import { displayName } from '@rabbit-ui/core/topology/model.logic';
-import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { topicMatches } from '@rabbit-ui/core/topology/routing.logic';
 import { problemText } from '@platform/api/http.util';
 import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';
 import { StatusDot } from '@platform/ui/StatusDot';
+import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { displayName } from '@rabbit-ui/core/topology/model.logic';
+import { topicMatches } from '@rabbit-ui/core/topology/routing.logic';
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { topologyApi } from '../topology.api';
 import { RawArguments } from './RawArguments';
-import { argumentRows, parseArguments, type ArgumentRow } from './raw-arguments';
+import type { EditedBinding } from './binding-drawer.dto';
+import { argumentRows, parseArguments } from './raw-arguments.logic';
+import type { ArgumentRow } from './raw-arguments.dto';
+import type { JSX } from 'react';
 
 type HeadersMatch = 'all' | 'any';
 
@@ -42,12 +45,6 @@ function sampleMatches(
   }
 }
 
-/** A binding being edited: the edge and the key the broker knows it by. */
-export interface EditedBinding {
-  edge: TopologyEdge;
-  propertiesKey: string;
-}
-
 /** Creates a binding drawn on the graph, or edits one (`existing`) – docs/editing.md#bindings. */
 export function BindingDrawer({
   connId,
@@ -61,7 +58,7 @@ export function BindingDrawer({
   target: TopologyNode;
   existing?: EditedBinding | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const isHeaders = source.type === 'headers';
   const existingArgs = existing?.edge.arguments ?? {};
   const [key, setKey] = useState(() =>
@@ -174,7 +171,7 @@ export function BindingDrawer({
               <input
                 className="input input--mono"
                 value={key}
-                onChange={(e) => setKey(e.target.value)}
+                onChange={(event) => setKey(event.target.value)}
                 autoFocus
               />
             </Field>
@@ -182,7 +179,7 @@ export function BindingDrawer({
               <input
                 className="input input--mono"
                 value={sample}
-                onChange={(e) => setSample(e.target.value)}
+                onChange={(event) => setSample(event.target.value)}
                 placeholder="order.eu.created"
               />
               {matches !== undefined && (

@@ -19,14 +19,15 @@ import './federation.css';
 import { LinksTable, UpstreamSetsTable, UpstreamsTable } from './FederationTables';
 import { UpstreamEditor } from './UpstreamEditor';
 import { UpstreamSetEditor } from './UpstreamSetEditor';
+import type { JSX } from 'react';
 
 type EditorState =
   { kind: 'upstream'; row?: UpstreamRow } | { kind: 'set'; row?: UpstreamSetRow } | null;
 
-const inVhost = (vhost: string | undefined) => (r: { vhost: string }) =>
-  vhost === undefined || r.vhost === vhost;
+const inVhost = (vhost: string | undefined) => (row: { vhost: string }) =>
+  vhost === undefined || row.vhost === vhost;
 
-export function FederationPage({ connId }: { connId: string }) {
+export function FederationPage({ connId }: { connId: string }): JSX.Element {
   const poll = usePoll();
   const { vhost } = useCurrent();
   const queryClient = useQueryClient();
@@ -39,7 +40,7 @@ export function FederationPage({ connId }: { connId: string }) {
   const connections = useConnections();
   const caps = useCapabilities(connId);
   const access = useWriteAccess(connId, 'federation.upstream.save');
-  const connection = connections.data?.find((c) => c.id === connId);
+  const connection = connections.data?.find((connection) => connection.id === connId);
   const managed = useManagedObjects(connId);
   const managedOf = (row: UpstreamRow) =>
     managed.get(managedKey('federation-upstream', row.vhost, row.name));
@@ -55,9 +56,11 @@ export function FederationPage({ connId }: { connId: string }) {
   const upstreams = (list.data?.upstreams ?? []).filter(inVhost(vhost));
   const sets = (list.data?.sets ?? []).filter(inVhost(vhost));
   const links = (list.data?.links ?? []).filter(inVhost(vhost));
-  const failing = links.filter((l) => l.status === 'error').length;
-  const upstreamsByVhost = (v: string) =>
-    (list.data?.upstreams ?? []).filter((u) => u.vhost === v).map((u) => u.name);
+  const failing = links.filter((link) => link.status === 'error').length;
+  const upstreamsByVhost = (vhostName: string) =>
+    (list.data?.upstreams ?? [])
+      .filter((upstreamRow) => upstreamRow.vhost === vhostName)
+      .map((upstreamRow) => upstreamRow.name);
   const canCreate = !readOnly && list.data?.definitionsAvailable === true;
 
   return (

@@ -12,9 +12,12 @@ import {
   referencesTo,
 } from '@rabbit-ui/core/topology/recreate.logic';
 import { topologyApi } from '../topology.api';
-import { EditObjectDrawer, type EditWarning } from './EditObjectDrawer';
+import { EditObjectDrawer } from './EditObjectDrawer';
 import { ExchangeFormFields } from './ExchangeFormFields';
-import { exchangeArgumentsOf, exchangeFormOf, type ExchangeFormState } from './exchange-form';
+import { exchangeArgumentsOf, exchangeFormOf } from './exchange-form.logic';
+import type { EditWarning } from './edit-object-drawer.dto';
+import type { ExchangeFormState } from './exchange-form.dto';
+import type { JSX } from 'react';
 
 const draftOf = (form: ExchangeFormState) => ({
   type: form.type,
@@ -41,7 +44,7 @@ function exchangeWarnings(
       },
     ];
   }
-  const named = references.map((r) => `${r.kind} ${r.name}`).join(', ');
+  const named = references.map((reference) => `${reference.kind} ${reference.name}`).join(', ');
   return [
     {
       title: `Everything that uses the name ${node.name} keeps using it`,
@@ -66,7 +69,7 @@ export function EditExchangeDrawer({
   environment: string | undefined;
   managedBy: ManagedObject | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const [form, setForm] = useState(() => exchangeFormOf(node));
   const draft = draftOf(form);
   const issues = validateExchange({ name: form.name, ...draft });
@@ -74,10 +77,10 @@ export function EditExchangeDrawer({
     form.name === node.name && canonical(draft) === canonical(draftOf(exchangeFormOf(node)));
   const { incoming, outgoing } = graphBindings(topology, node);
   const steps = exchangeRecreatePlan(node.name, form.name, outgoing, incoming);
-  const exchanges = topology.nodes.filter((n) => n.kind === 'exchange');
+  const exchanges = topology.nodes.filter((node) => node.kind === 'exchange');
   const blocked = unchanged
     ? 'Nothing has changed yet.'
-    : issues.some((i) => i.severity === 'error')
+    : issues.some((issue) => issue.severity === 'error')
       ? 'Fix the form first.'
       : undefined;
 

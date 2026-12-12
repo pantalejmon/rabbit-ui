@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
+import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import {
   Background,
   BackgroundVariant,
@@ -8,14 +9,17 @@ import {
   type OnNodesChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
-import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
-import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { canBind } from './connection-rules';
-import { edgeTypes, type GraphEdge } from './edges';
+import type { CSSProperties, ReactNode } from 'react';
+import { canBind } from './connection-rules.logic';
+import type { GraphEdge } from './edges.dto';
 import { Legend } from './Legend';
-import { nodeColorToken, type GraphNode } from './node-model';
-import { nodeTypes } from './node-types';
+import { nodeColorToken } from './node-model.logic';
+import type { GraphNode } from './node-model.dto';
+import { nodeTypes } from './node-types.constants';
+import type { CanvasHandlers } from './topology-canvas.dto';
+import { edgeTypes } from './TopologyEdgeView';
 import { ZoomControls } from './ZoomControls';
+import type { JSX } from 'react';
 
 /** Above this many nodes only the visible part of the graph is rendered. */
 const LARGE_GRAPH_NODES = 300;
@@ -23,17 +27,6 @@ const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
 const DOT_GAP_PX = 20;
 const MINIMAP_SIZE = { width: 160, height: 100 };
-
-export interface CanvasHandlers {
-  onSelectNode: (id: string) => void;
-  onSelectEdge: (id: string) => void;
-  onClearSelection: () => void;
-  onHover: (id: string | null) => void;
-  onExpandGroup: (id: string) => void;
-  onMoveNode: (id: string, position: { x: number; y: number }) => void;
-  onBind: (source: TopologyNode, target: TopologyNode) => void;
-  onFit: () => void;
-}
 
 /** The graph node under the pointer where a drag ended, if any. */
 function nodeIdAt(event: MouseEvent | TouchEvent): string | null {
@@ -68,8 +61,8 @@ export function TopologyCanvas({
   /** The widest an edge label may be in the gap between layers. */
   labelMaxPx?: number | undefined;
   children?: ReactNode;
-}) {
-  const find = (id: string | null) => view?.nodes.find((n) => n.id === id);
+}): JSX.Element {
+  const find = (id: string | null) => view?.nodes.find((node) => node.id === id);
   return (
     <ReactFlow<GraphNode, GraphEdge>
       nodes={nodes}
@@ -77,29 +70,30 @@ export function TopologyCanvas({
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
       onNodesChange={onNodesChange}
-      onNodeClick={(_e, n) => handlers.onSelectNode(n.id)}
-      onNodeDoubleClick={(_e, n) => {
-        if (isCollapsed(n.data.node)) {
-          handlers.onExpandGroup(n.id);
+      onNodeClick={(_e, graphNode) => handlers.onSelectNode(graphNode.id)}
+      onNodeDoubleClick={(_e, graphNode) => {
+        if (isCollapsed(graphNode.data.node)) {
+          handlers.onExpandGroup(graphNode.id);
         }
       }}
       onEdgeClick={(_e, edge) => handlers.onSelectEdge(edge.id)}
       onPaneClick={handlers.onClearSelection}
       // React Flow makes nodes focusable; Enter or Space opens one like a click does
-      onKeyDown={(e) => {
-        const id = (e.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset.id;
-        if (id && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
+      onKeyDown={(event) => {
+        const id = (event.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset
+          .id;
+        if (id && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
           handlers.onSelectNode(id);
         }
       }}
-      onNodeMouseEnter={(_e, n) => handlers.onHover(n.id)}
+      onNodeMouseEnter={(_e, graphNode) => handlers.onHover(graphNode.id)}
       onNodeMouseLeave={() => handlers.onHover(null)}
-      onNodeDragStop={(_e, n) => handlers.onMoveNode(n.id, n.position)}
+      onNodeDragStop={(_e, graphNode) => handlers.onMoveNode(graphNode.id, graphNode.position)}
       nodesConnectable={editing}
-      onConnect={(c) => {
-        const source = find(c.source);
-        const target = find(c.target);
+      onConnect={(connection) => {
+        const source = find(connection.source);
+        const target = find(connection.target);
         if (source && target) {
           handlers.onBind(source, target);
         }
@@ -115,7 +109,7 @@ export function TopologyCanvas({
           handlers.onBind(source, target);
         }
       }}
-      isValidConnection={(c) => canBind(find(c.source), find(c.target))}
+      isValidConnection={(connection) => canBind(find(connection.source), find(connection.target))}
       elementsSelectable
       // a raised selected edge would cover the labels, which share one layer under all edges
       elevateEdgesOnSelect={false}
@@ -141,7 +135,7 @@ export function TopologyCanvas({
         position="bottom-right"
         pannable
         zoomable
-        nodeColor={(n) => `var(${nodeColorToken((n.data as GraphNode['data']).node)})`}
+        nodeColor={(node) => `var(${nodeColorToken((node.data as GraphNode['data']).node)})`}
         maskColor="color-mix(in srgb, var(--bg) 70%, transparent)"
         nodeBorderRadius={2}
         style={MINIMAP_SIZE}

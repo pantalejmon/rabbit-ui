@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TopologyEdge } from '@rabbit-ui/core/topology/model.dto';
-import { edgeRate, flowAnimation, roundedRate } from '../src/modules/topology/canvas/flow';
+import { edgeRate, flowAnimation, roundedRate } from '../src/modules/topology/canvas/flow.logic';
 
 const edge = (kind: TopologyEdge['kind'], extra: Partial<TopologyEdge> = {}): TopologyEdge => ({
   id: 'e',
@@ -30,10 +30,10 @@ describe('flowAnimation', () => {
   });
 
   it('moves faster and denser as the rate grows, up to a steady stream', () => {
-    const rates = [0.5, 5, 50, 5000].map((r) => flowAnimation(r)!);
-    for (let i = 1; i < rates.length; i++) {
-      expect(rates[i]!.travelS).toBeLessThanOrEqual(rates[i - 1]!.travelS);
-      expect(rates[i]!.gapS).toBeLessThanOrEqual(rates[i - 1]!.gapS);
+    const rates = [0.5, 5, 50, 5000].map((rate) => flowAnimation(rate)!);
+    for (let index = 1; index < rates.length; index++) {
+      expect(rates[index]!.travelS).toBeLessThanOrEqual(rates[index - 1]!.travelS);
+      expect(rates[index]!.gapS).toBeLessThanOrEqual(rates[index - 1]!.gapS);
     }
     expect(rates.at(-1)).toMatchObject({ travelS: 0.8 });
     expect(rates.at(-1)!.dots).toBeLessThanOrEqual(16);

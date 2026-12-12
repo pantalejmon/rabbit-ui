@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { queueId } from '@rabbit-ui/core/topology/model.logic';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { queueHealth } from '../src/modules/topology/canvas/node-model';
+import { queueHealth } from '../src/modules/topology/canvas/node-model.logic';
 
 const queue = (type: string): TopologyNode =>
   ({ id: queueId('/', 'q'), kind: 'queue', vhost: '/', name: 'q', type }) as TopologyNode;

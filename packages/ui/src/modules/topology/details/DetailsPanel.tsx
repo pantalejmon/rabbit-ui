@@ -6,13 +6,10 @@ import { bindingKey, managedKey } from '@rabbit-ui/core/kubernetes/topology-oper
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import { ManagedNotice } from '@platform/connections/ManagedByKubernetes';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
-import type { BindingEnd } from '../editing/BindingPicker';
-import { canEndBinding, canStartBinding } from '../canvas/connection-rules';
+import { canEndBinding, canStartBinding } from '../canvas/connection-rules.logic';
 import { Badge } from '@platform/ui/Badge';
-import type { EditedBinding } from '../editing/BindingDrawer';
 import { DangerZone } from '../editing/DangerZone';
-import type { StatsStore } from '../live/stats-store';
-import type { FocusState } from '../useViewGraph';
+import type { StatsStore } from '../live/stats.store';
 import { EdgeDetails, endpointName } from './EdgeDetails';
 import { NodeDetails } from './NodeDetails';
 import { focusHref } from '../useFocusParam';
@@ -20,6 +17,10 @@ import { CopyLinkButton } from './CopyLinkButton';
 import { SidePanel } from './SidePanel';
 import type { Access } from '@platform/connections/write-access.dto';
 import type { BadgeTone } from '@platform/ui/badge.dto';
+import type { BindingEnd } from '../editing/binding-picker.dto';
+import type { EditedBinding } from '../editing/binding-drawer.dto';
+import type { FocusState } from '../view-graph.dto';
+import type { JSX } from 'react';
 
 const EDGE_TONE: Record<TopologyEdge['kind'], BadgeTone | undefined> = {
   binding: undefined,
@@ -144,10 +145,10 @@ export function DetailsPanel({
   editing: boolean;
   /** Turns edit mode on – set when the user may edit and it is off. */
   onStartEditing?: (() => void) | undefined;
-}) {
-  const byId = new Map(topology.nodes.map((n) => [n.id, n]));
+}): JSX.Element {
+  const byId = new Map(topology.nodes.map((node) => [node.id, node]));
   const node = nodeId ? byId.get(nodeId) : undefined;
-  const edge = edgeId ? topology.edges.find((e) => e.id === edgeId) : undefined;
+  const edge = edgeId ? topology.edges.find((edge) => edge.id === edgeId) : undefined;
   const source = edge && byId.get(edge.source);
   const target = edge && byId.get(edge.target);
   const declaredBy = managedBy(useManagedObjects(connId), node, edge, source, target);

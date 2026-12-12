@@ -1,11 +1,7 @@
 import { Field } from '@platform/ui/Field';
-import {
-  PROMETHEUS_AUTH_LABEL,
-  STATS_SOURCE_LABEL,
-  type AuthType,
-  type ConnectionForm,
-  type StatsSourceType,
-} from './connection-form';
+import { PROMETHEUS_AUTH_LABEL, STATS_SOURCE_LABEL } from './connection-form.logic';
+import type { AuthType, ConnectionForm, StatsSourceType } from './connection-form.dto';
+import type { JSX } from 'react';
 
 const SOURCES: readonly StatsSourceType[] = ['management', 'nodes', 'server'];
 const AUTH_TYPES: readonly AuthType[] = ['none', 'basic', 'bearer'];
@@ -26,7 +22,7 @@ export function StatsSection({
   form: ConnectionForm;
   update: (patch: Partial<ConnectionForm>) => void;
   editing: boolean;
-}) {
+}): JSX.Element {
   return (
     <section className="form-section">
       <h3 className="form-section__title">Statistics</h3>
@@ -50,7 +46,7 @@ export function StatsSection({
             className="textarea input--mono"
             rows={2}
             value={form.prometheusUrls}
-            onChange={(e) => update({ prometheusUrls: e.target.value })}
+            onChange={(event) => update({ prometheusUrls: event.target.value })}
             placeholder="http://rabbitmq-0.example.com:15692"
           />
         </Field>
@@ -78,7 +74,7 @@ function ServerFields({
         <input
           className="input input--mono"
           value={form.prometheusServerUrl}
-          onChange={(e) => update({ prometheusServerUrl: e.target.value })}
+          onChange={(event) => update({ prometheusServerUrl: event.target.value })}
           placeholder="https://prometheus.example.com"
         />
       </Field>
@@ -90,7 +86,7 @@ function ServerFields({
         <input
           className="input input--mono"
           value={form.prometheusSelector}
-          onChange={(e) => update({ prometheusSelector: e.target.value })}
+          onChange={(event) => update({ prometheusSelector: event.target.value })}
           placeholder='job="rabbitmq", rabbitmq_cluster="prod-eu"'
         />
       </Field>
@@ -115,7 +111,7 @@ function ServerFields({
               <input
                 className="input input--mono"
                 value={form.prometheusUsername}
-                onChange={(e) => update({ prometheusUsername: e.target.value })}
+                onChange={(event) => update({ prometheusUsername: event.target.value })}
                 autoComplete="off"
               />
             </Field>
@@ -133,7 +129,7 @@ function ServerFields({
               className="input input--mono"
               type="password"
               value={form.prometheusSecret}
-              onChange={(e) => update({ prometheusSecret: e.target.value })}
+              onChange={(event) => update({ prometheusSecret: event.target.value })}
               autoComplete="new-password"
               placeholder={editing ? '••••••••' : ''}
             />

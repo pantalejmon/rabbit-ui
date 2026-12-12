@@ -9,7 +9,7 @@ const command = (label: string, detail?: string, group = 'Queues'): Command => (
   ...(detail ? { detail } : {}),
 });
 
-const labels = (commands: Command[]) => commands.map((c) => c.label);
+const labels = (commands: Command[]) => commands.map((result) => result.label);
 
 const ALL = [
   command('Overview', undefined, 'Go to'),

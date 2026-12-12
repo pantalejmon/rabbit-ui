@@ -4,6 +4,7 @@ import type { MessageProperties } from '@rabbit-ui/core/management/resources.dto
 import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 import { DeathHistory } from './DeathHistory';
 import { PayloadView } from './PayloadView';
+import type { JSX } from 'react';
 
 const PROPERTY_LABEL: Record<Exclude<keyof MessageProperties, 'headers'>, string> = {
   content_type: 'Content type',
@@ -39,16 +40,16 @@ export function MessageDetail({
 }: {
   message: ViewedMessage;
   moveBackHref?: ((toQueue: string) => string) | undefined;
-}) {
+}): JSX.Element {
   const props = message.properties;
   const keys = (Object.keys(PROPERTY_LABEL) as Array<keyof typeof PROPERTY_LABEL>).filter(
-    (k) => props[k] !== undefined,
+    (key) => props[key] !== undefined,
   );
-  const entries = Object.entries(props.headers ?? {}).filter(([k]) => k !== 'x-death');
+  const entries = Object.entries(props.headers ?? {}).filter(([name]) => name !== 'x-death');
   // x-first-death-* and x-last-death-* repeat what the history above them explains
-  const isDeathHeader = (k: string) => /^x-(first|last)-death-/.test(k);
-  const headers = entries.filter(([k]) => !isDeathHeader(k));
-  const deathHeaders = entries.filter(([k]) => isDeathHeader(k));
+  const isDeathHeader = (key: string) => /^x-(first|last)-death-/.test(key);
+  const headers = entries.filter(([name]) => !isDeathHeader(name));
+  const deathHeaders = entries.filter(([name]) => isDeathHeader(name));
 
   return (
     <div className="message-detail">
@@ -61,10 +62,10 @@ export function MessageDetail({
             <p className="field__hint">None set.</p>
           ) : (
             <dl className="kv">
-              {keys.map((k) => (
-                <Fragment key={k}>
-                  <dt>{PROPERTY_LABEL[k]}</dt>
-                  <dd className="mono">{propertyText(k, props[k])}</dd>
+              {keys.map((key) => (
+                <Fragment key={key}>
+                  <dt>{PROPERTY_LABEL[key]}</dt>
+                  <dd className="mono">{propertyText(key, props[key])}</dd>
                 </Fragment>
               ))}
             </dl>
@@ -95,10 +96,10 @@ export function MessageDetail({
 function HeaderList({ headers }: { headers: Array<[string, unknown]> }) {
   return (
     <dl className="kv">
-      {headers.map(([k, v]) => (
-        <Fragment key={k}>
-          <dt className="mono">{k}</dt>
-          <dd className="mono">{headerText(v)}</dd>
+      {headers.map(([key, value]) => (
+        <Fragment key={key}>
+          <dt className="mono">{key}</dt>
+          <dd className="mono">{headerText(value)}</dd>
         </Fragment>
       ))}
     </dl>

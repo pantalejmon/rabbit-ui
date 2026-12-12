@@ -2,6 +2,7 @@ import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { EdgeSwatch } from '../canvas/EdgeSwatch';
 import { PanelSection } from './SidePanel';
+import type { JSX } from 'react';
 
 const KIND_LABEL: Record<TopologyEdge['kind'], string> = {
   binding: 'Binding',
@@ -36,7 +37,7 @@ export function ConnectedEdges({
   byId: ReadonlyMap<string, TopologyNode>;
   otherEnd: (edge: TopologyEdge) => string;
   onSelectNode: (id: string) => void;
-}) {
+}): JSX.Element | null {
   if (edges.length === 0) {
     return null;
   }

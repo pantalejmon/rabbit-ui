@@ -4,6 +4,7 @@ import type { MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { RoutePreview } from './RoutePreview';
+import type { JSX } from 'react';
 
 /** Exchange and routing key, with the routing preview right under them. */
 export function TargetSection({
@@ -19,13 +20,15 @@ export function TargetSection({
   /** The first message of the batch with placeholders filled – what the route is computed for. */
   preview: MessageDraft;
   onChange: (draft: MessageDraft) => void;
-}) {
+}): JSX.Element {
   const listId = useId();
   const exchanges = useQuery({
     queryKey: ['exchanges', connId, vhost],
     queryFn: () => brokerApi.exchanges(connId, vhost),
   });
-  const names = (exchanges.data ?? []).map((x) => x.name).filter((name) => name !== '');
+  const names = (exchanges.data ?? [])
+    .map((exchange) => exchange.name)
+    .filter((name) => name !== '');
 
   return (
     <section className="form-section">
@@ -40,7 +43,7 @@ export function TargetSection({
             list={listId}
             value={draft.exchange}
             placeholder="(default exchange)"
-            onChange={(e) => onChange({ ...draft, exchange: e.target.value })}
+            onChange={(event) => onChange({ ...draft, exchange: event.target.value })}
           />
           <datalist id={listId}>
             {names.map((name) => (
@@ -52,7 +55,7 @@ export function TargetSection({
           <input
             className="input input--mono"
             value={draft.routingKey}
-            onChange={(e) => onChange({ ...draft, routingKey: e.target.value })}
+            onChange={(event) => onChange({ ...draft, routingKey: event.target.value })}
           />
         </Field>
       </div>

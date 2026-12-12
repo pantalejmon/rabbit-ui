@@ -6,11 +6,11 @@ import { FederationPage } from './modules/federation/FederationPage';
 import { MessagesPage } from './modules/messages/MessagesPage';
 import { OverviewPage } from './modules/overview/OverviewPage';
 import { PoliciesPage } from './modules/policies/PoliciesPage';
-import { shovelCommands } from './modules/shovels/shovel-commands';
+import { shovelCommands } from './modules/shovels/shovel-commands.logic';
 import { ShovelsPage } from './modules/shovels/ShovelsPage';
 import { TopologyExplorer } from './modules/topology/explorer/TopologyExplorer';
 import { TopologyFeedProvider } from './modules/topology/live/TopologyFeed';
-import { topologyCommands } from './modules/topology/topology-commands';
+import { topologyCommands } from './modules/topology/topology-commands.logic';
 import { TopologyPage } from './modules/topology/TopologyPage';
 import { ApiError } from './platform/api/api.error';
 import { AuthGate } from './platform/auth/AuthGate';
@@ -22,6 +22,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { LucideProvider } from 'lucide-react';
 import { Redirect, Route, Switch } from 'wouter';
 import { useConnections } from './platform/connections/useConnections';
+import type { JSX } from 'react';
 
 const STALE_MS = 2_000;
 /** Icon defaults from the style guide: 16 px in controls, stroke 1.75. */
@@ -29,8 +30,8 @@ const ICON_SIZE_PX = 16;
 const ICON_STROKE = 1.75;
 
 /** A request refused for want of a session (it expired, or someone signed out elsewhere). */
-function onError(e: unknown) {
-  if (e instanceof ApiError && e.problem.error === 'unauthenticated') {
+function onError(error: unknown) {
+  if (error instanceof ApiError && error.problem.error === 'unauthenticated') {
     void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
   }
 }
@@ -42,8 +43,8 @@ const queryClient: QueryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: STALE_MS,
-      retry: (failures, e) =>
-        !(e instanceof ApiError && NOT_RETRIED_STATUS.has(e.status)) && failures < 1,
+      retry: (failures, error) =>
+        !(error instanceof ApiError && NOT_RETRIED_STATUS.has(error.status)) && failures < 1,
     },
   },
 });
@@ -65,7 +66,7 @@ const PAGES: Record<string, (props: { connId: string }) => React.ReactNode> = {
   compare: ComparePage,
 };
 
-export function App() {
+export function App(): JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
       <LucideProvider size={ICON_SIZE_PX} strokeWidth={ICON_STROKE}>

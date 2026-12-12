@@ -1,10 +1,11 @@
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { PanelSection } from './SidePanel';
+import type { JSX } from 'react';
 
 const yesNo = (value: boolean | undefined): string => (value ? 'Yes' : 'No');
 
-export function NodeProperties({ node }: { node: TopologyNode }) {
+export function NodeProperties({ node }: { node: TopologyNode }): JSX.Element {
   return (
     <PanelSection title="Properties">
       <table className="kv-table">
@@ -47,7 +48,7 @@ export function NodeProperties({ node }: { node: TopologyNode }) {
   );
 }
 
-export function RemoteEndpoint({ node }: { node: TopologyNode }) {
+export function RemoteEndpoint({ node }: { node: TopologyNode }): JSX.Element | null {
   const remote = node.remote;
   if (!remote) {
     return null;

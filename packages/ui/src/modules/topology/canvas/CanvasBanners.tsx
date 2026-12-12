@@ -4,7 +4,8 @@ import type { ClientLayer } from '@rabbit-ui/core/topology/clients.dto';
 import { problemText } from '@platform/api/http.util';
 import { fmtInt } from '@platform/format/format.util';
 import { PALETTE_MODIFIER } from '@platform/shell/palette/usePaletteShortcut';
-import type { FocusState } from '../useViewGraph';
+import type { FocusState } from '../view-graph.dto';
+import type { JSX } from 'react';
 
 /** Why the clients layer is incomplete – nothing when it is not. */
 function clientsNotices(clients: ClientLayer | undefined, problem: unknown): string[] {
@@ -64,7 +65,7 @@ export function CanvasBanners({
   clientsProblem?: unknown;
   /** Set for a few seconds after _Reset layout_ discarded dragged positions. */
   onUndoReset?: (() => void) | undefined;
-}) {
+}): JSX.Element | null {
   const notices = clientsNotices(clients, clientsProblem);
   if (!editing && !focus && autoGrouped === undefined && !onUndoReset && notices.length === 0) {
     return null;

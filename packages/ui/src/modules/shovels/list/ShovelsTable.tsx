@@ -7,8 +7,10 @@ import { fmtInt } from '@platform/format/format.util';
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { StatusDot } from '@platform/ui/StatusDot';
-import { summarize, type EndpointSummary } from './describe';
-import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state';
+import { summarize } from './describe.logic';
+import { isStarting, STATE_LABEL, STATE_TONE } from '../shovel-state.logic';
+import type { EndpointSummary } from './describe.dto';
+import type { JSX } from 'react';
 
 export const shovelKey = (row: Pick<ShovelRow, 'vhost' | 'name'>): string =>
   `${row.vhost}/${row.name}`;
@@ -34,8 +36,8 @@ export function ShovelsTable({
   onOpen: (row: ShovelRow) => void;
   onRestart: (row: ShovelRow) => void;
   onClone: (row: ShovelRow) => void;
-}) {
-  const allSelected = rows.length > 0 && rows.every((r) => selected.has(shovelKey(r)));
+}): JSX.Element {
+  const allSelected = rows.length > 0 && rows.every((row) => selected.has(shovelKey(row)));
   const toggle = (key: string) => {
     const next = new Set(selected);
     if (next.has(key)) {
@@ -79,7 +81,7 @@ export function ShovelsTable({
               row.state === 'terminated' ? explainShovelReason(row.status?.reason) : undefined;
             return (
               <tr key={shovelKey(row)} className="is-clickable" onClick={() => onOpen(row)}>
-                <td className="cell-check" onClick={(e) => e.stopPropagation()}>
+                <td className="cell-check" onClick={(event) => event.stopPropagation()}>
                   <input
                     type="checkbox"
                     checked={selected.has(shovelKey(row))}
@@ -128,7 +130,7 @@ export function ShovelsTable({
                 <td className="r num">
                   {row.status?.forwarded !== undefined ? fmtInt(row.status.forwarded) : '—'}
                 </td>
-                <td className="r nowrap" onClick={(e) => e.stopPropagation()}>
+                <td className="r nowrap" onClick={(event) => event.stopPropagation()}>
                   {row.type === 'dynamic' && (
                     <>
                       <button

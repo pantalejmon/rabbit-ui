@@ -17,10 +17,11 @@ import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { policiesApi } from './policies.api';
 import { PoliciesTable } from './PoliciesTable';
 import { PolicyEditor, TOPOLOGY_SNAPSHOT_STALE_MS } from './PolicyEditor';
+import type { JSX } from 'react';
 
 type Kind = 'policies' | 'operator';
 
-export function PoliciesPage({ connId }: { connId: string }) {
+export function PoliciesPage({ connId }: { connId: string }): JSX.Element {
   const { vhost } = useCurrent();
   const queryClient = useQueryClient();
   const access = useWriteAccess(connId, 'policy.set');
@@ -142,7 +143,7 @@ export function PoliciesPage({ connId }: { connId: string }) {
 
 /** One topology snapshot per vhost that has policies – for the "applied to" column. */
 function useVhostTopologies(connId: string, policies: Policy[]) {
-  const vhosts = [...new Set(policies.map((p) => p.vhost))];
+  const vhosts = [...new Set(policies.map((policy) => policy.vhost))];
   const results = useQueries({
     queries: vhosts.map((vhost) => ({
       queryKey: ['topology-once', connId, vhost],

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import type { RouteResult } from '@rabbit-ui/core/topology/routing.dto';
-import type { Highlight } from './canvas/context';
+import type { Highlight } from './canvas/canvas-context.dto';
 
 /** What stays bright: the simulated route, or the hovered node and its edges. */
 export function useHighlight(
@@ -17,10 +17,10 @@ export function useHighlight(
       };
     }
     if (hover && view) {
-      const edges = view.edges.filter((e) => e.source === hover || e.target === hover);
+      const edges = view.edges.filter((edge) => edge.source === hover || edge.target === hover);
       return {
-        nodes: new Set([hover, ...edges.flatMap((e) => [e.source, e.target])]),
-        edges: new Set(edges.map((e) => e.id)),
+        nodes: new Set([hover, ...edges.flatMap((edge) => [edge.source, edge.target])]),
+        edges: new Set(edges.map((edge) => edge.id)),
       };
     }
     return null;

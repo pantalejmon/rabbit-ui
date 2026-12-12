@@ -2,6 +2,7 @@ import type { ArgSpec } from '@rabbit-ui/core/topology/queue-arguments.dto';
 import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { EditIssues } from './EditIssues';
+import type { JSX } from 'react';
 
 /** One known queue argument: checkbox, choice, exchange picker or text, with its help. */
 export function QueueArgumentField({
@@ -16,7 +17,7 @@ export function QueueArgumentField({
   onChange: (value: string) => void;
   exchanges: TopologyNode[];
   issues: readonly EditIssue[];
-}) {
+}): JSX.Element {
   if (spec.type === 'bool') {
     return (
       <div className="field span-2" title={spec.key}>
@@ -24,7 +25,7 @@ export function QueueArgumentField({
           <input
             type="checkbox"
             checked={value === 'true'}
-            onChange={(e) => onChange(String(e.target.checked))}
+            onChange={(event) => onChange(String(event.target.checked))}
           />{' '}
           {spec.label}
         </label>
@@ -40,7 +41,7 @@ export function QueueArgumentField({
         {spec.unit && <span className="field__optional">{spec.unit}</span>}
       </span>
       {spec.type === 'enum' ? (
-        <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        <select className="input" value={value} onChange={(event) => onChange(event.target.value)}>
           <option value="">Default</option>
           {spec.options?.map((option) => (
             <option key={option}>{option}</option>
@@ -50,13 +51,13 @@ export function QueueArgumentField({
         <select
           className="input input--mono"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
         >
           <option value="">None</option>
           {exchanges
-            .filter((x) => x.name && !x.missing)
-            .map((x) => (
-              <option key={x.id}>{x.name}</option>
+            .filter((exchange) => exchange.name && !exchange.missing)
+            .map((exchange) => (
+              <option key={exchange.id}>{exchange.name}</option>
             ))}
         </select>
       ) : (
@@ -64,7 +65,7 @@ export function QueueArgumentField({
           className="input input--mono"
           value={value}
           inputMode={spec.type === 'int' ? 'numeric' : undefined}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           placeholder={spec.type === 'duration' ? '7D' : undefined}
         />
       )}

@@ -1,7 +1,8 @@
 import type { Topology } from '@rabbit-ui/core/topology/model.dto';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { StatusDot } from '@platform/ui/StatusDot';
-import type { TopologyStream } from '../live/useTopologyStream';
+import type { TopologyStream } from '../live/topology-stream.dto';
+import type { JSX } from 'react';
 
 /** Loading, empty and error states drawn over the canvas. */
 export function CanvasOverlay({
@@ -16,7 +17,7 @@ export function CanvasOverlay({
   layingOut: boolean;
   hasNodes: boolean;
   onClear: () => void;
-}) {
+}): JSX.Element | null {
   if (!stream.topology && stream.problem) {
     return (
       <div className="topo__overlay">

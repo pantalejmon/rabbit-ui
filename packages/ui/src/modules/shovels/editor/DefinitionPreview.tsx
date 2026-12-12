@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Copy } from 'lucide-react';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
-import { COMMAND_FORMAT_LABEL, shovelCommand, type CommandFormat } from './shovel-commands';
+import { COMMAND_FORMAT_LABEL, shovelCommand } from './shovel-commands.logic';
+import type { CommandFormat } from './shovel-commands.dto';
+import type { JSX } from 'react';
 
 const FORMATS: readonly CommandFormat[] = ['json', 'rabbitmqctl', 'curl'];
 
@@ -15,7 +17,7 @@ export function DefinitionPreview({
   vhost: string;
   value: Record<string, unknown>;
   connection: ConnectionSummary | undefined;
-}) {
+}): JSX.Element {
   const [format, setFormat] = useState<CommandFormat>('json');
   const text = shovelCommand(format, name || '<name>', vhost, value, connection);
   return (
@@ -23,9 +25,13 @@ export function DefinitionPreview({
       <header className="side-section__header">
         <h3>Definition</h3>
         <div className="segmented" role="group" aria-label="Format">
-          {FORMATS.map((f) => (
-            <button key={f} aria-pressed={format === f} onClick={() => setFormat(f)}>
-              {COMMAND_FORMAT_LABEL[f]}
+          {FORMATS.map((commandFormat) => (
+            <button
+              key={commandFormat}
+              aria-pressed={format === commandFormat}
+              onClick={() => setFormat(commandFormat)}
+            >
+              {COMMAND_FORMAT_LABEL[commandFormat]}
             </button>
           ))}
         </div>

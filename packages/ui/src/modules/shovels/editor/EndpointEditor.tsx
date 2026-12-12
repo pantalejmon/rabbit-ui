@@ -7,8 +7,9 @@ import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
 import { brokerApi } from '@platform/api/broker.api';
 import { Field } from '@platform/ui/Field';
 import { EndpointBroker, pickerConnection } from './EndpointBroker';
-import { safeParse } from '../endpoint-uri';
+import { safeParse } from '../endpoint-uri.logic';
 import { FieldIssues } from './FieldIssues';
+import type { JSX } from 'react';
 
 const OBJECTS_STALE_MS = 15_000;
 
@@ -20,7 +21,7 @@ const TARGET_LABEL: Record<ShovelEndpointForm['target'], string> = {
 };
 
 /** One side of a shovel: broker, then the queue or exchange it reads from or writes to. */
-export function EndpointEditor<E extends ShovelEndpointForm>({
+export function EndpointEditor<TEndpoint extends ShovelEndpointForm>({
   side,
   value,
   onChange,
@@ -29,12 +30,12 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
   issues,
 }: {
   side: 'src' | 'dest';
-  value: E;
-  onChange: (endpoint: E) => void;
+  value: TEndpoint;
+  onChange: (endpoint: TEndpoint) => void;
   connId: string;
   connections: readonly ConnectionSummary[];
   issues: readonly FormIssue[];
-}) {
+}): JSX.Element {
   const set = (patch: Partial<ShovelEndpointForm>) => onChange({ ...value, ...patch });
   const uri = value.uris[0] ?? '';
   const parts = safeParse(uri);
@@ -88,7 +89,7 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
             <input
               className="input input--mono"
               value={value.name}
-              onChange={(e) => set({ name: e.target.value })}
+              onChange={(event) => set({ name: event.target.value })}
               list={listId}
               spellCheck={false}
               placeholder={pickerConn ? 'Type or pick a name' : 'Name on the remote broker'}
@@ -110,7 +111,7 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
             <input
               className="input input--mono"
               value={value.routingKey}
-              onChange={(e) => set({ routingKey: e.target.value })}
+              onChange={(event) => set({ routingKey: event.target.value })}
               placeholder={side === 'src' ? '#' : undefined}
               spellCheck={false}
             />
@@ -123,7 +124,7 @@ export function EndpointEditor<E extends ShovelEndpointForm>({
             <input
               type="checkbox"
               checked={value.predeclared}
-              onChange={(e) => set({ predeclared: e.target.checked })}
+              onChange={(event) => set({ predeclared: event.target.checked })}
             />
             Predeclared: use the existing {value.target} and never declare it
           </label>
@@ -144,9 +145,11 @@ function useEndpointObjects(
     queryFn: async () => {
       if (target === 'exchange') {
         const exchanges = await brokerApi.exchanges(connId ?? '', vhost);
-        return exchanges.map((x) => x.name).filter((name) => name && !name.startsWith('amq.'));
+        return exchanges
+          .map((exchange) => exchange.name)
+          .filter((name) => name && !name.startsWith('amq.'));
       }
-      return (await brokerApi.queues(connId ?? '', vhost)).map((q) => q.name);
+      return (await brokerApi.queues(connId ?? '', vhost)).map((queue) => queue.name);
     },
     enabled: !!connId && target !== 'original',
     staleTime: OBJECTS_STALE_MS,

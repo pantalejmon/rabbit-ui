@@ -5,7 +5,9 @@ import { Field } from '@platform/ui/Field';
 import { EditIssues } from './EditIssues';
 import { QueueArgumentField } from './QueueArgumentField';
 import { RawArguments } from './RawArguments';
-import { specsFor, type QueueFormState } from './queue-form';
+import { specsFor } from './queue-form.logic';
+import type { QueueFormState } from './queue-form.dto';
+import type { JSX } from 'react';
 
 const QUEUE_KINDS: readonly QueueKind[] = ['classic', 'quorum', 'stream'];
 
@@ -32,7 +34,7 @@ export function QueueFormFields({
   onChange: (state: QueueFormState) => void;
   exchanges: TopologyNode[];
   issues: readonly EditIssue[];
-}) {
+}): JSX.Element {
   const set = (change: Partial<QueueFormState>) => onChange({ ...state, ...change });
   return (
     <>
@@ -41,7 +43,7 @@ export function QueueFormFields({
           <input
             className="input input--mono"
             value={state.name}
-            onChange={(e) => set({ name: e.target.value })}
+            onChange={(event) => set({ name: event.target.value })}
             autoFocus
             placeholder="orders.created"
           />
@@ -49,14 +51,14 @@ export function QueueFormFields({
         </Field>
         <Field label="Type" hint={KIND_HINT[state.kind]}>
           <div className="segmented" role="group" aria-label="Type">
-            {QUEUE_KINDS.map((k) => (
+            {QUEUE_KINDS.map((queueKind) => (
               <button
                 type="button"
-                key={k}
-                aria-pressed={state.kind === k}
-                onClick={() => set({ kind: k })}
+                key={queueKind}
+                aria-pressed={state.kind === queueKind}
+                onClick={() => set({ kind: queueKind })}
               >
-                {KIND_LABEL[k]}
+                {KIND_LABEL[queueKind]}
               </button>
             ))}
           </div>
@@ -67,7 +69,7 @@ export function QueueFormFields({
               <input
                 type="checkbox"
                 checked={state.durable}
-                onChange={(e) => set({ durable: e.target.checked })}
+                onChange={(event) => set({ durable: event.target.checked })}
               />{' '}
               Durable
             </label>
@@ -75,7 +77,7 @@ export function QueueFormFields({
               <input
                 type="checkbox"
                 checked={state.autoDelete}
-                onChange={(e) => set({ autoDelete: e.target.checked })}
+                onChange={(event) => set({ autoDelete: event.target.checked })}
               />{' '}
               Auto-delete
             </label>

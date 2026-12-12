@@ -1,5 +1,6 @@
 import { Pause, Play, Trash2 } from 'lucide-react';
-import type { TailState } from './useTail';
+import type { TailState } from './tail.dto';
+import type { JSX } from 'react';
 
 function statusText(state: TailState): string {
   switch (state.status) {
@@ -32,7 +33,7 @@ export function TailControls({
   onFilter: (text: string) => void;
   onPause: (paused: boolean) => void;
   onClear: () => void;
-}) {
+}): JSX.Element {
   return (
     <div className="tail-controls">
       <span
@@ -46,7 +47,7 @@ export function TailControls({
         aria-label="Filter shown messages"
         placeholder="Filter by routing key or payload"
         value={filter}
-        onChange={(e) => onFilter(e.target.value)}
+        onChange={(event) => onFilter(event.target.value)}
       />
       <button
         className="btn btn--sm"

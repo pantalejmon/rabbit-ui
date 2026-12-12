@@ -1,7 +1,9 @@
 import { useCurrent } from '@platform/shell/useCurrent';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { usePoll } from '@platform/shell/usePoll';
-import { useTopologyStream, type TopologyStream } from './useTopologyStream';
+import { useTopologyStream } from './useTopologyStream';
+import type { TopologyStream } from './topology-stream.dto';
+import type { JSX } from 'react';
 
 interface Feed {
   stream: TopologyStream;
@@ -16,7 +18,7 @@ const FeedContext = createContext<Feed | undefined>(undefined);
  * explorer, so both show the same data over one connection (docs/topology.md#explorer). It runs
  * while the topology page is open or the explorer shows a list.
  */
-export function TopologyFeedProvider({ children }: { children: ReactNode }) {
+export function TopologyFeedProvider({ children }: { children: ReactNode }): JSX.Element {
   const { connId, section, vhost } = useCurrent();
   const poll = usePoll();
   const [explorerActive, setExplorerActive] = useState(false);

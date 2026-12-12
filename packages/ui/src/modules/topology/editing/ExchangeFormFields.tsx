@@ -3,7 +3,9 @@ import type { EditIssue } from '@rabbit-ui/core/topology/object-validation.dto';
 import { Field } from '@platform/ui/Field';
 import { EditIssues } from './EditIssues';
 import { RawArguments } from './RawArguments';
-import { DELAYED_EXCHANGE, type ExchangeFormState } from './exchange-form';
+import { DELAYED_EXCHANGE } from './exchange-form.logic';
+import type { ExchangeFormState } from './exchange-form.dto';
+import type { JSX } from 'react';
 
 const CORE_TYPES = ['direct', 'fanout', 'topic', 'headers'];
 /** Exchange types a user cannot create directly. */
@@ -29,10 +31,10 @@ export function ExchangeFormFields({
   exchangeTypes: string[];
   exchanges: TopologyNode[];
   issues: readonly EditIssue[];
-}) {
+}): JSX.Element {
   const set = (change: Partial<ExchangeFormState>) => onChange({ ...state, ...change });
   const types = [...new Set([...CORE_TYPES, ...exchangeTypes, state.type])].filter(
-    (t) => !HIDDEN_TYPES.has(t),
+    (exchangeType) => !HIDDEN_TYPES.has(exchangeType),
   );
   return (
     <>
@@ -41,7 +43,7 @@ export function ExchangeFormFields({
           <input
             className="input input--mono"
             value={state.name}
-            onChange={(e) => set({ name: e.target.value })}
+            onChange={(event) => set({ name: event.target.value })}
             autoFocus
             placeholder="orders.events"
           />
@@ -49,14 +51,14 @@ export function ExchangeFormFields({
         </Field>
         <Field label="Type" hint={TYPE_HINT[state.type] ?? 'Exchange type from a plugin.'}>
           <div className="segmented" role="group" aria-label="Type">
-            {types.map((t) => (
+            {types.map((type) => (
               <button
                 type="button"
-                key={t}
-                aria-pressed={state.type === t}
-                onClick={() => set({ type: t })}
+                key={type}
+                aria-pressed={state.type === type}
+                onClick={() => set({ type: type })}
               >
-                {t}
+                {type}
               </button>
             ))}
           </div>
@@ -66,10 +68,10 @@ export function ExchangeFormFields({
             <select
               className="input"
               value={state.delayedType}
-              onChange={(e) => set({ delayedType: e.target.value })}
+              onChange={(event) => set({ delayedType: event.target.value })}
             >
-              {CORE_TYPES.map((t) => (
-                <option key={t}>{t}</option>
+              {CORE_TYPES.map((exchangeType) => (
+                <option key={exchangeType}>{exchangeType}</option>
               ))}
             </select>
           </Field>
@@ -78,14 +80,16 @@ export function ExchangeFormFields({
           <select
             className="input input--mono"
             value={state.alternate}
-            onChange={(e) => set({ alternate: e.target.value })}
+            onChange={(event) => set({ alternate: event.target.value })}
           >
             <option value="">None: unroutable messages are dropped</option>
             {exchanges
-              .filter((x) => x.name && !x.missing && x.name !== state.name)
-              .map((x) => (
-                <option key={x.id} value={x.name}>
-                  {x.name}
+              .filter(
+                (exchange) => exchange.name && !exchange.missing && exchange.name !== state.name,
+              )
+              .map((exchange) => (
+                <option key={exchange.id} value={exchange.name}>
+                  {exchange.name}
                 </option>
               ))}
           </select>
@@ -95,7 +99,7 @@ export function ExchangeFormFields({
             <input
               type="checkbox"
               checked={state.durable}
-              onChange={(e) => set({ durable: e.target.checked })}
+              onChange={(event) => set({ durable: event.target.checked })}
             />{' '}
             Durable
           </label>
@@ -103,7 +107,7 @@ export function ExchangeFormFields({
             <input
               type="checkbox"
               checked={state.autoDelete}
-              onChange={(e) => set({ autoDelete: e.target.checked })}
+              onChange={(event) => set({ autoDelete: event.target.checked })}
             />{' '}
             Auto-delete
           </label>
@@ -111,7 +115,7 @@ export function ExchangeFormFields({
             <input
               type="checkbox"
               checked={state.internal}
-              onChange={(e) => set({ internal: e.target.checked })}
+              onChange={(event) => set({ internal: event.target.checked })}
             />{' '}
             Internal
           </label>

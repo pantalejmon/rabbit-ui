@@ -3,9 +3,16 @@ import type { Vhost } from '@rabbit-ui/core/management/resources.dto';
 import { fmtInt } from '@platform/format/format.util';
 import { sectionHref } from '@platform/shell/navigation.logic';
 import { Badge } from '@platform/ui/Badge';
+import type { JSX } from 'react';
 
 /** Each vhost opens its topology – where its messages are. */
-export function VhostsTable({ connId, vhosts }: { connId: string; vhosts: Vhost[] | undefined }) {
+export function VhostsTable({
+  connId,
+  vhosts,
+}: {
+  connId: string;
+  vhosts: Vhost[] | undefined;
+}): JSX.Element {
   return (
     <div className="table-wrap">
       <table className="table">

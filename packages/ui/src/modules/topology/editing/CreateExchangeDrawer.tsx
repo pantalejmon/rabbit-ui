@@ -6,7 +6,8 @@ import { problemText } from '@platform/api/http.util';
 import { Drawer } from '@platform/ui/Drawer';
 import { topologyApi } from '../topology.api';
 import { ExchangeFormFields } from './ExchangeFormFields';
-import { emptyExchangeForm, exchangeArgumentsOf } from './exchange-form';
+import { emptyExchangeForm, exchangeArgumentsOf } from './exchange-form.logic';
+import type { JSX } from 'react';
 
 export function CreateExchangeDrawer({
   connId,
@@ -22,7 +23,7 @@ export function CreateExchangeDrawer({
   exchanges: TopologyNode[];
   onClose: () => void;
   onCreated: (name: string) => void;
-}) {
+}): JSX.Element {
   const [form, setForm] = useState(emptyExchangeForm);
   const { name, type, durable, autoDelete, internal } = form;
   const draft = { type, durable, autoDelete, internal, arguments: exchangeArgumentsOf(form) };
@@ -46,7 +47,7 @@ export function CreateExchangeDrawer({
           </button>
           <button
             className="btn btn--primary"
-            disabled={issues.some((i) => i.severity === 'error') || create.isPending}
+            disabled={issues.some((issue) => issue.severity === 'error') || create.isPending}
             onClick={() => create.mutate()}
           >
             Create exchange

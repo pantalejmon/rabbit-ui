@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNodesInitialized, useNodesState, useReactFlow, useViewportStore } from '@xyflow/react';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
-import type { GraphEdge } from './canvas/edges';
-import { fitTargets } from './canvas/fit-targets';
-import { computeLayout, type Positions } from './canvas/layout';
-import { edgeLabel } from './canvas/edges';
-import { labelMaxPx, layerSpacing, layoutEdges } from './canvas/layout-input';
-import { NODE_SIZE, type GraphNode } from './canvas/node-model';
+import { fitTargets } from './canvas/fit-targets.logic';
+import { computeLayout } from './canvas/layout.logic';
+import { edgeLabel } from './canvas/edge.logic';
+import { labelMaxPx, layerSpacing, layoutEdges } from './canvas/layout-input.logic';
+import { NODE_SIZE } from './canvas/node-model.logic';
+import type { GraphEdge } from './canvas/edges.dto';
+import type { Positions } from './canvas/layout.dto';
+import type { GraphNode } from './canvas/node-model.dto';
+import type { GraphLayout, Position } from './graph-layout.dto';
 
 const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
   client: 0,
@@ -15,8 +18,6 @@ const LAYOUT_ORDER: Record<TopologyNode['kind'], number> = {
   queue: 2,
   remote: 2,
 };
-
-type Position = { x: number; y: number };
 
 /** Room for the overlays: zoom controls on the left, the legend at the bottom (#127). */
 const FIT_PADDING = { top: '24px', right: '32px', bottom: '64px', left: '80px' } as const;
@@ -32,8 +33,8 @@ const RESET_UNDO_MS = 8000;
 function structureKey(view: Topology | undefined): string {
   return view
     ? JSON.stringify([
-        view.nodes.map((n) => [n.id, n.kind]),
-        view.edges.map((e) => [e.source, e.target]),
+        view.nodes.map((node) => [node.id, node.kind]),
+        view.edges.map((edge) => [edge.source, edge.target]),
       ])
     : '';
 }
@@ -46,10 +47,10 @@ export function useGraphLayout(
   view: Topology | undefined,
   storageKey: string,
   selectedNodeId: string | undefined,
-) {
+): GraphLayout {
   const flow = useReactFlow<GraphNode, GraphEdge>();
-  const width = useViewportStore((s) => s.width);
-  const height = useViewportStore((s) => s.height);
+  const width = useViewportStore((viewportStore) => viewportStore.width);
+  const height = useViewportStore((viewportStore) => viewportStore.height);
   const layoutKey = useMemo(() => structureKey(view), [view]);
   const spacing = useMemo(() => layerSpacing((view?.edges ?? []).map(edgeLabel)), [view]);
   // positions remember the structure they belong to; a mismatch means "laying out"
@@ -79,9 +80,13 @@ export function useGraphLayout(
     computeLayout({
       // clients, exchanges, then queues: ELK uses the model order as a hint for the flow direction
       nodes: [...view.nodes]
-        .sort((a, b) => LAYOUT_ORDER[a.kind] - LAYOUT_ORDER[b.kind])
-        .map((n) => ({ id: n.id, ...NODE_SIZE[n.kind] })),
-      edges: layoutEdges(view.edges).map((e) => ({ id: e.id, source: e.source, target: e.target })),
+        .sort((leftNode, rightNode) => LAYOUT_ORDER[leftNode.kind] - LAYOUT_ORDER[rightNode.kind])
+        .map((node) => ({ id: node.id, ...NODE_SIZE[node.kind] })),
+      edges: layoutEdges(view.edges).map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+      })),
       layerSpacingPx: spacing,
     })
       .then((positions) => !cancelled && setLayout({ key, positions }))
@@ -95,19 +100,19 @@ export function useGraphLayout(
 
   const builtNodes = useMemo<GraphNode[]>(() => {
     const positions = layout.positions;
-    return (view?.nodes ?? []).flatMap((n) => {
-      const position = manual[n.id] ?? positions.get(n.id);
+    return (view?.nodes ?? []).flatMap((node) => {
+      const position = manual[node.id] ?? positions.get(node.id);
       if (!position) {
         return [];
       }
-      const size = NODE_SIZE[n.kind];
+      const size = NODE_SIZE[node.kind];
       return [
         {
-          id: n.id,
-          type: n.kind,
+          id: node.id,
+          type: node.kind,
           position,
-          data: { node: n },
-          selected: n.id === selectedNodeId,
+          data: { node: node },
+          selected: node.id === selectedNodeId,
           width: size.width,
           height: size.height,
         },

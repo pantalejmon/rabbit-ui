@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
-import type { ArgumentRow } from './raw-arguments';
+import type { ArgumentRow } from './raw-arguments.dto';
+import type { JSX } from 'react';
 
 /** Free-form key/value rows; numbers and booleans are detected on save. */
 export function RawArguments({
@@ -12,9 +13,9 @@ export function RawArguments({
   onChange: (rows: ArgumentRow[]) => void;
   keyPlaceholder?: string;
   addLabel?: string;
-}) {
+}): JSX.Element {
   const set = (index: number, patch: Partial<ArgumentRow>) =>
-    onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    onChange(rows.map((row, position) => (position === index ? { ...row, ...patch } : row)));
   return (
     <div className="raw-args">
       {rows.map((row, index) => (
@@ -24,21 +25,21 @@ export function RawArguments({
             value={row.key}
             placeholder={keyPlaceholder}
             aria-label="Key"
-            onChange={(e) => set(index, { key: e.target.value })}
+            onChange={(event) => set(index, { key: event.target.value })}
           />
           <input
             className="input input--mono"
             value={row.value}
             placeholder="Value"
             aria-label={`Value of ${row.key || 'key'}`}
-            onChange={(e) => set(index, { value: e.target.value })}
+            onChange={(event) => set(index, { value: event.target.value })}
           />
           <button
             type="button"
             className="btn btn--ghost btn--icon btn--sm"
             aria-label="Remove"
             title="Remove"
-            onClick={() => onChange(rows.filter((_, i) => i !== index))}
+            onClick={() => onChange(rows.filter((_, position) => position !== index))}
           >
             <Trash2 />
           </button>

@@ -4,6 +4,7 @@ import { Badge } from '@platform/ui/Badge';
 import { Meter } from '@platform/ui/Meter';
 import { Skeleton } from '@platform/ui/Skeleton';
 import { StatusDot } from '@platform/ui/StatusDot';
+import type { JSX } from 'react';
 
 const MEMORY_WARN_PCT = 60;
 const MEMORY_ERR_PCT = 80;
@@ -13,7 +14,7 @@ const FD_ERR_PCT = 90;
 const DISK_SCALE_FACTOR = 4;
 const DISK_LIMIT_PCT = 100 / DISK_SCALE_FACTOR;
 
-export function NodesTable({ nodes }: { nodes: Node[] | undefined }) {
+export function NodesTable({ nodes }: { nodes: Node[] | undefined }): JSX.Element {
   return (
     <div className="table-wrap">
       <table className="table">

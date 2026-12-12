@@ -1,8 +1,13 @@
 import { ArrowRightLeft, Inbox } from 'lucide-react';
-import type { ExplorerSection } from './explorer-rows';
+import type { ExplorerSection } from './explorer-rows.dto';
+import type { JSX } from 'react';
 
 /** The explorer on a collapsed rail: one button per list, which opens the rail on it. */
-export function ExplorerRail({ onOpen }: { onOpen: (section: ExplorerSection) => void }) {
+export function ExplorerRail({
+  onOpen,
+}: {
+  onOpen: (section: ExplorerSection) => void;
+}): JSX.Element {
   return (
     <div className="rail__group">
       <button

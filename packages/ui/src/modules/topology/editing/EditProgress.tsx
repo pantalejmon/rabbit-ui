@@ -5,6 +5,7 @@ import { problemOf } from '@platform/api/http.util';
 import { fmtInt } from '@platform/format/format.util';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { topologyApi } from '../topology.api';
+import type { JSX } from 'react';
 
 const POLL_MS = 1000;
 
@@ -23,12 +24,18 @@ const STEP_STATE_TEXT: Record<StepState, string> = {
 };
 
 /** The steps of a running or finished edit, read from the server once a second until it ends. */
-export function EditProgress({ connId, started }: { connId: string; started: RecreateJob }) {
+export function EditProgress({
+  connId,
+  started,
+}: {
+  connId: string;
+  started: RecreateJob;
+}): JSX.Element {
   const job = useQuery({
     queryKey: ['topology-edit', connId, started.id],
     queryFn: () => topologyApi.editJob(connId, started.id),
     initialData: started,
-    refetchInterval: (q) => (q.state.data?.status === 'running' ? POLL_MS : false),
+    refetchInterval: (query) => (query.state.data?.status === 'running' ? POLL_MS : false),
   });
   const current = job.data;
   return (

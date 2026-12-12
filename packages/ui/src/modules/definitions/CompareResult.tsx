@@ -15,6 +15,7 @@ import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone.dto';
 import { CompareGraphView } from './CompareGraphView';
 import { FieldsDiff } from './FieldsDiff';
+import type { JSX } from 'react';
 
 const STATUS_TONE: Record<CompareStatus, Tone> = {
   'only-source': 'ok',
@@ -29,10 +30,10 @@ const STATUS_LABEL: Record<CompareStatus, string> = {
   same: 'Same',
 };
 const ACTION_TEXT: Record<CompareAction, (item: CompareItem) => string> = {
-  import: (i) => (i.status === 'changed' ? 'Import overwrites it' : 'Import creates it'),
+  import: (item) => (item.status === 'changed' ? 'Import overwrites it' : 'Import creates it'),
   recreate: () => 'Delete and recreate – an import keeps the old one',
-  manual: (i) =>
-    i.status === 'only-target'
+  manual: (item) =>
+    item.status === 'only-target'
       ? 'Delete by hand if it should go'
       : 'Password masked – create it by hand',
   none: () => '',
@@ -53,24 +54,26 @@ export function CompareResult({
   sourceName: string;
   targetName: string;
   fileName: string;
-}) {
+}): JSX.Element {
   const [showSame, setShowSame] = useState(false);
   const [view, setView] = useLocalStorage<ResultView>('rabbit-ui.compare.view', 'list');
   const counts = useMemo(() => {
-    const c: Record<CompareStatus, number> = {
+    const counts: Record<CompareStatus, number> = {
       'only-source': 0,
       'only-target': 0,
       changed: 0,
       same: 0,
     };
     for (const item of items) {
-      c[item.status]++;
+      counts[item.status]++;
     }
-    return c;
+    return counts;
   }, [items]);
-  const shown = showSame ? items : items.filter((i) => i.status !== 'same');
-  const importable = items.filter((i) => i.action === 'import').length;
-  const byHand = items.filter((i) => i.action === 'recreate' || i.action === 'manual').length;
+  const shown = showSame ? items : items.filter((item) => item.status !== 'same');
+  const importable = items.filter((item) => item.action === 'import').length;
+  const byHand = items.filter(
+    (item) => item.action === 'recreate' || item.action === 'manual',
+  ).length;
 
   return (
     <Panel
@@ -149,7 +152,7 @@ export function CompareResult({
           <input
             type="checkbox"
             checked={showSame}
-            onChange={(e) => setShowSame(e.target.checked)}
+            onChange={(event) => setShowSame(event.target.checked)}
           />{' '}
           Show unchanged
         </label>

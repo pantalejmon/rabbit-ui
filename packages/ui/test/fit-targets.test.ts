@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { fitTargets } from '../src/modules/topology/canvas/fit-targets';
-import type { GraphNode } from '../src/modules/topology/canvas/node-model';
+import { fitTargets } from '../src/modules/topology/canvas/fit-targets.logic';
+import type { GraphNode } from '../src/modules/topology/canvas/node-model.dto';
 
 const SIZE = { width: 200, height: 60 };
-const node = (id: string, x: number, y: number): GraphNode =>
-  ({ id, type: 'queue', position: { x, y }, data: {}, ...SIZE }) as unknown as GraphNode;
-const ids = (nodes: GraphNode[] | undefined) => nodes?.map((n) => n.id);
+const node = (id: string, left: number, top: number): GraphNode =>
+  ({ id, type: 'queue', position: { x: left, y: top }, data: {}, ...SIZE }) as unknown as GraphNode;
+const ids = (nodes: GraphNode[] | undefined) => nodes?.map((graphNode) => graphNode.id);
 const VIEW = { width: 1000, height: 600 };
 const MIN_ZOOM = 0.5;
 

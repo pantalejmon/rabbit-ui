@@ -2,8 +2,9 @@ import { ArrowLeft, ArrowLeftRight, ArrowRight, FlaskConical } from 'lucide-reac
 import type { Direction } from '@rabbit-ui/core/topology/graph.dto';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { fmtInt } from '@platform/format/format.util';
-import type { FocusState } from '../useViewGraph';
 import { PanelSection } from './SidePanel';
+import type { FocusState } from '../view-graph.dto';
+import type { JSX } from 'react';
 
 const DEPTHS = [1, 2, 3] as const;
 const DEFAULT_DEPTH = 2;
@@ -27,7 +28,7 @@ export function FocusControls({
   focus: FocusState | null;
   onFocus: (focus: FocusState | null) => void;
   onSimulate: (exchangeId: string) => void;
-}) {
+}): JSX.Element {
   const focused = focus?.nodeId === node.id;
   return (
     <PanelSection

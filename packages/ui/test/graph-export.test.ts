@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeStats, TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import type { GraphNode } from '../src/modules/topology/canvas/node-model';
-import { pngScale } from '../src/modules/topology/export/scene-png';
-import {
-  buildScene,
-  fitText,
-  SCENE_LAYOUT,
-  type StyleSource,
-} from '../src/modules/topology/export/scene';
-import { sceneSvg } from '../src/modules/topology/export/scene-svg';
+import { pngScale } from '../src/modules/topology/export/scene-png.logic';
+import { buildScene, fitText, SCENE_LAYOUT } from '../src/modules/topology/export/scene.logic';
+import { sceneSvg } from '../src/modules/topology/export/scene-svg.logic';
+import type { GraphNode } from '../src/modules/topology/canvas/node-model.dto';
+import type { StyleSource } from '../src/modules/topology/export/scene.dto';
 
 /** Tokens resolve to their own name, strokes to a recognisable style per class. */
 const style: StyleSource = {
@@ -24,8 +20,8 @@ const style: StyleSource = {
 function graphNode(
   kind: TopologyNode['kind'],
   name: string,
-  x: number,
-  y: number,
+  left: number,
+  top: number,
   extra: Partial<TopologyNode> = {},
 ): GraphNode {
   const node = {
@@ -36,7 +32,14 @@ function graphNode(
     type: kind === 'exchange' ? 'topic' : 'classic',
     ...extra,
   } as TopologyNode;
-  return { id: node.id, type: kind, position: { x, y }, width: 200, height: 64, data: { node } };
+  return {
+    id: node.id,
+    type: kind,
+    position: { x: left, y: top },
+    width: 200,
+    height: 64,
+    data: { node },
+  };
 }
 
 const edge = (source: string, target: string, extra: Partial<TopologyEdge> = {}): TopologyEdge =>
@@ -58,22 +61,22 @@ describe('fitText', () => {
 
 describe('buildScene', () => {
   it('moves the graph to start at the padding, below the title', () => {
-    const s = scene([
+    const built = scene([
       graphNode('exchange', 'orders', -500, 300),
       graphNode('queue', 'q', -100, 400),
     ]);
-    expect(s.nodes[0]).toMatchObject({
+    expect(built.nodes[0]).toMatchObject({
       x: SCENE_LAYOUT.PADDING_PX,
       y: SCENE_LAYOUT.PADDING_PX + 40,
     });
-    expect(s.width).toBe(400 + 200 + 2 * SCENE_LAYOUT.PADDING_PX);
+    expect(built.width).toBe(400 + 200 + 2 * SCENE_LAYOUT.PADDING_PX);
   });
 
   it('colours queues by health and names the type and stats', () => {
-    const s = scene([graphNode('queue', 'q', 0, 0)], [], {
+    const built = scene([graphNode('queue', 'q', 0, 0)], [], {
       'queue:q': { messages: 12, consumers: 0 },
     });
-    expect(s.nodes[0]).toMatchObject({
+    expect(built.nodes[0]).toMatchObject({
       accent: 'color(--warn)',
       caption: 'classic',
       name: 'q',
@@ -82,13 +85,13 @@ describe('buildScene', () => {
   });
 
   it('names the default exchange and leaves out stats the broker did not report', () => {
-    const s = scene([graphNode('exchange', '', 0, 0)]);
-    expect(s.nodes[0]?.name).toBe('(AMQP default)');
-    expect(s.nodes[0]?.detail).toBeUndefined();
+    const built = scene([graphNode('exchange', '', 0, 0)]);
+    expect(built.nodes[0]?.name).toBe('(AMQP default)');
+    expect(built.nodes[0]?.detail).toBeUndefined();
   });
 
   it('draws edges between visible nodes only, with their label and stroke class', () => {
-    const s = scene(
+    const built = scene(
       [graphNode('exchange', 'orders', 0, 0), graphNode('queue', 'q', 400, 0)],
       [
         edge('exchange:orders', 'queue:q', { routingKey: 'order.#' }),
@@ -96,13 +99,13 @@ describe('buildScene', () => {
         edge('queue:q', 'exchange:orders', { kind: 'dead-letter' }),
       ],
     );
-    expect(s.edges).toHaveLength(2);
-    expect(s.edges[0]).toMatchObject({
+    expect(built.edges).toHaveLength(2);
+    expect(built.edges[0]).toMatchObject({
       stroke: { color: 'stroke(tedge tedge--binding)' },
       label: { text: 'order.#' },
     });
-    expect(s.edges[0]?.path).toMatch(/^M\s*\d/);
-    expect(s.edges[1]?.stroke.dash).toEqual([5, 4]);
+    expect(built.edges[0]?.path).toMatch(/^M\s*\d/);
+    expect(built.edges[1]?.stroke.dash).toEqual([5, 4]);
   });
 });
 

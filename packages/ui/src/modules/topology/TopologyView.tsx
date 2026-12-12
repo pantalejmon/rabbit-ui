@@ -1,4 +1,7 @@
+import { useAccess } from '@platform/connections/useAccess';
+import { useCapabilities } from '@platform/connections/useCapabilities';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
+import { useSettings } from '@platform/shell/useSettings';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
@@ -7,35 +10,40 @@ import { suggestGroups } from '@rabbit-ui/core/topology/grouping.logic';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { Panel } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useAccess } from '@platform/connections/useAccess';
-import { useCapabilities } from '@platform/connections/useCapabilities';
-import { useSettings } from '@platform/shell/useSettings';
 import { CanvasBanners } from './canvas/CanvasBanners';
 import { CanvasOverlay } from './canvas/CanvasOverlay';
-import { CanvasContext } from './canvas/context';
-import type { GraphEdge } from './canvas/edges';
+import type { GraphEdge } from './canvas/edges.dto';
 import { FindingsPanel } from './canvas/FindingsPanel';
 import { Legend } from './canvas/Legend';
 import { TopologyCanvas } from './canvas/TopologyCanvas';
+import { CanvasContext } from './canvas/useCanvas';
 import { DetailsPanel } from './details/DetailsPanel';
-import { BindingDrawer, type EditedBinding } from './editing/BindingDrawer';
-import { BindingPicker, type BindingEnd } from './editing/BindingPicker';
-import { CreateObject, type CreateKind } from './editing/CreateObject';
+import type { EditedBinding } from './editing/binding-drawer.dto';
+import type { BindingEnd } from './editing/binding-picker.dto';
+import { BindingDrawer } from './editing/BindingDrawer';
+import { BindingPicker } from './editing/BindingPicker';
+import type { CreateKind } from './editing/create-object.dto';
+import { CreateObject } from './editing/CreateObject';
 import { EditExchangeDrawer } from './editing/EditExchangeDrawer';
 import { EditQueueDrawer } from './editing/EditQueueDrawer';
 import { ExportMenu } from './export/ExportMenu';
+import type { TopologyStream } from './live/topology-stream.dto';
 import { useClientLayer } from './live/useClientLayer';
-import type { TopologyStream } from './live/useTopologyStream';
-import { runSimulation, type SimulationInput } from './simulator/simulation';
+import { runSimulation } from './simulator/simulation.logic';
+import type { SimulationInput } from './simulator/simulation.dto';
 import { SimulatorPanel } from './simulator/SimulatorPanel';
 import { TopologyToolbar } from './TopologyToolbar';
 import { useFocusParam } from './useFocusParam';
 import { useGraphLayout } from './useGraphLayout';
 import { useHighlight } from './useHighlight';
-import { useReveal, useSelection } from './useSelection';
+import { useReveal } from './useReveal';
+import { useSelection } from './useSelection';
 import { useTopologyKeys } from './useTopologyKeys';
-import { useViewGraph, type FocusState } from './useViewGraph';
-import { DEFAULT_FILTERS, edgeCounts, type ViewFilters } from './view-filters';
+import { useViewGraph } from './useViewGraph';
+import { DEFAULT_FILTERS, edgeCounts } from './view-filters.logic';
+import type { ViewFilters } from './view-filters.dto';
+import type { FocusState } from './view-graph.dto';
+import type { JSX } from 'react';
 
 const EMPTY_SIMULATION: SimulationInput = { exchangeId: '', routingKey: '', headers: '', cc: '' };
 
@@ -52,7 +60,7 @@ export function TopologyView({
   connId: string;
   vhost: string | undefined;
   stream: TopologyStream;
-}) {
+}): JSX.Element {
   const { store, problem } = stream;
   const caps = useCapabilities(connId);
   const access = useAccess(connId);
@@ -120,7 +128,7 @@ export function TopologyView({
       setSearch('');
       const group =
         grouping && topology
-          ? suggestGroups(topology).find((g) => g.memberIds.includes(nodeId))
+          ? suggestGroups(topology).find((nodeGroup) => nodeGroup.memberIds.includes(nodeId))
           : undefined;
       if (group) {
         expandGroup(group.id);
@@ -146,20 +154,20 @@ export function TopologyView({
   const highlight = useHighlight(route, simulating ? null : hover, view);
 
   const edges = useMemo<GraphEdge[]>(() => {
-    const all = (view?.edges ?? []).map((e) => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
+    const all = (view?.edges ?? []).map((edge) => ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
       type: 'topology' as const,
-      data: { edge: e },
-      selected: e.id === selectedEdgeId,
+      data: { edge: edge },
+      selected: edge.id === selectedEdgeId,
     }));
     // Highlighted edges are drawn last, over the others. Not with a zIndex: that would put them
     // in a layer above the edge labels, and the line would cross out the routing key.
-    const lit = (e: GraphEdge) => highlight?.edges.has(e.id) === true;
-    return [...all.filter((e) => !lit(e)), ...all.filter(lit)];
+    const lit = (graphEdge: GraphEdge) => highlight?.edges.has(graphEdge.id) === true;
+    return [...all.filter((edge) => !lit(edge)), ...all.filter(lit)];
   }, [view, selectedEdgeId, highlight]);
-  const edgeKinds = useMemo(() => new Set((view?.edges ?? []).map((e) => e.kind)), [view]);
+  const edgeKinds = useMemo(() => new Set((view?.edges ?? []).map((edge) => edge.kind)), [view]);
 
   // the visible set changes with focus, search, grouping and clients: fit again once laid out
   // (clients count once they have loaded – the toggle alone changes nothing yet)
@@ -204,7 +212,7 @@ export function TopologyView({
     [selectedNodeId, topology, focus?.direction],
   );
   const warnings = topology?.warnings ?? [];
-  const exchanges = (topology?.nodes ?? []).filter((n) => n.kind === 'exchange');
+  const exchanges = (topology?.nodes ?? []).filter((node) => node.kind === 'exchange');
 
   return (
     <CanvasContext.Provider
@@ -312,7 +320,9 @@ export function TopologyView({
               access={access}
               connId={connId}
               topology={
-                selectedNodeId && view.nodes.some((n) => n.id === selectedNodeId) ? view : topology
+                selectedNodeId && view.nodes.some((node) => node.id === selectedNodeId)
+                  ? view
+                  : topology
               }
               nodeId={selectedNodeId}
               edgeId={selectedEdgeId}

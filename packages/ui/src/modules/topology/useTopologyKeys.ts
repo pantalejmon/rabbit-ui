@@ -6,13 +6,13 @@ export function useTopologyKeys(
   onEscape: () => void,
 ): void {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
       const typing = !!target.closest('input, textarea, select');
-      if (e.key === '/' && !typing) {
-        e.preventDefault();
+      if (event.key === '/' && !typing) {
+        event.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === 'Escape') {
+      } else if (event.key === 'Escape') {
         if (typing) {
           target.blur();
         } else if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) {

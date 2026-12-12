@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { argumentRows, parseArguments } from '../src/modules/topology/editing/raw-arguments';
+import { argumentRows, parseArguments } from '../src/modules/topology/editing/raw-arguments.logic';
 
 describe('argumentRows', () => {
   it('gives one empty line for no arguments', () => {

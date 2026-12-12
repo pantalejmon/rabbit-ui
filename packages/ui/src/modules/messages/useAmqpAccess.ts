@@ -2,7 +2,7 @@ import { useConnections } from '@platform/connections/useConnections';
 
 /** Whether the stream reader and the live tail can run: both need the connection's AMQP URL. */
 export function useAmqpAccess(connId: string): { available: boolean; reason?: string } {
-  const conn = useConnections().data?.find((c) => c.id === connId);
+  const conn = useConnections().data?.find((connection) => connection.id === connId);
   if (!conn) {
     return { available: false, reason: 'Loading…' };
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FILE_VHOST, fileVhosts } from '../src/modules/definitions/compare-sources';
+import { FILE_VHOST, fileVhosts } from '../src/modules/definitions/compare-sources.logic';
 
 const queue = (name: string, vhost: string) => ({
   name,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { managedIndex } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { managedFlag } from '../src/modules/topology/canvas/node-model';
+import { managedFlag } from '../src/modules/topology/canvas/node-model.logic';
 
 const declared: ManagedObject = {
   kind: 'queue',

@@ -4,7 +4,8 @@ import type { PolicyMatchRow } from '@rabbit-ui/core/policies/policy-matches.dto
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { Skeleton } from '@platform/ui/Skeleton';
-import { APPLY_TO_LABEL } from './policy-definition';
+import { APPLY_TO_LABEL } from './policy-definition.logic';
+import type { JSX } from 'react';
 
 export function PoliciesTable({
   policies,
@@ -20,12 +21,14 @@ export function PoliciesTable({
   matchesOf: (policy: Policy) => PolicyMatchRow[] | undefined;
   onEdit: (policy: Policy) => void;
   emptyLabel: string;
-}) {
+}): JSX.Element {
   if (policies.length === 0) {
     return <p className="panel__empty">{emptyLabel}</p>;
   }
   const sorted = [...policies].sort(
-    (a, b) => a.vhost.localeCompare(b.vhost) || b.priority - a.priority,
+    (leftPolicy, rightPolicy) =>
+      leftPolicy.vhost.localeCompare(rightPolicy.vhost) ||
+      rightPolicy.priority - leftPolicy.priority,
   );
   return (
     <div className="table-wrap">
@@ -67,7 +70,7 @@ function PolicyRow({
   matches: PolicyMatchRow[] | undefined;
   onEdit: (policy: Policy) => void;
 }) {
-  const applied = matches?.filter((m) => m.applied).length ?? 0;
+  const applied = matches?.filter((match) => match.applied).length ?? 0;
   const overridden = (matches?.length ?? 0) - applied;
   return (
     <tr className="is-clickable" onClick={() => onEdit(policy)}>

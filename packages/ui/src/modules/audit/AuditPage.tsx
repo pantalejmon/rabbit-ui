@@ -8,22 +8,30 @@ import { ProblemNotice } from '@platform/ui/ProblemNotice';
 import { auditApi } from './audit.api';
 import { AuditTable } from './AuditTable';
 import './audit.css';
+import type { JSX } from 'react';
 
 /** Words of an entry the filter matches against. */
-function haystack(e: AuditEntry): string {
-  return [e.user, e.connection, e.vhost, e.action, JSON.stringify(e.target), e.error]
+function haystack(entry: AuditEntry): string {
+  return [
+    entry.user,
+    entry.connection,
+    entry.vhost,
+    entry.action,
+    JSON.stringify(entry.target),
+    entry.error,
+  ]
     .join(' ')
     .toLowerCase();
 }
 
 /** The most recent writes made through rabbit-ui. Admins only – the server checks that too. */
-export function AuditPage() {
+export function AuditPage(): JSX.Element {
   const [filter, setFilter] = useState('');
   const audit = useQuery({ queryKey: ['audit'], queryFn: auditApi.recent });
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-  const entries = (audit.data?.entries ?? []).filter((e) => {
-    const text = haystack(e);
-    return words.every((w) => text.includes(w));
+  const entries = (audit.data?.entries ?? []).filter((entry) => {
+    const text = haystack(entry);
+    return words.every((word) => text.includes(word));
   });
 
   return (
@@ -52,7 +60,7 @@ export function AuditPage() {
               <input
                 className="input"
                 value={filter}
-                onChange={(e) => setFilter(e.target.value)}
+                onChange={(event) => setFilter(event.target.value)}
                 placeholder="Filter by user, connection, action or name"
                 aria-label="Filter audit entries"
               />

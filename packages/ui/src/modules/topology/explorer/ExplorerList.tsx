@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import type { StatsStore } from '../live/stats-store';
-import { explorerKeyAction, type ExplorerAction } from './explorer-keys';
-import type { ExplorerRow } from './explorer-rows';
+import type { StatsStore } from '../live/stats.store';
+import { explorerKeyAction } from './explorer-keys.logic';
 import { ExplorerRowContent } from './ExplorerRowView';
+import type { ExplorerAction } from './explorer-keys.dto';
+import type { ExplorerRow } from './explorer-rows.dto';
+import type { JSX } from 'react';
 
 /** Every row has this height; the list draws only the rows in view (1 000-node vhosts). */
 const EXPLORER_ROW_PX = 28;
@@ -49,10 +51,10 @@ export function ExplorerList({
   onActivate: (key: string) => void;
   onAction: (action: ExplorerAction) => void;
   label: string;
-}) {
+}): JSX.Element {
   const idPrefix = useId();
   const { ref, scrollTop, setScrollTop, height } = useViewport();
-  const activeIndex = rows.findIndex((r) => r.key === activeKey);
+  const activeIndex = rows.findIndex((row) => row.key === activeKey);
 
   // keep the active row in view – and therefore drawn, for aria-activedescendant
   useEffect(() => {
@@ -75,12 +77,12 @@ export function ExplorerList({
     Math.ceil((scrollTop + height) / EXPLORER_ROW_PX) + OVERSCAN_ROWS,
   );
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    const action = explorerKeyAction(rows, activeKey, e.key);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const action = explorerKeyAction(rows, activeKey, event.key);
     if (!action) {
       return;
     }
-    e.preventDefault();
+    event.preventDefault();
     if (action.type === 'move') {
       onActivate(action.key);
     } else {
@@ -97,12 +99,12 @@ export function ExplorerList({
       tabIndex={0}
       aria-activedescendant={activeIndex >= 0 ? `${idPrefix}-${activeIndex}` : undefined}
       onKeyDown={onKeyDown}
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
       style={{ '--explorer-row-h': `${EXPLORER_ROW_PX}px` } as CSSProperties}
     >
       <div className="explorer__canvas" style={{ height: rows.length * EXPLORER_ROW_PX }}>
-        {rows.slice(first, last).map((row, i) => {
-          const index = first + i;
+        {rows.slice(first, last).map((row, offset) => {
+          const index = first + offset;
           return (
             <div
               key={row.key}

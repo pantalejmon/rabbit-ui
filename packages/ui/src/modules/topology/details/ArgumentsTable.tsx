@@ -1,5 +1,6 @@
 import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
 import { PanelSection } from './SidePanel';
+import type { JSX } from 'react';
 
 const formatValue = (value: unknown): string =>
   typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -15,7 +16,7 @@ export function ArgumentsTable({
   args: Arguments;
   meta?: string;
   shadowedBy?: Arguments;
-}) {
+}): JSX.Element | null {
   const entries = Object.entries(args);
   if (entries.length === 0) {
     return null;

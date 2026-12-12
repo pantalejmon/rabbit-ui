@@ -3,8 +3,9 @@ import { CapabilityList } from '@platform/connections/CapabilityList';
 import { Notice } from '@platform/ui/Notice';
 import { Panel } from '@platform/ui/Panel';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import type { JSX } from 'react';
 
-export function ConnectionTestResult({ result }: { result: TestConnectionResult }) {
+export function ConnectionTestResult({ result }: { result: TestConnectionResult }): JSX.Element {
   if (!result.ok) {
     return (
       <ProblemNotice

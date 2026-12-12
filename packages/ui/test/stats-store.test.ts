@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { StatsStore } from '../src/modules/topology/live/stats-store';
+import { StatsStore } from '../src/modules/topology/live/stats.store';
 
 describe('StatsStore.merge', () => {
   it('keeps the nodes a tick does not mention, and every sparkline advances', () => {

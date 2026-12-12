@@ -4,19 +4,28 @@ import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
 import { connectionPath, query, request } from '@platform/api/http.util';
 
 export const definitionsApi = {
-  export: (connId: string, vhost?: string) =>
+  export: (connId: string, vhost?: string): Promise<Definitions> =>
     request<Definitions>('GET', `${connectionPath(connId)}/definitions${query({ vhost })}`),
-  snapshot: (connId: string, vhost?: string) =>
+  snapshot: (connId: string, vhost?: string): Promise<TopologySnapshot> =>
     request<TopologySnapshot>(
       'GET',
       `${connectionPath(connId)}/definitions/snapshot${query({ vhost })}`,
     ),
-  preview: (connId: string, definitions: Definitions, vhost?: string) =>
+  preview: (
+    connId: string,
+    definitions: Definitions,
+    vhost?: string,
+  ): Promise<{ items: DiffItem[] }> =>
     request<{ items: DiffItem[] }>('POST', `${connectionPath(connId)}/definitions/preview`, {
       definitions,
       vhost,
     }),
-  import: (connId: string, definitions: Definitions, selected: string[], vhost?: string) =>
+  import: (
+    connId: string,
+    definitions: Definitions,
+    selected: string[],
+    vhost?: string,
+  ): Promise<{ ok: true; imported: number }> =>
     request<{ ok: true; imported: number }>(
       'POST',
       `${connectionPath(connId)}/definitions/import`,

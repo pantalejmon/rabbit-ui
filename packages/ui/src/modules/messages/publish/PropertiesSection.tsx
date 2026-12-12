@@ -1,5 +1,6 @@
 import type { DraftIssue, DraftProperties, MessageDraft } from '@rabbit-ui/core/messages/draft.dto';
 import { Field } from '@platform/ui/Field';
+import type { JSX } from 'react';
 
 type TextProperty = Exclude<keyof DraftProperties, 'persistent' | 'timestamp'>;
 
@@ -41,10 +42,10 @@ export function PropertiesSection({
   draft: MessageDraft;
   issues: readonly DraftIssue[];
   onChange: (draft: MessageDraft) => void;
-}) {
-  const p = draft.properties;
+}): JSX.Element {
+  const properties = draft.properties;
   const set = (patch: Partial<DraftProperties>) =>
-    onChange({ ...draft, properties: { ...p, ...patch } });
+    onChange({ ...draft, properties: { ...properties, ...patch } });
 
   return (
     <section className="form-section">
@@ -53,32 +54,32 @@ export function PropertiesSection({
         <label>
           <input
             type="checkbox"
-            checked={p.persistent}
-            onChange={(e) => set({ persistent: e.target.checked })}
+            checked={properties.persistent}
+            onChange={(event) => set({ persistent: event.target.checked })}
           />
           Persistent (delivery mode 2)
         </label>
         <label>
           <input
             type="checkbox"
-            checked={p.timestamp}
-            onChange={(e) => set({ timestamp: e.target.checked })}
+            checked={properties.timestamp}
+            onChange={(event) => set({ timestamp: event.target.checked })}
           />
           Timestamp with the publish time
         </label>
       </div>
       <div className="form-grid">
-        {TEXT_FIELDS.map((f) => {
-          const error = issues.find((i) => i.field === `properties.${f.key}`)?.message;
+        {TEXT_FIELDS.map((field) => {
+          const error = issues.find((issue) => issue.field === `properties.${field.key}`)?.message;
           return (
-            <Field key={f.key} label={f.label} optional hint={f.hint} error={error}>
+            <Field key={field.key} label={field.label} optional hint={field.hint} error={error}>
               <input
                 className="input input--mono"
-                inputMode={f.numeric ? 'numeric' : undefined}
+                inputMode={field.numeric ? 'numeric' : undefined}
                 aria-invalid={error ? true : undefined}
-                value={p[f.key]}
-                placeholder={f.placeholder}
-                onChange={(e) => set({ [f.key]: e.target.value })}
+                value={properties[field.key]}
+                placeholder={field.placeholder}
+                onChange={(event) => set({ [field.key]: event.target.value })}
               />
             </Field>
           );

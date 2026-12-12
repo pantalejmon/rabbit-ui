@@ -1,27 +1,10 @@
+import type { TailEvent } from '@rabbit-ui/core/messages/tail.dto';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TailedMessage, TailEvent } from '@rabbit-ui/core/messages/tail.dto';
 import { messagesApi } from '../messages.api';
+import type { ShownMessage, TailState, TailTarget } from './tail.dto';
 
 /** Messages kept in the browser; older ones are dropped from the bottom. */
 export const TAIL_BUFFER = 500;
-
-export interface ShownMessage extends TailedMessage {
-  /** Arrival number in this tail – a stable list key. */
-  seq: number;
-}
-
-export type TailState =
-  | { status: 'idle' }
-  | { status: 'starting' }
-  | { status: 'live'; queue: string; maxRatePerSecond: number; queueLimit: number }
-  | { status: 'ended'; reason: string };
-
-export interface TailTarget {
-  vhost: string;
-  exchange: string;
-  pattern: string;
-}
-
 /** Newest first; `items` arrive oldest first. */
 const prepend = (list: ShownMessage[], items: readonly ShownMessage[]) =>
   [...[...items].reverse(), ...list].slice(0, TAIL_BUFFER);
@@ -30,7 +13,16 @@ const prepend = (list: ShownMessage[], items: readonly ShownMessage[]) =>
  * A live tail over server-sent events. Closing the EventSource ends the tail on the
  * server, which deletes its queue – so leaving the page cleans up by itself.
  */
-export function useTail(connId: string) {
+export function useTail(connId: string): {
+  state: TailState;
+  messages: ShownMessage[];
+  held: number;
+  paused: boolean;
+  start: (target: TailTarget) => void;
+  stop: () => void;
+  setPaused: (next: boolean) => void;
+  clear: () => void;
+} {
   const source = useRef<EventSource | undefined>(undefined);
   const seq = useRef(0);
   const pausedRef = useRef(false);
@@ -52,16 +44,18 @@ export function useTail(connId: string) {
     setState({ status: 'starting' });
     const es = new EventSource(messagesApi.tailUrl(connId, target));
     source.current = es;
-    const on = <T extends TailEvent['type']>(
-      type: T,
-      handle: (e: Extract<TailEvent, { type: T }>) => void,
+    const on = <TType extends TailEvent['type']>(
+      type: TType,
+      handle: (event: Extract<TailEvent, { type: TType }>) => void,
     ) =>
-      es.addEventListener(type, (e) =>
-        handle(JSON.parse((e as MessageEvent<string>).data) as Extract<TailEvent, { type: T }>),
+      es.addEventListener(type, (event) =>
+        handle(
+          JSON.parse((event as MessageEvent<string>).data) as Extract<TailEvent, { type: TType }>,
+        ),
       );
-    on('started', (e) => setState({ status: 'live', ...e }));
-    on('message', (e) => {
-      const shown = { ...e.message, seq: ++seq.current };
+    on('started', (event) => setState({ status: 'live', ...event }));
+    on('message', (event) => {
+      const shown = { ...event.message, seq: ++seq.current };
       if (pausedRef.current) {
         heldRef.current = [...heldRef.current, shown].slice(-TAIL_BUFFER);
         setHeld(heldRef.current.length);
@@ -69,20 +63,20 @@ export function useTail(connId: string) {
         setMessages((list) => prepend(list, [shown]));
       }
     });
-    on('ended', (e) => {
+    on('ended', (event) => {
       close();
-      setState({ status: 'ended', reason: e.reason });
+      setState({ status: 'ended', reason: event.reason });
     });
     es.onerror = () => {
       // EventSource would reconnect and silently start a new tail; we stop instead
       close();
-      setState((s) =>
-        s.status === 'ended'
-          ? s
+      setState((tailState) =>
+        tailState.status === 'ended'
+          ? tailState
           : {
               status: 'ended',
               reason:
-                s.status === 'starting'
+                tailState.status === 'starting'
                   ? 'The tail could not start. The connection may be read-only or unreachable.'
                   : 'Lost the connection to the rabbit-ui server.',
             },

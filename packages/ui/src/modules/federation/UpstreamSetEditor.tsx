@@ -22,6 +22,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useVhosts } from '@platform/connections/useVhosts';
 import { federationApi, federationQueryKey } from './federation.api';
+import type { JSX } from 'react';
 
 const NEW_MEMBER: UpstreamSetMember = { upstream: '', exchange: '', queue: '', extra: {} };
 
@@ -43,7 +44,7 @@ export function UpstreamSetEditor({
   defaultVhost: string;
   readOnly: boolean;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<UpstreamSetForm>(() =>
     row
@@ -54,8 +55,13 @@ export function UpstreamSetEditor({
   const upstreams = upstreamsByVhost(form.vhost);
   const issues = validateUpstreamSet(form, upstreams);
   const vhosts = useVhosts(connId);
-  const setMember = (i: number, patch: Partial<UpstreamSetMember>) =>
-    setForm({ ...form, members: form.members.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+  const setMember = (position: number, patch: Partial<UpstreamSetMember>) =>
+    setForm({
+      ...form,
+      members: form.members.map((member, index) =>
+        index === position ? { ...member, ...patch } : member,
+      ),
+    });
 
   const done = async () => {
     await queryClient.invalidateQueries({ queryKey: federationQueryKey(connId) });
@@ -67,7 +73,8 @@ export function UpstreamSetEditor({
     onSuccess: done,
   });
   const remove = useMutation({
-    mutationFn: (r: UpstreamSetRow) => federationApi.removeSet(connId, r.vhost, r.name),
+    mutationFn: (setRow: UpstreamSetRow) =>
+      federationApi.removeSet(connId, setRow.vhost, setRow.name),
     onSuccess: done,
   });
 
@@ -112,7 +119,7 @@ export function UpstreamSetEditor({
               <input
                 className="input input--mono"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
                 disabled={!!row}
                 placeholder="europe"
                 autoFocus={!row}
@@ -123,15 +130,15 @@ export function UpstreamSetEditor({
               <select
                 className="input input--mono"
                 value={form.vhost}
-                onChange={(e) => setForm({ ...form, vhost: e.target.value })}
+                onChange={(event) => setForm({ ...form, vhost: event.target.value })}
                 disabled={!!row}
               >
-                {!(vhosts.data ?? []).some((v) => v.name === form.vhost) && (
+                {!(vhosts.data ?? []).some((vhost) => vhost.name === form.vhost) && (
                   <option value={form.vhost}>{form.vhost}</option>
                 )}
-                {(vhosts.data ?? []).map((v) => (
-                  <option key={v.name} value={v.name}>
-                    {v.name}
+                {(vhosts.data ?? []).map((vhost) => (
+                  <option key={vhost.name} value={vhost.name}>
+                    {vhost.name}
                   </option>
                 ))}
               </select>
@@ -145,51 +152,57 @@ export function UpstreamSetEditor({
             of them. Exchange and queue override the upstream&apos;s own for this set.
           </p>
           <datalist id="fed-upstream-names">
-            {upstreams.map((u) => (
-              <option key={u} value={u} />
+            {upstreams.map((upstream) => (
+              <option key={upstream} value={upstream} />
             ))}
           </datalist>
-          {form.members.map((m, i) => (
-            <div key={i}>
+          {form.members.map((member, position) => (
+            <div key={position}>
               <div className="fed-member">
                 <input
                   className="input input--mono"
-                  aria-label={`Upstream ${i + 1}`}
+                  aria-label={`Upstream ${position + 1}`}
                   list="fed-upstream-names"
-                  value={m.upstream}
+                  value={member.upstream}
                   placeholder="Upstream"
-                  onChange={(e) => setMember(i, { upstream: e.target.value })}
+                  onChange={(event) => setMember(position, { upstream: event.target.value })}
                 />
                 <input
                   className="input input--mono"
-                  aria-label={`Exchange of upstream ${i + 1}`}
-                  value={m.exchange}
+                  aria-label={`Exchange of upstream ${position + 1}`}
+                  value={member.exchange}
                   placeholder="Exchange"
-                  onChange={(e) => setMember(i, { exchange: e.target.value })}
+                  onChange={(event) => setMember(position, { exchange: event.target.value })}
                 />
                 <input
                   className="input input--mono"
-                  aria-label={`Queue of upstream ${i + 1}`}
-                  value={m.queue}
+                  aria-label={`Queue of upstream ${position + 1}`}
+                  value={member.queue}
                   placeholder="Queue"
-                  onChange={(e) => setMember(i, { queue: e.target.value })}
+                  onChange={(event) => setMember(position, { queue: event.target.value })}
                 />
                 <button
                   type="button"
                   className="btn btn--ghost btn--icon"
-                  aria-label={`Remove upstream ${i + 1}`}
+                  aria-label={`Remove upstream ${position + 1}`}
                   title="Remove"
                   onClick={() =>
-                    setForm({ ...form, members: form.members.filter((_, j) => j !== i) })
+                    setForm({
+                      ...form,
+                      members: form.members.filter((_, index) => index !== position),
+                    })
                   }
                 >
                   <Trash2 />
                 </button>
               </div>
-              <FieldIssues issues={issues} field={`members.${i}`} />
+              <FieldIssues issues={issues} field={`members.${position}`} />
             </div>
           ))}
-          <FieldIssues issues={issues.filter((x) => x.field === 'members')} field="members" />
+          <FieldIssues
+            issues={issues.filter((issue) => issue.field === 'members')}
+            field="members"
+          />
           <div>
             <button
               type="button"
@@ -209,7 +222,7 @@ export function UpstreamSetEditor({
             body: (
               <p>
                 {row.policies.length > 0
-                  ? `Policies naming it (${row.policies.map((p) => p.name).join(', ')}) stop federating.`
+                  ? `Policies naming it (${row.policies.map((policy) => policy.name).join(', ')}) stop federating.`
                   : 'No policy uses it.'}
               </p>
             ),

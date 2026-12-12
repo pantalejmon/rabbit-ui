@@ -1,20 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { connectionPath, query } from '@platform/api/http.util';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract.dto';
 import type { Topology } from '@rabbit-ui/core/topology/model.dto';
-import { connectionPath, query } from '@platform/api/http.util';
-import { StatsStore } from './stats-store';
-
-export type StreamStatus = 'connecting' | 'live' | 'paused' | 'error';
-
-export interface TopologyStream {
-  topology: Topology | undefined;
-  store: StatsStore;
-  source: UpdateSource | undefined;
-  problem: ApiProblem | undefined;
-  status: StreamStatus;
-  lastUpdate: number | undefined;
-}
+import { useEffect, useMemo, useState } from 'react';
+import { StatsStore } from './stats.store';
+import type { StreamStatus, TopologyStream } from './topology-stream.dto';
 
 /** Subscribes to the server's topology stream (SSE). `intervalMs` 0 pauses it. */
 export function useTopologyStream(
@@ -45,32 +35,35 @@ export function useTopologyStream(
     }
     const url = `${connectionPath(connId)}/topology/stream${query({ vhost, interval: String(intervalMs) })}`;
     const es = new EventSource(url);
-    const on = <T extends TopologyStreamEvent['type']>(
-      type: T,
-      fn: (e: Extract<TopologyStreamEvent, { type: T }>) => void,
-    ) => es.addEventListener(type, (m) => fn(JSON.parse((m as MessageEvent<string>).data)));
+    const on = <TType extends TopologyStreamEvent['type']>(
+      type: TType,
+      fn: (event: Extract<TopologyStreamEvent, { type: TType }>) => void,
+    ) => es.addEventListener(type, (event) => fn(JSON.parse((event as MessageEvent<string>).data)));
 
-    on('topology', (e) => {
-      setTopology(e.topology);
+    on('topology', (event) => {
+      setTopology(event.topology);
       store.update(
-        Object.fromEntries(e.topology.nodes.filter((n) => n.stats).map((n) => [n.id, n.stats!])),
+        Object.fromEntries(
+          event.topology.nodes.filter((node) => node.stats).map((node) => [node.id, node.stats!]),
+        ),
       );
       setProblem(undefined);
       setStatus('live');
       setLastUpdate(Date.now());
     });
-    on('stats', (e) => {
-      store.merge(e.stats);
+    on('stats', (event) => {
+      store.merge(event.stats);
       setProblem(undefined);
       setStatus('live');
       setLastUpdate(Date.now());
     });
-    on('source', (e) => setSource(e.source));
-    on('problem', (e) => {
-      setProblem(e.problem);
+    on('source', (event) => setSource(event.source));
+    on('problem', (event) => {
+      setProblem(event.problem);
       setStatus('error');
     });
-    es.onerror = () => setStatus((s) => (s === 'live' ? 'connecting' : s));
+    es.onerror = () =>
+      setStatus((streamStatus) => (streamStatus === 'live' ? 'connecting' : streamStatus));
     return () => es.close();
   }, [connId, vhost, intervalMs, store]);
 

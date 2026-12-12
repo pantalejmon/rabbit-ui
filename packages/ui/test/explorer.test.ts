@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { exchangeId, queueId } from '@rabbit-ui/core/topology/model.logic';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { explorerKeyAction } from '../src/modules/topology/explorer/explorer-keys';
-import { explorerRows, type ExplorerState } from '../src/modules/topology/explorer/explorer-rows';
+import { explorerKeyAction } from '../src/modules/topology/explorer/explorer-keys.logic';
+import { explorerRows } from '../src/modules/topology/explorer/explorer-rows.logic';
 import { focusHref, focusNodeId } from '../src/modules/topology/useFocusParam';
+import type { ExplorerState } from '../src/modules/topology/explorer/explorer-rows.dto';
 
-const V = 'shop';
+const VHOST = 'shop';
 
 function node(kind: 'exchange' | 'queue', name: string, builtin = false): TopologyNode {
   return {
-    id: kind === 'exchange' ? exchangeId(V, name) : queueId(V, name),
+    id: kind === 'exchange' ? exchangeId(VHOST, name) : queueId(VHOST, name),
     kind,
-    vhost: V,
+    vhost: VHOST,
     name,
     type: kind === 'exchange' ? 'topic' : 'classic',
     durable: true,
@@ -23,7 +24,7 @@ function node(kind: 'exchange' | 'queue', name: string, builtin = false): Topolo
 }
 
 const topology: Topology = {
-  vhost: V,
+  vhost: VHOST,
   nodes: [
     node('exchange', 'orders'),
     node('exchange', 'amq.topic', true),
@@ -36,8 +37,8 @@ const topology: Topology = {
     {
       id: 'b1',
       kind: 'binding',
-      source: exchangeId(V, 'orders'),
-      target: queueId(V, 'orders.created'),
+      source: exchangeId(VHOST, 'orders'),
+      target: queueId(VHOST, 'orders.created'),
       routingKey: 'order.created',
     },
   ],
@@ -51,36 +52,45 @@ const state = (patch: Partial<ExplorerState> = {}): ExplorerState => ({
   ...patch,
 });
 
-const rows = (s: ExplorerState = state()) => explorerRows(topology, s);
-const keys = (s: ExplorerState) => rows(s).map((r) => r.key);
+const rows = (explorerState: ExplorerState = state()) => explorerRows(topology, explorerState);
+const keys = (explorerState: ExplorerState) =>
+  rows(explorerState).map((explorerRow) => explorerRow.key);
 
 describe('explorerRows', () => {
   it('lists queues, then exchanges, by name with built-in exchanges last and missing ones left out', () => {
     expect(keys(state())).toEqual([
       'queues',
-      queueId(V, 'audit'),
-      queueId(V, 'orders.created'),
+      queueId(VHOST, 'audit'),
+      queueId(VHOST, 'orders.created'),
       'exchanges',
-      exchangeId(V, 'orders'),
-      exchangeId(V, ''),
-      exchangeId(V, 'amq.topic'),
+      exchangeId(VHOST, 'orders'),
+      exchangeId(VHOST, ''),
+      exchangeId(VHOST, 'amq.topic'),
     ]);
   });
 
   it('counts the objects of a closed section without listing them', () => {
-    const r = rows(state({ open: { queues: false, exchanges: true } }));
-    expect(r[0]).toMatchObject({ type: 'section', section: 'queues', count: 2, open: false });
-    expect(r[1]).toMatchObject({ type: 'section', section: 'exchanges' });
+    const shownRows = rows(state({ open: { queues: false, exchanges: true } }));
+    expect(shownRows[0]).toMatchObject({
+      type: 'section',
+      section: 'queues',
+      count: 2,
+      open: false,
+    });
+    expect(shownRows[1]).toMatchObject({ type: 'section', section: 'exchanges' });
   });
 
   it('filters by name, ignoring case, and counts what matches', () => {
     expect(keys(state({ filter: '  ORDERS ' }))).toEqual([
       'queues',
-      queueId(V, 'orders.created'),
+      queueId(VHOST, 'orders.created'),
       'exchanges',
-      exchangeId(V, 'orders'),
+      exchangeId(VHOST, 'orders'),
     ]);
-    expect(rows(state({ filter: 'nothing' })).map((r) => r.type)).toEqual(['section', 'section']);
+    expect(rows(state({ filter: 'nothing' })).map((explorerRow) => explorerRow.type)).toEqual([
+      'section',
+      'section',
+    ]);
   });
 });
 
@@ -90,23 +100,23 @@ describe('explorerKeyAction', () => {
 
   it('moves down and up, and starts at the first row', () => {
     expect(action('ArrowDown')).toEqual({ type: 'move', key: 'queues' });
-    expect(action('ArrowDown', 'queues')).toEqual({ type: 'move', key: queueId(V, 'audit') });
-    expect(action('ArrowUp', queueId(V, 'audit'))).toEqual({ type: 'move', key: 'queues' });
+    expect(action('ArrowDown', 'queues')).toEqual({ type: 'move', key: queueId(VHOST, 'audit') });
+    expect(action('ArrowUp', queueId(VHOST, 'audit'))).toEqual({ type: 'move', key: 'queues' });
     expect(action('ArrowUp')).toBeUndefined();
   });
 
   it('opens an object on the graph with Enter', () => {
-    expect(action('Enter', exchangeId(V, 'orders'))).toMatchObject({
+    expect(action('Enter', exchangeId(VHOST, 'orders'))).toMatchObject({
       type: 'open',
-      node: { id: exchangeId(V, 'orders') },
+      node: { id: exchangeId(VHOST, 'orders') },
     });
   });
 
   it('opens and closes sections, and goes from an object to its section', () => {
     expect(action('Enter', 'queues')).toEqual({ type: 'toggle-section', section: 'queues' });
     expect(action('ArrowLeft', 'queues')).toEqual({ type: 'toggle-section', section: 'queues' });
-    expect(action('ArrowRight', 'queues')).toEqual({ type: 'move', key: queueId(V, 'audit') });
-    expect(action('ArrowLeft', exchangeId(V, 'orders'))).toEqual({
+    expect(action('ArrowRight', 'queues')).toEqual({ type: 'move', key: queueId(VHOST, 'audit') });
+    expect(action('ArrowLeft', exchangeId(VHOST, 'orders'))).toEqual({
       type: 'move',
       key: 'exchanges',
     });
@@ -118,8 +128,8 @@ describe('explorerKeyAction', () => {
   });
 
   it('jumps to the first and last row with Home and End', () => {
-    expect(action('Home', exchangeId(V, 'orders'))).toEqual({ type: 'move', key: 'queues' });
-    expect(action('End', 'queues')).toEqual({ type: 'move', key: exchangeId(V, 'amq.topic') });
+    expect(action('Home', exchangeId(VHOST, 'orders'))).toEqual({ type: 'move', key: 'queues' });
+    expect(action('End', 'queues')).toEqual({ type: 'move', key: exchangeId(VHOST, 'amq.topic') });
   });
 });
 
@@ -150,16 +160,17 @@ describe('explorer before the topology loads', () => {
   });
 
   it('lists names in natural order', () => {
-    const t: Topology = {
-      vhost: V,
-      nodes: ['q10', 'q2', 'Q1'].map((n) => node('queue', n)),
+    const numbered: Topology = {
+      vhost: VHOST,
+      nodes: ['q10', 'q2', 'Q1'].map((name) => node('queue', name)),
       edges: [],
       warnings: [],
       generatedAt: '',
     };
-    const names = explorerRows(t, state({ open: { queues: true, exchanges: false } })).flatMap(
-      (r) => (r.type === 'item' ? [r.node.name] : []),
-    );
+    const names = explorerRows(
+      numbered,
+      state({ open: { queues: true, exchanges: false } }),
+    ).flatMap((explorerRow) => (explorerRow.type === 'item' ? [explorerRow.node.name] : []));
     expect(names).toEqual(['Q1', 'q2', 'q10']);
   });
 });

@@ -4,7 +4,9 @@ import type { Definitions } from '@rabbit-ui/core/management/resources.dto';
 import { FileUp } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useVhosts } from '@platform/connections/useVhosts';
-import { ALL_VHOSTS, FILE_VHOST, fileVhosts, type CompareSource } from './compare-sources';
+import { ALL_VHOSTS, FILE_VHOST, fileVhosts } from './compare-sources.logic';
+import type { CompareSource } from './compare-sources.dto';
+import type { JSX } from 'react';
 
 /** Picks one side of a comparison: a connection and vhost, or a definitions file. */
 export function SourcePicker({
@@ -19,7 +21,7 @@ export function SourcePicker({
   value: CompareSource | undefined;
   onChange: (source: CompareSource | undefined) => void;
   connections: readonly ConnectionSummary[];
-}) {
+}): JSX.Element {
   const [fileError, setFileError] = useState<string | undefined>();
   const fileInput = useRef<HTMLInputElement>(null);
   const type = value?.type ?? 'connection';
@@ -32,8 +34,8 @@ export function SourcePicker({
       const [first] = fileVhosts(definitions);
       setFileError(undefined);
       onChange({ type: 'file', name: picked.name, definitions, vhost: first ?? ALL_VHOSTS });
-    } catch (e) {
-      setFileError(`${picked.name} is not valid JSON: ${(e as Error).message}`);
+    } catch (error) {
+      setFileError(`${picked.name} is not valid JSON: ${(error as Error).message}`);
     }
   };
 
@@ -69,12 +71,12 @@ export function SourcePicker({
         type="file"
         accept="application/json"
         hidden
-        onChange={(e) => {
-          const picked = e.target.files?.[0];
+        onChange={(event) => {
+          const picked = event.target.files?.[0];
           if (picked) {
             void openFile(picked);
           }
-          e.target.value = '';
+          event.target.value = '';
         }}
       />
 
@@ -84,13 +86,13 @@ export function SourcePicker({
             <select
               className="input"
               value={connId}
-              onChange={(e) =>
-                onChange({ type: 'connection', connId: e.target.value, vhost: ALL_VHOSTS })
+              onChange={(event) =>
+                onChange({ type: 'connection', connId: event.target.value, vhost: ALL_VHOSTS })
               }
             >
-              {connections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
+              {connections.map((connection) => (
+                <option key={connection.id} value={connection.id}>
+                  {connection.name}
                 </option>
               ))}
             </select>
@@ -99,12 +101,14 @@ export function SourcePicker({
             <select
               className="input input--mono"
               value={value?.type === 'connection' ? value.vhost : ALL_VHOSTS}
-              onChange={(e) => onChange({ type: 'connection', connId, vhost: e.target.value })}
+              onChange={(event) =>
+                onChange({ type: 'connection', connId, vhost: event.target.value })
+              }
             >
               <option value={ALL_VHOSTS}>All virtual hosts</option>
-              {(vhosts.data ?? []).map((v) => (
-                <option key={v.name} value={v.name}>
-                  {v.name}
+              {(vhosts.data ?? []).map((vhost) => (
+                <option key={vhost.name} value={vhost.name}>
+                  {vhost.name}
                 </option>
               ))}
             </select>
@@ -130,14 +134,14 @@ export function SourcePicker({
             <select
               className="input input--mono"
               value={value.vhost}
-              onChange={(e) => onChange({ ...value, vhost: e.target.value })}
+              onChange={(event) => onChange({ ...value, vhost: event.target.value })}
             >
               {!fileVhostNames.includes(FILE_VHOST) && (
                 <option value={ALL_VHOSTS}>All virtual hosts</option>
               )}
-              {fileVhostNames.map((v) => (
-                <option key={v} value={v}>
-                  {v}
+              {fileVhostNames.map((fileVhostName) => (
+                <option key={fileVhostName} value={fileVhostName}>
+                  {fileVhostName}
                 </option>
               ))}
             </select>

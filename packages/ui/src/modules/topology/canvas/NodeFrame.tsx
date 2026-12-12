@@ -1,10 +1,12 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { Handle, Position, useConnection } from '@xyflow/react';
 import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { canBind } from './connection-rules';
-import { useCanvas } from './context';
-import { diffFlag, managedFlag, nodeFlags, type GraphNode } from './node-model';
+import { Handle, Position, useConnection } from '@xyflow/react';
+import type { CSSProperties, ReactNode } from 'react';
+import { canBind } from './connection-rules.logic';
+import { diffFlag, managedFlag, nodeFlags } from './node-model.logic';
+import type { GraphNode } from './node-model.dto';
+import { useCanvas } from './useCanvas';
+import type { JSX } from 'react';
 
 /** Card around every graph node: handles, the coloured edge, highlight and dimming. */
 export function NodeFrame({
@@ -17,11 +19,13 @@ export function NodeFrame({
   className: string;
   size: { width: number; height: number };
   children: ReactNode;
-}) {
+}): JSX.Element {
   const { highlight, marks } = useCanvas();
   // while a binding is drawn: the exchange it starts at; changes only when a drag starts or ends
-  const bindingFrom = useConnection((c) =>
-    c.inProgress ? (c.fromNode as unknown as GraphNode).data.node : null,
+  const bindingFrom = useConnection((connectionState) =>
+    connectionState.inProgress
+      ? (connectionState.fromNode as unknown as GraphNode).data.node
+      : null,
   );
   const dropTarget = bindingFrom !== null && canBind(bindingFrom, node);
   const dim = bindingFrom ? false : highlight ? !highlight.nodes.has(node.id) : false;
@@ -56,7 +60,7 @@ export function NodeFrame({
 }
 
 /** Type line with flags: "topic  AE  Internal". */
-export function NodeHead({ node, kind }: { node: TopologyNode; kind: string }) {
+export function NodeHead({ node, kind }: { node: TopologyNode; kind: string }): JSX.Element {
   const { marks, managed } = useCanvas();
   const members = isCollapsed(node) ? node.group.memberIds.length : 0;
   const flags = [

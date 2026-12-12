@@ -1,14 +1,23 @@
-import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { queueLengthLimit } from '@rabbit-ui/core/topology/queue-limits.logic';
 import { fmtInt, fmtRate } from '@platform/format/format.util';
 import { Meter } from '@platform/ui/Meter';
 import { StatusDot } from '@platform/ui/StatusDot';
-import { queueHealth } from '../canvas/node-model';
-import { useNodeStats, useStatsVersion, type StatsStore } from '../live/stats-store';
+import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
+import { queueLengthLimit } from '@rabbit-ui/core/topology/queue-limits.logic';
+import { queueHealth } from '../canvas/node-model.logic';
+import { type StatsStore } from '../live/stats.store';
+import { useNodeStats } from '../live/useNodeStats';
+import { useStatsVersion } from '../live/useStatsVersion';
 import { PanelSection } from './SidePanel';
 import { Sparkline } from './Sparkline';
+import type { JSX } from 'react';
 
-export function QueueStats({ node, store }: { node: TopologyNode; store: StatsStore }) {
+export function QueueStats({
+  node,
+  store,
+}: {
+  node: TopologyNode;
+  store: StatsStore;
+}): JSX.Element {
   const stats = useNodeStats(store, node.id);
   useStatsVersion(store);
   const history = store.historyOf(node.id);
@@ -58,7 +67,13 @@ export function QueueStats({ node, store }: { node: TopologyNode; store: StatsSt
   );
 }
 
-export function ExchangeStats({ node, store }: { node: TopologyNode; store: StatsStore }) {
+export function ExchangeStats({
+  node,
+  store,
+}: {
+  node: TopologyNode;
+  store: StatsStore;
+}): JSX.Element | null {
   const stats = useNodeStats(store, node.id);
   useStatsVersion(store);
   if (!stats) {

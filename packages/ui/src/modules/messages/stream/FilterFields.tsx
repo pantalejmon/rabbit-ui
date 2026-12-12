@@ -1,11 +1,7 @@
-import type { StreamFilter } from '@rabbit-ui/core/messages/stream.dto';
 import { Field } from '@platform/ui/Field';
-
-export interface FilterInput {
-  text: string;
-  headerKey: string;
-  headerValue: string;
-}
+import type { StreamFilter } from '@rabbit-ui/core/messages/stream.dto';
+import type { FilterInput } from './filter-fields.dto';
+import type { JSX } from 'react';
 
 export const EMPTY_FILTER: FilterInput = { text: '', headerKey: '', headerValue: '' };
 
@@ -29,7 +25,7 @@ export function FilterFields({
 }: {
   value: FilterInput;
   onChange: (value: FilterInput) => void;
-}) {
+}): JSX.Element {
   return (
     <>
       <Field
@@ -40,7 +36,7 @@ export function FilterFields({
         <input
           className="input input--mono"
           value={value.text}
-          onChange={(e) => onChange({ ...value, text: e.target.value })}
+          onChange={(event) => onChange({ ...value, text: event.target.value })}
         />
       </Field>
       <div className="filter-header">
@@ -49,7 +45,7 @@ export function FilterFields({
             className="input input--mono"
             placeholder="name"
             value={value.headerKey}
-            onChange={(e) => onChange({ ...value, headerKey: e.target.value })}
+            onChange={(event) => onChange({ ...value, headerKey: event.target.value })}
           />
         </Field>
         <Field label="Equals">
@@ -58,7 +54,7 @@ export function FilterFields({
             placeholder="any value"
             disabled={!value.headerKey}
             value={value.headerValue}
-            onChange={(e) => onChange({ ...value, headerValue: e.target.value })}
+            onChange={(event) => onChange({ ...value, headerValue: event.target.value })}
           />
         </Field>
       </div>

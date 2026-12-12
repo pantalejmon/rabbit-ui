@@ -23,6 +23,7 @@ import { messagesApi } from '../messages.api';
 import { MessageList } from '../viewer/MessageList';
 import { QueuePicker } from '../viewer/QueuePicker';
 import { SideEffects } from './SideEffects';
+import type { JSX } from 'react';
 
 const DEFAULT_COUNT = 10;
 const MODES: ReadonlyArray<{ value: PeekMode; label: string }> = [
@@ -38,7 +39,7 @@ export function PeekPanel({
   connId: string;
   vhost: string;
   initialQueue: string | undefined;
-}) {
+}): JSX.Element {
   const queryClient = useQueryClient();
   const [, setSearch] = useSearchParams();
   const access = useWriteAccess(connId, 'message.peek');
@@ -52,7 +53,7 @@ export function PeekPanel({
     queryKey: ['queues', connId, vhost],
     queryFn: () => brokerApi.queues(connId, vhost),
   });
-  const queue = queues.data?.find((q) => q.name === queueName);
+  const queue = queues.data?.find((queue) => queue.name === queueName);
   const type = queue?.type ?? 'classic';
   const unsupported = queue ? peekUnsupported(type) : undefined;
   const effects = queue
@@ -136,17 +137,17 @@ export function PeekPanel({
               max={MAX_PEEK_COUNT}
               value={count}
               aria-invalid={countValid ? undefined : true}
-              onChange={(e) => setCount(e.target.valueAsNumber)}
+              onChange={(event) => setCount(event.target.valueAsNumber)}
             />
           </Field>
           <div className="segmented segmented--block" role="group" aria-label="Mode">
-            {MODES.map((m) => (
+            {MODES.map((option) => (
               <button
-                key={m.value}
-                aria-pressed={mode === m.value}
-                onClick={() => setMode(m.value)}
+                key={option.value}
+                aria-pressed={mode === option.value}
+                onClick={() => setMode(option.value)}
               >
-                {m.label}
+                {option.label}
               </button>
             ))}
           </div>

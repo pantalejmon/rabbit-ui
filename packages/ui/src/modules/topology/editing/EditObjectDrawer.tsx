@@ -1,18 +1,15 @@
-import { useState, type ReactNode } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { stepLabel } from '@rabbit-ui/core/topology/recreate.logic';
-import type { RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate.dto';
 import { problemText } from '@platform/api/http.util';
+import type { ConfirmOptions } from '@platform/ui/confirm-dialog.dto';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Drawer } from '@platform/ui/Drawer';
 import { Notice } from '@platform/ui/Notice';
+import type { RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate.dto';
+import { stepLabel } from '@rabbit-ui/core/topology/recreate.logic';
+import { useMutation } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import type { EditWarning } from './edit-object-drawer.dto';
 import { EditProgress } from './EditProgress';
-import type { ConfirmOptions } from '@platform/ui/confirm-dialog.dto';
-
-export interface EditWarning {
-  title: string;
-  body?: ReactNode;
-}
+import type { JSX } from 'react';
 
 /**
  * Editing a queue or exchange (docs/editing.md#editing-queues-and-exchanges): the form, what
@@ -43,7 +40,7 @@ export function EditObjectDrawer({
   start: () => Promise<RecreateJob>;
   onClose: () => void;
   children: ReactNode;
-}) {
+}): JSX.Element {
   const [confirming, setConfirming] = useState(false);
   const [job, setJob] = useState<RecreateJob | null>(null);
   const run = useMutation({

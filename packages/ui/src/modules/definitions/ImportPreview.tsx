@@ -4,6 +4,7 @@ import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone.dto';
+import type { JSX } from 'react';
 
 const STATUS_TONE: Record<DiffStatus, Tone> = {
   create: 'ok',
@@ -35,13 +36,13 @@ export function ImportPreview({
   onToggle: (key: string) => void;
   onImport: () => void;
   canImport: boolean;
-}) {
+}): JSX.Element {
   const counts = useMemo(() => {
-    const c: Record<DiffStatus, number> = { create: 0, update: 0, conflict: 0, same: 0 };
+    const counts: Record<DiffStatus, number> = { create: 0, update: 0, conflict: 0, same: 0 };
     for (const item of items) {
-      c[item.status]++;
+      counts[item.status]++;
     }
-    return c;
+    return counts;
   }, [items]);
 
   return (

@@ -15,9 +15,12 @@ import { useTopologySnapshot } from '../useTopologySnapshot';
 import { QueuePicker } from '../viewer/QueuePicker';
 import { DestinationFields } from './DestinationFields';
 import { MoveProgress } from './MoveProgress';
+import type { JSX } from 'react';
 
-const destinationText = (d: MoveDestination) =>
-  d.kind === 'queue' ? `queue ${d.queue}` : `exchange ${d.exchange}`;
+const destinationText = (moveDestination: MoveDestination) =>
+  moveDestination.kind === 'queue'
+    ? `queue ${moveDestination.queue}`
+    : `exchange ${moveDestination.exchange}`;
 
 /** Moves the messages of one queue elsewhere – typically a dead-letter queue back to its origin. */
 export function MovePanel({
@@ -31,7 +34,7 @@ export function MovePanel({
   initialQueue: string | undefined;
   /** A queue to move to, e.g. where a dead-lettered message came from (`?to=`). */
   initialDestination?: string | undefined;
-}) {
+}): JSX.Element {
   const access = useWriteAccess(connId, 'message.move');
   const shovels = useCapabilities(connId).data?.features['shovels.manage'];
   const [queueName, setQueueName] = useState(initialQueue ?? '');
@@ -50,7 +53,7 @@ export function MovePanel({
     queryFn: () => brokerApi.exchanges(connId, vhost),
   });
   const topology = useTopologySnapshot(connId, vhost);
-  const queue = queues.data?.find((q) => q.name === queueName);
+  const queue = queues.data?.find((queue) => queue.name === queueName);
   const sources = queue && topology.data ? deadLetterSources(topology.data, vhost, queue.name) : [];
 
   const move = useMutation({

@@ -6,6 +6,7 @@ import { problemText } from '@platform/api/http.util';
 import { connectionsApi } from '@platform/connections/connections.api';
 import { downloadJson } from '@platform/files/download.util';
 import { Notice } from '@platform/ui/Notice';
+import type { JSX } from 'react';
 
 /** The server refuses larger request bodies. */
 const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
@@ -27,7 +28,10 @@ async function readConnectionsFile(file: File): Promise<unknown> {
  * Export and import of connections (docs/configuration.md#import-and-export): the buttons, and
  * what the last import did. Export files never hold passwords or tokens.
  */
-export function useConnectionsTransfer(canImport: boolean) {
+export function useConnectionsTransfer(canImport: boolean): {
+  buttons: JSX.Element;
+  notice: JSX.Element | null;
+} {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<ImportConnectionsResult>();
@@ -52,12 +56,12 @@ export function useConnectionsTransfer(canImport: boolean) {
         type="file"
         accept="application/json,.json"
         hidden
-        onChange={(e) => {
-          const picked = e.target.files?.[0];
+        onChange={(event) => {
+          const picked = event.target.files?.[0];
           if (picked) {
             importing.mutate(picked);
           }
-          e.target.value = '';
+          event.target.value = '';
         }}
       />
       <button
@@ -96,9 +100,9 @@ function ImportResult({ result }: { result: ImportConnectionsResult }) {
       )}
       {result.skipped.length > 0 && (
         <ul>
-          {result.skipped.map((s) => (
-            <li key={s.name}>
-              Skipped {s.name}: {s.reason}
+          {result.skipped.map((skipped) => (
+            <li key={skipped.name}>
+              Skipped {skipped.name}: {skipped.reason}
             </li>
           ))}
         </ul>

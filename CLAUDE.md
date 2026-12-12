@@ -280,3 +280,5 @@ Before committing any change:
 - **Claude merges its own PRs into `main`** once CI is green — standing instruction from the repo owner
   (2026-12-01, "merguj i rób dalej"). Never merge with red CI, never force-push `main`.
 - **Branches**: work happens on the session's development branch; after a merge it is fast-forwarded to `main`.
+- **Pure renames and moves get their own commit**, listed in `.git-blame-ignore-revs`, so `git blame` keeps
+  pointing at the commit that wrote the line (`git config blame.ignoreRevsFile .git-blame-ignore-revs`).

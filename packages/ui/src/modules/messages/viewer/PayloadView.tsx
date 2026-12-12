@@ -3,6 +3,7 @@ import { Copy } from 'lucide-react';
 import { bytesToBase64, hexDump, payloadViews } from '@rabbit-ui/core/messages/payload.logic';
 import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
 import { fmtBytes } from '@platform/format/format.util';
+import type { JSX } from 'react';
 
 type View = 'json' | 'text' | 'hex' | 'base64';
 const VIEW_LABEL: Record<View, string> = {
@@ -13,7 +14,7 @@ const VIEW_LABEL: Record<View, string> = {
 };
 
 /** The payload as pretty JSON, text, hex dump or base64 – whichever forms it has. */
-export function PayloadView({ message }: { message: ViewedMessage }) {
+export function PayloadView({ message }: { message: ViewedMessage }): JSX.Element {
   const views = useMemo(
     () => payloadViews(message.payload, message.payload_encoding),
     [message.payload, message.payload_encoding],
@@ -40,9 +41,9 @@ export function PayloadView({ message }: { message: ViewedMessage }) {
     <section className="payload-view">
       <div className="payload-view__bar">
         <div className="segmented" role="group" aria-label="Payload view">
-          {available.map((v) => (
-            <button key={v} aria-pressed={view === v} onClick={() => setChosen(v)}>
-              {VIEW_LABEL[v]}
+          {available.map((option) => (
+            <button key={option} aria-pressed={view === option} onClick={() => setChosen(option)}>
+              {VIEW_LABEL[option]}
             </button>
           ))}
         </div>

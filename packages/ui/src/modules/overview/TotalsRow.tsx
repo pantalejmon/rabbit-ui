@@ -2,6 +2,7 @@ import type { Overview } from '@rabbit-ui/core/management/resources.dto';
 import { fmtCompact, fmtInt, fmtRate } from '@platform/format/format.util';
 import { Skeleton } from '@platform/ui/Skeleton';
 import { Stat } from '@platform/ui/Stat';
+import type { JSX } from 'react';
 
 /** Key figures of the whole broker. */
 export function TotalsRow({
@@ -10,15 +11,22 @@ export function TotalsRow({
 }: {
   overview: Overview | undefined;
   ratesAvailable: boolean;
-}) {
+}): JSX.Element {
   const totals = overview?.object_totals;
   const queues = overview?.queue_totals;
   const rates = overview?.message_stats;
-  const count = (label: string, n: number | undefined, sub?: string) => {
-    const f = fmtCompact(n);
-    return <Stat label={label} value={overview ? f.value : <Skeleton />} unit={f.unit} sub={sub} />;
+  const count = (label: string, value: number | undefined, sub?: string) => {
+    const compacted = fmtCompact(value);
+    return (
+      <Stat
+        label={label}
+        value={overview ? compacted.value : <Skeleton />}
+        unit={compacted.unit}
+        sub={sub}
+      />
+    );
   };
-  const rate = (r: number | undefined) => (overview ? stripUnit(fmtRate(r)) : <Skeleton />);
+  const rate = (rate: number | undefined) => (overview ? stripUnit(fmtRate(rate)) : <Skeleton />);
   const unroutableRate =
     (rates?.drop_unroutable_details?.rate ?? 0) + (rates?.return_unroutable_details?.rate ?? 0);
 

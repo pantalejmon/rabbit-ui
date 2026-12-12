@@ -4,7 +4,7 @@ import {
   connectionForm,
   connectionInput,
   urlList,
-} from '../src/modules/connections/connection-form.js';
+} from '../src/modules/connections/connection-form.logic';
 
 describe('urlList', () => {
   it('is empty for an empty or blank field', () => {

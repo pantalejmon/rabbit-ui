@@ -12,11 +12,13 @@ import { useMutation } from '@tanstack/react-query';
 import { GitCompare } from 'lucide-react';
 import { useState } from 'react';
 import { useConnections } from '@platform/connections/useConnections';
-import { ALL_VHOSTS, fileDefinitions, sourceName, type CompareSource } from './compare-sources';
+import { ALL_VHOSTS, fileDefinitions, sourceName } from './compare-sources.logic';
 import './compare.css';
 import { CompareResult } from './CompareResult';
 import { definitionsApi } from './definitions.api';
 import { SourcePicker } from './SourcePicker';
+import type { CompareSource } from './compare-sources.dto';
+import type { JSX } from 'react';
 
 interface Side {
   definitions: Definitions;
@@ -39,9 +41,10 @@ async function load(source: CompareSource): Promise<Side> {
   return definitionsApi.snapshot(source.connId, source.vhost || undefined);
 }
 
-const vhostOf = (s: CompareSource) => (s.vhost === ALL_VHOSTS ? undefined : s.vhost);
+const vhostOf = (compareSource: CompareSource) =>
+  compareSource.vhost === ALL_VHOSTS ? undefined : compareSource.vhost;
 
-export function ComparePage({ connId }: { connId: string }) {
+export function ComparePage({ connId }: { connId: string }): JSX.Element {
   const { vhost } = useCurrent();
   const connections = useConnections();
   const [source, setSource] = useState<CompareSource | undefined>();
@@ -50,7 +53,8 @@ export function ComparePage({ connId }: { connId: string }) {
     connId,
     vhost: vhost ?? ALL_VHOSTS,
   });
-  const nameOf = (id: string) => connections.data?.find((c) => c.id === id)?.name ?? id;
+  const nameOf = (id: string) =>
+    connections.data?.find((connection) => connection.id === id)?.name ?? id;
   const mixedScope =
     source !== undefined &&
     target !== undefined &&
@@ -58,13 +62,13 @@ export function ComparePage({ connId }: { connId: string }) {
 
   const compare = useMutation({
     mutationFn: async ({ from, to }: { from: CompareSource; to: CompareSource }) => {
-      const [a, b] = await Promise.all([load(from), load(to)]);
+      const [sourceSide, targetSide] = await Promise.all([load(from), load(to)]);
       const date = new Date().toISOString().slice(0, 10);
       const scope = { sourceVhost: vhostOf(from), targetVhost: vhostOf(to) };
       return {
-        items: compareTopology(a.definitions, b.definitions, scope),
-        graph: compareGraph(a.definitions, b.definitions, scope),
-        notes: [...new Set([...a.notes, ...b.notes])],
+        items: compareTopology(sourceSide.definitions, targetSide.definitions, scope),
+        graph: compareGraph(sourceSide.definitions, targetSide.definitions, scope),
+        notes: [...new Set([...sourceSide.notes, ...targetSide.notes])],
         sourceName: sourceName(from, nameOf),
         targetName: sourceName(to, nameOf),
         fileName: `align-${to.type === 'connection' ? to.connId : 'file'}-${vhostOf(to) ?? 'cluster'}-${date}.json`,
