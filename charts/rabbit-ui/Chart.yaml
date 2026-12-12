@@ -4,8 +4,8 @@ description: A readable, graph-first UI for RabbitMQ
 type: application
 # Both are the app's version (apps/server/package.json): one version for everything, checked in
 # CI. appVersion is the image tag used when `image.tag` is empty.
-version: 0.35.3
-appVersion: '0.35.3'
+version: 0.36.0
+appVersion: '0.36.0'
 home: https://github.com/pantalejmon/rabbit-ui
 sources:
   - https://github.com/pantalejmon/rabbit-ui

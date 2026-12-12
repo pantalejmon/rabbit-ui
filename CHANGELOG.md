@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.36.0 – 2026-12-12
+
+- Requests log: _Requests_ in the status bar lists the last 500 Management API and Prometheus
+  calls made for you – method, path, status, time and the broker's reason, with a failed-only
+  filter. No bodies are kept; admins see every user's calls (#136).
+
 ## 0.35.3 – 2026-12-12
 
 - Messages: the templates bar stays on one line at 1 280 px (#133).

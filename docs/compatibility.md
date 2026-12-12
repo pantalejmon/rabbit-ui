@@ -256,5 +256,8 @@ queues`. The stream reader uses an AMQP consumer with `x-stream-offset` instead;
 - Topology Operator resources that reach their broker through a `connectionSecret` instead of a
   `rabbitmqClusterReference` cannot be matched to a connection and mark nothing. Users, vhosts,
   permissions, super streams and schema replication are not marked.
+- The requests log keeps the last 500 broker calls in the server's memory only: a restart
+  empties it, each replica keeps its own, and AMQP work is not in it
+  ([navigation.md](navigation.md#requests)).
 - Connection exports hold no passwords, tokens, URL credentials or client certificates; each
   imported connection needs its secret again ([configuration.md](configuration.md#import-and-export)).

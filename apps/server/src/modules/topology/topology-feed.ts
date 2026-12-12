@@ -9,6 +9,7 @@ import { PrometheusStats, type StatsReader } from './prometheus-stats.js';
 import { PromqlStats } from './promql-stats.js';
 import type { HubOptions, TopologyHub } from './topology-hub.js';
 import { fetchRaw, toBuildInput, type RawTopology } from './topology-source.js';
+import { runAs } from '../../platform/request-log.js';
 
 export type Send = (e: TopologyStreamEvent) => void;
 
@@ -99,7 +100,11 @@ export class TopologyFeed {
       return;
     }
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.tick(), ms);
+    // a timer set during a request would carry that user along: polling is the feed's own work
+    this.timer = setTimeout(
+      () => runAs({ background: 'Live topology' }, () => void this.tick()),
+      ms,
+    );
   }
 
   private broadcast(e: TopologyStreamEvent) {
