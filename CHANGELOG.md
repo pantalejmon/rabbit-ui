@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.2 – 2026-12-12
+
+- Server: classes where state, dependencies or a multi-step procedure call for one – one `AmqpSession` for
+  every short-lived AMQP connection (queue mover, stream reader, live tail, shovel check), the shovel check as
+  `ShovelConnectivityCheck` with one `ShovelEndpointCheck` per end, `ConnectionClientFactory`, `TopologySource`
+  and `ClientLayerSource`. No behaviour change.
+
 ## 0.37.1 – 2026-12-12
 
 - Code quality: the rules agreed for the codebase are in CLAUDE.md and enforced by ESLint, starting with

@@ -5,7 +5,7 @@ import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
 import type { BindingSpec, RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate';
 import type { WriteGuard } from '../../platform/write.guard.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';
-import { moveByAmqp, queueState } from './amqp-queue-mover.js';
+import { AmqpQueueMover } from './amqp-queue.mover.js';
 import type { ObjectEditService } from './object-edit.service.js';
 import type { RunContext } from './recreate-runner.dto.js';
 
@@ -94,7 +94,7 @@ export class RecreateRunner {
     // over AMQP exactly; a consumer leaving returns its unacknowledged messages to the queue
     const { consumers, unacked } =
       ctx.mover.kind === 'amqp'
-        ? { ...(await queueState(ctx.mover.url, queue)), unacked: 0 }
+        ? { ...(await new AmqpQueueMover(ctx.mover.url).state(queue)), unacked: 0 }
         : await this.managementState(ctx, queue);
     if (consumers > 0 || unacked > 0) {
       throw new Error(
@@ -154,7 +154,7 @@ export class RecreateRunner {
       const target = { vhost: ctx.vhost, queue: from, destination: { kind: 'queue', queue: to } };
       await this.guard.write(ctx.caller, ctx.connId, 'message.move', target, () =>
         mover.kind === 'amqp'
-          ? moveByAmqp(mover.url, from, to, (count) => {
+          ? new AmqpQueueMover(mover.url).move(from, to, (count) => {
               job.moved += count;
             })
           : this.moveByShovel(ctx, from, to, mover.brokerVersion),
@@ -166,7 +166,7 @@ export class RecreateRunner {
   /** Exact over AMQP; otherwise the Management API's count, read after it has caught up. */
   private async readyIn(ctx: RunContext, queue: string): Promise<number> {
     if (ctx.mover.kind === 'amqp') {
-      return (await queueState(ctx.mover.url, queue)).ready;
+      return (await new AmqpQueueMover(ctx.mover.url).state(queue)).ready;
     }
     await sleep(STATS_SETTLE_MS);
     return (await this.managementState(ctx, queue)).ready;

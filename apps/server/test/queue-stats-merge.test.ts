@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Queue } from '@rabbit-ui/core/management/resources';
-import { mergeQueueStats } from '../src/modules/topology/topology-source.js';
+import { mergeQueueStats } from '../src/modules/topology/topology-source.logic.js';
 
 const queue = (name: string, patch: Partial<Queue> = {}): Queue =>
   ({

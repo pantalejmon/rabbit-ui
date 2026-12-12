@@ -6,7 +6,6 @@ import type {
 } from '@rabbit-ui/core/connections/contract';
 import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer';
 import type { ManagementClient } from '@rabbit-ui/core/management/client';
-import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import type { BrokerLogin, Caller } from '../../platform/auth/caller.dto.js';
@@ -20,8 +19,8 @@ import type { RegistryOptions } from './connection-registry.dto.js';
 import { ConnectionStore } from './connection.store.js';
 import { prometheusServerAuth } from './connection-summary.logic.js';
 import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-url.util.js';
-import { createClient, createPrometheusSource } from './management-client-factory.js';
-import type { CallObserver, PrometheusSource } from './management-client.dto.js';
+import { ConnectionClientFactory } from './connection-client.factory.js';
+import type { PrometheusSource } from './connection-client.dto.js';
 
 interface Entry {
   config: ConnectionConfig;
@@ -70,6 +69,7 @@ function remember<TValue>(cache: Map<string, TValue>, key: string, value: TValue
 export class ConnectionRegistry {
   private readonly entries = new Map<string, Entry>();
   private readonly store: ConnectionStore | undefined;
+  private readonly clients: ConnectionClientFactory;
   private unreadable: string | undefined;
 
   constructor(
@@ -80,6 +80,7 @@ export class ConnectionRegistry {
       this.entries.set(configConnection.id, newEntry(configConnection, 'config'));
     }
     this.store = options.dataDir ? new ConnectionStore(options.dataDir, options.vault) : undefined;
+    this.clients = new ConnectionClientFactory(options.requestLog);
   }
 
   /** Adds the connections saved in the UI earlier; once, before the server starts. */
@@ -134,11 +135,9 @@ export class ConnectionRegistry {
       remember(
         entry.clients,
         key,
-        createClient(
-          configFor(entry.config, caller),
-          {},
-          this.observer(id, 'management', caller.brokerLogin?.username),
-        ),
+        this.clients.management(configFor(entry.config, caller), {
+          brokerUser: caller.brokerLogin?.username,
+        }),
       )
     );
   }
@@ -146,30 +145,16 @@ export class ConnectionRegistry {
   /** Where the graph's stats come from besides the management API; the same object until an edit. */
   prometheusSource(id: string): PrometheusSource {
     const entry = this.entry(id);
-    entry.prometheus ??= createPrometheusSource(
-      entry.config,
-      this.observer(id, 'prometheus', undefined),
-    );
+    entry.prometheus ??= this.clients.prometheus(entry.config);
     return entry.prometheus;
   }
 
   /** An uncached client for checking a password at sign-in – a wrong one must not be cached. */
   loginClient(id: string, login: BrokerLogin): ManagementClient {
-    return createClient(
+    return this.clients.management(
       configFor(this.entry(id).config, { principal: { name: login.username }, brokerLogin: login }),
-      { retries: 0 },
-      this.observer(id, 'management', login.username),
+      { brokerUser: login.username, retries: 0 },
     );
-  }
-
-  /** Records a client's calls in the requests log, when the server keeps one. */
-  private observer(
-    id: string,
-    service: RequestLogEntry['service'],
-    brokerUser: string | undefined,
-  ): CallObserver | undefined {
-    const log = this.options.requestLog;
-    return log && ((call) => log.record(id, service, call, brokerUser));
   }
 
   /** Whether writes to this connection are blocked by its own read-only flag. */
@@ -273,7 +258,7 @@ export class ConnectionRegistry {
       );
     }
     try {
-      createClient({ ...parsed.data, id: candidate.id }); // validates the URL
+      this.clients.management({ ...parsed.data, id: candidate.id }); // validates the URL
     } catch (error) {
       throw new AppError('validation', (error as Error).message);
     }
@@ -283,11 +268,7 @@ export class ConnectionRegistry {
   /** A throwaway client for "test connection" before saving. */
   testClient(input: ConnectionInput): ManagementClient {
     const config = this.resolveInput(input);
-    return createClient(
-      config,
-      { retries: 0, timeoutMs: 8_000 },
-      this.observer(config.id, 'management', undefined),
-    );
+    return this.clients.management(config, { retries: 0, timeoutMs: 8_000 });
   }
 
   async add(input: ConnectionInput): Promise<ConnectionSummary> {

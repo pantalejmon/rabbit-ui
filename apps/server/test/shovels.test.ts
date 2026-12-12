@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';
-import { classifyConnectError } from '../src/modules/shovels/shovel-check.js';
+import { classifyConnectError } from '../src/modules/shovels/connect-error.logic.js';
 
 /** Fake broker storing shovel parameters in memory. */
 const params = new Map<string, Record<string, unknown>>();

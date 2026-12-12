@@ -9,7 +9,7 @@ import { validateShovel } from '@rabbit-ui/core/shovels/validation';
 import { ValidationError } from '../../platform/http/validation.error.js';
 import type { WriteGuard } from '../../platform/write.guard.js';
 import type { ConnectionRegistry } from '../connections/connection.registry.js';
-import { checkShovel } from './shovel-check.js';
+import { ShovelConnectivityCheck } from './shovel-connectivity.check.js';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** "Not permitted / not installed" – the list degrades with a note instead of failing. */
@@ -138,7 +138,9 @@ export class ShovelService {
       this.registry.knownCredentials(),
       SHOVEL_URI_KEYS,
     );
-    return checkShovel(this.registry.client(connId, caller), vhost, value, unresolved);
+    return new ShovelConnectivityCheck(this.registry.client(connId, caller), vhost, unresolved).run(
+      value,
+    );
   }
 
   private async stored(

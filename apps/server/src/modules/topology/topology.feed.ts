@@ -5,7 +5,7 @@ import { changedStats } from '@rabbit-ui/core/topology/stats-delta';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import { runAs } from '../../platform/call-origin.util.js';
 import { toProblem } from '../../platform/http/problem.logic.js';
-import type { PrometheusSource } from '../connections/management-client.dto.js';
+import type { PrometheusSource } from '../connections/connection-client.dto.js';
 import { PrometheusStats } from './prometheus.stats.js';
 import { PromqlStats } from './promql.stats.js';
 import type { StatsReader } from './stats-reader.dto.js';
@@ -13,7 +13,7 @@ import type { Send } from './topology-feed.dto.js';
 import type { HubOptions } from './topology-hub.dto.js';
 import type { TopologyHub } from './topology.hub.js';
 import type { RawTopology } from './topology-source.dto.js';
-import { fetchRaw, toBuildInput } from './topology-source.js';
+import { toBuildInput } from './topology-source.logic.js';
 
 /** One poller for one (connection, vhost), shared by every browser that watches it. */
 export class TopologyFeed {
@@ -153,8 +153,7 @@ export class TopologyFeed {
         this.structureDirty ||
         now - this.lastStructureAt > this.opts.structureResyncMs;
       this.structureDirty = false;
-      this.raw = await fetchRaw(
-        this.hub.registry,
+      this.raw = await this.hub.source.read(
         this.caller,
         this.connId,
         this.vhost,

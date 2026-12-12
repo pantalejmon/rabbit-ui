@@ -321,19 +321,19 @@ a collapsed rail two buttons open the rail on either list.
 
 ## Code map
 
-| Concern                     | Where                                                                  |
-| --------------------------- | ---------------------------------------------------------------------- |
-| Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/`           |
-| Shovel and federation edges | `…/topology/shovel-edges.ts`, `federation-edges.ts`, `remote-nodes.ts` |
-| Clients layer               | `…/topology/clients.ts`, `apps/server/…/topology/client-source.ts`     |
-| Pollers, events, SSE        | `apps/server/src/modules/topology/`                                    |
-| Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`         |
-| Prometheus server (PromQL)  | `…/metrics/promql-*.ts`, `…/topology/promql-stats.ts`                  |
-| Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                    |
-| Nodes, edges, layout worker | `…/topology/canvas/`                                                   |
-| Side panel                  | `…/topology/details/`                                                  |
-| Create, bind, delete        | `…/topology/editing/` – see [editing.md](editing.md)                   |
-| Live stats store, stream    | `…/topology/live/`                                                     |
-| Simulator panel             | `…/topology/simulator/`                                                |
-| Image export                | `…/topology/export/`                                                   |
-| Sidebar explorer            | `…/topology/explorer/`, `…/topology/useFocusParam.ts`                  |
+| Concern                     | Where                                                                    |
+| --------------------------- | ------------------------------------------------------------------------ |
+| Graph, policies, simulator  | `packages/core/src/topology/`, `packages/core/src/policies/`             |
+| Shovel and federation edges | `…/topology/shovel-edges.ts`, `federation-edges.ts`, `remote-nodes.ts`   |
+| Clients layer               | `…/topology/clients.ts`, `apps/server/…/topology/client-layer.source.ts` |
+| Pollers, events, SSE        | `apps/server/src/modules/topology/`                                      |
+| Prometheus reading          | `packages/core/src/metrics/`, `…/topology/prometheus-stats.ts`           |
+| Prometheus server (PromQL)  | `…/metrics/promql-*.ts`, `…/topology/promql-stats.ts`                    |
+| Page, toolbar, view state   | `packages/ui/src/modules/topology/`                                      |
+| Nodes, edges, layout worker | `…/topology/canvas/`                                                     |
+| Side panel                  | `…/topology/details/`                                                    |
+| Create, bind, delete        | `…/topology/editing/` – see [editing.md](editing.md)                     |
+| Live stats store, stream    | `…/topology/live/`                                                       |
+| Simulator panel             | `…/topology/simulator/`                                                  |
+| Image export                | `…/topology/export/`                                                     |
+| Sidebar explorer            | `…/topology/explorer/`, `…/topology/useFocusParam.ts`                    |

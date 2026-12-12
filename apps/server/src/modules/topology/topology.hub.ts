@@ -10,7 +10,8 @@ import { EventWatcher } from './event.watcher.js';
 import type { Send } from './topology-feed.dto.js';
 import { TopologyFeed } from './topology.feed.js';
 import type { HubOptions } from './topology-hub.dto.js';
-import { fetchRaw, toBuildInput } from './topology-source.js';
+import { toBuildInput } from './topology-source.logic.js';
+import { TopologySource } from './topology.source.js';
 
 const DEFAULTS: HubOptions = {
   minIntervalMs: 2_000,
@@ -35,6 +36,8 @@ export class TopologyHub {
     { watcher: EventWatcher; state: EventWatcherState }
   >();
   private readonly opts: HubOptions;
+  /** Where every feed of this hub reads its vhost's objects. */
+  readonly source: TopologySource;
   /** Watcher keys where capability detection said the event exchange plugin is off. */
   private readonly eventsUnavailable = new Set<string>();
 
@@ -44,11 +47,12 @@ export class TopologyHub {
     opts: Partial<HubOptions> = {},
   ) {
     this.opts = { ...DEFAULTS, ...opts };
+    this.source = new TopologySource(registry);
   }
 
   /** One-shot topology (REST). */
   async fetch(caller: Caller, connId: string, vhost: string): Promise<Topology> {
-    const raw = await fetchRaw(this.registry, caller, connId, vhost, true);
+    const raw = await this.source.read(caller, connId, vhost, true);
     return buildTopology({ vhost, ...toBuildInput(raw) });
   }
 

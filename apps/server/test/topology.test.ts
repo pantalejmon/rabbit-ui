@@ -5,7 +5,7 @@ import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
 import { queueId, type NodeStats } from '@rabbit-ui/core/topology/model';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { MAX_PUBLISHER_CHANNELS } from '../src/modules/topology/client-source.js';
+import { MAX_PUBLISHER_CHANNELS } from '../src/modules/topology/client-layer.source.js';
 import { loadConfig } from '../src/platform/config/config.logic.js';
 
 /** Fake broker with a mutable topology for vhost "v". */

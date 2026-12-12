@@ -98,7 +98,7 @@ differ only in the leading column (position, `#offset`, time received).
 ## Stream reader
 
 `POST /api/connections/:id/messages/stream` reads one page of a stream (`readStream`,
-`apps/server/src/modules/messages/stream-reader.ts`):
+`apps/server/src/modules/messages/stream.reader.ts`):
 
 1. A short-lived AMQP connection consumes the stream with `x-stream-offset`: `first`, `last`
    (start of the last chunk), a numeric offset, or a time (sent as an AMQP timestamp; the broker
@@ -174,7 +174,8 @@ streams.
 | Stream page, tail binding, move shovel   | `…/messages/stream.ts`, `tail.ts`, `move.ts`    |
 | Client calls                             | `ManagementClient.publish`, `getMessages`       |
 | Service and routes                       | `apps/server/src/modules/messages/`             |
-| AMQP: stream reader, tail                | `stream-reader.ts`, `exchange.tail.ts`          |
+| AMQP: stream reader, tail                | `stream.reader.ts`, `exchange.tail.ts`          |
+| One AMQP connection per job              | `apps/server/src/platform/amqp/amqp.session.ts` |
 | Page                                     | `packages/ui/src/modules/messages/`             |
 | Publisher, templates                     | `…/messages/publish/`                           |
 | Peek / stream / tail / move              | `…/messages/peek/`, `stream/`, `tail/`, `move/` |

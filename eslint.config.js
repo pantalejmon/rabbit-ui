@@ -8,16 +8,6 @@ import { fileNameRule } from './eslint/file-name.rule.js';
 /** Core has no package root: import the file that defines the thing. */
 /** Packages already following the code-quality rules of CLAUDE.md; the list grows until it is everything. */
 const QUALITY_RULES_FILES = ['apps/server/**/*.ts'];
-/** Function files that become classes in the next step and keep their names until then. */
-const AWAITING_CLASSES = [
-  'apps/server/src/modules/connections/management-client-factory.ts',
-  'apps/server/src/modules/connections/topology-resources.ts',
-  'apps/server/src/modules/messages/stream-reader.ts',
-  'apps/server/src/modules/shovels/shovel-check.ts',
-  'apps/server/src/modules/topology/amqp-queue-mover.ts',
-  'apps/server/src/modules/topology/client-source.ts',
-  'apps/server/src/modules/topology/topology-source.ts',
-];
 
 const CORE_ROOT_IMPORT = {
   regex: '^@rabbit-ui/core$',
@@ -49,10 +39,6 @@ export default tseslint.config(
       '@typescript-eslint/no-extraneous-class': 'error',
       'local/file-name': 'error',
     },
-  },
-  {
-    files: AWAITING_CLASSES,
-    rules: { 'local/file-name': 'off' },
   },
   {
     // platform/ is what every module uses; it must never depend on a module
