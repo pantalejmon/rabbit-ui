@@ -1,10 +1,4 @@
-export interface LoginThrottleOptions {
-  maxFailures: number;
-  windowMs: number;
-  /** Clients tracked at most – the oldest are forgotten first. */
-  maxClients: number;
-  now?: () => number;
-}
+import type { LoginThrottleOptions } from './login-throttle.dto.js';
 
 interface Failures {
   count: number;

@@ -1,6 +1,6 @@
-import type { StaticUser } from '../config/auth-config.js';
 import { verifyPassword } from './password-hash.js';
-import type { Caller } from './caller.js';
+import type { StaticUser } from '../config/auth-config.dto.js';
+import type { Caller } from './caller.dto.js';
 
 /** The users of `auth.mode: basic`, from the config file. */
 export class StaticUsers {

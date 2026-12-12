@@ -2,8 +2,8 @@ import { effectiveTags } from '@rabbit-ui/core/capabilities/capabilities';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { ChannelDetail } from '@rabbit-ui/core/management/resources';
 import { clientLayer, type ClientLayer } from '@rabbit-ui/core/topology/clients';
-import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /**
  * Publishers need one request per channel (`GET /channels/:name`), so only the busiest ones are

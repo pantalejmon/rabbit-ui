@@ -18,15 +18,20 @@
       "types": "./dist/platform/config/config.d.ts",
       "default": "./dist/platform/config/config.js"
     },
+    "./config.dto": {
+      "source": "./src/platform/config/config.dto.ts",
+      "types": "./dist/platform/config/config.dto.d.ts",
+      "default": "./dist/platform/config/config.dto.js"
+    },
     "./version": {
       "source": "./src/platform/version.ts",
       "types": "./dist/platform/version.d.ts",
       "default": "./dist/platform/version.js"
     },
-    "./connection-store": {
-      "source": "./src/modules/connections/connection-store.ts",
-      "types": "./dist/modules/connections/connection-store.d.ts",
-      "default": "./dist/modules/connections/connection-store.js"
+    "./connection-store.dto": {
+      "source": "./src/modules/connections/connection-store.dto.ts",
+      "types": "./dist/modules/connections/connection-store.dto.d.ts",
+      "default": "./dist/modules/connections/connection-store.dto.js"
     }
   },
   "files": [

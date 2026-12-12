@@ -1,4 +1,3 @@
-import type { ManagementClient } from '@rabbit-ui/core/management/client';
 import { detectCapabilities, type Capabilities } from '@rabbit-ui/core/capabilities/capabilities';
 import type {
   ConnectionInput,
@@ -6,26 +5,20 @@ import type {
   PrometheusServerInput,
 } from '@rabbit-ui/core/connections/contract';
 import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer';
-import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
-import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
+import type { ManagementClient } from '@rabbit-ui/core/management/client';
 import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
-import { brokerScope, type BrokerLogin, type Caller } from '../../platform/auth/caller.js';
-import {
-  connectionConfigSchema,
-  slugify,
-  type ConnectionConfig,
-  type PrometheusServerConfig,
-} from '../../platform/config/config.js';
+import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
+import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
+import type { BrokerLogin, Caller } from '../../platform/auth/caller.dto.js';
+import { brokerScope } from '../../platform/auth/caller.js';
+import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.dto.js';
+import { connectionConfigSchema, slugify } from '../../platform/config/config.js';
 import { AppError } from '../../platform/http/app-error.js';
-import type { RequestLog } from '../../platform/request-log.js';
-import { ConnectionStore, type SecretVault } from './connection-store.js';
+import type { RegistryOptions } from './connection-registry.dto.js';
+import { ConnectionStore } from './connection-store.js';
 import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
-import {
-  createClient,
-  createPrometheusSource,
-  type CallObserver,
-  type PrometheusSource,
-} from './management-client-factory.js';
+import { createClient, createPrometheusSource } from './management-client-factory.js';
+import type { CallObserver, PrometheusSource } from './management-client.dto.js';
 
 interface Entry {
   config: ConnectionConfig;
@@ -65,16 +58,6 @@ function remember<TValue>(cache: Map<string, TValue>, key: string, value: TValue
   }
   cache.set(key, value);
   return value;
-}
-
-export interface RegistryOptions {
-  /** Where connections added in the UI are saved; in memory only when unset. */
-  dataDir?: string | undefined;
-  allowEdit: boolean;
-  /** Encrypts the saved connections (the desktop app's keychain). */
-  vault?: SecretVault | undefined;
-  /** Where every broker call is recorded for the Requests panel. */
-  requestLog?: RequestLog | undefined;
 }
 
 /**

@@ -1,19 +1,12 @@
+import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
 import { closeSync, openSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
-import type { FastifyBaseLogger } from 'fastify';
-import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
+import type { AuditLogOptions } from './audit-log.dto.js';
 import { ConfigError } from './config/config-error.js';
 
 /** Entries kept for the audit page; older ones are only in the log and the file. */
 export const AUDIT_MEMORY_ENTRIES = 1000;
 const FILE_MODE = 0o600;
-
-export interface AuditLogOptions {
-  log: FastifyBaseLogger;
-  /** JSON Lines, appended; created with mode 0600. */
-  file?: string | undefined;
-  capacity?: number;
-}
 
 /**
  * Where writes are recorded (docs/editing.md#audit-log): one JSON log line each (stdout, for

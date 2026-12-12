@@ -1,18 +1,9 @@
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type { Policy } from '@rabbit-ui/core/management/resources';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
-
-export type PolicyDraft = Omit<Policy, 'name' | 'vhost'>;
-
-export interface PolicyList {
-  policies: Policy[];
-  operatorPolicies: Policy[];
-  /** Listing operator policies needs more than the `policymaker` tag on some versions. */
-  operatorAvailable: boolean;
-}
+import type { PolicyDraft, PolicyList } from './policy.dto.js';
 
 export class PolicyService {
   constructor(

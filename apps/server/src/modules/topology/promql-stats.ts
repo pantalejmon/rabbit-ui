@@ -2,7 +2,7 @@ import type { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
 import { promqlQueries, statsFromPromql } from '@rabbit-ui/core/metrics/promql-stats';
 import { withMetrics } from '@rabbit-ui/core/metrics/broker-metrics';
 import type { Topology } from '@rabbit-ui/core/topology/model';
-import type { StatsReader } from './prometheus-stats.js';
+import type { StatsReader } from './stats-reader.dto.js';
 
 /**
  * Graph stats of one (connection, vhost) from a Prometheus server that scrapes the cluster

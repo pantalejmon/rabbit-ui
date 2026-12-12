@@ -2,18 +2,20 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CSRF_HEADER, type SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
 import { roleFor, type AccessPolicy } from '@rabbit-ui/core/platform/access';
-import type { AuthConfig } from '../config/auth-config.js';
-import { ANONYMOUS, type Caller } from './caller.js';
+import { ANONYMOUS } from './caller.js';
 import { AppError } from '../http/app-error.js';
 import { registerDesktopAuth } from './desktop-auth.js';
 import { parse } from '../http/validation.js';
 import { OidcLogin } from './oidc-login.js';
 import { registerOidcRoutes } from './oidc.routes.js';
-import { PasswordLogin, type PasswordVerifier } from './password-login.js';
+import { PasswordLogin } from './password-login.js';
 import { sameSecret } from './same-secret.js';
 import { SessionCookies } from './session-cookies.js';
-import type { Session } from './session-store.js';
 import { StaticUsers } from './static-users.js';
+import type { AuthConfig } from '../config/auth-config.dto.js';
+import type { Caller } from './caller.dto.js';
+import type { PasswordVerifier } from './password-login.dto.js';
+import type { Session } from './session-store.dto.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {

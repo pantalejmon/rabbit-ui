@@ -10,9 +10,8 @@ import {
   randomState,
   type Configuration,
 } from 'openid-client';
-import type { OidcFailure } from '@rabbit-ui/core/platform/auth-contract';
-import type { OidcConfig } from '../config/auth-config.js';
-import type { Principal } from './session-store.js';
+import type { OidcConfig } from '../config/auth-config.dto.js';
+import type { OidcResult } from './oidc-login.dto.js';
 
 export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 
@@ -31,10 +30,6 @@ interface Flow {
   returnTo: string;
   createdAt: number;
 }
-
-export type OidcResult =
-  | { ok: true; principal: Principal; returnTo: string }
-  | { ok: false; failure: OidcFailure; detail: string };
 
 /** Only a path on this server – never another site (an open redirect) or `//host`. */
 export function safeReturnTo(value: unknown): string {

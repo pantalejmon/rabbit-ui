@@ -3,10 +3,10 @@ import { tailBinding } from '@rabbit-ui/core/messages/tail';
 import { AppError } from '../../platform/http/app-error.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 import { ExchangeTail } from './exchange-tail.js';
 import { readStream } from './stream-reader.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** Open tails per rabbit-ui server; each holds an AMQP connection and a queue. */
 const MAX_OPEN_TAILS = 10;

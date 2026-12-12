@@ -8,9 +8,9 @@ import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
 import { validateShovel } from '@rabbit-ui/core/shovels/validation';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 import { checkShovel } from './shovel-check.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** "Not permitted / not installed" – the list degrades with a note instead of failing. */
 function isUnavailable(error: unknown): boolean {

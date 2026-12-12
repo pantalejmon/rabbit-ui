@@ -1,26 +1,17 @@
+import type { KubernetesDiscoveryStatus } from '@rabbit-ui/core/connections/contract';
 import {
   discoveredCluster,
   type DiscoveredCluster,
-  type DiscoveryDefaults,
   type RabbitmqClusterResource,
 } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
-import type { KubernetesDiscoveryStatus } from '@rabbit-ui/core/connections/contract';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
+import type { ConnectionConfig } from '../../platform/config/config.dto.js';
 import { KubeApiError, type KubeApi } from '../../platform/kubernetes/kube-api.js';
-import type { ConnectionConfig } from '../../platform/config/config.js';
 import type { ConnectionRegistry } from './connection-registry.js';
+import type { DiscoveryOptions } from './kubernetes-discovery.dto.js';
 import { listManagedObjects } from './topology-resources.js';
 
 const CLUSTERS = '/apis/rabbitmq.com/v1beta1';
-
-export interface DiscoveryOptions {
-  /** Empty: every namespace (needs cluster-wide permissions). */
-  namespaces: readonly string[];
-  defaults: DiscoveryDefaults;
-  /** Read the default user's secret; off with `auth.mode: rabbitmq` (users bring their own). */
-  credentials: boolean;
-  intervalMs: number;
-}
 
 interface Logger {
   warn: (obj: object, msg: string) => void;

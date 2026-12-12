@@ -1,18 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { Agent, fetch as undiciFetch, type Dispatcher } from 'undici';
+import type { KubeApiOptions } from './kube-api.dto.js';
 
 /** Where a pod finds its service account (mounted by Kubernetes). */
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
 const REQUEST_TIMEOUT_MS = 10_000;
-
-export interface KubeApiOptions {
-  /** API server URL; in a pod, built from `KUBERNETES_SERVICE_HOST` / `_PORT` when unset. */
-  url?: string | undefined;
-  /** Bearer token file – read on every request, since projected tokens rotate. */
-  tokenFile?: string | undefined;
-  /** CA bundle of the API server. */
-  caFile?: string | undefined;
-}
 
 /** A failed Kubernetes API call, with the HTTP status (0 when the server was not reached). */
 export class KubeApiError extends Error {

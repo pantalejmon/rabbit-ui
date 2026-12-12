@@ -1,18 +1,10 @@
 import { connect, type Channel, type ChannelModel, type RecoveringChannelModel } from 'amqplib';
 import type { FastifyBaseLogger } from 'fastify';
+import type { BrokerEvent, EventWatcherState } from './event-watcher.dto.js';
 
 /** Routing-key prefixes of `amq.rabbitmq.event` that change the topology graph. */
 const TOPOLOGY_KEYS = ['queue.#', 'exchange.#', 'binding.#', 'policy.#', 'parameter.#', 'vhost.#'];
 const EVENT_EXCHANGE = 'amq.rabbitmq.event';
-
-export interface BrokerEvent {
-  /** e.g. `queue.created`, `binding.deleted`, `policy.set` */
-  type: string;
-  vhost: string | undefined;
-}
-
-export type EventWatcherState =
-  { status: 'connecting' } | { status: 'active' } | { status: 'failed'; reason: string };
 
 /**
  * Listens to `rabbitmq_event_exchange` over AMQP and reports topology changes.

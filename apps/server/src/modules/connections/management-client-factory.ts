@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import {
   ManagementClient,
   type FetchLike,
@@ -6,12 +5,11 @@ import {
 } from '@rabbit-ui/core/management/client';
 import { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
 import { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
+import { readFileSync } from 'node:fs';
 import { Agent, fetch as undiciFetch } from 'undici';
-import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.js';
-import { observedFetch, type ObservedCall } from '../../platform/request-log.js';
-
-/** Told about every HTTP call a client makes – the requests log (docs/navigation.md#requests). */
-export type CallObserver = (call: ObservedCall) => void;
+import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.dto.js';
+import { observedFetch } from '../../platform/request-log.js';
+import type { CallObserver, PrometheusSource } from './management-client.dto.js';
 
 /** The TLS-aware fetch, reporting its calls when there is an observer. */
 function fetchFor(base: FetchLike | undefined, observe: CallObserver | undefined) {
@@ -42,12 +40,6 @@ export function createClient(
     ...overrides,
   });
 }
-
-/** Where a connection's graph stats come from besides the management API (docs/topology.md#prometheus). */
-export type PrometheusSource =
-  | { kind: 'none' }
-  | { kind: 'nodes'; clients: PrometheusClient[] }
-  | { kind: 'server'; client: PromqlClient; selector: string };
 
 export function createPrometheusSource(
   connection: ConnectionConfig,

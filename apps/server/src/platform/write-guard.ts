@@ -2,28 +2,12 @@ import {
   ACTION_ROLE,
   allows,
   roleFor,
-  type AccessPolicy,
   type GuardedAction,
   type Role,
 } from '@rabbit-ui/core/platform/access';
-import type { AuditLog } from './audit-log.js';
-import type { Caller } from './auth/caller.js';
+import type { Caller } from './auth/caller.dto.js';
 import { AppError } from './http/app-error.js';
-
-export interface WriteGuardOptions {
-  /** Global switch from the server config. */
-  serverReadOnly: boolean;
-  /** Per-connection read-only flag. */
-  isConnectionReadOnly: (connId: string) => boolean;
-  access: AccessPolicy;
-  audit: AuditLog;
-}
-
-/** The object a write changes, where it has one – recorded in the audit log, secrets masked. */
-export interface AuditChange {
-  before?: unknown;
-  after?: unknown;
-}
+import type { AuditChange, WriteGuardOptions } from './write-guard.dto.js';
 
 /**
  * Every guarded action goes through here: writes through `write`, which enforces the caller's

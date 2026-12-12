@@ -1,17 +1,19 @@
 import { buildTopology, extractStats, structureKey } from '@rabbit-ui/core/topology/build';
-import { changedStats } from '@rabbit-ui/core/topology/stats-delta';
 import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract';
 import type { NodeStats, Topology } from '@rabbit-ui/core/topology/model';
-import type { Caller } from '../../platform/auth/caller.js';
+import { changedStats } from '@rabbit-ui/core/topology/stats-delta';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 import { toProblem } from '../../platform/http/problem.js';
-import type { PrometheusSource } from '../connections/management-client-factory.js';
-import { PrometheusStats, type StatsReader } from './prometheus-stats.js';
-import { PromqlStats } from './promql-stats.js';
-import type { HubOptions, TopologyHub } from './topology-hub.js';
-import { fetchRaw, toBuildInput, type RawTopology } from './topology-source.js';
 import { runAs } from '../../platform/request-log.js';
-
-export type Send = (event: TopologyStreamEvent) => void;
+import type { PrometheusSource } from '../connections/management-client.dto.js';
+import { PrometheusStats } from './prometheus-stats.js';
+import { PromqlStats } from './promql-stats.js';
+import type { StatsReader } from './stats-reader.dto.js';
+import type { Send } from './topology-feed.dto.js';
+import type { HubOptions } from './topology-hub.dto.js';
+import type { TopologyHub } from './topology-hub.js';
+import type { RawTopology } from './topology-source.dto.js';
+import { fetchRaw, toBuildInput } from './topology-source.js';
 
 /** One poller for one (connection, vhost), shared by every browser that watches it. */
 export class TopologyFeed {

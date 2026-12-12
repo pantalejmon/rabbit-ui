@@ -1,30 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import type { BrokerLogin } from './caller.js';
+import type { BrokerLogin } from './caller.dto.js';
+import type { Principal, Session, SessionStoreOptions } from './session-store.dto.js';
 
 const ID_BYTES = 32;
-
-export interface Principal {
-  name: string;
-  /** OIDC groups, static users' groups or RabbitMQ tags – for `access.rules[].groups`. */
-  groups?: readonly string[] | undefined;
-}
-
-export interface Session {
-  readonly id: string;
-  readonly csrfToken: string;
-  readonly principal: Principal;
-  readonly brokerLogin?: BrokerLogin;
-  readonly createdAt: number;
-  lastSeenAt: number;
-}
-
-export interface SessionStoreOptions {
-  idleMs: number;
-  maxAgeMs: number;
-  /** Oldest sessions are dropped beyond this – memory stays bounded whatever clients do. */
-  maxSessions: number;
-  now?: () => number;
-}
 
 /**
  * Sessions in memory: a restart signs everyone out, and several replicas need sticky sessions

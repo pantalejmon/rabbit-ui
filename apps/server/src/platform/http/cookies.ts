@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { CookieOptions } from './cookie.dto.js';
 
 /** The value of cookie `name`, or `undefined`. Values are not decoded: rabbit-ui sets URL-safe ones. */
 export function readCookie(req: FastifyRequest, name: string): string | undefined {
@@ -13,12 +14,6 @@ export function readCookie(req: FastifyRequest, name: string): string | undefine
     }
   }
   return undefined;
-}
-
-export interface CookieOptions {
-  secure: boolean;
-  /** Omitted: a browser-session cookie. 0 deletes it. */
-  maxAgeSeconds?: number;
 }
 
 /** Sets an HttpOnly, SameSite=Lax cookie on `/`. Lax lets an identity provider redirect back. */

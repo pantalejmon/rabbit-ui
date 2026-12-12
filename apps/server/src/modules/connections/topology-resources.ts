@@ -5,14 +5,9 @@ import {
   type TopologyResource,
 } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { KubeApiError, type KubeApi } from '../../platform/kubernetes/kube-api.js';
+import type { ManagedObjects } from './topology-resources.dto.js';
 
 const API = '/apis/rabbitmq.com/v1beta1';
-
-export interface ManagedObjects {
-  /** By discovered connection id. */
-  byConnection: ReadonlyMap<string, readonly ManagedObject[]>;
-  notes: string[];
-}
 
 /**
  * Every object the Messaging Topology Operator declares in `namespaces` (all when empty), by

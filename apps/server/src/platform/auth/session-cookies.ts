@@ -1,8 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { SessionConfig } from '../config/auth-config.js';
 import { readCookie, setCookie } from '../http/cookies.js';
-import type { Caller } from './caller.js';
-import { SessionStore, type Session } from './session-store.js';
+import { SessionStore } from './session-store.js';
+import type { SessionConfig } from '../config/auth-config.dto.js';
+import type { Caller } from './caller.dto.js';
+import type { Session } from './session-store.dto.js';
 
 const SESSION_COOKIE = 'rabbit_ui_session';
 const MS_PER_MINUTE = 60_000;

@@ -1,17 +1,10 @@
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type {
-  Binding,
-  Exchange,
-  FederationLink,
-  Policy,
-  Queue,
-  RuntimeParameter,
-  ShovelStatus,
-} from '@rabbit-ui/core/management/resources';
+import type { Queue } from '@rabbit-ui/core/management/resources';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
 import { mergeShovels } from '@rabbit-ui/core/shovels/list';
-import type { Caller } from '../../platform/auth/caller.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { RawTopology } from './topology-source.dto.js';
 
 /** Only the fields the graph uses – a big reduction on brokers with many queues. */
 const QUEUE_COLUMNS = [
@@ -84,17 +77,6 @@ const EXCHANGE_COLUMNS = [
   'message_stats.publish_in_details.rate',
   'message_stats.publish_out_details.rate',
 ];
-
-export interface RawTopology {
-  exchanges: Exchange[];
-  queues: Queue[];
-  bindings: Binding[];
-  policies: Policy[];
-  operatorPolicies: Policy[];
-  shovelDefs: Array<RuntimeParameter<ShovelValue>> | undefined;
-  shovelStatus: ShovelStatus[] | undefined;
-  federationLinks: FederationLink[] | undefined;
-}
 
 export function toBuildInput(raw: RawTopology) {
   const { shovelDefs, shovelStatus, ...rest } = raw;

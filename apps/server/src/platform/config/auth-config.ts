@@ -3,7 +3,7 @@ import { z } from 'zod';
 const MINUTES_PER_WEEK = 7 * 24 * 60;
 const HOURS_PER_MONTH = 31 * 24;
 
-const sessionSchema = z
+export const sessionSchema = z
   .object({
     /** Signed out after this long without a request. */
     idleTimeoutMinutes: z.number().int().min(1).max(MINUTES_PER_WEEK).default(60),
@@ -14,9 +14,6 @@ const sessionSchema = z
   })
   .strict()
   .prefault({});
-
-export type SessionConfig = z.infer<typeof sessionSchema>;
-
 const staticUserSchema = z
   .object({
     username: z.string().min(1).max(128),
@@ -91,46 +88,6 @@ export const authConfigSchema = z
       .strict(),
   ])
   .prefault({ mode: 'none' });
-
-type ParsedAuthConfig = z.infer<typeof authConfigSchema>;
-
-export interface StaticUser {
-  username: string;
-  passwordHash: string;
-  groups?: string[] | undefined;
-}
-
-export type OidcConfig = Omit<
-  Extract<ParsedAuthConfig, { mode: 'oidc' }>,
-  'clientSecretFile' | 'publicUrl'
-> & {
-  /** Without a trailing slash. */
-  publicUrl: string;
-};
-
-export type RabbitmqAuthConfig = Extract<ParsedAuthConfig, { mode: 'rabbitmq' }> & {
-  connection: string;
-};
-
-/**
- * Set by the Electron app only, never by a config file: the server then answers just the
- * window that knows `token` (docs/desktop.md).
- */
-export interface DesktopAuthConfig {
-  mode: 'desktop';
-  /** Random per start; sent as `Authorization: Bearer <token>`. */
-  token: string;
-  /** Who the audit log names – the operating system user. */
-  user: string;
-}
-
-/** Auth config after secret files are read. */
-export type AuthConfig =
-  | Extract<ParsedAuthConfig, { mode: 'none' }>
-  | DesktopAuthConfig
-  | (Omit<Extract<ParsedAuthConfig, { mode: 'basic' }>, 'users'> & { users: StaticUser[] })
-  | OidcConfig
-  | RabbitmqAuthConfig;
 
 const LOOPBACK_HOSTS = new Set(['localhost', '::1', '[::1]']);
 

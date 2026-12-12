@@ -2,8 +2,9 @@ import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ConnectionStore, type SecretVault } from '../src/modules/connections/connection-store.js';
-import type { ConnectionConfig } from '../src/platform/config/config.js';
+import { ConnectionStore } from '../src/modules/connections/connection-store.js';
+import type { SecretVault } from '../src/modules/connections/connection-store.dto.js';
+import type { ConnectionConfig } from '../src/platform/config/config.dto.js';
 
 /** Stands in for the OS keychain: reversible, but nothing readable is left in the file. */
 function fakeVault(key: string, name = 'test-keychain', staleKeys: string[] = []): SecretVault {

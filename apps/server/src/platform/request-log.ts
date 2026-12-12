@@ -1,34 +1,18 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-import { performance } from 'node:perf_hooks';
 import type { FetchLike } from '@rabbit-ui/core/management/client';
 import { failed, type RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { performance } from 'node:perf_hooks';
+import type { CallOrigin, ObservedCall, RequestViewer } from './request-log.dto.js';
 
 /** Calls kept in memory for the Requests panel; the oldest are dropped first. */
 export const REQUEST_LOG_ENTRIES = 500;
 /** Longest error reason kept from a response body. */
 const MAX_REASON_CHARS = 300;
-
-/** Who a broker call is made for: a user's request, or named background work. */
-export interface CallOrigin {
-  by?: string;
-  background?: string;
-}
-
 const origin = new AsyncLocalStorage<CallOrigin>();
 
 /** Runs `fn` (and everything it starts) as made for `who` – read when a call is recorded. */
 export function runAs<TResult>(who: CallOrigin, fn: () => TResult): TResult {
   return origin.run(who, fn);
-}
-
-/** What the fetch wrapper observes about one call. */
-export interface ObservedCall {
-  at: string;
-  method: string;
-  url: string;
-  status?: number;
-  ms: number;
-  error?: string;
 }
 
 interface Stored extends RequestLogEntry {
@@ -37,13 +21,6 @@ interface Stored extends RequestLogEntry {
    * answers every rabbit-ui user may see anyway.
    */
   brokerUser?: string;
-}
-
-export interface RequestViewer {
-  name: string;
-  brokerUser?: string | undefined;
-  /** Admins of every connection see every call. */
-  seesAll: boolean;
 }
 
 /**

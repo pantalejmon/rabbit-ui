@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadConfig, type AppConfig } from '@rabbit-ui/server/config';
+import { loadConfig } from '@rabbit-ui/server/config';
+import type { AppConfig } from '@rabbit-ui/server/config.dto';
 
 /** Optional config file in the app's data directory (docs/desktop.md#configuration). */
 export const CONFIG_FILE_NAME = 'rabbit-ui.config.yaml';

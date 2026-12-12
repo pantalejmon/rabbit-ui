@@ -9,12 +9,8 @@ import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract'
 import { buildApp } from '../src/app.js';
 import { hashPassword } from '../src/platform/auth/password-hash.js';
 import { loadConfig } from '../src/platform/config/config.js';
-import {
-  observedFetch,
-  RequestLog,
-  runAs,
-  type ObservedCall,
-} from '../src/platform/request-log.js';
+import { observedFetch, RequestLog, runAs } from '../src/platform/request-log.js';
+import type { ObservedCall } from '../src/platform/request-log.dto.js';
 
 const call = (path: string, over: Partial<ObservedCall> = {}): ObservedCall => ({
   at: '2026-12-12T10:00:00.000Z',

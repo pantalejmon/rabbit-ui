@@ -14,8 +14,8 @@ import { AppError } from '../../platform/http/app-error.js';
 import { toProblem } from '../../platform/http/problem.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** Publishing, fetching and moving messages through the Management API. All change the broker. */
 export class MessageService {

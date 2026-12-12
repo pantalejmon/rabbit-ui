@@ -9,24 +9,15 @@ import {
   type RecreateJob,
   type RecreateStep,
 } from '@rabbit-ui/core/topology/recreate';
-import type { Caller } from '../../platform/auth/caller.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 import { AppError } from '../../platform/http/app-error.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
-import type { ExchangeDraft, QueueDraft } from './object-edit.service.js';
 import type { RecreateJobs } from './recreate-jobs.js';
-import type { Mover, RecreateRunner, RunContext } from './recreate-runner.js';
-
-export interface QueueEdit {
-  name: string;
-  draft: QueueDraft;
-}
-
-export interface ExchangeEdit {
-  name: string;
-  draft: ExchangeDraft;
-}
+import type { Mover, RunContext } from './recreate-runner.dto.js';
+import type { RecreateRunner } from './recreate-runner.js';
+import type { ExchangeEdit, QueueEdit } from './recreate.dto.js';
 
 const QUEUE_ACTIONS: readonly GuardedAction[] = [
   'queue.create',

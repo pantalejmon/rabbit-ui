@@ -10,8 +10,8 @@ import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Definitions, Policy, RuntimeParameter } from '@rabbit-ui/core/management/resources';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** The fields a definitions export has – the list endpoints return many more. */
 const EXCHANGE_COLUMNS = [

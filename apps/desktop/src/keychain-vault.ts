@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron';
-import type { SecretVault } from '@rabbit-ui/server/connection-store';
+import type { SecretVault } from '@rabbit-ui/server/connection-store.dto';
 
 /** Linux without a keyring: Chromium falls back to a key built into it – no protection. */
 const NO_KEYRING_BACKEND = 'basic_text';

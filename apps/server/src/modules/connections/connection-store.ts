@@ -1,36 +1,17 @@
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { connectionConfigSchema, type ConnectionConfig } from '../../platform/config/config.js';
+import type { ConnectionConfig } from '../../platform/config/config.dto.js';
+import { connectionConfigSchema } from '../../platform/config/config.js';
+import type { SecretVault, StoredConnections } from './connection-store.dto.js';
 
 const FILE_NAME = 'connections.json';
 /** It holds passwords: only the user running rabbit-ui may read it. */
 const FILE_MODE = 0o600;
 
-/**
- * Encrypts saved connections – the desktop app passes the operating system's keychain
- * (docs/desktop.md#saved-connections). Without one the file is plain JSON, mode 0600.
- */
-export interface SecretVault {
-  /** Recorded in the file, so a file sealed by something else is recognised. */
-  readonly name: string;
-  seal(text: string): Promise<string>;
-  /**
-   * Rejects when `sealed` cannot be decrypted (another keychain, another machine). `stale`: the
-   * keychain has a newer key – the text should be sealed again.
-   */
-  open(sealed: string): Promise<{ text: string; stale: boolean }>;
-}
-
 /** The file when a vault encrypted it: the whole list, so URLs with credentials are covered too. */
 interface SealedFile {
   sealedWith: string;
   data: string;
-}
-
-export interface StoredConnections {
-  connections: ConnectionConfig[];
-  /** The file could not be read and was moved aside under this name, in the same directory. */
-  unreadableFile?: string;
 }
 
 function isSealedFile(value: unknown): value is SealedFile {

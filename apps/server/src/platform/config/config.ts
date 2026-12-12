@@ -1,17 +1,14 @@
+import { isLabelSelector } from '@rabbit-ui/core/metrics/promql-stats';
+import { OPEN_ACCESS, ROLES } from '@rabbit-ui/core/platform/access';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
-import { isLabelSelector } from '@rabbit-ui/core/metrics/promql-stats';
-import { OPEN_ACCESS, ROLES, type AccessPolicy } from '@rabbit-ui/core/platform/access';
 import { parsePasswordHash } from '../auth/password-hash.js';
-import {
-  authConfigSchema,
-  isLoopback,
-  type AuthConfig,
-  type RabbitmqAuthConfig,
-} from './auth-config.js';
+import type { AuthConfig, RabbitmqAuthConfig } from './auth-config.dto.js';
+import { authConfigSchema, isLoopback } from './auth-config.js';
 import { ConfigError } from './config-error.js';
+import type { AppConfig, ConnectionConfig, LoadConfigOptions } from './config.dto.js';
 
 const environment = z.enum(['dev', 'test', 'staging', 'prod', 'other']);
 
@@ -70,9 +67,6 @@ export const prometheusServerSchema = z
       message: 'use either username and password or a token',
     },
   );
-
-export type PrometheusServerConfig = z.infer<typeof prometheusServerSchema>;
-
 const tlsSchema = z
   .object({
     caFile: z.string().optional(),
@@ -111,9 +105,6 @@ export const connectionConfigSchema = z
   .refine((connection) => !(connection.prometheusUrls?.length && connection.prometheusServer), {
     message: 'take stats from either prometheusUrls or prometheusServer, not both',
   });
-
-export type ConnectionConfig = z.infer<typeof connectionConfigSchema> & { id: string };
-
 const names = z.array(z.string().min(1).max(256)).max(1000);
 
 /** docs/configuration.md#access-control. Absent: everyone signed in may do everything. */
@@ -168,7 +159,7 @@ const kubernetesSchema = z
   .strict()
   .prefault({});
 
-const configSchema = z
+export const configSchema = z
   .object({
     server: z
       .object({
@@ -198,12 +189,6 @@ const configSchema = z
     kubernetes: kubernetesSchema,
   })
   .strict();
-
-export type AppConfig = Omit<z.infer<typeof configSchema>, 'connections' | 'auth' | 'access'> & {
-  auth: AuthConfig;
-  access: AccessPolicy;
-  connections: ConnectionConfig[];
-};
 
 /**
  * Replaces `${VAR}` and `${VAR:-default}` in every string of the YAML tree so
@@ -252,12 +237,6 @@ function bool(value: string | undefined): boolean | undefined {
     return undefined;
   }
   return /^(1|true|yes|on)$/i.test(value);
-}
-
-export interface LoadConfigOptions {
-  configPath?: string | undefined;
-  env?: NodeJS.ProcessEnv;
-  overrides?: { host?: string | undefined; port?: number | undefined };
 }
 
 /**

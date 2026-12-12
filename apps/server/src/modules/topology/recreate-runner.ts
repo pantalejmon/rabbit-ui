@@ -1,37 +1,19 @@
 import { canonical } from '@rabbit-ui/core/definitions/diff';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move';
-import type { BindingSpec, RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
-import type { Caller } from '../../platform/auth/caller.js';
+import type { BindingSpec, RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
 import { moveByAmqp, queueState } from './amqp-queue-mover.js';
-import type { ExchangeDraft, ObjectEditService, QueueDraft } from './object-edit.service.js';
+import type { ObjectEditService } from './object-edit.service.js';
+import type { RunContext } from './recreate-runner.dto.js';
 
 /** Moving again when messages kept arriving (published straight to the queue's name). */
 const MAX_MOVE_ROUNDS = 5;
 const SHOVEL_POLL_MS = 1000;
 /** The Management API counts messages once per statistics interval (5 s by default). */
 const STATS_SETTLE_MS = 6000;
-
-/** How messages get from one queue to another (docs/editing.md#moving-messages). */
-export type Mover =
-  | { kind: 'amqp'; url: string }
-  | { kind: 'shovel'; brokerVersion: string }
-  /** Only an empty queue can be edited. */
-  | { kind: 'none' };
-
-export interface RunContext {
-  caller: Caller;
-  connId: string;
-  vhost: string;
-  draft: { object: 'queue'; value: QueueDraft } | { object: 'exchange'; value: ExchangeDraft };
-  mover: Mover;
-  /** Queue name → type, for the queues the edit deletes (`if-empty` is classic-only). */
-  queueTypes: ReadonlyMap<string, string>;
-}
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function reasonOf(error: unknown): string {

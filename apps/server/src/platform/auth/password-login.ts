@@ -1,6 +1,7 @@
 import { AppError } from '../http/app-error.js';
+import type { Caller } from './caller.dto.js';
 import { LoginThrottle } from './login-throttle.js';
-import type { Caller } from './caller.js';
+import type { PasswordVerifier } from './password-login.dto.js';
 
 const MS_PER_MINUTE = 60_000;
 const MAX_LOGIN_FAILURES = 10;
@@ -8,10 +9,6 @@ const LOGIN_FAILURE_WINDOW_MS = 15 * MS_PER_MINUTE;
 const MAX_TRACKED_CLIENTS = 10_000;
 /** Password hashing is deliberately slow and memory-hungry; this bounds what sign-ins can use. */
 const MAX_CONCURRENT_LOGINS = 4;
-
-export interface PasswordVerifier {
-  verify(username: string, password: string): Promise<Caller | undefined>;
-}
 
 /** Username and password sign-in with the abuse limits every password mode needs. */
 export class PasswordLogin {

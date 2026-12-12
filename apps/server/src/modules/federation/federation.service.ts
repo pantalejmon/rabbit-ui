@@ -15,10 +15,10 @@ import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
 import { redactUriFields } from '@rabbit-ui/core/shovels/amqp-uri';
 import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
-import type { Caller } from '../../platform/auth/caller.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 const UPSTREAM = 'federation-upstream';
 const UPSTREAM_SET = 'federation-upstream-set';

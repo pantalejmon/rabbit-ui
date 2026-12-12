@@ -1,40 +1,18 @@
+import { canonical } from '@rabbit-ui/core/definitions/diff';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Arguments } from '@rabbit-ui/core/management/resources';
-import { canonical } from '@rabbit-ui/core/definitions/diff';
-import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments';
 import {
   queueArguments,
   validateExchange,
   validateQueue,
   type EditIssue,
 } from '@rabbit-ui/core/topology/object-validation';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 import { AppError } from '../../platform/http/app-error.js';
 import { ValidationError } from '../../platform/http/validation.js';
 import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
 import type { ConnectionRegistry } from '../connections/connection-registry.js';
-
-export interface ExchangeDraft {
-  type: string;
-  durable: boolean;
-  autoDelete: boolean;
-  internal: boolean;
-  arguments: Arguments;
-}
-
-export interface QueueDraft {
-  type: QueueKind;
-  durable: boolean;
-  autoDelete: boolean;
-  arguments: Arguments;
-}
-
-export interface BindingRef {
-  vhost: string;
-  source: string;
-  destinationType: 'queue' | 'exchange';
-  destination: string;
-}
+import type { BindingRef, ExchangeDraft, QueueDraft } from './object-edit.dto.js';
 
 /** Creating and removing exchanges, queues and bindings – validated before the broker sees them. */
 export class ObjectEditService {
