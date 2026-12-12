@@ -1,7 +1,22 @@
 import { headersFromRows, type MessageDraft } from '@rabbit-ui/core/messages/draft';
-import { displayName, exchangeId } from '@rabbit-ui/core/topology/model';
+import { displayName, exchangeId, type Topology } from '@rabbit-ui/core/topology/model';
 import { simulateRoute, type HeaderValue } from '@rabbit-ui/core/topology/routing';
 import { useTopologySnapshot } from '../useTopologySnapshot';
+
+/** Where `draft` would land on `topology` – shared by the preview and the publish result. */
+export function predictRoute(topology: Topology, vhost: string, draft: MessageDraft) {
+  const route = simulateRoute(topology, {
+    exchangeId: exchangeId(vhost, draft.exchange),
+    routingKey: draft.routingKey,
+    // header rows hold text, numbers and booleans only
+    headers: headersFromRows(draft.headers) as Record<string, HeaderValue>,
+  });
+  const names = route.queues.map((qid) => {
+    const node = topology.nodes.find((n) => n.id === qid);
+    return node ? displayName(node) : qid;
+  });
+  return { route, names };
+}
 
 /**
  * "This will land in: …" – the routing simulator run on the vhost's current
@@ -40,16 +55,7 @@ export function RoutePreview({
       </p>
     );
   }
-  const route = simulateRoute(topology.data, {
-    exchangeId: id,
-    routingKey: draft.routingKey,
-    // header rows hold text, numbers and booleans only
-    headers: headersFromRows(draft.headers) as Record<string, HeaderValue>,
-  });
-  const names = route.queues.map((qid) => {
-    const node = topology.data.nodes.find((n) => n.id === qid);
-    return node ? displayName(node) : qid;
-  });
+  const { route, names } = predictRoute(topology.data, vhost, draft);
   if (route.uncertain.length > 0) {
     return (
       <p className="route-preview route-preview--warn">

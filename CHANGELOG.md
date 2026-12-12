@@ -2,6 +2,16 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.35.0 – 2026-12-12
+
+- Routing simulator: the trace names the bindings each exchange matched and where they lead (#132).
+- Messages: the publish result names the queues the batch reached, linked to Peek; a dead-lettered
+  message offers _Move messages back to <queue>_, which opens Move filled in (#133).
+- Focus: the hop buttons show how many objects each depth brings, and a link from the palette or
+  the explorer opens the deepest readable focus (at most 40 objects, else one hop) (#131).
+- Shovels: the editor of a terminated shovel runs the connectivity check on opening, and the
+  definition preview wraps long URIs and commands (#134).
+
 ## 0.34.2 – 2026-12-12
 
 - Live topology: a stats tick carries only the nodes whose figures changed – under 1 KB instead

@@ -28,6 +28,7 @@ export function NodeDetails({
   onSimulate,
   edit,
   bind,
+  focusSizes,
 }: {
   connId: string;
   node: TopologyNode;
@@ -40,6 +41,7 @@ export function NodeDetails({
   onSimulate: (exchangeId: string) => void;
   /** Present when the user may edit the node; `refusal` says why it cannot be edited now. */
   edit?: { onEdit: () => void; refusal: string | undefined } | undefined;
+  focusSizes?: readonly number[] | undefined;
   /** New bindings from or to this node, where the user may create them. */
   bind?: { fromHere?: (() => void) | undefined; toHere?: (() => void) | undefined } | undefined;
 }) {
@@ -51,7 +53,13 @@ export function NodeDetails({
     .join(', ');
   return (
     <>
-      <FocusControls node={node} focus={focus} onFocus={onFocus} onSimulate={onSimulate} />
+      <FocusControls
+        node={node}
+        sizes={focusSizes}
+        focus={focus}
+        onFocus={onFocus}
+        onSimulate={onSimulate}
+      />
       {(edit || bind?.fromHere || bind?.toHere) && (
         <section className="topo__section topo__panel-actions">
           {edit && (

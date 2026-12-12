@@ -1014,3 +1014,17 @@
 .edit-steps__step[data-state='failed'] > svg {
   color: var(--err);
 }
+
+.sim-matches {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+
+.focus-count {
+  margin-left: 2px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}

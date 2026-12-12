@@ -54,6 +54,15 @@ describe('simulateRoute', () => {
     expect(r.unroutable).toBe(false);
   });
 
+  it('names the bindings each exchange matched and where they lead', () => {
+    const r = simulateRoute(t, { exchangeId: X('shop', 'orders'), routingKey: 'order.created' });
+    const first = r.steps.find((s) => s.nodeId === X('shop', 'orders') && s.matches);
+    expect(first?.matches).toContainEqual({
+      binding: '"order.created"',
+      destination: 'queue orders.created',
+    });
+  });
+
   it('uses the alternate exchange only when no binding matched', () => {
     // payments has no catch-all binding → unknown key goes to its policy AE
     const r = simulateRoute(t, {

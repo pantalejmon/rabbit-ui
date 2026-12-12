@@ -34,7 +34,10 @@ you can jump to or do from where you are:
 reduced to the hops around it – even when a view filter hides it (`amq.*`, the default exchange,
 exclusive or auto-delete queues). How many hops is picked next to the search field (1, 2 or 3,
 2 by default); the choice is remembered in the browser and shared with the explorer in the
-navigation rail. Links carry `?focus=queue:<name>` or `exchange:<name>`, not the node id: wouter
+navigation rail. A link opens the deepest focus up to that choice that stays readable – at most
+40 objects (`readableDepth`), else one hop – since two hops around a queue bound to a fan-out
+exchange can be the whole vhost. The focus buttons in the side panel show how many objects each
+depth would bring (`neighborhoodSizes`, on the whole graph). Links carry `?focus=queue:<name>` or `exchange:<name>`, not the node id: wouter
 decodes the query string once more before parsing it, which broke ids with encoded parts – every
 object of the `/` vhost.
 

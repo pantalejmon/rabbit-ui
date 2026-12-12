@@ -139,7 +139,19 @@ export function SimulatorPanel({
               {result.steps.map((step, i) => (
                 <li key={i}>
                   <StatusDot tone={step.tone} />
-                  <span>{step.message}</span>
+                  <span>
+                    {step.message}
+                    {step.matches && step.matches.length > 0 && (
+                      <ul className="sim-matches">
+                        {step.matches.map((m) => (
+                          <li key={`${m.binding}\0${m.destination}`}>
+                            <span className="mono">{m.binding}</span> to{' '}
+                            <span className="mono">{m.destination}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </span>
                 </li>
               ))}
             </ol>

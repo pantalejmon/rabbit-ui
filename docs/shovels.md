@@ -18,8 +18,10 @@ shovels (from the broker config) have status only and are read-only.
 
 A terminated shovel's reason is explained by `explainShovelReason` (`shovels/reasons.ts`): a
 short headline and the likely causes, most likely first. RabbitMQ 4.x reports almost every
-connection failure as "failed to connect to destination", so the explanation offers the
-connectivity check rather than guessing.
+connection failure as "failed to connect to destination", so the explanation names the host of
+that end (`failedEndpoint`) and the editor of a terminated shovel **runs the connectivity check on
+opening** – it only reads, and its answer (unresolvable host, refused login, missing queue) is
+usually the decisive one.
 
 Export writes the selected definitions (all, when none is selected) to JSON (passwords stay `***`); import saves each shovel
 of such a file and reports per shovel, so one failure does not stop the others.

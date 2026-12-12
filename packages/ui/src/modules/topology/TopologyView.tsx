@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Panel } from '@xyflow/react';
+import { neighborhoodSizes, readableDepth } from '@rabbit-ui/core/topology/graph';
 import { suggestGroups } from '@rabbit-ui/core/topology/grouping';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model';
 import { useCapabilities } from '@platform/connections/queries';
@@ -40,6 +41,8 @@ const EMPTY_SIMULATION: SimulationInput = { exchangeId: '', routingKey: '', head
 
 /** Above this many objects the graph starts grouped by name prefix until the viewer chooses. */
 const LARGE_GRAPH_GROUPING_NODES = 1500;
+/** The focus offers 1 to 3 hops (`details/FocusControls.tsx`). */
+const MAX_FOCUS_DEPTH = 3;
 
 export function TopologyView({
   connId,
@@ -181,14 +184,23 @@ export function TopologyView({
     useCallback(
       (nodeId: string) => {
         setSearch('');
-        setFocus({ nodeId, depth: focusDepth, direction: 'both' });
+        // a link opens the deepest readable focus up to the preferred one
+        const sizes = topology ? neighborhoodSizes(topology, nodeId, focusDepth) : [];
+        setFocus({ nodeId, depth: readableDepth(sizes, focusDepth), direction: 'both' });
         select({ nodeId });
       },
-      [select, focusDepth],
+      [select, focusDepth, topology],
     ),
     useCallback(() => setFocus(null), []),
   );
 
+  const focusSizes = useMemo(
+    () =>
+      selectedNodeId && topology
+        ? neighborhoodSizes(topology, selectedNodeId, MAX_FOCUS_DEPTH, focus?.direction ?? 'both')
+        : undefined,
+    [selectedNodeId, topology, focus?.direction],
+  );
   const warnings = topology?.warnings ?? [];
   const exchanges = (topology?.nodes ?? []).filter((n) => n.kind === 'exchange');
 
@@ -310,6 +322,7 @@ export function TopologyView({
               onEditBinding={(source, target, existing) => setBinding({ source, target, existing })}
               onEditNode={(node, managedBy) => setEditingNode({ node, managedBy })}
               onAddBinding={(fixed, end) => setBindingPick({ fixed, end })}
+              focusSizes={focusSizes}
             />
           )}
           {panel === 'simulator' && view && (

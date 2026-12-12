@@ -73,6 +73,19 @@ export interface RouteStep {
   nodeId: string;
   message: string;
   tone: 'info' | 'ok' | 'warn' | 'err';
+  /** The bindings an exchange matched: what each was bound with and where it leads. */
+  matches?: Array<{ binding: string; destination: string }>;
+}
+
+/** How a matched binding reads in the trace: its key, or why the key does not matter. */
+function bindingText(type: string, e: TopologyEdge): string {
+  if (type === 'fanout') {
+    return 'fanout, any key';
+  }
+  if (type === 'headers') {
+    return 'header match';
+  }
+  return `"${e.routingKey ?? ''}"`;
 }
 
 export interface RouteResult {
@@ -205,6 +218,13 @@ export function simulateRoute(
       nodeId: x.id,
       message: `"${displayName(x)}" (${type}) matched ${matched.length} binding${matched.length > 1 ? 's' : ''}`,
       tone: 'ok',
+      matches: matched.map((e) => {
+        const target = byId.get(e.target);
+        return {
+          binding: bindingText(type, e),
+          destination: target ? `${target.kind} ${displayName(target)}` : e.target,
+        };
+      }),
     });
     for (const e of matched) {
       edgeIds.add(e.id);

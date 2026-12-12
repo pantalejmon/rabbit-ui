@@ -33,7 +33,13 @@ function propertyText(key: keyof typeof PROPERTY_LABEL, value: unknown): string 
 const headerText = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
 
 /** Payload, properties, headers and the dead-letter history of one message. */
-export function MessageDetail({ message }: { message: ViewedMessage }) {
+export function MessageDetail({
+  message,
+  moveBackHref,
+}: {
+  message: ViewedMessage;
+  moveBackHref?: ((toQueue: string) => string) | undefined;
+}) {
   const props = message.properties;
   const keys = (Object.keys(PROPERTY_LABEL) as Array<keyof typeof PROPERTY_LABEL>).filter(
     (k) => props[k] !== undefined,
@@ -46,7 +52,7 @@ export function MessageDetail({ message }: { message: ViewedMessage }) {
 
   return (
     <div className="message-detail">
-      <DeathHistory headers={props.headers} />
+      <DeathHistory headers={props.headers} moveBackHref={moveBackHref} />
       <PayloadView message={message} />
       <div className="message-detail__meta">
         <section>

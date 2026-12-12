@@ -1,10 +1,20 @@
 import type { PublishResult } from '@rabbit-ui/core/messages/contract';
+import { Link } from 'wouter';
 import { Notice } from '@platform/ui/Notice';
 
 const LISTED_POSITIONS = 10;
 
 /** What happened to the last batch: routed, dropped, or stopped halfway. */
-export function PublishOutcome({ result }: { result: PublishResult }) {
+export function PublishOutcome({
+  result,
+  landedIn,
+  peekHref,
+}: {
+  result: PublishResult;
+  /** Where the batch should have landed, by the topology when it was sent. */
+  landedIn?: string[] | undefined;
+  peekHref: (queue: string) => string;
+}) {
   const unrouted = result.unrouted.length;
   const positions = result.unrouted
     .slice(0, LISTED_POSITIONS)
@@ -33,7 +43,22 @@ export function PublishOutcome({ result }: { result: PublishResult }) {
             tone="ok"
             title={`Published ${result.published} ${result.published === 1 ? 'message' : 'messages'}`}
           >
-            <p>Every message reached at least one queue.</p>
+            {landedIn && landedIn.length > 0 ? (
+              <p>
+                Every message was routed – by the topology, to{' '}
+                {landedIn.map((queue, i) => (
+                  <span key={queue}>
+                    {i > 0 && ', '}
+                    <Link href={peekHref(queue)} className="mono">
+                      {queue}
+                    </Link>
+                  </span>
+                ))}
+                .
+              </p>
+            ) : (
+              <p>Every message reached at least one queue.</p>
+            )}
           </Notice>
         )
       )}

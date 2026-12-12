@@ -20,6 +20,7 @@ import { Notice } from '@platform/ui/Notice';
 import { Panel } from '@platform/ui/Panel';
 import { messagesApi } from '../messages.api';
 import { MessageList } from '../viewer/MessageList';
+import { sectionHref } from '@platform/shell/navigation';
 import { QueuePicker } from '../viewer/QueuePicker';
 import { SideEffects } from './SideEffects';
 
@@ -103,6 +104,9 @@ export function PeekPanel({
           {fetch.data ? (
             <MessageList
               messages={fetch.data.messages}
+              moveBackHref={(to) =>
+                `${sectionHref(connId, 'messages')}?${new URLSearchParams({ vhost, tab: 'move', queue: queueName, to })}`
+              }
               emptyText="The queue has no ready messages."
               notice={
                 fetch.data.mode === 'consume' && (
