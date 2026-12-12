@@ -72,6 +72,32 @@ describe('server', () => {
     });
   });
 
+  it('writes its log to a file and offers to reveal it only when the desktop app asks', async () => {
+    const logFile = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-log-')), 'server.log');
+    let revealed = 0;
+    const config = loadConfig({
+      env: {
+        RABBIT_UI_MANAGEMENT_URL: brokerUrl,
+        RABBIT_UI_USERNAME: 'admin',
+        RABBIT_UI_PASSWORD: 'admin',
+        RABBIT_UI_STATIC_DIR: '/nonexistent',
+      },
+    });
+    const a = await buildApp({ config, logFile, revealLogFile: () => revealed++ });
+    expect((await a.inject('/api/meta')).json()).toMatchObject({ logFile, canRevealLogFile: true });
+    const res = await a.inject({ method: 'POST', url: '/api/log-file/reveal' });
+    expect(res.statusCode).toBe(204);
+    expect(revealed).toBe(1);
+    await a.close();
+    expect(readFileSync(logFile, 'utf8')).toContain('/api/meta');
+
+    const plain = await app();
+    expect((await plain.inject('/api/meta')).json()).not.toHaveProperty('logFile');
+    expect((await plain.inject({ method: 'POST', url: '/api/log-file/reveal' })).statusCode).toBe(
+      404,
+    );
+  });
+
   it('lists connections without secrets', async () => {
     const a = await app();
     const res = await a.inject('/api/connections');

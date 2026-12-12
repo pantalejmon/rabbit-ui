@@ -31,10 +31,16 @@ function osUser(): string {
 export async function startEmbeddedServer(
   dataDir: string,
   uiDir: string | undefined,
+  log: { file: string; reveal: () => void },
 ): Promise<EmbeddedServer> {
   const token = randomBytes(TOKEN_BYTES).toString('base64url');
   const config = desktopConfig({ dataDir, token, user: osUser(), uiDir });
-  const server = await buildApp({ config, connectionVault: await keychainVault() });
+  const server = await buildApp({
+    config,
+    connectionVault: await keychainVault(),
+    logFile: log.file,
+    revealLogFile: log.reveal,
+  });
   await server.listen({ host: LOOPBACK_HOST, port: config.server.port });
   const { port } = server.server.address() as AddressInfo;
   return {

@@ -1,3 +1,4 @@
+import { closeSync, openSync, writeSync } from 'node:fs';
 import type { AppMeta } from '@rabbit-ui/core/connections/contract';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -43,6 +44,7 @@ import { WriteGuard } from './platform/write-guard.js';
 
 const MAX_PARAM_LENGTH = 1000; // broker object names can be long
 const BODY_LIMIT_BYTES = 5 * 1024 * 1024; // definitions imports
+const LOG_FILE_MODE = 0o600;
 
 export interface BuildAppOptions {
   config: AppConfig;
@@ -51,20 +53,29 @@ export interface BuildAppOptions {
   hub?: Partial<HubOptions>;
   /** Encrypts saved connections – the desktop app passes the OS keychain (docs/desktop.md). */
   connectionVault?: SecretVault;
+  /** Writes the log to this file instead of stdout – the desktop app has no console. */
+  logFile?: string;
+  /** Shows the log file in the system's file manager (desktop app). */
+  revealLogFile?: () => void;
 }
 
 /** Wires platform and modules together. Everything else lives in the modules. */
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const { config } = options;
+  const logStream = options.logFile === undefined ? undefined : syncFileStream(options.logFile);
   const app = Fastify({
     logger: options.logger ?? {
       level: config.server.logLevel,
       redact: ['req.headers.authorization', 'req.headers.cookie'],
+      ...(logStream && { stream: logStream }),
     },
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     bodyLimit: BODY_LIMIT_BYTES,
     trustProxy: config.server.trustProxy,
   });
+  if (logStream) {
+    app.addHook('onClose', async () => logStream.close());
+  }
   app.setErrorHandler((error, request, reply) => sendError(reply, error, request.log));
   registerEventStreams(app);
 
@@ -117,7 +128,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     persistentConnections: registry.persistent,
     ...(registry.secretStorage && { secretStorage: registry.secretStorage }),
     ...(registry.unreadableFile && { unreadableConnectionsFile: registry.unreadableFile }),
+    ...(options.logFile && { logFile: options.logFile }),
+    ...(options.revealLogFile && { canRevealLogFile: true }),
   }));
+  const reveal = options.revealLogFile;
+  if (reveal) {
+    // opens nothing the caller names: the one file the app was started with
+    app.post('/api/log-file/reveal', async (_req, reply) => {
+      reveal();
+      return reply.code(204).send();
+    });
+  }
 
   registerConnectionRoutes(app, registry, guard, discovery);
   registerOverviewRoutes(app, registry);
@@ -189,4 +210,13 @@ async function startDiscovery(
   discovery.start();
   app.addHook('onClose', async () => discovery.stop());
   return discovery;
+}
+
+/**
+ * Log lines written straight to the file as they come, so a crash keeps the lines before it –
+ * the reason to read the log at all. The desktop app logs little; synchronous writes cost nothing.
+ */
+function syncFileStream(file: string): { write: (line: string) => void; close: () => void } {
+  const fd = openSync(file, 'a', LOG_FILE_MODE);
+  return { write: (line) => void writeSync(fd, line), close: () => closeSync(fd) };
 }

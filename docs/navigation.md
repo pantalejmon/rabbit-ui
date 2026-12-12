@@ -107,4 +107,5 @@ is on while a connection is open. The list refreshes at the page's refresh inter
   log – see every call. `GET /api/requests` (`?errors=true`, `?connection=<id>`) filters on the
   server.
 - The log lives in the server's memory: a restart empties it, and with several replicas each
-  keeps its own.
+  keeps its own. In the desktop app the drawer also shows where the server writes its log and
+  opens that folder ([desktop.md](desktop.md#logs)).
