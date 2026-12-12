@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { payloadOf, plainHeaderValue } from '../src/modules/messages/amqp-delivery.js';
-import { amqpUrlForVhost } from '../src/modules/connections/connection-urls.js';
+import { payloadOf, plainHeaderValue } from '../src/modules/messages/amqp-delivery.logic.js';
+import { amqpUrlForVhost } from '../src/modules/connections/connection-url.util.js';
 
 describe('payload like the management API shows it', () => {
   it('returns valid UTF-8 as text and anything else as base64', () => {

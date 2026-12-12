@@ -6,7 +6,7 @@ import { queueId, type NodeStats } from '@rabbit-ui/core/topology/model';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { MAX_PUBLISHER_CHANNELS } from '../src/modules/topology/client-source.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 /** Fake broker with a mutable topology for vhost "v". */
 const state = {
@@ -94,8 +94,8 @@ beforeAll(async () => {
       '/api/vhosts/v/channels': [
         { name: 'quiet (1)', message_stats: { publish: 0 } },
         { name: 'busy (2)', message_stats: { publish: 9 } },
-        ...Array.from({ length: state.extraPublishers }, (_, i) => ({
-          name: `extra (${i})`,
+        ...Array.from({ length: state.extraPublishers }, (_, index) => ({
+          name: `extra (${index})`,
           message_stats: { publish: 1 },
         })),
       ],
@@ -125,7 +125,7 @@ beforeAll(async () => {
     }
     res.end(JSON.stringify(routes[path]));
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 
@@ -133,7 +133,7 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 async function start(env: Record<string, string> = {}) {
   const config = loadConfig({
@@ -170,10 +170,10 @@ async function readEvents(
         break;
       }
       buf += dec.decode(value);
-      let i;
-      while ((i = buf.indexOf('\n\n')) >= 0) {
-        const data = /^data: (.*)$/m.exec(buf.slice(0, i))?.[1];
-        buf = buf.slice(i + 2);
+      let index;
+      while ((index = buf.indexOf('\n\n')) >= 0) {
+        const data = /^data: (.*)$/m.exec(buf.slice(0, index))?.[1];
+        buf = buf.slice(index + 2);
         if (data) {
           events.push(JSON.parse(data));
         }
@@ -188,8 +188,8 @@ async function readEvents(
 
 describe('topology endpoints', () => {
   it('returns a one-shot topology', async () => {
-    const a = await start();
-    const res = await a.inject('/api/connections/default/topology?vhost=v');
+    const server = await start();
+    const res = await server.inject('/api/connections/default/topology?vhost=v');
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
       vhost: 'v',
@@ -206,8 +206,8 @@ describe('topology endpoints', () => {
     });
 
     it('lists clients with what they consume, and says why publishers are unknown', async () => {
-      const a = await start();
-      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
+      const server = await start();
+      const res = await server.inject('/api/connections/default/topology/clients?vhost=v');
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({
         clients: [{ vhost: 'v', name: 'billing', named: true, connections: 1 }],
@@ -216,20 +216,20 @@ describe('topology endpoints', () => {
         publishers: 'detailed-rates-off',
         ownConnectionsOnly: false,
       });
-      expect(state.requests.some((p) => p.startsWith('/api/channels/'))).toBe(false);
+      expect(state.requests.some((request) => request.startsWith('/api/channels/'))).toBe(false);
     });
 
     it('reads only the publishing channels with detailed rates', async () => {
       state.ratesMode = 'detailed';
       state.requests.length = 0;
-      const a = await start();
-      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
+      const server = await start();
+      const res = await server.inject('/api/connections/default/topology/clients?vhost=v');
       expect(res.json()).toMatchObject({
         publishes: [{ client: 'billing', exchange: 'orders', rate: 4 }],
         publishers: 'shown',
         skippedChannels: 0,
       });
-      expect(state.requests.filter((p) => p.startsWith('/api/channels/'))).toEqual([
+      expect(state.requests.filter((request) => request.startsWith('/api/channels/'))).toEqual([
         '/api/channels/busy (2)',
       ]);
     });
@@ -238,9 +238,9 @@ describe('topology endpoints', () => {
       state.ratesMode = 'detailed';
       state.extraPublishers = MAX_PUBLISHER_CHANNELS;
       state.requests.length = 0;
-      const a = await start();
-      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
-      const read = state.requests.filter((p) => p.startsWith('/api/channels/'));
+      const server = await start();
+      const res = await server.inject('/api/connections/default/topology/clients?vhost=v');
+      const read = state.requests.filter((request) => request.startsWith('/api/channels/'));
       expect(read).toHaveLength(MAX_PUBLISHER_CHANNELS);
       expect(read[0]).toBe('/api/channels/busy (2)');
       expect(res.json()).toMatchObject({ skippedChannels: 1 });
@@ -248,28 +248,28 @@ describe('topology endpoints', () => {
 
     it('says when the user sees only its own connections', async () => {
       state.tags = ['management'];
-      const a = await start();
-      const res = await a.inject('/api/connections/default/topology/clients?vhost=v');
+      const server = await start();
+      const res = await server.inject('/api/connections/default/topology/clients?vhost=v');
       expect(res.json()).toMatchObject({ ownConnectionsOnly: true });
     });
   });
 
   it('requires a vhost', async () => {
-    const a = await start();
-    expect((await a.inject('/api/connections/default/topology')).statusCode).toBe(400);
+    const server = await start();
+    expect((await server.inject('/api/connections/default/topology')).statusCode).toBe(400);
   });
 
   it('streams source, topology and then stats-only updates', async () => {
-    const a = await start();
-    const address = await a.listen({ port: 0, host: '127.0.0.1' });
+    const server = await start();
+    const address = await server.listen({ port: 0, host: '127.0.0.1' });
     const events = await readEvents(
       `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
-      (ev) => ev.some((e) => e.type === 'stats'),
+      (ev) => ev.some((event) => event.type === 'stats'),
     );
-    const types = events.map((e) => e.type);
+    const types = events.map((event) => event.type);
     expect(types[0]).toBe('source');
     expect(types).toContain('topology');
-    const source = events.find((e) => e.type === 'source');
+    const source = events.find((event) => event.type === 'source');
     // No AMQP URL configured → polling, with an explanation.
     expect(source).toMatchObject({
       source: { mode: 'polling', note: expect.stringContaining('AMQP URL') },
@@ -277,8 +277,8 @@ describe('topology endpoints', () => {
   });
 
   it('pushes a new topology when the structure changes', async () => {
-    const a = await start();
-    const address = await a.listen({ port: 0, host: '127.0.0.1' });
+    const server = await start();
+    const address = await server.listen({ port: 0, host: '127.0.0.1' });
     setTimeout(() => {
       state.queues.push({
         name: 'q2',
@@ -293,37 +293,40 @@ describe('topology endpoints', () => {
     const events = await readEvents(
       `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
       (ev) =>
-        ev.some((e) => e.type === 'topology' && e.topology.nodes.some((n) => n.name === 'q2')),
+        ev.some(
+          (event) =>
+            event.type === 'topology' && event.topology.nodes.some((node) => node.name === 'q2'),
+        ),
     );
-    expect(events.filter((e) => e.type === 'topology').length).toBeGreaterThanOrEqual(2);
+    expect(events.filter((event) => event.type === 'topology').length).toBeGreaterThanOrEqual(2);
     state.queues.pop();
   });
 
   it('shares one poller between subscribers and stops when they leave', async () => {
-    const a = await start();
-    const address = await a.listen({ port: 0, host: '127.0.0.1' });
+    const server = await start();
+    const address = await server.listen({ port: 0, host: '127.0.0.1' });
     state.requests.length = 0;
     const url = `${address}/api/connections/default/topology/stream?vhost=v&interval=20`;
     await Promise.all([
-      readEvents(url, (ev) => ev.filter((e) => e.type === 'stats').length >= 3),
-      readEvents(url, (ev) => ev.filter((e) => e.type === 'stats').length >= 3),
+      readEvents(url, (ev) => ev.filter((event) => event.type === 'stats').length >= 3),
+      readEvents(url, (ev) => ev.filter((event) => event.type === 'stats').length >= 3),
     ]);
-    const queueCalls = state.requests.filter((p) => p === '/api/queues/v').length;
+    const queueCalls = state.requests.filter((request) => request === '/api/queues/v').length;
     // Two independent pollers would need ≥ 8 calls for 3 stats ticks each.
     expect(queueCalls).toBeLessThan(8);
-    await new Promise((r) => setTimeout(r, 120));
+    await new Promise((resolve) => setTimeout(resolve, 120));
     const after = state.requests.length;
-    await new Promise((r) => setTimeout(r, 120));
+    await new Promise((resolve) => setTimeout(resolve, 120));
     expect(state.requests.length).toBe(after); // nobody subscribed → no polling
   });
   it('ends open streams when the server closes, instead of waiting for the clients', async () => {
-    const a = await start();
-    const address = await a.listen({ port: 0, host: '127.0.0.1' });
+    const server = await start();
+    const address = await server.listen({ port: 0, host: '127.0.0.1' });
     const res = await fetch(`${address}/api/connections/default/topology/stream?vhost=v`);
     const reader = res.body!.getReader();
     await reader.read(); // the stream is open
-    const closed = a.close().then(() => 'closed');
-    const deadline = new Promise((r) => setTimeout(() => r('still open'), 2000));
+    const closed = server.close().then(() => 'closed');
+    const deadline = new Promise((resolve) => setTimeout(() => resolve('still open'), 2000));
     expect(await Promise.race([closed, deadline])).toBe('closed');
     // the client sees the stream end rather than a dropped connection
     let done = false;
@@ -342,11 +345,11 @@ describe('topology endpoints', () => {
       const id = queueId('v', 'q1');
       let current: NodeStats | undefined;
       const seen: Array<NodeStats | undefined> = [];
-      for (const e of events) {
-        if (e.type === 'topology') {
-          current = e.topology.nodes.find((n) => n.id === id)?.stats;
-        } else if (e.type === 'stats') {
-          current = e.stats[id] ?? current;
+      for (const event of events) {
+        if (event.type === 'topology') {
+          current = event.topology.nodes.find((node) => node.id === id)?.stats;
+        } else if (event.type === 'stats') {
+          current = event.stats[id] ?? current;
           seen.push(current);
         }
       }
@@ -364,13 +367,13 @@ rabbitmq_detailed_queue_exchange_messages_published_total{vhost="v",exchange="or
 `;
       }, 10);
       try {
-        const a = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
-        const address = await a.listen({ port: 0, host: '127.0.0.1' });
+        const server = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
+        const address = await server.listen({ port: 0, host: '127.0.0.1' });
         const events = await readEvents(
           `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
-          (ev) => q1Stats(ev).some((s) => (s?.publishIn ?? 0) > 0),
+          (ev) => q1Stats(ev).some((nodeStats) => (nodeStats?.publishIn ?? 0) > 0),
         );
-        expect(events.findLast((e) => e.type === 'source')).toMatchObject({
+        expect(events.findLast((event) => event.type === 'source')).toMatchObject({
           source: { stats: 'prometheus', rates: 'prometheus' },
         });
         // the management API says 1 message; Prometheus wins
@@ -384,48 +387,49 @@ rabbitmq_detailed_queue_exchange_messages_published_total{vhost="v",exchange="or
       state.metrics = `rabbitmq_build_info{rabbitmq_version="3.13.7"} 1
 rabbitmq_detailed_queue_messages{vhost="v",queue="q1"} 42
 `;
-      const a = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
-      const address = await a.listen({ port: 0, host: '127.0.0.1' });
+      const server = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
+      const address = await server.listen({ port: 0, host: '127.0.0.1' });
       const events = await readEvents(
         `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
         (ev) => q1Stats(ev).length >= 3,
       );
-      expect(events.findLast((e) => e.type === 'source')).toMatchObject({
+      expect(events.findLast((event) => event.type === 'source')).toMatchObject({
         source: { stats: 'prometheus', rates: 'management' },
       });
       const last = q1Stats(events).at(-1);
       expect(last).toMatchObject({ messages: 42 });
       expect(last?.publishIn).toBeUndefined();
       // 42 stands still: once sent, later ticks leave q1 out
-      const ticks = events.filter((e) => e.type === 'stats');
+      const ticks = events.filter((event) => event.type === 'stats');
       expect(ticks.at(-1)?.type === 'stats' && ticks.at(-1)?.stats).not.toHaveProperty(
         queueId('v', 'q1'),
       );
     });
 
     it('falls back to the management counts and reports why while the endpoint fails', async () => {
-      const a = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
-      const address = await a.listen({ port: 0, host: '127.0.0.1' });
+      const server = await start({ RABBIT_UI_PROMETHEUS_URLS: brokerUrl });
+      const address = await server.listen({ port: 0, host: '127.0.0.1' });
       const events = await readEvents(
         `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
-        (ev) => ev.some((e) => e.type === 'source' && e.source.statsProblem !== undefined),
+        (ev) =>
+          ev.some((event) => event.type === 'source' && event.source.statsProblem !== undefined),
       );
-      const failing = events.findLast((e) => e.type === 'source');
+      const failing = events.findLast((event) => event.type === 'source');
       expect(failing).toMatchObject({
         source: { stats: 'prometheus', statsProblem: expect.stringContaining('/metrics/detailed') },
       });
-      const topology = events.find((e) => e.type === 'topology');
+      const topology = events.find((event) => event.type === 'topology');
       expect(
-        topology?.type === 'topology' && topology.topology.nodes.find((n) => n.name === 'q1'),
+        topology?.type === 'topology' && topology.topology.nodes.find((node) => node.name === 'q1'),
       ).toMatchObject({ stats: { messages: 1 } });
     });
 
     it('reports the management API as the source without Prometheus URLs', async () => {
-      const a = await start();
-      const address = await a.listen({ port: 0, host: '127.0.0.1' });
+      const server = await start();
+      const address = await server.listen({ port: 0, host: '127.0.0.1' });
       const events = await readEvents(
         `${address}/api/connections/default/topology/stream?vhost=v&interval=20`,
-        (ev) => ev.some((e) => e.type === 'source'),
+        (ev) => ev.some((event) => event.type === 'source'),
       );
       expect(events[0]).toMatchObject({ source: { stats: 'management', rates: 'management' } });
       expect(events[0]?.type === 'source' && events[0].source.statsProblem).toBeFalsy();

@@ -4,9 +4,9 @@ import {
   OIDC_START_PATH,
   type OidcFailure,
 } from '@rabbit-ui/core/platform/auth-contract';
-import { readCookie, setCookie } from '../http/cookies.js';
-import { FLOW_TTL_MS, OIDC_CALLBACK_PATH, type OidcLogin } from './oidc-login.js';
-import type { SessionCookies } from './session-cookies.js';
+import { readCookie, setCookie } from '../http/cookie.util.js';
+import { FLOW_TTL_MS, OIDC_CALLBACK_PATH, type OidcLogin } from './oidc.login.js';
+import type { SessionCookies } from './session.cookies.js';
 
 const FLOW_COOKIE = 'rabbit_ui_oidc_flow';
 const FLOW_COOKIE_MAX_AGE_SECONDS = FLOW_TTL_MS / 1000;
@@ -26,8 +26,8 @@ export function registerOidcRoutes(
       let started;
       try {
         started = await oidc.start(req.query.returnTo);
-      } catch (e) {
-        req.log.error({ err: e }, 'cannot reach the OIDC provider');
+      } catch (error) {
+        req.log.error({ err: error }, 'cannot reach the OIDC provider');
         return reply.redirect(signInPage('failed'));
       }
       setCookie(reply, FLOW_COOKIE, started.flowId, {

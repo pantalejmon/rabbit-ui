@@ -1,7 +1,7 @@
 import type { Definitions } from '@rabbit-ui/core/management/resources';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import type { DefinitionsService } from './definitions.service.js';
 
 const importBody = z.object({
@@ -26,25 +26,25 @@ export function registerDefinitionsRoutes(
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/definitions/preview', async (req) => {
-    const b = parse(importBody, req.body);
+    const body = parse(importBody, req.body);
     return {
       items: await definitions.preview(
         req.caller,
         req.params.id,
-        b.definitions as Definitions,
-        b.vhost || undefined,
+        body.definitions as Definitions,
+        body.vhost || undefined,
       ),
     };
   });
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/definitions/import', async (req) => {
-    const b = parse(importBody, req.body);
+    const body = parse(importBody, req.body);
     const imported = await definitions.import(
       req.caller,
       req.params.id,
-      b.definitions as Definitions,
-      b.vhost || undefined,
-      b.selected,
+      body.definitions as Definitions,
+      body.vhost || undefined,
+      body.selected,
     );
     return { ok: true, imported };
   });

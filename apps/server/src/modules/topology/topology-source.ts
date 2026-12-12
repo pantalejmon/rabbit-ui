@@ -1,17 +1,11 @@
+import type { TopologyInput } from '@rabbit-ui/core/topology/build';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import type {
-  Binding,
-  Exchange,
-  FederationLink,
-  Policy,
-  Queue,
-  RuntimeParameter,
-  ShovelStatus,
-} from '@rabbit-ui/core/management/resources';
+import type { Queue } from '@rabbit-ui/core/management/resources';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
 import { mergeShovels } from '@rabbit-ui/core/shovels/list';
-import type { Caller } from '../../platform/auth/caller.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
+import type { RawTopology } from './topology-source.dto.js';
 
 /** Only the fields the graph uses – a big reduction on brokers with many queues. */
 const QUEUE_COLUMNS = [
@@ -65,10 +59,10 @@ const QUEUE_STATS_COLUMNS = [
  * that is new is left out: both are structure changes, which the next structure refresh brings.
  */
 export function mergeQueueStats(previous: readonly Queue[], stats: readonly Queue[]): Queue[] {
-  const byName = new Map(stats.map((s) => [s.name, s]));
-  return previous.map((q) => {
-    const fresh = byName.get(q.name);
-    return fresh ? { ...q, ...fresh, vhost: q.vhost } : q;
+  const byName = new Map(stats.map((queueStats) => [queueStats.name, queueStats]));
+  return previous.map((queue) => {
+    const fresh = byName.get(queue.name);
+    return fresh ? { ...queue, ...fresh, vhost: queue.vhost } : queue;
   });
 }
 
@@ -85,18 +79,7 @@ const EXCHANGE_COLUMNS = [
   'message_stats.publish_out_details.rate',
 ];
 
-export interface RawTopology {
-  exchanges: Exchange[];
-  queues: Queue[];
-  bindings: Binding[];
-  policies: Policy[];
-  operatorPolicies: Policy[];
-  shovelDefs: Array<RuntimeParameter<ShovelValue>> | undefined;
-  shovelStatus: ShovelStatus[] | undefined;
-  federationLinks: FederationLink[] | undefined;
-}
-
-export function toBuildInput(raw: RawTopology) {
+export function toBuildInput(raw: RawTopology): Omit<TopologyInput, 'vhost'> {
   const { shovelDefs, shovelStatus, ...rest } = raw;
   const shovels = shovelDefs || shovelStatus ? mergeShovels(shovelDefs, shovelStatus) : undefined;
   return { ...rest, shovels };
@@ -110,27 +93,27 @@ export async function fetchRaw(
   structure: boolean,
   previous?: RawTopology,
 ): Promise<RawTopology> {
-  const c = registry.client(connId, caller);
+  const managementClient = registry.client(connId, caller);
   /** Policies are optional context – a user without access still gets a graph. */
-  const optional = <T>(p: Promise<T[]>) =>
-    p.catch((e: unknown) => {
+  const optional = <TItem>(promise: Promise<TItem[]>) =>
+    promise.catch((error: unknown) => {
       if (
-        isManagementApiError(e) &&
-        (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
+        isManagementApiError(error) &&
+        (error.kind === 'forbidden' || error.kind === 'unauthorized' || error.kind === 'not_found')
       ) {
-        return [] as T[];
+        return [] as TItem[];
       }
-      throw e;
+      throw error;
     });
-  const maybe = <T>(p: Promise<T[]>) =>
-    p.catch((e: unknown) => {
+  const maybe = <TItem>(promise: Promise<TItem[]>) =>
+    promise.catch((error: unknown) => {
       if (
-        isManagementApiError(e) &&
-        (e.kind === 'forbidden' || e.kind === 'unauthorized' || e.kind === 'not_found')
+        isManagementApiError(error) &&
+        (error.kind === 'forbidden' || error.kind === 'unauthorized' || error.kind === 'not_found')
       ) {
         return undefined;
       }
-      throw e;
+      throw error;
     });
   const needStructure = structure || !previous;
   const [
@@ -143,25 +126,27 @@ export async function fetchRaw(
     shovelStatus,
     federationLinks,
   ] = await Promise.all([
-    c.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
+    managementClient.exchanges(vhost, { columns: EXCHANGE_COLUMNS }),
     needStructure
-      ? c.queues(vhost, { columns: QUEUE_COLUMNS })
-      : c
+      ? managementClient.queues(vhost, { columns: QUEUE_COLUMNS })
+      : managementClient
           .queues(vhost, { columns: QUEUE_STATS_COLUMNS })
           .then((stats) => mergeQueueStats(previous!.queues, stats)),
-    needStructure ? c.bindings(vhost) : Promise.resolve(previous!.bindings),
-    needStructure ? optional(c.policies(vhost)) : Promise.resolve(previous!.policies),
+    needStructure ? managementClient.bindings(vhost) : Promise.resolve(previous!.bindings),
     needStructure
-      ? optional(c.operatorPolicies(vhost))
+      ? optional(managementClient.policies(vhost))
+      : Promise.resolve(previous!.policies),
+    needStructure
+      ? optional(managementClient.operatorPolicies(vhost))
       : Promise.resolve(previous!.operatorPolicies),
     // Shovels are listed for all vhosts: one defined elsewhere may read from or write to this one.
     needStructure
-      ? maybe(c.parameters<ShovelValue>('shovel'))
+      ? maybe(managementClient.parameters<ShovelValue>('shovel'))
       : Promise.resolve(previous!.shovelDefs),
     // Status changes (running → terminated) emit no events – poll every tick.
-    maybe(c.shovels()),
+    maybe(managementClient.shovels()),
     // Neither do link states; 404 without rabbitmq_federation_management.
-    maybe(c.federationLinks(vhost)),
+    maybe(managementClient.federationLinks(vhost)),
   ]);
   return {
     exchanges,

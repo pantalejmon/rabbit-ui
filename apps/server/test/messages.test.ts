@@ -8,7 +8,7 @@ import {
   MAX_STREAM_READ_COUNT,
 } from '@rabbit-ui/core/messages/contract';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 const calls: Array<{ method: string; url: string; body: unknown }> = [];
 /** Routing key that makes the fake broker answer 500, to test a run that stops halfway. */
@@ -32,10 +32,10 @@ const RESOURCES: Record<string, () => object> = {
 
 beforeAll(async () => {
   broker = createServer(async (req, res) => {
-    const raw = await new Promise<string>((r) => {
-      let b = '';
-      req.on('data', (c) => (b += c));
-      req.on('end', () => r(b));
+    const raw = await new Promise<string>((resolve) => {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => resolve(body));
     });
     const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : undefined;
     calls.push({ method: req.method!, url: req.url!, body });
@@ -76,7 +76,7 @@ beforeAll(async () => {
     res.statusCode = 404;
     res.end('{}');
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 beforeEach(() => {
@@ -87,7 +87,7 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 async function start(env: Record<string, string> = {}) {
   const config = loadConfig({
@@ -103,17 +103,17 @@ async function start(env: Record<string, string> = {}) {
   return app;
 }
 const base = '/api/connections/default/messages';
-const brokerWrites = () => calls.filter((c) => c.method !== 'GET');
+const brokerWrites = () => calls.filter((call) => call.method !== 'GET');
 const message = (routingKey: string) => ({
   properties: { delivery_mode: 2 },
   routing_key: routingKey,
   payload: '{}',
   payload_encoding: 'string',
 });
-const publish = (a: FastifyInstance, payload: object) =>
-  a.inject({ method: 'POST', url: `${base}/publish`, payload });
-const peek = (a: FastifyInstance, payload: object) =>
-  a.inject({ method: 'POST', url: `${base}/peek`, payload });
+const publish = (server: FastifyInstance, payload: object) =>
+  server.inject({ method: 'POST', url: `${base}/publish`, payload });
+const peek = (server: FastifyInstance, payload: object) =>
+  server.inject({ method: 'POST', url: `${base}/peek`, payload });
 
 describe('publish', () => {
   it('publishes in order and reports which messages no queue received', async () => {
@@ -123,11 +123,9 @@ describe('publish', () => {
       messages: [message('a'), message('nowhere'), message('b')],
     });
     expect(res.json()).toEqual({ published: 3, routed: 2, unrouted: [1] });
-    expect(brokerWrites().map((c) => (c.body as { routing_key: string }).routing_key)).toEqual([
-      'a',
-      'nowhere',
-      'b',
-    ]);
+    expect(
+      brokerWrites().map((call) => (call.body as { routing_key: string }).routing_key),
+    ).toEqual(['a', 'nowhere', 'b']);
   });
 
   it('addresses the default exchange as amq.default', async () => {
@@ -166,15 +164,15 @@ describe('publish', () => {
   });
 
   it('bounds the batch size and rejects unknown properties before calling the broker', async () => {
-    const a = await start();
+    const server = await start();
     const tooMany = Array.from({ length: MAX_PUBLISH_BATCH + 1 }, () => message('a'));
-    expect((await publish(a, { vhost: 'v', exchange: 'x', messages: tooMany })).statusCode).toBe(
-      400,
-    );
+    expect(
+      (await publish(server, { vhost: 'v', exchange: 'x', messages: tooMany })).statusCode,
+    ).toBe(400);
     const unknown = { ...message('a'), properties: { delivery_mode: 2, password: 'x' } };
-    expect((await publish(a, { vhost: 'v', exchange: 'x', messages: [unknown] })).statusCode).toBe(
-      400,
-    );
+    expect(
+      (await publish(server, { vhost: 'v', exchange: 'x', messages: [unknown] })).statusCode,
+    ).toBe(400);
     expect(calls).toHaveLength(0);
   });
 });
@@ -240,8 +238,8 @@ describe('peek', () => {
 });
 
 describe('move', () => {
-  const move = (a: FastifyInstance, payload: object) =>
-    a.inject({ method: 'POST', url: `${base}/move`, payload });
+  const move = (server: FastifyInstance, payload: object) =>
+    server.inject({ method: 'POST', url: `${base}/move`, payload });
   const toOrders = {
     vhost: 'v',
     queue: 'orders.dlq',
@@ -255,7 +253,7 @@ describe('move', () => {
       shovel: expect.stringMatching(/^rabbit-ui-move-orders\.dlq-\d{14}$/),
       messages: 2,
     });
-    const put = brokerWrites().find((c) => c.method === 'PUT')!;
+    const put = brokerWrites().find((call) => call.method === 'PUT')!;
     expect(put.url).toMatch(/^\/api\/parameters\/shovel\/v\/rabbit-ui-move-orders.dlq-/);
     expect(put.body).toMatchObject({
       value: {
@@ -277,10 +275,10 @@ describe('move', () => {
   });
 
   it('refuses moving out of a stream and moving a queue into itself', async () => {
-    const a = await start();
-    expect((await move(a, { ...toOrders, queue: 'audit' })).statusCode).toBe(400);
+    const server = await start();
+    expect((await move(server, { ...toOrders, queue: 'audit' })).statusCode).toBe(400);
     const self = { ...toOrders, destination: { kind: 'queue', queue: 'orders.dlq' } };
-    expect((await move(a, self)).statusCode).toBe(400);
+    expect((await move(server, self)).statusCode).toBe(400);
     expect(brokerWrites()).toHaveLength(0);
   });
 
@@ -300,8 +298,8 @@ describe('move', () => {
 });
 
 describe('stream reader and tail preconditions', () => {
-  const read = (a: FastifyInstance, queue: string) =>
-    a.inject({
+  const read = (server: FastifyInstance, queue: string) =>
+    server.inject({
       method: 'POST',
       url: `${base}/stream`,
       payload: { vhost: 'v', queue, offset: { kind: 'first' }, count: 5 },
@@ -320,12 +318,12 @@ describe('stream reader and tail preconditions', () => {
   });
 
   it('reads streams on read-only connections: reading changes nothing', async () => {
-    const a = await start({
+    const server = await start({
       RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1',
       RABBIT_UI_CONNECTION_READ_ONLY: 'true',
     });
     // passes the guard and fails only at the (closed) AMQP port
-    const res = await read(a, 'audit');
+    const res = await read(server, 'audit');
     expect(res.statusCode).toBe(502);
     expect(res.json().message).toMatch(/AMQP port is not reachable/);
   });
@@ -353,14 +351,14 @@ describe('stream reader and tail preconditions', () => {
   });
 
   it('bounds the read count and validates the offset', async () => {
-    const a = await start({ RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1' });
+    const server = await start({ RABBIT_UI_AMQP_URL: 'amqp://127.0.0.1:1' });
     const bad = [
       { offset: { kind: 'first' }, count: MAX_STREAM_READ_COUNT + 1 },
       { offset: { kind: 'offset', value: -1 }, count: 1 },
       { offset: { kind: 'timestamp', value: 'yesterday' }, count: 1 },
     ];
     for (const body of bad) {
-      const res = await a.inject({
+      const res = await server.inject({
         method: 'POST',
         url: `${base}/stream`,
         payload: { vhost: 'v', queue: 'audit', ...body },

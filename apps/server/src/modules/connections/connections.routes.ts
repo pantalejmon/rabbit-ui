@@ -14,13 +14,13 @@ import {
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { MAX_PROMETHEUS_URLS, MAX_SELECTOR_LENGTH } from '../../platform/config/config.js';
-import { toProblem } from '../../platform/http/problem.js';
-import { parse } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from './connection-registry.js';
-import { portableConnection } from './connection-transfer.js';
-import type { KubernetesDiscovery } from './kubernetes-discovery.js';
+import { MAX_PROMETHEUS_URLS, MAX_SELECTOR_LENGTH } from '../../platform/config/config.schema.js';
+import { toProblem } from '../../platform/http/problem.logic.js';
+import { parse } from '../../platform/http/validation.util.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from './connection.registry.js';
+import { portableConnection } from './connection-transfer.logic.js';
+import type { KubernetesDiscovery } from './kubernetes.discovery.js';
 
 const connectionInput = z.object({
   id: z.string().optional(),
@@ -96,7 +96,9 @@ export function registerConnectionRoutes(
     },
   );
   app.get('/api/connections', async (req): Promise<ConnectionSummary[]> =>
-    registry.list().map((c) => ({ ...c, role: guard.roleOf(req.caller, c.id) })),
+    registry
+      .list()
+      .map((connection) => ({ ...connection, role: guard.roleOf(req.caller, connection.id) })),
   );
 
   // Connection settings belong to no single connection: only a role on all of them counts.
@@ -147,8 +149,8 @@ export function registerConnectionRoutes(
     try {
       const capabilities = await detectCapabilities(registry.testClient(input));
       return { ok: true, latencyMs: latencyMs(), capabilities };
-    } catch (e) {
-      return { ok: false, latencyMs: latencyMs(), problem: toProblem(e).body };
+    } catch (error) {
+      return { ok: false, latencyMs: latencyMs(), problem: toProblem(error).body };
     }
   });
 

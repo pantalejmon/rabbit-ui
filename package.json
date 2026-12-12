@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @rabbit-ui/server --filter @rabbit-ui/ui dev",
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "test": "node --test \"eslint/*.test.js\" && pnpm -r test",
     "test:integration": "pnpm -r test:integration",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",

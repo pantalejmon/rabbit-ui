@@ -15,20 +15,22 @@ import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
 import { redactUriFields } from '@rabbit-ui/core/shovels/amqp-uri';
 import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
-import type { Caller } from '../../platform/auth/caller.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 const UPSTREAM = 'federation-upstream';
 const UPSTREAM_SET = 'federation-upstream-set';
 
 /** "Not permitted / not installed" – the page degrades with a note instead of failing. */
-function isUnavailable(e: unknown): boolean {
-  return isManagementApiError(e) && ['forbidden', 'unauthorized', 'not_found'].includes(e.kind);
+function isUnavailable(error: unknown): boolean {
+  return (
+    isManagementApiError(error) && ['forbidden', 'unauthorized', 'not_found'].includes(error.kind)
+  );
 }
 
-const redact = (v: UpstreamValue) => redactUriFields(v, UPSTREAM_URI_KEYS);
+const redact = (upstreamValue: UpstreamValue) => redactUriFields(upstreamValue, UPSTREAM_URI_KEYS);
 
 /**
  * Federation upstreams, upstream sets and links (docs/federation.md). Like shovels, upstream
@@ -45,12 +47,12 @@ export class FederationService {
     const notes = new Set<string>();
     /** Lets a read fail for want of a tag or plugin, noting why the page lacks it. */
     const hidden =
-      (note: (e: unknown) => string) =>
-      (e: unknown): undefined => {
-        if (!isUnavailable(e)) {
-          throw e;
+      (note: (error: unknown) => string) =>
+      (error: unknown): undefined => {
+        if (!isUnavailable(error)) {
+          throw error;
         }
-        notes.add(note(e));
+        notes.add(note(error));
         return undefined;
       };
     const needsPolicymaker = () =>
@@ -62,8 +64,8 @@ export class FederationService {
       client
         .federationLinks()
         .catch(
-          hidden((e) =>
-            isManagementApiError(e) && e.kind === 'not_found'
+          hidden((error) =>
+            isManagementApiError(error) && error.kind === 'not_found'
               ? 'Link status is unavailable – the rabbitmq_federation_management plugin is not enabled.'
               : 'Link status is hidden – it requires the "monitoring" tag.',
           ),
@@ -95,7 +97,7 @@ export class FederationService {
     this.guard.assertWritable(caller, connId, 'federation.upstream.save');
     const issues = validateUpstream(upstreamFormFromValue(name, vhost, submitted));
     if (hasErrors(issues)) {
-      throw new ValidationError(issues.filter((i) => i.severity === 'error'));
+      throw new ValidationError(issues.filter((issue) => issue.severity === 'error'));
     }
     const previous = await this.stored<UpstreamValue>(caller, connId, UPSTREAM, vhost, name);
     const { value, unresolved } = restoreMaskedPasswords(
@@ -123,7 +125,7 @@ export class FederationService {
     return previous === undefined;
   }
 
-  async removeUpstream(caller: Caller, connId: string, vhost: string, name: string) {
+  async removeUpstream(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
     // Only for the audit entry – the delete itself decides what fails.
     const previous = await this.stored<UpstreamValue>(caller, connId, UPSTREAM, vhost, name).catch(
       () => undefined,
@@ -149,10 +151,10 @@ export class FederationService {
     this.guard.assertWritable(caller, connId, 'federation.set.save');
     const client = this.registry.client(connId, caller);
     const form = upstreamSetFormFromValue(name, vhost, submitted);
-    const existing = (await client.parameters(UPSTREAM, vhost)).map((u) => u.name);
+    const existing = (await client.parameters(UPSTREAM, vhost)).map((parameter) => parameter.name);
     const issues = validateUpstreamSet(form, existing);
     if (hasErrors(issues)) {
-      throw new ValidationError(issues.filter((i) => i.severity === 'error'));
+      throw new ValidationError(issues.filter((issue) => issue.severity === 'error'));
     }
     const previous = await this.stored(caller, connId, UPSTREAM_SET, vhost, name);
     const value = upstreamSetValueFromForm(form);
@@ -167,7 +169,7 @@ export class FederationService {
     return previous === undefined;
   }
 
-  async removeSet(caller: Caller, connId: string, vhost: string, name: string) {
+  async removeSet(caller: Caller, connId: string, vhost: string, name: string): Promise<void> {
     const previous = await this.stored(caller, connId, UPSTREAM_SET, vhost, name).catch(
       () => undefined,
     );
@@ -181,27 +183,33 @@ export class FederationService {
     );
   }
 
-  async restartLink(caller: Caller, connId: string, vhost: string, node: string, id: string) {
+  async restartLink(
+    caller: Caller,
+    connId: string,
+    vhost: string,
+    node: string,
+    id: string,
+  ): Promise<void> {
     await this.guard.write(caller, connId, 'federation.link.restart', { vhost, name: id }, () =>
       this.registry.client(connId, caller).restartFederationLink(vhost, id, node),
     );
   }
 
-  private async stored<T>(
+  private async stored<TValue>(
     caller: Caller,
     connId: string,
     component: string,
     vhost: string,
     name: string,
-  ): Promise<T | undefined> {
+  ): Promise<TValue | undefined> {
     try {
-      return (await this.registry.client(connId, caller).parameter<T>(component, vhost, name))
+      return (await this.registry.client(connId, caller).parameter<TValue>(component, vhost, name))
         .value;
-    } catch (e) {
-      if (isManagementApiError(e) && e.kind === 'not_found') {
+    } catch (error) {
+      if (isManagementApiError(error) && error.kind === 'not_found') {
         return undefined;
       }
-      throw e;
+      throw error;
     }
   }
 }

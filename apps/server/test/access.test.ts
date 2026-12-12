@@ -7,8 +7,8 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import { buildApp } from '../src/app.js';
-import { hashPassword } from '../src/platform/auth/password-hash.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { hashPassword } from '../src/platform/auth/password-hash.util.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 /** A broker that allows everything – so whatever is refused, rabbit-ui refused it. */
 let broker: Server;
@@ -34,11 +34,11 @@ beforeAll(async () => {
     res.statusCode = req.method === 'GET' ? 404 : 204;
     res.end(req.method === 'GET' ? JSON.stringify({ error: 'not_found', reason: 'x' }) : '');
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 function load(yaml: string) {
   const file = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-access-')), 'c.yaml');
@@ -72,8 +72,8 @@ describe('roles over HTTP', () => {
     const hash = await hashPassword('pw');
     const users = ['alice', 'bob', 'carol', 'dave']
       .map(
-        (u) =>
-          `{ username: ${u}, passwordHash: '${hash}'${u === 'dave' ? ', groups: [ops]' : ''} }`,
+        (username) =>
+          `{ username: ${username}, passwordHash: '${hash}'${username === 'dave' ? ', groups: [ops]' : ''} }`,
       )
       .join(', ');
     const config = load(`
@@ -122,13 +122,13 @@ connections:
       (await app.inject({ url: '/api/connections', headers: cookies[user] })).json<
         ConnectionSummary[]
       >();
-    expect((await list('carol')).map((c) => [c.id, c.role])).toEqual([
+    expect((await list('carol')).map((connection) => [connection.id, connection.role])).toEqual([
       ['a', 'operator'],
       ['b', 'viewer'],
     ]);
     const session = await app.inject({ url: '/api/auth/session', headers: cookies.carol });
     expect(session.json().role).toBe('viewer');
-    expect((await list('dave')).map((c) => c.role)).toEqual(['editor', 'editor']);
+    expect((await list('dave')).map((connection) => connection.role)).toEqual(['editor', 'editor']);
   });
 
   it('refuses a write the role does not allow, before it reaches the broker', async () => {

@@ -6,7 +6,7 @@ follow the same rules and are described in [shovels.md](shovels.md). Broker quir
 
 ## Write guard
 
-Every write goes through `WriteGuard.write` (`apps/server/src/platform/write-guard.ts`):
+Every write goes through `WriteGuard.write` (`apps/server/src/platform/write.guard.ts`):
 
 1. **The role is enforced on the server.** Each action needs a least role (`ACTION_ROLE` in
    `packages/core/src/platform/access.ts`); a lower one is refused with `access_denied` before
@@ -24,7 +24,7 @@ which holds every broker user's password hash, and the shovel connectivity check
 ## Audit log
 
 Each write the guard runs is recorded once, whether it worked or not
-(`apps/server/src/platform/audit-log.ts`, entry shape in
+(`apps/server/src/platform/audit.log.ts`, entry shape in
 `packages/core/src/platform/audit-contract.ts`): time, user, connection, vhost, action, target,
 result and duration, and for policies and shovels the object **before and after**. Shovel URIs are
 recorded with `***` for passwords, as everywhere else.
@@ -249,7 +249,7 @@ Definitions page, which previews it once more against the broker.
 | Validation, typed confirmation     | `packages/core/src/topology/object-validation.ts`                                         |
 | Policy keys, matching, preview     | `packages/core/src/policies/`                                                             |
 | Definitions diff, compare          | `packages/core/src/definitions/`                                                          |
-| Write guard                        | `apps/server/src/platform/write-guard.ts`                                                 |
+| Write guard                        | `apps/server/src/platform/write.guard.ts`                                                 |
 | Object, policy, definitions routes | `apps/server/src/modules/{topology,policies,definitions}/`                                |
 | Queue and exchange edits           | `packages/core/src/topology/recreate.ts`, `apps/server/src/modules/topology/recreate*.ts` |
 | Topology editing UI                | `packages/ui/src/modules/topology/editing/`                                               |

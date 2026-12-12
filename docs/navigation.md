@@ -93,7 +93,7 @@ calls without a successful answer (no response, or status 400 and up); _This con
 is on while a connection is open. The list refreshes at the page's refresh interval.
 
 - **What is recorded.** A wrapper around the fetch of every client the server makes
-  (`platform/request-log.ts`, `observedFetch`) – never a request or response body, since those
+  (`platform/request.log.ts`, `observedFetch`) – never a request or response body, since those
   carry shovel URIs, passwords and message payloads, and never headers. The reason of an error
   is read from a copy of its body (`reason`, else `error`, at most 300 characters). AMQP work
   (event watcher, stream reader, live tail, shovel checks) is not an HTTP call and is not listed.

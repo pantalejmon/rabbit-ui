@@ -6,15 +6,17 @@ import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '@rabbit-ui/cor
 import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
 import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
 import { validateShovel } from '@rabbit-ui/core/shovels/validation';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import { checkShovel } from './shovel-check.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** "Not permitted / not installed" – the list degrades with a note instead of failing. */
-function isUnavailable(e: unknown): boolean {
-  return isManagementApiError(e) && ['forbidden', 'unauthorized', 'not_found'].includes(e.kind);
+function isUnavailable(error: unknown): boolean {
+  return (
+    isManagementApiError(error) && ['forbidden', 'unauthorized', 'not_found'].includes(error.kind)
+  );
 }
 
 /**
@@ -31,21 +33,21 @@ export class ShovelService {
     const client = this.registry.client(connId, caller);
     const notes: string[] = [];
     const [definitions, statuses] = await Promise.all([
-      client.parameters<ShovelValue>('shovel').catch((e: unknown) => {
-        if (!isUnavailable(e)) {
-          throw e;
+      client.parameters<ShovelValue>('shovel').catch((error: unknown) => {
+        if (!isUnavailable(error)) {
+          throw error;
         }
         notes.push(
           'Definitions are hidden – reading runtime parameters requires the "policymaker" tag.',
         );
         return undefined;
       }),
-      client.shovels().catch((e: unknown): ShovelStatus[] | undefined => {
-        if (!isUnavailable(e)) {
-          throw e;
+      client.shovels().catch((error: unknown): ShovelStatus[] | undefined => {
+        if (!isUnavailable(error)) {
+          throw error;
         }
         notes.push(
-          isManagementApiError(e) && e.kind === 'not_found'
+          isManagementApiError(error) && error.kind === 'not_found'
             ? 'Shovel status is unavailable – the rabbitmq_shovel_management plugin is not enabled.'
             : 'Shovel status is hidden – it requires the "monitoring" tag.',
         );
@@ -71,7 +73,7 @@ export class ShovelService {
     this.guard.assertWritable(caller, connId, 'shovel.save');
     const issues = validateShovel(shovelFormFromValue(name, vhost, submitted));
     if (hasErrors(issues)) {
-      throw new ValidationError(issues.filter((i) => i.severity === 'error'));
+      throw new ValidationError(issues.filter((issue) => issue.severity === 'error'));
     }
     const previous = await this.stored(caller, connId, vhost, name);
     const { value, unresolved } = restoreMaskedPasswords(
@@ -149,11 +151,11 @@ export class ShovelService {
       return (
         await this.registry.client(connId, caller).parameter<ShovelValue>('shovel', vhost, name)
       ).value;
-    } catch (e) {
-      if (isManagementApiError(e) && e.kind === 'not_found') {
+    } catch (error) {
+      if (isManagementApiError(error) && error.kind === 'not_found') {
         return undefined;
       }
-      throw e;
+      throw error;
     }
   }
 }

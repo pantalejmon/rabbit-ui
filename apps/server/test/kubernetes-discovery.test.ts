@@ -8,10 +8,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { RabbitmqClusterResource } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
 import type { TopologyResource } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { ConnectionRegistry } from '../src/modules/connections/connection-registry.js';
-import { KubernetesDiscovery } from '../src/modules/connections/kubernetes-discovery.js';
-import { KubeApi } from '../src/platform/kubernetes/kube-api.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { ConnectionRegistry } from '../src/modules/connections/connection.registry.js';
+import { KubernetesDiscovery } from '../src/modules/connections/kubernetes.discovery.js';
+import { KubeApi } from '../src/platform/kubernetes/kube.api.js';
 
 /** Fake Kubernetes API: RabbitmqClusters and their default-user secrets. */
 const TOKEN = 'service-account-token';
@@ -24,7 +24,7 @@ let api: Server;
 let apiUrl: string;
 let tokenFile: string;
 
-const b64 = (s: string) => Buffer.from(s).toString('base64');
+const b64 = (text: string) => Buffer.from(text).toString('base64');
 
 const cluster = (namespace: string, name: string): RabbitmqClusterResource => ({
   metadata: { name, namespace },
@@ -63,7 +63,10 @@ beforeAll(async () => {
       }
       const ns = list[1] && decodeURIComponent(list[1]);
       return send(200, {
-        items: clusters.filter((c) => ns === undefined || c.metadata?.namespace === ns),
+        items: clusters.filter(
+          (rabbitmqClusterResource) =>
+            ns === undefined || rabbitmqClusterResource.metadata?.namespace === ns,
+        ),
       });
     }
     const resources = /^\/apis\/rabbitmq\.com\/v1beta1(?:\/namespaces\/[^/]+)?\/([a-z]+)$/.exec(
@@ -83,10 +86,10 @@ beforeAll(async () => {
     }
     return send(403, { message: 'secrets is forbidden' });
   });
-  await new Promise<void>((r) => api.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve));
   apiUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
 });
-afterAll(() => new Promise<void>((r) => api.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => api.close(() => resolve())));
 
 beforeEach(() => {
   clusters = [cluster('messaging', 'orders'), cluster('billing', 'payments')];
@@ -114,8 +117,8 @@ function discovery(registry: ConnectionRegistry, namespaces: string[] = []) {
 describe('KubernetesDiscovery', () => {
   it('offers each cluster with a readable default user as a read-only connection', async () => {
     const registry = new ConnectionRegistry([], { allowEdit: true });
-    const d = discovery(registry);
-    await d.refresh();
+    const kubernetesDiscovery = discovery(registry);
+    await kubernetesDiscovery.refresh();
     expect(registry.list()).toEqual([
       expect.objectContaining({
         id: 'k8s-messaging-orders',
@@ -128,7 +131,7 @@ describe('KubernetesDiscovery', () => {
       }),
     ]);
     expect(JSON.stringify(registry.list())).not.toContain('s3cret');
-    expect(d.status()).toMatchObject({
+    expect(kubernetesDiscovery.status()).toMatchObject({
       clusters: 1,
       notes: [
         "payments (billing): rabbit-ui's service account may not read secret billing/payments-default-user",
@@ -138,26 +141,30 @@ describe('KubernetesDiscovery', () => {
 
   it('drops clusters that are gone and keeps the found ones when a refresh fails', async () => {
     const registry = new ConnectionRegistry([], { allowEdit: true });
-    const d = discovery(registry);
-    await d.refresh();
+    const kubernetesDiscovery = discovery(registry);
+    await kubernetesDiscovery.refresh();
     listStatus = 403;
-    await d.refresh();
-    expect(registry.list().map((c) => c.id)).toEqual(['k8s-messaging-orders']);
-    expect(d.status().error).toMatch(/may not list RabbitmqClusters in the cluster/);
+    await kubernetesDiscovery.refresh();
+    expect(registry.list().map((connection) => connection.id)).toEqual(['k8s-messaging-orders']);
+    expect(kubernetesDiscovery.status().error).toMatch(
+      /may not list RabbitmqClusters in the cluster/,
+    );
 
     listStatus = 200;
     clusters = [];
-    await d.refresh();
+    await kubernetesDiscovery.refresh();
     expect(registry.list()).toEqual([]);
-    expect(d.status()).toMatchObject({ clusters: 0, notes: [] });
-    expect(d.status().error).toBeUndefined();
+    expect(kubernetesDiscovery.status()).toMatchObject({ clusters: 0, notes: [] });
+    expect(kubernetesDiscovery.status().error).toBeUndefined();
   });
 
   it('explains a missing Cluster Operator', async () => {
     listStatus = 404;
-    const d = discovery(new ConnectionRegistry([], { allowEdit: true }), ['messaging']);
-    await d.refresh();
-    expect(d.status().error).toBe(
+    const kubernetesDiscovery = discovery(new ConnectionRegistry([], { allowEdit: true }), [
+      'messaging',
+    ]);
+    await kubernetesDiscovery.refresh();
+    expect(kubernetesDiscovery.status().error).toBe(
       'No RabbitmqCluster resource in namespace "messaging" – is the RabbitMQ Cluster Operator installed?',
     );
   });
@@ -167,7 +174,7 @@ describe('KubernetesDiscovery', () => {
     await discovery(registry, ['messaging']).refresh();
     expect(requests).toContain('/apis/rabbitmq.com/v1beta1/namespaces/messaging/rabbitmqclusters');
     expect(requests).not.toContain('/apis/rabbitmq.com/v1beta1/rabbitmqclusters');
-    expect(requests.some((r) => r.includes('billing'))).toBe(false);
+    expect(requests.some((request) => request.includes('billing'))).toBe(false);
   });
 
   it('never replaces a configured connection with the same id', async () => {
@@ -183,10 +190,10 @@ describe('KubernetesDiscovery', () => {
       ],
       { allowEdit: true },
     );
-    const d = discovery(registry);
-    await d.refresh();
+    const kubernetesDiscovery = discovery(registry);
+    await kubernetesDiscovery.refresh();
     expect(registry.get('k8s-messaging-orders')).toMatchObject({ name: 'Mine', source: 'config' });
-    expect(d.status().notes).toContain(
+    expect(kubernetesDiscovery.status().notes).toContain(
       'orders (messaging): a connection "k8s-messaging-orders" exists already',
     );
   });
@@ -203,23 +210,23 @@ describe('Messaging Topology Operator resources', () => {
       queues: [declared({ name: 'payments' })],
       policies: [declared({ name: 'ha', vhost: 'shop' })],
     };
-    const d = discovery(new ConnectionRegistry([], { allowEdit: true }));
-    await d.refresh();
-    expect(d.managedObjects('k8s-messaging-orders')).toEqual([
+    const kubernetesDiscovery = discovery(new ConnectionRegistry([], { allowEdit: true }));
+    await kubernetesDiscovery.refresh();
+    expect(kubernetesDiscovery.managedObjects('k8s-messaging-orders')).toEqual([
       expect.objectContaining({ kind: 'queue', vhost: '/', name: 'payments' }),
       expect.objectContaining({ kind: 'policy', vhost: 'shop', name: 'ha' }),
     ]);
-    expect(d.managedObjects('k8s-billing-payments')).toEqual([]);
-    expect(d.status().notes).toHaveLength(1); // only the unreadable secret
+    expect(kubernetesDiscovery.managedObjects('k8s-billing-payments')).toEqual([]);
+    expect(kubernetesDiscovery.status().notes).toHaveLength(1); // only the unreadable secret
   });
 
   it('says which kinds it may not list, and still finds the clusters', async () => {
     topology = { queues: 403, exchanges: 403, bindings: [] };
     const registry = new ConnectionRegistry([], { allowEdit: true });
-    const d = discovery(registry);
-    await d.refresh();
+    const kubernetesDiscovery = discovery(registry);
+    await kubernetesDiscovery.refresh();
     expect(registry.list()).toHaveLength(1);
-    expect(d.status().notes).toContain(
+    expect(kubernetesDiscovery.status().notes).toContain(
       "rabbit-ui's service account may not list queues, exchanges.rabbitmq.com – objects they declare are not marked as managed by Kubernetes",
     );
   });

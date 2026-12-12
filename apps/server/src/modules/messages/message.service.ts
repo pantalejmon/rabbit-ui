@@ -10,12 +10,12 @@ import type {
 import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract';
 import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move';
 import { normaliseGotMessage, PEEK_ACK_MODE, peekUnsupported } from '@rabbit-ui/core/messages/peek';
-import { AppError } from '../../platform/http/app-error.js';
-import { toProblem } from '../../platform/http/problem.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { AppError } from '../../platform/http/app.error.js';
+import { toProblem } from '../../platform/http/problem.logic.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** Publishing, fetching and moving messages through the Management API. All change the broker. */
 export class MessageService {
@@ -43,11 +43,11 @@ export class MessageService {
           } else {
             result.unrouted.push(index);
           }
-        } catch (e) {
+        } catch (error) {
           if (index === 0) {
-            throw e;
+            throw error;
           }
-          return { ...result, failed: { index, problem: toProblem(e).body } };
+          return { ...result, failed: { index, problem: toProblem(error).body } };
         }
       }
       return result;
@@ -129,13 +129,13 @@ export class MessageService {
       await (destination.kind === 'queue'
         ? client.queue(req.vhost, destination.queue)
         : client.exchange(req.vhost, destination.exchange));
-    } catch (e) {
-      if (isManagementApiError(e) && e.kind === 'not_found') {
+    } catch (error) {
+      if (isManagementApiError(error) && error.kind === 'not_found') {
         throw new ValidationError([
           { path: 'destination', message: `The destination ${destination.kind} does not exist.` },
         ]);
       }
-      throw e;
+      throw error;
     }
   }
 }

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Definitions } from '@rabbit-ui/core/management/resources';
 import { ManagementClient } from '@rabbit-ui/core/management/client';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 const managementUrl = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const FIXTURE_VHOST = 'shop';
@@ -44,14 +44,16 @@ describe('definitions export', () => {
     const res = await app.inject(`/api/connections/default/definitions?vhost=${FIXTURE_VHOST}`);
     expect(res.statusCode).toBe(200);
     const exported = res.json<Definitions>();
-    expect(exported.exchanges?.find((e) => e.name === 'audit')).toMatchObject({ internal: true });
+    expect(exported.exchanges?.find((exchange) => exchange.name === 'audit')).toMatchObject({
+      internal: true,
+    });
 
     // the fixture's topology only: no shovels (they would consume from `shop`), no other tests'
     const topology: Definitions = {
-      exchanges: exported.exchanges?.filter((e) => !isTestObject(e.name)),
-      queues: exported.queues?.filter((q) => !isTestObject(q.name)),
+      exchanges: exported.exchanges?.filter((exchange) => !isTestObject(exchange.name)),
+      queues: exported.queues?.filter((queue) => !isTestObject(queue.name)),
       bindings: exported.bindings?.filter(
-        (b) => !isTestObject(b.source) && !isTestObject(b.destination),
+        (binding) => !isTestObject(binding.source) && !isTestObject(binding.destination),
       ),
       policies: exported.policies,
     };
@@ -61,9 +63,9 @@ describe('definitions export', () => {
       payload: { definitions: topology, vhost: VHOST },
     });
     expect(imported.statusCode, imported.body).toBe(200);
-    const audit = (await admin.exchanges(VHOST)).find((e) => e.name === 'audit');
+    const audit = (await admin.exchanges(VHOST)).find((exchange) => exchange.name === 'audit');
     expect(audit?.internal).toBe(true);
-    expect((await admin.bindings(VHOST)).some((b) => b.source === 'audit')).toBe(true);
+    expect((await admin.bindings(VHOST)).some((binding) => binding.source === 'audit')).toBe(true);
 
     const preview = await app.inject({
       method: 'POST',
@@ -71,6 +73,6 @@ describe('definitions export', () => {
       payload: { definitions: topology, vhost: VHOST },
     });
     const items = preview.json<{ items: Array<{ status: string; label: string }> }>().items;
-    expect(items.filter((i) => i.status !== 'same')).toEqual([]);
+    expect(items.filter((item) => item.status !== 'same')).toEqual([]);
   });
 });

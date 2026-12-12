@@ -9,24 +9,15 @@ import {
   type RecreateJob,
   type RecreateStep,
 } from '@rabbit-ui/core/topology/recreate';
-import type { Caller } from '../../platform/auth/caller.js';
-import { AppError } from '../../platform/http/app-error.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
-import type { ExchangeDraft, QueueDraft } from './object-edit.service.js';
-import type { RecreateJobs } from './recreate-jobs.js';
-import type { Mover, RecreateRunner, RunContext } from './recreate-runner.js';
-
-export interface QueueEdit {
-  name: string;
-  draft: QueueDraft;
-}
-
-export interface ExchangeEdit {
-  name: string;
-  draft: ExchangeDraft;
-}
+import type { Caller } from '../../platform/auth/caller.dto.js';
+import { AppError } from '../../platform/http/app.error.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
+import type { RecreateJobs } from './recreate.jobs.js';
+import type { Mover, RunContext } from './recreate-runner.dto.js';
+import type { RecreateRunner } from './recreate.runner.js';
+import type { ExchangeEdit, QueueEdit } from './recreate.dto.js';
 
 const QUEUE_ACTIONS: readonly GuardedAction[] = [
   'queue.create',
@@ -42,9 +33,11 @@ const EXCHANGE_ACTIONS: readonly GuardedAction[] = [
 ];
 
 function rejectErrors(issues: readonly { severity: string; field: string; message: string }[]) {
-  const errors = issues.filter((i) => i.severity === 'error');
+  const errors = issues.filter((issue) => issue.severity === 'error');
   if (errors.length > 0) {
-    throw new ValidationError(errors.map((i) => ({ path: i.field, message: i.message })));
+    throw new ValidationError(
+      errors.map((error) => ({ path: error.field, message: error.message })),
+    );
   }
 }
 
@@ -145,8 +138,8 @@ export class RecreateService {
       name,
       edit.name,
       // a binding of the exchange to itself would be made twice
-      bindingSpecs(outgoing).filter((b) => b.destination !== name),
-      bindingSpecs(incoming).filter((b) => b.source !== name),
+      bindingSpecs(outgoing).filter((spec) => spec.destination !== name),
+      bindingSpecs(incoming).filter((spec) => spec.source !== name),
     );
     return this.start(
       caller,
@@ -201,11 +194,11 @@ export class RecreateService {
   private async assertAbsent(read: () => Promise<unknown>, what: string): Promise<void> {
     try {
       await read();
-    } catch (e) {
-      if (isManagementApiError(e) && e.kind === 'not_found') {
+    } catch (error) {
+      if (isManagementApiError(error) && error.kind === 'not_found') {
         return;
       }
-      throw e;
+      throw error;
     }
     throw new AppError('conflict', `${what} already exists.`);
   }

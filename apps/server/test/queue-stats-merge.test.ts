@@ -28,6 +28,6 @@ describe('mergeQueueStats', () => {
       [queue('gone', { messages: 3 })],
       [{ name: 'new', messages: 1 } as Queue],
     );
-    expect(merged.map((q) => [q.name, q.messages])).toEqual([['gone', 3]]);
+    expect(merged.map((merged) => [merged.name, merged.messages])).toEqual([['gone', 3]]);
   });
 });

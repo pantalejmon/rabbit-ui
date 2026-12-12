@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 /** Fake broker answering the list endpoints a topology snapshot reads. */
 let policymaker = true;
@@ -81,7 +81,7 @@ beforeAll(async () => {
         return send(404, { error: 'not_found', reason: 'Not Found' });
     }
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 
@@ -92,7 +92,7 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 async function snapshot() {
   const config = loadConfig({
@@ -118,7 +118,9 @@ describe('definitions snapshot', () => {
     expect(definitions.parameters).toEqual([
       { ...SHOVEL, value: { ...SHOVEL.value, 'dest-uri': 'amqp://u:***@archive/%2F' } },
     ]);
-    expect(definitions.exchanges.map((e: { name: string }) => e.name)).toEqual(['orders']);
+    expect(definitions.exchanges.map((exchange: { name: string }) => exchange.name)).toEqual([
+      'orders',
+    ]);
     // exclusive queues belong to a connection – a definitions export never has them
     expect(definitions.queues).toEqual([
       { name: 'q', vhost: 'shop', durable: true, auto_delete: false, arguments: {} },

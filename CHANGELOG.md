@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.1 – 2026-12-12
+
+- Code quality: the rules agreed for the codebase are in CLAUDE.md and enforced by ESLint, starting with
+  the server – files named after what they hold (`connection.registry.ts`, `caller.logic.ts`), exported
+  types in `*.dto.ts`, no single-letter names, explicit types on exported functions. No behaviour change.
+
 ## 0.37.0 – 2026-12-12
 
 - Desktop: the embedded server writes its log to `logs/server.log` in the data directory (one

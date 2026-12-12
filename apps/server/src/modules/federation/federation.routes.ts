@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import type { FederationService } from './federation.service.js';
 
 type NamedParams = { id: string; vhost: string; name: string };
@@ -14,7 +14,10 @@ const setBody = z.object({
   value: z.array(z.record(z.string(), z.unknown())).max(MAX_SET_MEMBERS),
 });
 
-export function registerFederationRoutes(app: FastifyInstance, federation: FederationService) {
+export function registerFederationRoutes(
+  app: FastifyInstance,
+  federation: FederationService,
+): void {
   app.get<{ Params: { id: string } }>('/api/connections/:id/federation', async (req) =>
     federation.list(req.caller, req.params.id),
   );

@@ -1,63 +1,50 @@
-import { closeSync, openSync, writeSync } from 'node:fs';
 import type { AppMeta } from '@rabbit-ui/core/connections/contract';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { closeSync, openSync, writeSync } from 'node:fs';
+import type { BuildAppOptions } from './app.dto.js';
 import { registerAuditRoutes } from './modules/audit/audit.routes.js';
-import { BrokerPasswordCheck } from './modules/connections/broker-password-check.js';
-import { ConnectionRegistry } from './modules/connections/connection-registry.js';
-import type { SecretVault } from './modules/connections/connection-store.js';
+import { BrokerPasswordCheck } from './modules/connections/broker-password.check.js';
+import { ConnectionRegistry } from './modules/connections/connection.registry.js';
 import { registerConnectionRoutes } from './modules/connections/connections.routes.js';
-import { KubernetesDiscovery } from './modules/connections/kubernetes-discovery.js';
-import { DefinitionsService } from './modules/definitions/definitions.service.js';
+import { KubernetesDiscovery } from './modules/connections/kubernetes.discovery.js';
 import { registerDefinitionsRoutes } from './modules/definitions/definitions.routes.js';
+import { DefinitionsService } from './modules/definitions/definitions.service.js';
+import { registerFederationRoutes } from './modules/federation/federation.routes.js';
+import { FederationService } from './modules/federation/federation.service.js';
 import { AmqpMessageService } from './modules/messages/amqp-message.service.js';
 import { MessageService } from './modules/messages/message.service.js';
 import { registerMessageRoutes } from './modules/messages/messages.routes.js';
 import { registerTailRoutes } from './modules/messages/tail.routes.js';
 import { registerOverviewRoutes } from './modules/overview/overview.routes.js';
-import { PolicyService } from './modules/policies/policy.service.js';
 import { registerPolicyRoutes } from './modules/policies/policies.routes.js';
-import { FederationService } from './modules/federation/federation.service.js';
-import { registerFederationRoutes } from './modules/federation/federation.routes.js';
+import { PolicyService } from './modules/policies/policy.service.js';
 import { ShovelService } from './modules/shovels/shovel.service.js';
 import { registerShovelRoutes } from './modules/shovels/shovels.routes.js';
-import { ObjectEditService } from './modules/topology/object-edit.service.js';
 import { registerObjectEditRoutes } from './modules/topology/object-edit.routes.js';
-import { RecreateJobs } from './modules/topology/recreate-jobs.js';
-import { RecreateRunner } from './modules/topology/recreate-runner.js';
+import { ObjectEditService } from './modules/topology/object-edit.service.js';
+import { RecreateJobs } from './modules/topology/recreate.jobs.js';
+import { RecreateRunner } from './modules/topology/recreate.runner.js';
 import { registerRecreateRoutes } from './modules/topology/recreate.routes.js';
 import { RecreateService } from './modules/topology/recreate.service.js';
-import { TopologyHub, type HubOptions } from './modules/topology/topology-hub.js';
+import { TopologyHub } from './modules/topology/topology.hub.js';
 import { registerTopologyRoutes } from './modules/topology/topology.routes.js';
-import { AuditLog } from './platform/audit-log.js';
-import { registerAuth } from './platform/auth/auth.js';
-import type { AppConfig } from './platform/config/config.js';
-import { ConfigError } from './platform/config/config-error.js';
-import { sendError } from './platform/http/problem.js';
-import { registerEventStreams } from './platform/http/sse.js';
-import { KubeApi } from './platform/kubernetes/kube-api.js';
-import { serveUi } from './platform/static-ui.js';
-import { VERSION } from './platform/version.js';
-import { RequestLog } from './platform/request-log.js';
+import { AuditLog } from './platform/audit.log.js';
+import { registerAuth } from './platform/auth/auth.routes.js';
+import { ConfigError } from './platform/config/config.error.js';
+import type { AppConfig } from './platform/config/config.dto.js';
+import { sendError } from './platform/http/problem.logic.js';
+import { registerEventStreams } from './platform/http/sse.util.js';
+import { KubeApi } from './platform/kubernetes/kube.api.js';
+import { RequestLog } from './platform/request.log.js';
 import { registerRequestLog } from './platform/request-log.routes.js';
-import { WriteGuard } from './platform/write-guard.js';
+import { serveUi } from './platform/static-ui.routes.js';
+import { VERSION } from './platform/version.constants.js';
+import { WriteGuard } from './platform/write.guard.js';
 
 const MAX_PARAM_LENGTH = 1000; // broker object names can be long
 const BODY_LIMIT_BYTES = 5 * 1024 * 1024; // definitions imports
 const LOG_FILE_MODE = 0o600;
-
-export interface BuildAppOptions {
-  config: AppConfig;
-  /** Override the logger (tests pass `false`). */
-  logger?: boolean | object;
-  hub?: Partial<HubOptions>;
-  /** Encrypts saved connections – the desktop app passes the OS keychain (docs/desktop.md). */
-  connectionVault?: SecretVault;
-  /** Writes the log to this file instead of stdout – the desktop app has no console. */
-  logFile?: string;
-  /** Shows the log file in the system's file manager (desktop app). */
-  revealLogFile?: () => void;
-}
 
 /** Wires platform and modules together. Everything else lives in the modules. */
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -184,25 +171,29 @@ async function startDiscovery(
   registry: ConnectionRegistry,
   app: FastifyInstance,
 ): Promise<KubernetesDiscovery | undefined> {
-  const d = config.kubernetes.discovery;
-  if (!d.enabled) {
+  const discoveryConfig = config.kubernetes.discovery;
+  if (!discoveryConfig.enabled) {
     return undefined;
   }
   let api: KubeApi;
   try {
-    api = new KubeApi({ url: d.apiUrl, tokenFile: d.tokenFile, caFile: d.caFile });
-  } catch (e) {
-    throw new ConfigError(`kubernetes.discovery: ${(e as Error).message}`, { cause: e });
+    api = new KubeApi({
+      url: discoveryConfig.apiUrl,
+      tokenFile: discoveryConfig.tokenFile,
+      caFile: discoveryConfig.caFile,
+    });
+  } catch (error) {
+    throw new ConfigError(`kubernetes.discovery: ${(error as Error).message}`, { cause: error });
   }
   const discovery = new KubernetesDiscovery(
     api,
     registry,
     {
-      namespaces: d.namespaces,
-      defaults: { environment: d.environment, readOnly: d.readOnly },
+      namespaces: discoveryConfig.namespaces,
+      defaults: { environment: discoveryConfig.environment, readOnly: discoveryConfig.readOnly },
       // with broker sign-in every call uses the user's own credentials
       credentials: config.auth.mode !== 'rabbitmq',
-      intervalMs: d.intervalSeconds * 1000,
+      intervalMs: discoveryConfig.intervalSeconds * 1000,
     },
     app.log,
   );

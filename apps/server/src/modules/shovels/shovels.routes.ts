@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import type { ShovelService } from './shovel.service.js';
 
 type ShovelParams = { id: string; vhost: string; name: string };
@@ -45,7 +45,7 @@ export function registerShovelRoutes(app: FastifyInstance, shovels: ShovelServic
   );
 
   app.post<{ Params: { id: string } }>('/api/connections/:id/shovels/check', async (req) => {
-    const b = parse(checkBody, req.body);
-    return shovels.check(req.caller, req.params.id, b.vhost, b.name, b.value);
+    const body = parse(checkBody, req.body);
+    return shovels.check(req.caller, req.params.id, body.vhost, body.name, body.value);
   });
 }

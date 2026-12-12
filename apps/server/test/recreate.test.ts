@@ -3,8 +3,8 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { RecreateJobs } from '../src/modules/topology/recreate-jobs.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { RecreateJobs } from '../src/modules/topology/recreate.jobs.js';
 
 /** Broker state the mock answers from, by Management API path. */
 const objects = new Map<string, unknown>();
@@ -34,7 +34,7 @@ beforeAll(async () => {
     res.statusCode = 404;
     res.end(JSON.stringify({ error: 'not_found', reason: 'Not Found' }));
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 beforeEach(() => {
@@ -47,7 +47,7 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 async function start(env: Record<string, string> = {}) {
   const config = loadConfig({
@@ -76,8 +76,8 @@ const exchangeDraft = {
 };
 
 async function editQueue(body: Record<string, unknown>, env?: Record<string, string>) {
-  const a = await start(env);
-  return a.inject({ method: 'POST', url: `${base}/queues/v/q/edit`, payload: body });
+  const server = await start(env);
+  return server.inject({ method: 'POST', url: `${base}/queues/v/q/edit`, payload: body });
 }
 
 describe('editing a queue is refused before any write', () => {
@@ -120,8 +120,8 @@ describe('editing a queue is refused before any write', () => {
 
 describe('editing an exchange', () => {
   it('refuses built-in exchanges', async () => {
-    const a = await start();
-    const res = await a.inject({
+    const server = await start();
+    const res = await server.inject({
       method: 'POST',
       url: `${base}/exchanges/v/amq.topic/edit`,
       payload: { name: 'amq.topic', draft: exchangeDraft },
@@ -133,17 +133,17 @@ describe('editing an exchange', () => {
   it('starts a job that the caller can follow', async () => {
     objects.set('/api/exchanges/v/x/bindings/source', []);
     objects.set('/api/exchanges/v/x/bindings/destination', []);
-    const a = await start();
-    const res = await a.inject({
+    const server = await start();
+    const res = await server.inject({
       method: 'POST',
       url: `${base}/exchanges/v/x/edit`,
       payload: { name: 'x', draft: exchangeDraft },
     });
     expect(res.statusCode).toBe(202);
     const job = res.json<{ id: string; steps: { label: string }[] }>();
-    expect(job.steps.map((s) => s.label)).toEqual(['Delete exchange x', 'Create exchange x']);
+    expect(job.steps.map((step) => step.label)).toEqual(['Delete exchange x', 'Create exchange x']);
     await expect
-      .poll(async () => (await a.inject({ url: `${base}/edits/${job.id}` })).json().status)
+      .poll(async () => (await server.inject({ url: `${base}/edits/${job.id}` })).json().status)
       .toBe('done');
     expect(writes).toEqual(['DELETE /api/exchanges/v/x', 'PUT /api/exchanges/v/x']);
   });
@@ -170,7 +170,7 @@ describe('RecreateJobs', () => {
 
   it('runs a few at a time', () => {
     const jobs = new RecreateJobs();
-    for (let i = 0; i < 3; i++) {
+    for (let index = 0; index < 3; index++) {
       jobs.start('alice', head, []);
     }
     expect(() => jobs.start('alice', head, [])).toThrow(/running already/);

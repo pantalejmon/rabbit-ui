@@ -1,9 +1,9 @@
+import type { AuditPage } from '@rabbit-ui/core/platform/audit-contract';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { AuditPage } from '@rabbit-ui/core/platform/audit-contract';
-import type { AuditLog } from '../../platform/audit-log.js';
-import { parse } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
+import type { AuditLog } from '../../platform/audit.log.js';
+import { parse } from '../../platform/http/validation.util.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
 
 const auditQuery = z.object({ limit: z.coerce.number().int().min(1).optional() });
 

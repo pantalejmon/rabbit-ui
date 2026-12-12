@@ -1,12 +1,12 @@
 import type { StreamReadRequest, StreamReadResult } from '@rabbit-ui/core/messages/contract';
 import { tailBinding } from '@rabbit-ui/core/messages/tail';
-import { AppError } from '../../platform/http/app-error.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
-import { ExchangeTail } from './exchange-tail.js';
+import { AppError } from '../../platform/http/app.error.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
+import { ExchangeTail } from './exchange.tail.js';
 import { readStream } from './stream-reader.js';
+import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** Open tails per rabbit-ui server; each holds an AMQP connection and a queue. */
 const MAX_OPEN_TAILS = 10;
@@ -84,6 +84,10 @@ export class AmqpMessageService {
   }
 
   async close(): Promise<void> {
-    await Promise.all([...this.tails].map((t) => t.stop('The rabbit-ui server is shutting down.')));
+    await Promise.all(
+      [...this.tails].map((exchangeTail) =>
+        exchangeTail.stop('The rabbit-ui server is shutting down.'),
+      ),
+    );
   }
 }

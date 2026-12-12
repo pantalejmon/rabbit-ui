@@ -4,15 +4,11 @@ import {
   type ManagedObject,
   type TopologyResource,
 } from '@rabbit-ui/core/kubernetes/topology-operator';
-import { KubeApiError, type KubeApi } from '../../platform/kubernetes/kube-api.js';
+import { KubeApiError } from '../../platform/kubernetes/kube-api.error.js';
+import { type KubeApi } from '../../platform/kubernetes/kube.api.js';
+import type { ManagedObjects } from './topology-resources.dto.js';
 
 const API = '/apis/rabbitmq.com/v1beta1';
-
-export interface ManagedObjects {
-  /** By discovered connection id. */
-  byConnection: ReadonlyMap<string, readonly ManagedObject[]>;
-  notes: string[];
-}
 
 /**
  * Every object the Messaging Topology Operator declares in `namespaces` (all when empty), by
@@ -36,14 +32,14 @@ export async function listManagedObjects(
       try {
         const list = await api.get<{ items?: TopologyResource[] }>(path);
         return { type, items: list.items ?? [] };
-      } catch (e) {
-        if (e instanceof KubeApiError && e.status === 404) {
+      } catch (error) {
+        if (error instanceof KubeApiError && error.status === 404) {
           return { type, items: [] };
         }
-        if (e instanceof KubeApiError && e.status === 403) {
+        if (error instanceof KubeApiError && error.status === 403) {
           forbidden.add(type.plural);
         } else {
-          notes.push(`Listing ${type.kind} resources failed: ${(e as Error).message}`);
+          notes.push(`Listing ${type.kind} resources failed: ${(error as Error).message}`);
         }
         return { type, items: [] };
       }

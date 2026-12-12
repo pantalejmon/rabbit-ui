@@ -8,8 +8,8 @@ import {
   type StreamReadStop,
 } from '@rabbit-ui/core/messages/contract';
 import { StreamPage, type StreamMessage, type StreamOffset } from '@rabbit-ui/core/messages/stream';
-import { amqpError } from './amqp-error.js';
-import { toViewedMessage } from './amqp-delivery.js';
+import { amqpError } from './amqp-error.logic.js';
+import { toViewedMessage } from './amqp-delivery.logic.js';
 
 const CONNECT_TIMEOUT_MS = 8_000;
 /** No delivery for this long means the reader reached the end of the stream. */
@@ -54,8 +54,8 @@ export async function readStream(url: string, req: StreamReadRequest): Promise<S
   const model = await connect(url, {
     clientProperties: { connection_name: 'rabbit-ui stream reader' },
     timeout: CONNECT_TIMEOUT_MS,
-  }).catch((e: unknown) => {
-    throw amqpError(e, action);
+  }).catch((error: unknown) => {
+    throw amqpError(error, action);
   });
   try {
     const channel = await model.createChannel();
@@ -63,8 +63,8 @@ export async function readStream(url: string, req: StreamReadRequest): Promise<S
     channel.on('error', () => undefined);
     await channel.prefetch(STREAM_PREFETCH);
     return await consumePage(channel, req);
-  } catch (e) {
-    throw amqpError(e, action);
+  } catch (error) {
+    throw amqpError(error, action);
   } finally {
     await model.close().catch(() => undefined);
   }
@@ -110,10 +110,10 @@ function consumePage(channel: Channel, req: StreamReadRequest): Promise<StreamRe
         },
         { noAck: false, arguments: { [OFFSET_HEADER]: offsetArgument(req.offset) } },
       )
-      .then(waitForMore, (e: unknown) => {
+      .then(waitForMore, (error: unknown) => {
         done = true;
         clearTimeout(deadline);
-        reject(e);
+        reject(error);
       });
   });
 }

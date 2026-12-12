@@ -1,40 +1,18 @@
+import { canonical } from '@rabbit-ui/core/definitions/diff';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Arguments } from '@rabbit-ui/core/management/resources';
-import { canonical } from '@rabbit-ui/core/definitions/diff';
-import type { QueueKind } from '@rabbit-ui/core/topology/queue-arguments';
 import {
   queueArguments,
   validateExchange,
   validateQueue,
   type EditIssue,
 } from '@rabbit-ui/core/topology/object-validation';
-import { AppError } from '../../platform/http/app-error.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { Caller } from '../../platform/auth/caller.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
-
-export interface ExchangeDraft {
-  type: string;
-  durable: boolean;
-  autoDelete: boolean;
-  internal: boolean;
-  arguments: Arguments;
-}
-
-export interface QueueDraft {
-  type: QueueKind;
-  durable: boolean;
-  autoDelete: boolean;
-  arguments: Arguments;
-}
-
-export interface BindingRef {
-  vhost: string;
-  source: string;
-  destinationType: 'queue' | 'exchange';
-  destination: string;
-}
+import type { Caller } from '../../platform/auth/caller.dto.js';
+import { AppError } from '../../platform/http/app.error.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
+import type { BindingRef, ExchangeDraft, QueueDraft } from './object-edit.dto.js';
 
 /** Creating and removing exchanges, queues and bindings – validated before the broker sees them. */
 export class ObjectEditService {
@@ -171,7 +149,7 @@ export class ObjectEditService {
       ref.destinationType,
       ref.destination,
     );
-    const old = current.find((b) => b.properties_key === propertiesKey);
+    const old = current.find((binding) => binding.properties_key === propertiesKey);
     if (!old) {
       throw new AppError('not_found', 'The binding no longer exists – it may have been deleted.');
     }
@@ -181,8 +159,8 @@ export class ObjectEditService {
     await this.createBinding(caller, connId, ref, routingKey, args);
     try {
       await this.deleteBinding(caller, connId, ref, propertiesKey);
-    } catch (e) {
-      const reason = isManagementApiError(e) ? e.message : 'the broker refused';
+    } catch (error) {
+      const reason = isManagementApiError(error) ? error.message : 'the broker refused';
       throw new AppError(
         'upstream',
         `The new binding was created, but the old one could not be removed (${reason}). Delete it from the graph.`,
@@ -205,9 +183,11 @@ export class ObjectEditService {
 }
 
 function rejectIssues(issues: readonly EditIssue[]): void {
-  const errors = issues.filter((i) => i.severity === 'error');
+  const errors = issues.filter((issue) => issue.severity === 'error');
   if (errors.length > 0) {
-    throw new ValidationError(errors.map((i) => ({ path: i.field, message: i.message })));
+    throw new ValidationError(
+      errors.map((error) => ({ path: error.field, message: error.message })),
+    );
   }
 }
 
@@ -215,11 +195,11 @@ function rejectIssues(issues: readonly EditIssue[]): void {
 async function assertAbsent(probe: () => Promise<unknown>, what: string): Promise<void> {
   try {
     await probe();
-  } catch (e) {
-    if (isManagementApiError(e) && e.kind === 'not_found') {
+  } catch (error) {
+    if (isManagementApiError(error) && error.kind === 'not_found') {
       return;
     }
-    throw e;
+    throw error;
   }
   throw new AppError('conflict', `${what} already exists`);
 }

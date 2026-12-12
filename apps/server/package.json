@@ -1,6 +1,6 @@
 {
   "name": "@rabbit-ui/server",
-  "version": "0.37.0",
+  "version": "0.37.1",
   "description": "rabbit-ui backend: serves the UI and talks to RabbitMQ on its behalf",
   "license": "MIT",
   "type": "module",
@@ -14,19 +14,24 @@
       "default": "./dist/app.js"
     },
     "./config": {
-      "source": "./src/platform/config/config.ts",
-      "types": "./dist/platform/config/config.d.ts",
-      "default": "./dist/platform/config/config.js"
+      "source": "./src/platform/config/config.logic.ts",
+      "types": "./dist/platform/config/config.logic.d.ts",
+      "default": "./dist/platform/config/config.logic.js"
+    },
+    "./config.dto": {
+      "source": "./src/platform/config/config.dto.ts",
+      "types": "./dist/platform/config/config.dto.d.ts",
+      "default": "./dist/platform/config/config.dto.js"
     },
     "./version": {
-      "source": "./src/platform/version.ts",
-      "types": "./dist/platform/version.d.ts",
-      "default": "./dist/platform/version.js"
+      "source": "./src/platform/version.constants.ts",
+      "types": "./dist/platform/version.constants.d.ts",
+      "default": "./dist/platform/version.constants.js"
     },
-    "./connection-store": {
-      "source": "./src/modules/connections/connection-store.ts",
-      "types": "./dist/modules/connections/connection-store.d.ts",
-      "default": "./dist/modules/connections/connection-store.js"
+    "./connection-store.dto": {
+      "source": "./src/modules/connections/connection-store.dto.ts",
+      "types": "./dist/modules/connections/connection-store.dto.d.ts",
+      "default": "./dist/modules/connections/connection-store.dto.js"
     }
   },
   "files": [

@@ -1,5 +1,3 @@
-import type { FastifyInstance } from 'fastify';
-import { z } from 'zod';
 import {
   DEFAULT_PEEK_TRUNCATE_BYTES,
   MAX_PEEK_COUNT,
@@ -7,7 +5,9 @@ import {
   MAX_STREAM_READ_COUNT,
 } from '@rabbit-ui/core/messages/contract';
 import { MAX_PRIORITY } from '@rabbit-ui/core/messages/draft';
-import { parse } from '../../platform/http/validation.js';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { parse } from '../../platform/http/validation.util.js';
 import type { AmqpMessageService } from './amqp-message.service.js';
 import type { MessageService } from './message.service.js';
 

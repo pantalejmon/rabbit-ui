@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { ConfigError } from '../src/platform/config/config-error.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { ConfigError } from '../src/platform/config/config.error.js';
 
 /** Broker users: alice and carol may use the management API, bob lacks the tag. */
 const USERS: Record<string, { password: string; tags: string[] }> = {
@@ -50,11 +50,11 @@ beforeAll(async () => {
     res.statusCode = 404;
     res.end(JSON.stringify({ error: 'not_found', reason: 'Not Found' }));
   });
-  await new Promise<void>((r) => broker.listen(0, '127.0.0.1', r));
+  await new Promise<void>((resolve) => broker.listen(0, '127.0.0.1', resolve));
   brokerUrl = `http://127.0.0.1:${(broker.address() as AddressInfo).port}`;
 });
 
-afterAll(() => new Promise<void>((r) => broker.close(() => r())));
+afterAll(() => new Promise<void>((resolve) => broker.close(() => resolve())));
 
 function load(yaml: string, env: Record<string, string> = {}) {
   const file = join(mkdtempSync(join(tmpdir(), 'rabbit-ui-broker-login-')), 'c.yaml');
@@ -76,15 +76,18 @@ describe('auth.mode rabbitmq config', () => {
   });
 
   it('turns off adding connections in the UI', () => {
-    const c = load(`auth: { mode: rabbitmq }\nconnections:\n${connection('a')}`, {
+    const config = load(`auth: { mode: rabbitmq }\nconnections:\n${connection('a')}`, {
       BROKER: brokerUrl,
     });
-    expect(c.server.allowConnectionEdit).toBe(false);
+    expect(config.server.allowConnectionEdit).toBe(false);
   });
 
   it('can be chosen with RABBIT_UI_AUTH_MODE for the quick-start connection', () => {
-    const c = load('', { RABBIT_UI_AUTH_MODE: 'rabbitmq', RABBIT_UI_MANAGEMENT_URL: brokerUrl });
-    expect(c.auth).toMatchObject({ mode: 'rabbitmq', connection: 'default' });
+    const config = load('', {
+      RABBIT_UI_AUTH_MODE: 'rabbitmq',
+      RABBIT_UI_MANAGEMENT_URL: brokerUrl,
+    });
+    expect(config.auth).toMatchObject({ mode: 'rabbitmq', connection: 'default' });
   });
 
   it('refuses connections that bring their own credentials', () => {
@@ -191,7 +194,7 @@ describe('signing in with RabbitMQ credentials', () => {
   it('ignores connections saved in the data directory', async () => {
     const alice = await login('alice', 'alice-pw');
     const res = await app.inject({ url: '/api/connections', headers: { cookie: cookieOf(alice) } });
-    expect(res.json().map((c: { id: string }) => c.id)).toEqual(['main']);
+    expect(res.json().map((listed: { id: string }) => listed.id)).toEqual(['main']);
   });
 
   it('reports an unreachable broker as such, not as a wrong password', async () => {

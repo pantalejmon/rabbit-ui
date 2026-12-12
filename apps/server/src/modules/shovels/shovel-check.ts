@@ -38,8 +38,8 @@ export async function checkShovel(
 ): Promise<ShovelCheckResult> {
   const form = shovelFormFromValue('check', vhost, value);
   const steps: ShovelCheckStep[] = [];
-  const run = (endpoint: Endpoint, e: ShovelEndpointForm) => {
-    const first = e.uris.find((u) => u.trim()) ?? '';
+  const run = (endpoint: Endpoint, endpointForm: ShovelEndpointForm) => {
+    const first = endpointForm.uris.find((uri) => uri.trim()) ?? '';
     if (unresolved.includes(first)) {
       steps.push({
         endpoint,
@@ -51,10 +51,14 @@ export async function checkShovel(
       });
       return Promise.resolve();
     }
-    return checkEndpoint(client, endpoint, e).then((s) => void steps.push(...s));
+    return checkEndpoint(client, endpoint, endpointForm).then(
+      (endpointSteps) => void steps.push(...endpointSteps),
+    );
   };
   await Promise.all([run('source', form.src), run('destination', form.dest)]);
-  steps.sort((a, b) => (a.endpoint === b.endpoint ? 0 : a.endpoint === 'source' ? -1 : 1));
+  steps.sort((leftStep, rightStep) =>
+    leftStep.endpoint === rightStep.endpoint ? 0 : leftStep.endpoint === 'source' ? -1 : 1,
+  );
   return {
     steps,
     note: 'Remote endpoints were tested from the rabbit-ui server. The shovel connects from the broker node – DNS, firewalls and TLS certificates may differ there.',
@@ -64,14 +68,14 @@ export async function checkShovel(
 async function checkEndpoint(
   client: ManagementClient,
   endpoint: Endpoint,
-  e: ShovelEndpointForm,
+  endpointForm: ShovelEndpointForm,
 ): Promise<ShovelCheckStep[]> {
-  const raw = e.uris.find((u) => u.trim()) ?? '';
+  const raw = endpointForm.uris.find((uri) => uri.trim()) ?? '';
   const uri = redactAmqpUri(raw);
-  const step = (s: Omit<ShovelCheckStep, 'endpoint' | 'uri'>): ShovelCheckStep => ({
+  const step = (step: Omit<ShovelCheckStep, 'endpoint' | 'uri'>): ShovelCheckStep => ({
     endpoint,
     uri,
-    ...s,
+    ...step,
   });
 
   let parts;
@@ -80,15 +84,18 @@ async function checkEndpoint(
   } catch (err) {
     return [step({ check: 'uri', status: 'fail', message: (err as Error).message })];
   }
-  if (e.protocol === 'amqp10') {
+  if (endpointForm.protocol === 'amqp10') {
     return [
       step({ check: 'connect', status: 'skip', message: 'AMQP 1.0 endpoints are not checked yet' }),
     ];
   }
-  const objectCheck = e.target === 'queue' || e.target === 'exchange' ? e.target : undefined;
+  const objectCheck =
+    endpointForm.target === 'queue' || endpointForm.target === 'exchange'
+      ? endpointForm.target
+      : undefined;
   const steps: ShovelCheckStep[] = [];
   const missing = (what: string) =>
-    e.predeclared
+    endpointForm.predeclared
       ? step({
           check: objectCheck!,
           status: 'fail',
@@ -137,10 +144,12 @@ async function checkEndpoint(
         }),
       );
     }
-    if (objectCheck && e.name) {
-      const label = `${objectCheck === 'queue' ? 'Queue' : 'Exchange'} "${e.name}"`;
+    if (objectCheck && endpointForm.name) {
+      const label = `${objectCheck === 'queue' ? 'Queue' : 'Exchange'} "${endpointForm.name}"`;
       try {
-        await (objectCheck === 'queue' ? client.queue(vh, e.name) : client.exchange(vh, e.name));
+        await (objectCheck === 'queue'
+          ? client.queue(vh, endpointForm.name)
+          : client.exchange(vh, endpointForm.name));
         steps.push(step({ check: objectCheck, status: 'ok', message: `${label} exists` }));
       } catch (err) {
         if (isManagementApiError(err) && err.kind === 'not_found') {
@@ -156,7 +165,7 @@ async function checkEndpoint(
         }
       }
     }
-    return steps.map((s) => (s.hint === undefined ? omitHint(s) : s));
+    return steps.map((step) => (step.hint === undefined ? omitHint(step) : step));
   }
 
   // ------------------------------------------------------- remote: over AMQP
@@ -177,8 +186,8 @@ async function checkEndpoint(
         }),
       );
     } catch (err) {
-      const r = classifyConnectError(err as Error, target, parts.vhost);
-      if (tls && r.tlsTrust) {
+      const classified = classifyConnectError(err as Error, target, parts.vhost);
+      if (tls && classified.tlsTrust) {
         // The broker node uses its own cacertfile – rabbit-ui may not trust that CA. Retry unverified to continue.
         model = await connect(raw, {
           timeout: CONNECT_TIMEOUT_MS,
@@ -196,18 +205,27 @@ async function checkEndpoint(
           return steps;
         }
       } else {
-        steps.push(step({ check: 'connect', status: 'fail', message: r.message, hint: r.hint }));
+        steps.push(
+          step({
+            check: 'connect',
+            status: 'fail',
+            message: classified.message,
+            hint: classified.hint,
+          }),
+        );
         return steps;
       }
     }
     model.on('error', () => undefined);
 
-    if (objectCheck && e.name) {
-      const label = `${objectCheck === 'queue' ? 'Queue' : 'Exchange'} "${e.name}"`;
+    if (objectCheck && endpointForm.name) {
+      const label = `${objectCheck === 'queue' ? 'Queue' : 'Exchange'} "${endpointForm.name}"`;
       const ch = await model.createChannel();
       ch.on('error', () => undefined);
       try {
-        await (objectCheck === 'queue' ? ch.checkQueue(e.name) : ch.checkExchange(e.name));
+        await (objectCheck === 'queue'
+          ? ch.checkQueue(endpointForm.name)
+          : ch.checkExchange(endpointForm.name));
         steps.push(step({ check: objectCheck, status: 'ok', message: `${label} exists` }));
         await ch.close().catch(() => undefined);
       } catch (err) {
@@ -240,8 +258,8 @@ async function checkEndpoint(
   }
 }
 
-function omitHint(s: ShovelCheckStep): ShovelCheckStep {
-  const { hint: _h, ...rest } = s;
+function omitHint(checkStep: ShovelCheckStep): ShovelCheckStep {
+  const { hint: _h, ...rest } = checkStep;
   return rest;
 }
 
@@ -251,9 +269,9 @@ export function classifyConnectError(
   target: string,
   vhost: string | undefined,
 ): { message: string; hint?: string; tlsTrust?: boolean } {
-  const m = err.message ?? '';
+  const message = err.message ?? '';
   const code = err.code ?? '';
-  if (/ACCESS_REFUSED|403|Login was refused|PLAIN login refused/i.test(m)) {
+  if (/ACCESS_REFUSED|403|Login was refused|PLAIN login refused/i.test(message)) {
     return {
       message: `Authentication failed at ${target}`,
       hint: 'Wrong user name or password in the URI.',
@@ -262,7 +280,7 @@ export function classifyConnectError(
   // amqplib reports a refused vhost (530 NOT_ALLOWED) only as an unexpected close during open.
   if (
     /NOT_ALLOWED|530|vhost .* not found|access to vhost|Expected ConnectionOpenOk; got <ConnectionClose/i.test(
-      m,
+      message,
     )
   ) {
     return {
@@ -273,7 +291,7 @@ export function classifyConnectError(
           : 'The default vhost is written as %2F.',
     };
   }
-  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN' || /getaddrinfo/i.test(m)) {
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN' || /getaddrinfo/i.test(message)) {
     return {
       message: `Host of ${target} cannot be resolved from the rabbit-ui server`,
       hint: 'If the broker node can resolve it (e.g. a cluster-internal name), the shovel may still work.',
@@ -285,26 +303,26 @@ export function classifyConnectError(
       hint: 'Nothing listens on that port. AMQP is 5672, AMQPS 5671.',
     };
   }
-  if (code === 'ETIMEDOUT' || /timeout/i.test(m)) {
+  if (code === 'ETIMEDOUT' || /timeout/i.test(message)) {
     return {
       message: `Timed out connecting to ${target}`,
       hint: 'Firewall or network policy – or the host is not reachable from rabbit-ui.',
     };
   }
-  if (/self[- ]signed|unable to verify|certificate|CERT_/i.test(m) || /CERT/.test(code)) {
-    return { message: `TLS certificate not trusted: ${m}`, tlsTrust: true };
+  if (/self[- ]signed|unable to verify|certificate|CERT_/i.test(message) || /CERT/.test(code)) {
+    return { message: `TLS certificate not trusted: ${message}`, tlsTrust: true };
   }
-  if (/wrong version number|EPROTO|handshake|ssl/i.test(m)) {
+  if (/wrong version number|EPROTO|handshake|ssl/i.test(message)) {
     return {
       message: `TLS handshake failed with ${target}`,
       hint: 'amqps:// on a plain AMQP port (or the reverse)?',
     };
   }
-  if (/socket closed|ECONNRESET|Unexpected close/i.test(m)) {
+  if (/socket closed|ECONNRESET|Unexpected close/i.test(message)) {
     return {
       message: `Connection to ${target} was closed during the handshake`,
       hint: 'Often a TLS/plain mismatch or a proxy that rejects AMQP.',
     };
   }
-  return { message: `Cannot connect to ${target}: ${m || code}` };
+  return { message: `Cannot connect to ${target}: ${message || code}` };
 }

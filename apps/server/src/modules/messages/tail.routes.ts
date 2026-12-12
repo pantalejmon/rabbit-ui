@@ -1,14 +1,14 @@
 import type { TailEvent } from '@rabbit-ui/core/messages/tail';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { toProblem } from '../../platform/http/problem.js';
-import { assertNotCrossSite } from '../../platform/http/same-origin.js';
-import { openEventStream } from '../../platform/http/sse.js';
-import { parse } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { toProblem } from '../../platform/http/problem.logic.js';
+import { assertNotCrossSite } from '../../platform/http/same-origin.util.js';
+import { openEventStream } from '../../platform/http/sse.util.js';
+import { parse } from '../../platform/http/validation.util.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { AmqpMessageService } from './amqp-message.service.js';
-import type { ExchangeTail } from './exchange-tail.js';
+import type { ExchangeTail } from './exchange.tail.js';
 
 /** Binding keys are AMQP short strings. */
 const PATTERN_MAX = 255;
@@ -33,7 +33,7 @@ export function registerTailRoutes(
   amqp: AmqpMessageService,
 ): void {
   app.get<ByConnection>('/api/connections/:id/messages/tail', async (req, reply) => {
-    const q = parse(tailQuery, req.query);
+    const query = parse(tailQuery, req.query);
     const connId = req.params.id;
     registry.get(connId);
     guard.assertWritable(req.caller, connId, 'message.tail');
@@ -42,16 +42,16 @@ export function registerTailRoutes(
     let tail: ExchangeTail | undefined;
     const stream = openEventStream(req, reply);
     stream.onClose(() => void tail?.stop());
-    const send = (e: TailEvent) => {
-      stream.send(e.type, e);
-      if (e.type === 'ended') {
+    const send = (tailEvent: TailEvent) => {
+      stream.send(tailEvent.type, tailEvent);
+      if (tailEvent.type === 'ended') {
         stream.end();
       }
     };
     try {
-      tail = await amqp.openTail(req.caller, connId, q);
-    } catch (e) {
-      send({ type: 'ended', reason: toProblem(e).body.message });
+      tail = await amqp.openTail(req.caller, connId, query);
+    } catch (error) {
+      send({ type: 'ended', reason: toProblem(error).body.message });
       return;
     }
     if (stream.isClosed()) {

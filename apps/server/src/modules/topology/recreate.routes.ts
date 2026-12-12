@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import { exchangeBody, queueBody } from './object-edit.routes.js';
 import type { RecreateService } from './recreate.service.js';
 

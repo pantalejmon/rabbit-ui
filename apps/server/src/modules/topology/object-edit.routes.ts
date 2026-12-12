@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import type { ObjectEditService } from './object-edit.service.js';
 
 const args = z.record(z.string(), z.unknown()).default({});
@@ -37,7 +37,7 @@ const bindingReplaceBody = bindingBody.extend({ propertiesKey: z.string() });
 type ObjectParams = { id: string; vhost: string; name: string };
 type Flags = { ifUnused?: string; ifEmpty?: string };
 
-const flag = (v: string | undefined) => v === '1' || v === 'true';
+const flag = (value: string | undefined) => value === '1' || value === 'true';
 
 export function registerObjectEditRoutes(app: FastifyInstance, objects: ObjectEditService): void {
   app.put<{ Params: ObjectParams }>(
