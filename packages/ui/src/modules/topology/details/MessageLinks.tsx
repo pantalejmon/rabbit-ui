@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
-import { Link } from 'wouter';
-import { ArrowRightLeft, Inbox, Radio, ScrollText, Send } from 'lucide-react';
+import { sectionHref } from '@platform/shell/navigation.logic';
 import type { GuardedAction } from '@rabbit-ui/core/platform/access.dto';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { useAccess } from '@platform/connections/useWriteAccess';
-import { sectionHref } from '@platform/shell/navigation';
+import { ArrowRightLeft, Inbox, Radio, ScrollText, Send } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link } from 'wouter';
+import { useAccess } from '@platform/connections/useAccess';
 
 interface MessageLink {
   /** Unset: reading changes nothing and needs no write access. */

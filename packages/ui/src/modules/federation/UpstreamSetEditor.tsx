@@ -1,26 +1,26 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
+import { problemText } from '@platform/api/http.util';
+import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
+import { Drawer } from '@platform/ui/Drawer';
+import { Field } from '@platform/ui/Field';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
 import type { UpstreamSetRow } from '@rabbit-ui/core/federation/overview.dto';
+import type {
+  UpstreamSetForm,
+  UpstreamSetMember,
+} from '@rabbit-ui/core/federation/upstream-set.dto';
 import {
   emptyUpstreamSetForm,
   upstreamSetFormFromValue,
   upstreamSetValueFromForm,
   validateUpstreamSet,
 } from '@rabbit-ui/core/federation/upstream-set.logic';
-import type {
-  UpstreamSetForm,
-  UpstreamSetMember,
-} from '@rabbit-ui/core/federation/upstream-set.dto';
 import { hasErrors } from '@rabbit-ui/core/platform/form-issue.logic';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
-import { FieldIssues } from '@modules/shovels/editor/FieldIssues';
-import { problemText } from '@platform/api/http';
-import { useVhosts } from '@platform/connections/queries';
-import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
-import { Drawer } from '@platform/ui/Drawer';
-import { Field } from '@platform/ui/Field';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useVhosts } from '@platform/connections/useVhosts';
 import { federationApi, federationQueryKey } from './federation.api';
 
 const NEW_MEMBER: UpstreamSetMember = { upstream: '', exchange: '', queue: '', extra: {} };

@@ -4,16 +4,18 @@ import { useLocation } from 'wouter';
 import { Search, X } from 'lucide-react';
 import { FocusDepthPicker } from '../FocusDepthPicker';
 import { useCurrent } from '../useCurrent';
-import { rankCommands, type Command, type CommandSource } from './commands';
+import { rankCommands } from './commands.logic';
 import { useBuiltinCommands } from './useBuiltinCommands';
 import './palette.css';
+import type { Command, CommandSource } from './commands.dto';
+import type { JSX } from 'react';
 
 /** All loaded commands in one list – stable between renders while the data is (`combine`). */
 function combine(results: Array<UseQueryResult<Command[]>>) {
   return {
-    commands: results.flatMap((r) => r.data ?? []),
-    loading: results.some((r) => r.isFetching),
-    failed: results.some((r) => r.isError),
+    commands: results.flatMap((result) => result.data ?? []),
+    loading: results.some((result) => result.isFetching),
+    failed: results.some((result) => result.isError),
   };
 }
 
@@ -24,7 +26,7 @@ export function CommandPalette({
 }: {
   sources: readonly CommandSource[];
   onClose: () => void;
-}) {
+}): JSX.Element {
   const [, navigate] = useLocation();
   const { connId, vhost } = useCurrent();
   const [query, setQuery] = useState('');
@@ -63,23 +65,23 @@ export function CommandPalette({
     command.perform?.();
   };
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
+  const onKeyDown = (event: React.KeyboardEvent) => {
     const moves: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
-    if (e.key in moves && results.length > 0) {
-      e.preventDefault();
-      setActive((a) => (a + moves[e.key]! + results.length) % results.length);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
+    if (event.key in moves && results.length > 0) {
+      event.preventDefault();
+      setActive((current) => (current + moves[event.key]! + results.length) % results.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
       run(results[active]);
-    } else if (e.key === 'Escape') {
+    } else if (event.key === 'Escape') {
       // only the palette closes – not a drawer under it, nor the topology selection
-      e.preventDefault();
-      e.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
       onClose();
     }
   };
 
-  const optionId = (i: number) => `${listId}-${i}`;
+  const optionId = (index: number) => `${listId}-${index}`;
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -96,8 +98,8 @@ export function CommandPalette({
             aria-label="Search for a page, object or action"
             placeholder="Go to a queue, exchange, shovel, page, connection or vhost…"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
+            onChange={(event) => {
+              setQuery(event.target.value);
               setActive(0);
             }}
             onKeyDown={onKeyDown}
@@ -113,25 +115,25 @@ export function CommandPalette({
           </button>
         </div>
         <ul className="palette__list" id={listId} role="listbox" ref={list}>
-          {results.map((c, i) => (
-            <li key={c.id} role="presentation">
-              {(i === 0 || results[i - 1]?.group !== c.group) && (
+          {results.map((result, index) => (
+            <li key={result.id} role="presentation">
+              {(index === 0 || results[index - 1]?.group !== result.group) && (
                 <div className="palette__group" aria-hidden="true">
-                  {c.group}
+                  {result.group}
                 </div>
               )}
               <div
-                id={optionId(i)}
+                id={optionId(index)}
                 role="option"
-                aria-selected={i === active}
-                aria-label={`${c.label}${c.detail ? `, ${c.detail}` : ''} (${c.group})`}
+                aria-selected={index === active}
+                aria-label={`${result.label}${result.detail ? `, ${result.detail}` : ''} (${result.group})`}
                 className="palette__item"
-                onMouseMove={() => setActive(i)}
-                onClick={() => run(c)}
+                onMouseMove={() => setActive(index)}
+                onClick={() => run(result)}
               >
-                {c.icon && <c.icon aria-hidden="true" />}
-                <span className="palette__label">{c.label}</span>
-                {c.detail && <span className="palette__detail">{c.detail}</span>}
+                {result.icon && <result.icon aria-hidden="true" />}
+                <span className="palette__label">{result.label}</span>
+                {result.detail && <span className="palette__detail">{result.detail}</span>}
               </div>
             </li>
           ))}

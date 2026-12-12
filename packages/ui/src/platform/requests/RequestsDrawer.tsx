@@ -1,16 +1,17 @@
-import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { FolderOpen } from 'lucide-react';
-import { failed } from '@rabbit-ui/core/platform/requests-contract.logic';
-import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract.dto';
-import { problemOf, problemText } from '@platform/api/http';
-import { useMeta } from '@platform/connections/queries';
-import { fmtInt, fmtTime } from '@platform/format/format';
-import { usePoll } from '@platform/shell/settings';
+import { problemOf, problemText } from '@platform/api/http.util';
+import { fmtInt, fmtTime } from '@platform/format/format.util';
 import { Badge } from '@platform/ui/Badge';
 import { Drawer } from '@platform/ui/Drawer';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract.dto';
+import { failed } from '@rabbit-ui/core/platform/requests-contract.logic';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { FolderOpen } from 'lucide-react';
+import { useState } from 'react';
+import { useMeta } from '@platform/connections/useMeta';
+import { usePoll } from '@platform/shell/usePoll';
 import { requestsApi } from './requests.api';
+import type { JSX } from 'react';
 
 /**
  * The broker calls rabbit-ui made for the viewer, newest first (docs/navigation.md#requests):
@@ -23,7 +24,7 @@ export function RequestsDrawer({
   /** The connection open in the app, offered as a filter. */
   connectionId: string | undefined;
   onClose: () => void;
-}) {
+}): JSX.Element {
   const [errorsOnly, setErrorsOnly] = useState(false);
   const [thisConnection, setThisConnection] = useState(connectionId !== undefined);
   const filterConnection = thisConnection ? connectionId : undefined;
@@ -48,7 +49,7 @@ export function RequestsDrawer({
           <input
             type="checkbox"
             checked={errorsOnly}
-            onChange={(e) => setErrorsOnly(e.target.checked)}
+            onChange={(event) => setErrorsOnly(event.target.checked)}
           />
           Failed only
         </label>
@@ -57,7 +58,7 @@ export function RequestsDrawer({
             <input
               type="checkbox"
               checked={thisConnection}
-              onChange={(e) => setThisConnection(e.target.checked)}
+              onChange={(event) => setThisConnection(event.target.checked)}
             />
             This connection only
           </label>
@@ -93,25 +94,28 @@ function RequestsTable({
           </tr>
         </thead>
         <tbody>
-          {entries.map((e, i) => (
-            <tr key={`${e.at}-${i}`}>
-              <td className="nowrap num">{fmtTime(new Date(e.at))}</td>
+          {entries.map((entry, index) => (
+            <tr key={`${entry.at}-${index}`}>
+              <td className="nowrap num">{fmtTime(new Date(entry.at))}</td>
               <td>
-                <RequestLine method={e.method} path={e.path} />
-                {(showConnection || e.service !== 'management') && (
+                <RequestLine method={entry.method} path={entry.path} />
+                {(showConnection || entry.service !== 'management') && (
                   <div className="cell-secondary">
-                    {[showConnection && e.connectionId, e.service === 'prometheus' && 'Prometheus']
+                    {[
+                      showConnection && entry.connectionId,
+                      entry.service === 'prometheus' && 'Prometheus',
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </div>
                 )}
-                {e.error && <div className="cell-secondary text-err">{e.error}</div>}
+                {entry.error && <div className="cell-secondary text-err">{entry.error}</div>}
               </td>
               <td className="nowrap">
-                <Badge tone={failed(e) ? 'err' : 'ok'}>{e.status ?? 'No response'}</Badge>
+                <Badge tone={failed(entry) ? 'err' : 'ok'}>{entry.status ?? 'No response'}</Badge>
               </td>
-              <td className="r nowrap num">{fmtInt(e.ms)} ms</td>
-              <td className="text-2">{e.by ?? e.background}</td>
+              <td className="r nowrap num">{fmtInt(entry.ms)} ms</td>
+              <td className="text-2">{entry.by ?? entry.background}</td>
             </tr>
           ))}
         </tbody>
@@ -122,12 +126,13 @@ function RequestsTable({
 
 /** Method and path; a long query (column lists) on its own line, cut short, whole on hover. */
 function RequestLine({ method, path }: { method: string; path: string }) {
-  const q = path.indexOf('?');
-  const query = q < 0 ? '' : path.slice(q);
+  const queryStart = path.indexOf('?');
+  const query = queryStart < 0 ? '' : path.slice(queryStart);
   return (
     <>
       <span className="mono">
-        <span className="requests-table__method">{method}</span> {q < 0 ? path : path.slice(0, q)}
+        <span className="requests-table__method">{method}</span>{' '}
+        {queryStart < 0 ? path : path.slice(0, queryStart)}
       </span>
       {query && (
         <div className="mono requests-table__query" title={query}>

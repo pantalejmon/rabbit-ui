@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { bytesToBase64, hexDump, payloadViews } from '@rabbit-ui/core/messages/payload.logic';
 import type { ViewedMessage } from '@rabbit-ui/core/messages/peek.dto';
-import { fmtBytes } from '@platform/format/format';
+import { fmtBytes } from '@platform/format/format.util';
 
 type View = 'json' | 'text' | 'hex' | 'base64';
 const VIEW_LABEL: Record<View, string> = {

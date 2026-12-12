@@ -1,7 +1,7 @@
 import { getBezierPath, Position } from '@xyflow/react';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { NodeStats, TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { fmtCompact, fmtRate } from '@platform/format/format';
+import { fmtCompact, fmtRate } from '@platform/format/format.util';
 import { EDGE_CURVATURE, edgeClassName, edgeLabel } from '../canvas/edges';
 import { nodeColorToken, type GraphNode } from '../canvas/node-model';
 

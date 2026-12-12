@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { JSX } from 'react';
 
 export function Panel({
   title,
@@ -14,7 +15,7 @@ export function Panel({
   flush?: boolean;
   children: ReactNode;
   className?: string;
-}) {
+}): JSX.Element {
   return (
     <section className={`panel ${className}`}>
       <header className="panel__header">

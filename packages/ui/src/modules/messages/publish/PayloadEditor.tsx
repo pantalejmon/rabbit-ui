@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { FileUp, WandSparkles } from 'lucide-react';
 import type { DraftIssue, MessageDraft, PayloadFormat } from '@rabbit-ui/core/messages/draft.dto';
 import { base64ToBytes, bytesToBase64, isBase64 } from '@rabbit-ui/core/messages/payload.logic';
-import { fmtBytes } from '@platform/format/format';
+import { fmtBytes } from '@platform/format/format.util';
 
 const FORMATS: ReadonlyArray<{ value: PayloadFormat; label: string; hint: string }> = [
   { value: 'json', label: 'JSON', hint: 'Checked before publishing.' },

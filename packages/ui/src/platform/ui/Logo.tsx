@@ -1,5 +1,6 @@
+import type { JSX } from 'react';
 /** Product mark: an exchange routing to two queues. */
-export function Logo({ size = 22 }: { size?: number }) {
+export function Logo({ size = 22 }: { size?: number }): JSX.Element {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
       <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="var(--accent-fill)" />

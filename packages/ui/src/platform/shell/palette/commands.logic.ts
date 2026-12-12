@@ -1,37 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
-
-/** One entry of the command palette: a place to go or something to do. */
-export interface Command {
-  /** Unique across all groups. */
-  id: string;
-  /** Heading the command is listed under, e.g. "Queues". */
-  group: string;
-  label: string;
-  /** Secondary text, also searched – a vhost, a type, a state. */
-  detail?: string;
-  icon?: LucideIcon;
-  /** Where the command goes … */
-  href?: string;
-  /** … or what it does. */
-  perform?: () => void;
-}
-
-/** Where the palette is opened: the connection and vhost commands refer to. */
-export interface PaletteContext {
-  connId: string;
-  vhost: string | undefined;
-}
-
-/**
- * Commands a module contributes (its queues, shovels, …), loaded while the palette is open.
- * A query, not a hook, so the palette can load any number of them with `useQueries`.
- */
-export interface CommandSource {
-  key: (ctx: PaletteContext) => readonly unknown[];
-  load: (ctx: PaletteContext) => Promise<Command[]>;
-  /** False when the source has nothing for this context, e.g. needs a vhost. */
-  enabled?: (ctx: PaletteContext) => boolean;
-}
+import type { Command } from './commands.dto';
 
 /** At most this many results are listed – typing narrows the rest. */
 export const MAX_RESULTS = 50;
@@ -41,22 +8,22 @@ const DETAIL_PENALTY = 5;
 
 /** Better matches score lower (0 exact … 4 letters with gaps); undefined means no match. */
 function score(text: string, query: string): number | undefined {
-  const t = text.toLowerCase();
-  if (t === query) {
+  const needle = text.toLowerCase();
+  if (needle === query) {
     return 0;
   }
-  if (t.startsWith(query)) {
+  if (needle.startsWith(query)) {
     return 1;
   }
-  const at = t.indexOf(query);
+  const at = needle.indexOf(query);
   if (at >= 0) {
     // a match at a word start ("created" in "orders.created") beats one inside a word
-    return /[\s./:_-]/.test(t[at - 1] ?? '') ? 2 : 3;
+    return /[\s./:_-]/.test(needle[at - 1] ?? '') ? 2 : 3;
   }
   // the letters in order, with gaps: "ordcr" finds "orders.created"
   let from = 0;
   for (const ch of query) {
-    from = t.indexOf(ch, from) + 1;
+    from = needle.indexOf(ch, from) + 1;
     if (from === 0) {
       return undefined;
     }
@@ -93,7 +60,9 @@ export function rankCommands(
     ranked.push({ command, score: total, index });
   });
   return ranked
-    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .sort(
+      (leftItem, rightItem) => leftItem.score - rightItem.score || leftItem.index - rightItem.index,
+    )
     .slice(0, limit)
-    .map((r) => r.command);
+    .map((ranked) => ranked.command);
 }

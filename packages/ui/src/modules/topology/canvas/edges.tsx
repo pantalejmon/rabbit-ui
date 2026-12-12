@@ -11,7 +11,7 @@ import { useCanvas } from './context';
 import { edgeRate, flowAnimation } from './flow';
 import { FlowDots } from './FlowDots';
 import { useNodeStats } from '../live/stats-store';
-import { fmtRate } from '@platform/format/format';
+import { fmtRate } from '@platform/format/format.util';
 
 export type GraphEdge = Edge<{ edge: TopologyEdge }, 'topology'>;
 

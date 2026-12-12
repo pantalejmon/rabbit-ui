@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Download, Upload } from 'lucide-react';
 import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer.dto';
-import { problemText } from '@platform/api/http';
+import { problemText } from '@platform/api/http.util';
 import { connectionsApi } from '@platform/connections/connections.api';
-import { downloadJson } from '@platform/files/download';
+import { downloadJson } from '@platform/files/download.util';
 import { Notice } from '@platform/ui/Notice';
 
 /** The server refuses larger request bodies. */

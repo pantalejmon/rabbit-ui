@@ -4,7 +4,7 @@ import type { Arguments } from '@rabbit-ui/core/management/resources.dto';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { topicMatches } from '@rabbit-ui/core/topology/routing.logic';
-import { problemText } from '@platform/api/http';
+import { problemText } from '@platform/api/http.util';
 import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';
 import { StatusDot } from '@platform/ui/StatusDot';

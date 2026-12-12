@@ -7,10 +7,11 @@ import { isCollapsed } from '@rabbit-ui/core/topology/grouping.logic';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { TopologyEdge, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { requiresTypedConfirmation } from '@rabbit-ui/core/topology/object-validation.logic';
-import { problemOf } from '@platform/api/http';
-import { ConfirmDialog, type ConfirmOptions } from '@platform/ui/ConfirmDialog';
+import { problemOf } from '@platform/api/http.util';
+import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { PanelSection } from '../details/SidePanel';
 import { topologyApi } from '../topology.api';
+import type { ConfirmOptions } from '@platform/ui/confirm-dialog.dto';
 
 interface Action {
   /** What the server checks the user's role against. */

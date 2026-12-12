@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { JSX } from 'react';
 
 /** A labelled form control with optional hint and error. Renders a <label>, so clicking the text focuses the input. */
 export function Field({
@@ -15,7 +16,7 @@ export function Field({
   optional?: boolean;
   className?: string | undefined;
   children: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <label className={`field ${className ?? ''}`}>
       <span className="field__label">

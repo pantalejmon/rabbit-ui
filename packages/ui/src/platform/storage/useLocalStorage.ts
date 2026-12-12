@@ -1,20 +1,23 @@
 import { useCallback, useState } from 'react';
 
 /** Per-viewer preference persisted in localStorage; silently in-memory when storage is blocked. */
-export function useLocalStorage<T>(key: string, initial: T): [T, (v: T) => void] {
-  const [value, setValue] = useState<T>(() => {
+export function useLocalStorage<TValue>(
+  key: string,
+  initial: TValue,
+): [TValue, (next: TValue) => void] {
+  const [value, setValue] = useState<TValue>(() => {
     try {
       const raw = localStorage.getItem(key);
-      return raw === null ? initial : (JSON.parse(raw) as T);
+      return raw === null ? initial : (JSON.parse(raw) as TValue);
     } catch {
       return initial;
     }
   });
   const set = useCallback(
-    (v: T) => {
-      setValue(v);
+    (next: TValue) => {
+      setValue(next);
       try {
-        localStorage.setItem(key, JSON.stringify(v));
+        localStorage.setItem(key, JSON.stringify(next));
       } catch {
         /* storage unavailable */
       }

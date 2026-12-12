@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
-import { effectiveVhost, isLocalUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
-import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
-import { ENVIRONMENT_LABEL } from '@platform/connections/environment';
-import { useVhosts } from '@platform/connections/queries';
+import { ENVIRONMENT_LABEL } from '@platform/connections/environment.logic';
 import { Field } from '@platform/ui/Field';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import type { FormIssue } from '@rabbit-ui/core/platform/form-issue.dto';
+import { effectiveVhost, isLocalUri } from '@rabbit-ui/core/shovels/amqp-uri.logic';
+import { Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useVhosts } from '@platform/connections/useVhosts';
 import {
   brokerModeOf,
   connectionForUri,

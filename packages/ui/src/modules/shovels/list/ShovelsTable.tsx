@@ -3,7 +3,7 @@ import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator.dto';
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
 import { explainShovelReason, failedEndpoint } from '@rabbit-ui/core/shovels/reasons.logic';
-import { fmtInt } from '@platform/format/format';
+import { fmtInt } from '@platform/format/format.util';
 import { ManagedBadge } from '@platform/connections/ManagedByKubernetes';
 import { Badge } from '@platform/ui/Badge';
 import { StatusDot } from '@platform/ui/StatusDot';

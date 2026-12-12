@@ -1,13 +1,16 @@
-import { useState, useSyncExternalStore } from 'react';
-import { Activity } from 'lucide-react';
-import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
-import { useCapabilities } from '@platform/connections/queries';
-import { fmtTime } from '@platform/format/format';
+import { fmtTime } from '@platform/format/format.util';
 import { RequestsDrawer } from '@platform/requests/RequestsDrawer';
 import { StatusDot } from '@platform/ui/StatusDot';
-import type { Tone } from '@platform/ui/tone';
-import { POLL_INTERVALS, useSettings, type PollInterval } from './settings';
+import type { Tone } from '@platform/ui/tone.dto';
+import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract.dto';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
+import { Activity } from 'lucide-react';
+import { useState, useSyncExternalStore } from 'react';
+import { useCapabilities } from '@platform/connections/useCapabilities';
+import { POLL_INTERVALS } from './settings.constants';
+import type { PollInterval } from './settings.dto';
+import { useSettings } from './useSettings';
+import type { JSX } from 'react';
 
 type ConnectionState = 'none' | 'connecting' | 'connected' | 'unreachable';
 
@@ -24,7 +27,11 @@ const STATE_LABEL: Record<ConnectionState, string> = {
   unreachable: 'Unreachable',
 };
 
-export function StatusBar({ connection }: { connection: ConnectionSummary | undefined }) {
+export function StatusBar({
+  connection,
+}: {
+  connection: ConnectionSummary | undefined;
+}): JSX.Element {
   const caps = useCapabilities(connection?.id);
   const state: ConnectionState = !connection
     ? 'none'
@@ -80,7 +87,7 @@ function RefreshControl() {
       Refresh
       <select
         value={pollMs}
-        onChange={(e) => setPollMs(Number(e.target.value) as PollInterval)}
+        onChange={(event) => setPollMs(Number(event.target.value) as PollInterval)}
         aria-label="Refresh interval"
       >
         {POLL_INTERVALS.map((ms) => (
@@ -99,7 +106,7 @@ function LastUpdate() {
   // the most recent successful fetch across all queries
   const updatedAt = useSyncExternalStore(
     (onChange) => cache.subscribe(onChange),
-    () => cache.getAll().reduce((latest, q) => Math.max(latest, q.state.dataUpdatedAt), 0),
+    () => cache.getAll().reduce((latest, query) => Math.max(latest, query.state.dataUpdatedAt), 0),
   );
   return (
     <span className="statusbar__item num" title={fetching ? 'Refreshing' : 'Last update'}>

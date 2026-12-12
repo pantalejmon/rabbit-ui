@@ -1,9 +1,9 @@
 import { Waypoints } from 'lucide-react';
-import type { CommandSource } from '@platform/shell/palette/commands';
-import { sectionHref } from '@platform/shell/navigation';
+import { sectionHref } from '@platform/shell/navigation.logic';
 import { shovelKey } from './list/ShovelsTable';
 import { STATE_LABEL } from './shovel-state';
 import { shovelsApi } from './shovels.api';
+import type { CommandSource } from '@platform/shell/palette/commands.dto';
 
 /** Every shovel of the connection, opening its editor (`?shovel=` deep link). */
 export const shovelCommands: CommandSource = {

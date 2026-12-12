@@ -1,32 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
+import { createContext, useEffect, useMemo, type ReactNode } from 'react';
+import { FOCUS_DEPTHS } from './settings.constants';
+import type { FocusDepth, PollInterval, Settings, Theme } from './settings.dto';
+import type { JSX } from 'react';
 
-export type Theme = 'dark' | 'light';
+export const SettingsContext = createContext<Settings | null>(null);
 
-/** Refresh interval of polled views in milliseconds; 0 = paused. */
-export type PollInterval = 0 | 2000 | 5000 | 10000 | 30000;
-
-export const POLL_INTERVALS: readonly PollInterval[] = [0, 2000, 5000, 10000, 30000];
-
-/** Hops around an object opened from the palette or the explorer (docs/navigation.md). */
-export type FocusDepth = 1 | 2 | 3;
-
-export const FOCUS_DEPTHS: readonly FocusDepth[] = [1, 2, 3];
-
-interface Settings {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-  pollMs: PollInterval;
-  setPollMs: (pollMs: PollInterval) => void;
-  railCollapsed: boolean;
-  setRailCollapsed: (collapsed: boolean) => void;
-  focusDepth: FocusDepth;
-  setFocusDepth: (depth: FocusDepth) => void;
-}
-
-const SettingsContext = createContext<Settings | null>(null);
-
-export function SettingsProvider({ children }: { children: ReactNode }) {
+export function SettingsProvider({ children }: { children: ReactNode }): JSX.Element {
   const [theme, setTheme] = useLocalStorage<Theme>('rabbit-ui.theme', 'dark');
   const [pollMs, setPollMs] = useLocalStorage<PollInterval>('rabbit-ui.poll', 5000);
   const [railCollapsed, setRailCollapsed] = useLocalStorage('rabbit-ui.rail-collapsed', false);
@@ -75,18 +55,4 @@ function themeColorMeta(): HTMLMetaElement {
   meta.name = 'theme-color';
   document.head.append(meta);
   return meta;
-}
-
-export function useSettings(): Settings {
-  const settings = useContext(SettingsContext);
-  if (!settings) {
-    throw new Error('useSettings used outside SettingsProvider');
-  }
-  return settings;
-}
-
-/** `refetchInterval` for TanStack Query honouring the global refresh setting. */
-export function usePoll(): number | false {
-  const { pollMs } = useSettings();
-  return pollMs === 0 ? false : pollMs;
 }

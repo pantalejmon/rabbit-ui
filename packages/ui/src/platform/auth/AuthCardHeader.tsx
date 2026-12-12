@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Logo } from '@platform/ui/Logo';
+import type { JSX } from 'react';
 
 const LOGO_SIZE_PX = 32;
 
 /** Logo and heading shared by every sign-in variant. */
-export function AuthCardHeader({ children }: { children?: ReactNode }) {
+export function AuthCardHeader({ children }: { children?: ReactNode }): JSX.Element {
   return (
     <>
       <div className="auth-card__brand">

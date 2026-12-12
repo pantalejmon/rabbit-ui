@@ -1,16 +1,17 @@
-import { useMemo } from 'react';
 import { Database, Moon, PanelLeft, Plug, Sun } from 'lucide-react';
-import { useConnections, useVhosts } from '@platform/connections/queries';
+import { useMemo } from 'react';
+import { useConnections } from '@platform/connections/useConnections';
+import { useVhosts } from '@platform/connections/useVhosts';
 import {
   AUDIT_SECTION,
   BROKER_SECTIONS,
   CONNECTIONS_SECTION,
   DEFAULT_SECTION,
   sectionHref,
-} from '../navigation';
-import { useSettings } from '../settings';
+} from '../navigation.logic';
 import { useCurrent } from '../useCurrent';
-import type { Command } from './commands';
+import { useSettings } from '../useSettings';
+import type { Command } from './commands.dto';
 
 /** `href` with the vhost kept, so switching section does not lose it. */
 function withVhost(href: string, vhost: string | undefined): string {
@@ -28,41 +29,41 @@ export function useBuiltinCommands(): Command[] {
   return useMemo(() => {
     const sections: Command[] = [
       ...(connId
-        ? BROKER_SECTIONS.map((s) => ({
-            id: `go:${s.id}`,
+        ? BROKER_SECTIONS.map((section) => ({
+            id: `go:${section.id}`,
             group: 'Go to',
-            label: s.label,
-            icon: s.icon,
-            href: withVhost(sectionHref(connId, s.id), vhost),
+            label: section.label,
+            icon: section.icon,
+            href: withVhost(sectionHref(connId, section.id), vhost),
           }))
         : []),
-      ...[CONNECTIONS_SECTION, AUDIT_SECTION].map((s) => ({
-        id: `go:${s.id}`,
+      ...[CONNECTIONS_SECTION, AUDIT_SECTION].map((section) => ({
+        id: `go:${section.id}`,
         group: 'Go to',
-        label: s.label,
-        icon: s.icon,
-        href: `/${s.id}`,
+        label: section.label,
+        icon: section.icon,
+        href: `/${section.id}`,
       })),
     ];
     const otherConnections: Command[] = (connections.data ?? [])
-      .filter((c) => c.id !== connId)
-      .map((c) => ({
-        id: `connection:${c.id}`,
+      .filter((connection) => connection.id !== connId)
+      .map((connection) => ({
+        id: `connection:${connection.id}`,
         group: 'Connections',
-        label: c.name,
-        detail: c.environment,
+        label: connection.name,
+        detail: connection.environment,
         icon: Plug,
-        href: sectionHref(c.id, here),
+        href: sectionHref(connection.id, here),
       }));
     const otherVhosts: Command[] = connId
       ? (vhosts.data ?? [])
-          .filter((v) => v.name !== vhost)
-          .map((v) => ({
-            id: `vhost:${v.name}`,
+          .filter((candidate) => candidate.name !== vhost)
+          .map((vhost) => ({
+            id: `vhost:${vhost.name}`,
             group: 'Virtual hosts',
-            label: v.name,
+            label: vhost.name,
             icon: Database,
-            href: withVhost(sectionHref(connId, here), v.name),
+            href: withVhost(sectionHref(connId, here), vhost.name),
           }))
       : [];
     const next = theme === 'dark' ? 'light' : 'dark';

@@ -1,22 +1,16 @@
 import {
   Boxes,
   FileJson,
-  GitCompare,
-  History,
   Gauge,
+  GitCompare,
   Globe,
+  History,
   Mail,
   Network,
   ScrollText,
   Waypoints,
-  type LucideIcon,
 } from 'lucide-react';
-
-export interface Section {
-  id: string;
-  label: string;
-  icon: LucideIcon;
-}
+import type { Section } from './navigation.dto';
 
 /** Sections of a connection, in menu order. */
 export const BROKER_SECTIONS: readonly Section[] = [

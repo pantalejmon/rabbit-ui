@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { JSX } from 'react';
 
 export function PageHeader({
   title,
@@ -8,7 +9,7 @@ export function PageHeader({
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-}) {
+}): JSX.Element {
   return (
     <header className="page-header">
       <div>

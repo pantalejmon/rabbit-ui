@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { TopologyNode } from '@rabbit-ui/core/topology/model.dto';
 import { validateExchange } from '@rabbit-ui/core/topology/object-validation.logic';
-import { problemText } from '@platform/api/http';
+import { problemText } from '@platform/api/http.util';
 import { Drawer } from '@platform/ui/Drawer';
 import { topologyApi } from '../topology.api';
 import { ExchangeFormFields } from './ExchangeFormFields';

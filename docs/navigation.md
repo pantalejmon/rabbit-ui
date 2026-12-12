@@ -66,7 +66,7 @@ listed – typing narrows the rest.
 **Keys.** `Up` and `Down` move, `Enter` opens, `Escape` (or the close button, or a click outside)
 closes. `Ctrl+K` again also closes it.
 
-Modules add their own entries as a `CommandSource` (`platform/shell/palette/commands.ts`) – a query
+Modules add their own entries as a `CommandSource` (`platform/shell/palette/commands.dto.ts`) – a query
 key and a loader, handed to the shell from `App.tsx`, so the shell does not import modules.
 
 ## Keyboard shortcuts

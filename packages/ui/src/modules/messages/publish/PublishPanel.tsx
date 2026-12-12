@@ -9,7 +9,7 @@ import {
   renderDraft,
   unknownPlaceholders,
 } from '@rabbit-ui/core/messages/templates.logic';
-import { problemText } from '@platform/api/http';
+import { problemText } from '@platform/api/http.util';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
 import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Panel } from '@platform/ui/Panel';
@@ -20,7 +20,7 @@ import { PropertiesSection } from './PropertiesSection';
 import { PublishOutcome } from './PublishOutcome';
 import { predictRoute } from './RoutePreview';
 import { useTopologySnapshot } from '../useTopologySnapshot';
-import { sectionHref } from '@platform/shell/navigation';
+import { sectionHref } from '@platform/shell/navigation.logic';
 import { TargetSection } from './TargetSection';
 import { TemplatesBar } from './TemplatesBar';
 import { randomUuid } from './uuid';

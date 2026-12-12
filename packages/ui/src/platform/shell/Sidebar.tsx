@@ -1,19 +1,20 @@
+import { Logo } from '@platform/ui/Logo';
+import { allows } from '@rabbit-ui/core/platform/access.logic';
+import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { BookOpen, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { allows } from '@rabbit-ui/core/platform/access.logic';
-import { useSession } from '@platform/auth/session';
-import { useMeta } from '@platform/connections/queries';
-import { Logo } from '@platform/ui/Logo';
+import { useSession } from '@platform/auth/useSession';
+import { useMeta } from '@platform/connections/useMeta';
 import {
-  BROKER_SECTIONS,
   AUDIT_SECTION,
+  BROKER_SECTIONS,
   CONNECTIONS_SECTION,
   REPOSITORY_URL,
   sectionHref,
-  type Section,
-} from './navigation';
-import { useSettings } from './settings';
+} from './navigation.logic';
+import type { Section } from './navigation.dto';
+import { useSettings } from './useSettings';
+import type { JSX } from 'react';
 
 export function Sidebar({
   connId,
@@ -23,7 +24,7 @@ export function Sidebar({
   connId: string | undefined;
   canCollapse: boolean;
   extra?: ReactNode;
-}) {
+}): JSX.Element {
   const { railCollapsed, setRailCollapsed } = useSettings();
   const meta = useMeta();
   const role = useSession().data?.role;

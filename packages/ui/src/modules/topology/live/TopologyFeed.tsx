@@ -1,6 +1,6 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { usePoll } from '@platform/shell/settings';
 import { useCurrent } from '@platform/shell/useCurrent';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { usePoll } from '@platform/shell/usePoll';
 import { useTopologyStream, type TopologyStream } from './useTopologyStream';
 
 interface Feed {

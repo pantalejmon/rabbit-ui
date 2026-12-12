@@ -1,4 +1,4 @@
-import { useConnections } from '@platform/connections/queries';
+import { useConnections } from '@platform/connections/useConnections';
 
 /** Whether the stream reader and the live tail can run: both need the connection's AMQP URL. */
 export function useAmqpAccess(connId: string): { available: boolean; reason?: string } {

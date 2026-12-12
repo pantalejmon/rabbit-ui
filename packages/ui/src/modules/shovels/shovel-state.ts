@@ -1,5 +1,5 @@
 import type { ShovelState } from '@rabbit-ui/core/shovels/list.dto';
-import type { Tone } from '@platform/ui/tone';
+import type { Tone } from '@platform/ui/tone.dto';
 
 export const STATE_TONE: Record<ShovelState, Tone> = {
   running: 'ok',

@@ -7,12 +7,12 @@ import type {
   CompareStatus,
 } from '@rabbit-ui/core/definitions/compare.dto';
 import type { CompareGraph } from '@rabbit-ui/core/definitions/compare-graph.dto';
-import { downloadJson } from '@platform/files/download';
+import { downloadJson } from '@platform/files/download.util';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
 import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
 import { StatusDot } from '@platform/ui/StatusDot';
-import type { Tone } from '@platform/ui/tone';
+import type { Tone } from '@platform/ui/tone.dto';
 import { CompareGraphView } from './CompareGraphView';
 import { FieldsDiff } from './FieldsDiff';
 

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { ImageDown } from 'lucide-react';
+import { downloadBlob } from '@platform/files/download.util';
+import { fmtDateTime } from '@platform/format/format.util';
 import type { TopologyEdge } from '@rabbit-ui/core/topology/model.dto';
-import { useConnections } from '@platform/connections/queries';
-import { downloadBlob } from '@platform/files/download';
-import { fmtDateTime } from '@platform/format/format';
+import { ImageDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useConnections } from '@platform/connections/useConnections';
 import type { GraphNode } from '../canvas/node-model';
 import type { StatsStore } from '../live/stats-store';
 import { readStyle } from './read-style';

@@ -1,23 +1,24 @@
-import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import type { UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview.dto';
-import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
-import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
-import { problemOf, problemText } from '@platform/api/http';
-import { useCapabilities, useConnections } from '@platform/connections/queries';
+import { problemOf, problemText } from '@platform/api/http.util';
 import { useManagedObjects } from '@platform/connections/useManagedObjects';
 import { useWriteAccess } from '@platform/connections/useWriteAccess';
-import { usePoll } from '@platform/shell/settings';
 import { useCurrent } from '@platform/shell/useCurrent';
 import { Notice } from '@platform/ui/Notice';
 import { PageHeader } from '@platform/ui/PageHeader';
 import { ProblemNotice } from '@platform/ui/ProblemNotice';
+import type { UpstreamRow, UpstreamSetRow } from '@rabbit-ui/core/federation/overview.dto';
+import { managedKey } from '@rabbit-ui/core/kubernetes/topology-operator.logic';
+import type { FederationLink } from '@rabbit-ui/core/management/resources.dto';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { useCapabilities } from '@platform/connections/useCapabilities';
+import { useConnections } from '@platform/connections/useConnections';
+import { usePoll } from '@platform/shell/usePoll';
 import { federationApi, federationQueryKey } from './federation.api';
+import './federation.css';
 import { LinksTable, UpstreamSetsTable, UpstreamsTable } from './FederationTables';
 import { UpstreamEditor } from './UpstreamEditor';
 import { UpstreamSetEditor } from './UpstreamSetEditor';
-import './federation.css';
 
 type EditorState =
   { kind: 'upstream'; row?: UpstreamRow } | { kind: 'set'; row?: UpstreamSetRow } | null;

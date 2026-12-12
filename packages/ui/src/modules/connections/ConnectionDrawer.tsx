@@ -5,9 +5,9 @@ import type {
   ConnectionSummary,
   TestConnectionResult,
 } from '@rabbit-ui/core/connections/contract.dto';
-import { problemOf } from '@platform/api/http';
+import { problemOf } from '@platform/api/http.util';
 import { connectionsApi } from '@platform/connections/connections.api';
-import { ENVIRONMENT_LABEL, ENVIRONMENTS, envColor } from '@platform/connections/environment';
+import { ENVIRONMENT_LABEL, ENVIRONMENTS, envColor } from '@platform/connections/environment.logic';
 import { Badge } from '@platform/ui/Badge';
 import { Drawer } from '@platform/ui/Drawer';
 import { Field } from '@platform/ui/Field';

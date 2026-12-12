@@ -1,6 +1,6 @@
 import type { ShovelRow } from '@rabbit-ui/core/shovels/list.dto';
 import { explainShovelReason, failedEndpoint } from '@rabbit-ui/core/shovels/reasons.logic';
-import { fmtInt } from '@platform/format/format';
+import { fmtInt } from '@platform/format/format.util';
 import { Notice } from '@platform/ui/Notice';
 import { Stat } from '@platform/ui/Stat';
 

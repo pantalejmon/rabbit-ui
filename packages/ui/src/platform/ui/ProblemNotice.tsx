@@ -1,5 +1,6 @@
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import { Notice } from './Notice';
+import type { JSX } from 'react';
 
 /** What to check for each kind of failure – shown under the message. */
 const HINTS: Partial<Record<ApiProblem['error'], string>> = {
@@ -14,7 +15,13 @@ const HINTS: Partial<Record<ApiProblem['error'], string>> = {
     'The URL answered, but not like the RabbitMQ management API. Check the path prefix.',
 };
 
-export function ProblemNotice({ problem, title }: { problem: ApiProblem; title?: string }) {
+export function ProblemNotice({
+  problem,
+  title,
+}: {
+  problem: ApiProblem;
+  title?: string;
+}): JSX.Element {
   const hint = HINTS[problem.error];
   const technical = [
     problem.error,

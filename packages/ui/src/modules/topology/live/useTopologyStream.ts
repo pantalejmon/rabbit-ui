@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem.dto';
 import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology/contract.dto';
 import type { Topology } from '@rabbit-ui/core/topology/model.dto';
-import { connectionPath, query } from '@platform/api/http';
+import { connectionPath, query } from '@platform/api/http.util';
 import { StatsStore } from './stats-store';
 
 export type StreamStatus = 'connecting' | 'live' | 'paused' | 'error';

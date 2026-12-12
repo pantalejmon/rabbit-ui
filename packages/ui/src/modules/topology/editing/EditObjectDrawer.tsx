@@ -2,11 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { stepLabel } from '@rabbit-ui/core/topology/recreate.logic';
 import type { RecreateJob, RecreateStep } from '@rabbit-ui/core/topology/recreate.dto';
-import { problemText } from '@platform/api/http';
-import { ConfirmDialog, type ConfirmOptions } from '@platform/ui/ConfirmDialog';
+import { problemText } from '@platform/api/http.util';
+import { ConfirmDialog } from '@platform/ui/ConfirmDialog';
 import { Drawer } from '@platform/ui/Drawer';
 import { Notice } from '@platform/ui/Notice';
 import { EditProgress } from './EditProgress';
+import type { ConfirmOptions } from '@platform/ui/confirm-dialog.dto';
 
 export interface EditWarning {
   title: string;

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'wouter';
-import { useVhosts } from '@platform/connections/queries';
+import { useVhosts } from '@platform/connections/useVhosts';
 import { useCurrent } from './useCurrent';
 
 /**
@@ -13,7 +13,7 @@ export function useRequiredVhost(connId: string): string | undefined {
   const vhosts = useVhosts(connId);
 
   useEffect(() => {
-    const preferred = vhosts.data?.find((v) => v.name !== '/') ?? vhosts.data?.[0];
+    const preferred = vhosts.data?.find((vhost) => vhost.name !== '/') ?? vhosts.data?.[0];
     if (vhost || !preferred) {
       return;
     }

@@ -1,6 +1,6 @@
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { naturalCompare } from '@platform/format/format';
+import { naturalCompare } from '@platform/format/format.util';
 
 export type ExplorerSection = 'queues' | 'exchanges';
 

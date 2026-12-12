@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'wouter';
-import { Search } from 'lucide-react';
 import { FocusDepthPicker } from '@platform/shell/FocusDepthPicker';
-import { useSettings } from '@platform/shell/settings';
-import type { RailState } from '@platform/shell/Shell';
 import { useCurrent } from '@platform/shell/useCurrent';
 import { useLocalStorage } from '@platform/storage/useLocalStorage';
+import { Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'wouter';
+import type { RailState } from '@platform/shell/shell.dto';
+import { useSettings } from '@platform/shell/useSettings';
 import { useSetExplorerActive, useTopologyFeed } from '../live/TopologyFeed';
 import { focusHref } from '../useFocusParam';
 import type { ExplorerAction } from './explorer-keys';
 import { explorerRows, type ExplorerSection } from './explorer-rows';
+import './explorer.css';
 import { ExplorerList } from './ExplorerList';
 import { ExplorerRail } from './ExplorerRail';
-import './explorer.css';
 
 type OpenSections = Record<ExplorerSection, boolean>;
 

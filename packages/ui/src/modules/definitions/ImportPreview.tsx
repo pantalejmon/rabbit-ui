@@ -3,7 +3,7 @@ import type { DiffItem, DiffStatus } from '@rabbit-ui/core/definitions/diff.dto'
 import { Badge } from '@platform/ui/Badge';
 import { Panel } from '@platform/ui/Panel';
 import { StatusDot } from '@platform/ui/StatusDot';
-import type { Tone } from '@platform/ui/tone';
+import type { Tone } from '@platform/ui/tone.dto';
 
 const STATUS_TONE: Record<DiffStatus, Tone> = {
   create: 'ok',

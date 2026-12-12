@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rankCommands, type Command } from '../src/platform/shell/palette/commands';
+import { rankCommands } from '../src/platform/shell/palette/commands.logic';
+import type { Command } from '../src/platform/shell/palette/commands.dto';
 
 const command = (label: string, detail?: string, group = 'Queues'): Command => ({
   id: `${group}:${label}`,

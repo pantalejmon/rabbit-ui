@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRightLeft, Inbox } from 'lucide-react';
 import { displayName } from '@rabbit-ui/core/topology/model.logic';
 import type { Topology, TopologyNode } from '@rabbit-ui/core/topology/model.dto';
-import { naturalCompare } from '@platform/format/format';
+import { naturalCompare } from '@platform/format/format.util';
 import { Drawer } from '@platform/ui/Drawer';
 import { canBind } from '../canvas/connection-rules';
 

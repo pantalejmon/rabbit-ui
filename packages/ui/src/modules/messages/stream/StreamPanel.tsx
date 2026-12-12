@@ -8,8 +8,8 @@ import {
 import type { StreamReadStop } from '@rabbit-ui/core/messages/contract.dto';
 import type { StreamMessage, StreamOffset } from '@rabbit-ui/core/messages/stream.dto';
 import { brokerApi } from '@platform/api/broker.api';
-import { problemText } from '@platform/api/http';
-import { fmtInt } from '@platform/format/format';
+import { problemText } from '@platform/api/http.util';
+import { fmtInt } from '@platform/format/format.util';
 import { Field } from '@platform/ui/Field';
 import { Panel } from '@platform/ui/Panel';
 import { messagesApi } from '../messages.api';
