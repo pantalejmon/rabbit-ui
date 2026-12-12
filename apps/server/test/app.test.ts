@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { brotliCompressSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
@@ -226,6 +227,27 @@ describe('server', () => {
     } finally {
       await new Promise<void>((r) => spy.close(() => r()));
     }
+  });
+
+  it('sends the brotli copy of a built asset to a browser that accepts it, the file otherwise', async () => {
+    const ui = mkdtempSync(join(tmpdir(), 'rabbit-ui-static-'));
+    const script = 'console.log("rabbit-ui");'.repeat(100);
+    writeFileSync(join(ui, 'index.html'), '<!doctype html><title>rabbit-ui</title>');
+    writeFileSync(join(ui, 'app.js'), script);
+    writeFileSync(join(ui, 'app.js.br'), brotliCompressSync(script));
+    const a = await app({ RABBIT_UI_STATIC_DIR: ui });
+
+    const compressed = await a.inject({
+      url: '/app.js',
+      headers: { 'accept-encoding': 'br, gzip' },
+    });
+    expect(compressed.headers['content-encoding']).toBe('br');
+    expect(compressed.headers.vary).toMatch(/accept-encoding/i);
+    expect(compressed.rawPayload.length).toBeLessThan(script.length);
+
+    const plain = await a.inject({ url: '/app.js' });
+    expect(plain.headers['content-encoding']).toBeUndefined();
+    expect(plain.body).toBe(script);
   });
 
   it('refuses edits when disabled', async () => {

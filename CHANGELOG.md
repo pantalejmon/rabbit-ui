@@ -2,6 +2,13 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.34.1 – 2026-12-12
+
+- The UI is served precompressed (brotli and gzip, made at build time): about 0.56 MB instead of
+  2.4 MB per first load, the layout worker included (#124).
+- Live topology ticks between structure refreshes read queues with the stats columns only – a
+  third of the bytes from the broker on large vhosts (#126).
+
 ## 0.34.0 – 2026-12-12
 
 Large vhosts (#121, #122, #123):
