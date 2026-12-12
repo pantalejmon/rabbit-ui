@@ -72,6 +72,18 @@ installer), `--mac`, `--win`. It never publishes.
   connections; after 3 seconds the app quits regardless, so a broker that does not answer
   cannot hold it open.
 
+## Logs
+
+The embedded server has no console, so it writes its log to `logs/server.log` in the data
+directory (`log-file.ts`, `prepareLogFile`): created with mode `0600`, one line per event as it
+happens – written synchronously, so a crash keeps everything before it. A log larger than 5 MB at
+start is moved to `server.log.1`, replacing the one before; the log never grows past two files.
+Authorization and cookie headers are redacted as on every server.
+
+_Requests_ in the status bar ([navigation.md](navigation.md#requests)) shows where the file is
+and offers _Show in folder_ (`POST /api/log-file/reveal`, which opens only that file and exists
+only in the app); on macOS the Help menu has _Show server log_ too.
+
 ## Configuration
 
 The app keeps its data in the platform's user data directory:

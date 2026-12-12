@@ -2,6 +2,12 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.37.0 – 2026-12-12
+
+- Desktop: the embedded server writes its log to `logs/server.log` in the data directory (one
+  older file kept); _Requests_ shows where and opens the folder, and macOS has Help > _Show
+  server log_ (#136).
+
 ## 0.36.0 – 2026-12-12
 
 - Requests log: _Requests_ in the status bar lists the last 500 Management API and Prometheus

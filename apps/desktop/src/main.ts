@@ -1,9 +1,10 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, dialog, Menu, session } from 'electron';
+import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron';
 import { VERSION } from '@rabbit-ui/server/version';
 import { registerAppScheme, serveAppScheme } from './app-protocol.js';
 import { startEmbeddedServer, type EmbeddedServer } from './embedded-server.js';
 import { createMainWindow } from './main-window.js';
+import { prepareLogFile } from './log-file.js';
 import { buildMacMenu } from './menu.js';
 import { checkForUpdates } from './updates.js';
 import { WindowStateStore } from './window-state-store.js';
@@ -52,7 +53,9 @@ async function start(): Promise<void> {
   const dataDir = app.getPath('userData');
   // installers put the UI next to the app archive (electron-builder.yml, extraResources)
   const uiDir = app.isPackaged ? join(process.resourcesPath, 'ui') : undefined;
-  const server = await startEmbeddedServer(dataDir, uiDir);
+  const logFile = prepareLogFile(dataDir);
+  const revealLog = () => shell.showItemInFolder(logFile);
+  const server = await startEmbeddedServer(dataDir, uiDir, { file: logFile, reveal: revealLog });
   closeOnQuit(server);
 
   const appSession = session.fromPartition(APP_PARTITION);
@@ -61,7 +64,7 @@ async function start(): Promise<void> {
   let window: BrowserWindow;
   // macOS keeps the app running after its window closed: no window to act on then
   serveAppScheme(appSession, server, () => (window.isDestroyed() ? undefined : window));
-  Menu.setApplicationMenu(process.platform === 'darwin' ? buildMacMenu(VERSION) : null);
+  Menu.setApplicationMenu(process.platform === 'darwin' ? buildMacMenu(VERSION, revealLog) : null);
   window = createMainWindow(appSession, states);
   app.on('second-instance', () => {
     if (window.isMinimized()) {

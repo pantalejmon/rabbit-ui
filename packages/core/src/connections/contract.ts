@@ -100,6 +100,10 @@ export interface AppMeta {
    * damaged – and were moved aside under this name in the data directory.
    */
   unreadableConnectionsFile?: string;
+  /** Desktop app: where the server writes its log (docs/desktop.md#logs). */
+  logFile?: string;
+  /** Desktop app: `POST /api/log-file/reveal` shows the log in the system's file manager. */
+  canRevealLogFile?: boolean;
 }
 
 /** `GET /api/kubernetes-discovery`: how the last look for `RabbitmqCluster`s went. */

@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { FolderOpen } from 'lucide-react';
 import { failed, type RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
-import { problemOf } from '@platform/api/http';
+import { problemOf, problemText } from '@platform/api/http';
+import { useMeta } from '@platform/connections/queries';
 import { fmtInt, fmtTime } from '@platform/format/format';
 import { usePoll } from '@platform/shell/settings';
 import { Badge } from '@platform/ui/Badge';
@@ -38,6 +40,7 @@ export function RequestsDrawer({
       title="Requests"
       subtitle={`The last ${list.data?.capacity ?? 500} calls to the broker made for you – method, path, status and time; bodies are never kept.`}
       onClose={onClose}
+      footer={<ServerLog />}
     >
       <div className="requests__filters">
         <label className="check">
@@ -131,5 +134,27 @@ function RequestLine({ method, path }: { method: string; path: string }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Desktop app: where the embedded server writes its log, and a way to open it. */
+function ServerLog() {
+  const meta = useMeta().data;
+  const reveal = useMutation({ mutationFn: requestsApi.revealLogFile });
+  if (!meta?.logFile) {
+    return null;
+  }
+  return (
+    <div className="requests__log">
+      <span className="text-2">
+        Server log: <span className="mono">{meta.logFile}</span>
+      </span>
+      {reveal.isError && <span className="field__error">{problemText(reveal.error)}</span>}
+      {meta.canRevealLogFile && (
+        <button className="btn btn--sm" onClick={() => reveal.mutate()}>
+          <FolderOpen /> Show in folder
+        </button>
+      )}
+    </div>
   );
 }

@@ -13,4 +13,5 @@ export const requestsApi = {
     const qs = query.toString();
     return request<RequestLogPage>('GET', `/api/requests${qs ? `?${qs}` : ''}`);
   },
+  revealLogFile: () => request<void>('POST', '/api/log-file/reveal'),
 };
