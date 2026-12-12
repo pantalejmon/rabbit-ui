@@ -1,6 +1,7 @@
 # Navigation
 
-How to get around without the mouse: the command palette and the keyboard shortcuts.
+How to get around without the mouse: the command palette and the keyboard shortcuts; and the
+requests log, which shows what rabbit-ui asked the broker.
 
 ## Needs attention
 
@@ -82,3 +83,28 @@ key and a loader, handed to the shell from `App.tsx`, so the shell does not impo
 The palette's shortcut works in text fields too – `Ctrl+K` is not a typing key there. A
 confirmation opened from a drawer takes `Escape` first (capture phase), so the drawer and the
 form in it stay open.
+
+## Requests
+
+_Requests_ in the status bar opens what rabbit-ui asked the broker and what came back: the last
+500 Management API and Prometheus calls (`REQUEST_LOG_ENTRIES`), newest first, each with method,
+path and query, status, time taken and the broker's reason when it failed. _Failed only_ keeps the
+calls without a successful answer (no response, or status 400 and up); _This connection only_
+is on while a connection is open. The list refreshes at the page's refresh interval.
+
+- **What is recorded.** A wrapper around the fetch of every client the server makes
+  (`platform/request-log.ts`, `observedFetch`) – never a request or response body, since those
+  carry shovel URIs, passwords and message payloads, and never headers. The reason of an error
+  is read from a copy of its body (`reason`, else `error`, at most 300 characters). AMQP work
+  (event watcher, stream reader, live tail, shovel checks) is not an HTTP call and is not listed.
+- **Who a call was for.** Each HTTP request runs in an `AsyncLocalStorage` context naming its
+  user, which the calls it causes inherit. The live topology poller marks its own calls _Live
+  topology_ rather than inheriting whoever opened the feed; anything else outside a request is
+  _rabbit-ui_.
+- **Who sees what.** A user sees the calls their requests caused, plus background calls made with
+  the connection's own credentials (whose answers every user sees anyway) or with their own
+  broker login (`auth.mode: rabbitmq`). Admins of all connections – the role that reads the audit
+  log – see every call. `GET /api/requests` (`?errors=true`, `?connection=<id>`) filters on the
+  server.
+- The log lives in the server's memory: a restart empties it, and with several replicas each
+  keeps its own.

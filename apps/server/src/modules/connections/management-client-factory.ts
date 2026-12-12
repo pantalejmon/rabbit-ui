@@ -8,6 +8,15 @@ import { PrometheusClient } from '@rabbit-ui/core/metrics/prometheus-client';
 import { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
 import { Agent, fetch as undiciFetch } from 'undici';
 import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.js';
+import { observedFetch, type ObservedCall } from '../../platform/request-log.js';
+
+/** Told about every HTTP call a client makes – the requests log (docs/navigation.md#requests). */
+export type CallObserver = (call: ObservedCall) => void;
+
+/** The TLS-aware fetch, reporting its calls when there is an observer. */
+function fetchFor(base: FetchLike | undefined, observe: CallObserver | undefined) {
+  return observe ? observedFetch(base, observe) : base;
+}
 
 function authOf(c: ConnectionConfig): ManagementAuth {
   if (c.token) {
@@ -22,11 +31,13 @@ function authOf(c: ConnectionConfig): ManagementAuth {
 export function createClient(
   c: ConnectionConfig,
   overrides: { retries?: number; timeoutMs?: number } = {},
+  observe?: CallObserver,
 ): ManagementClient {
+  const fetch = fetchFor(tlsFetch(c), observe);
   return new ManagementClient({
     url: c.managementUrl,
     auth: authOf(c),
-    fetch: tlsFetch(c),
+    ...(fetch && { fetch }),
     ...(c.timeoutMs ? { timeoutMs: c.timeoutMs } : {}),
     ...overrides,
   });
@@ -38,16 +49,19 @@ export type PrometheusSource =
   | { kind: 'nodes'; clients: PrometheusClient[] }
   | { kind: 'server'; client: PromqlClient; selector: string };
 
-export function createPrometheusSource(c: ConnectionConfig): PrometheusSource {
+export function createPrometheusSource(
+  c: ConnectionConfig,
+  observe?: CallObserver,
+): PrometheusSource {
   if (c.prometheusServer) {
     return {
       kind: 'server',
-      client: createPromqlClient(c.prometheusServer, c.timeoutMs),
+      client: createPromqlClient(c.prometheusServer, c.timeoutMs, observe),
       selector: c.prometheusServer.selector,
     };
   }
   return c.prometheusUrls?.length
-    ? { kind: 'nodes', clients: createPrometheusClients(c) }
+    ? { kind: 'nodes', clients: createPrometheusClients(c, observe) }
     : { kind: 'none' };
 }
 
@@ -56,8 +70,8 @@ export function createPrometheusSource(c: ConnectionConfig): PrometheusSource {
  * the listeners belong to the same broker. No credentials are sent – the plugin has none by
  * default, and the broker password must not travel to a URL it was not given for.
  */
-function createPrometheusClients(c: ConnectionConfig): PrometheusClient[] {
-  const fetch = tlsFetch(c);
+function createPrometheusClients(c: ConnectionConfig, observe?: CallObserver): PrometheusClient[] {
+  const fetch = fetchFor(tlsFetch(c), observe);
   return (c.prometheusUrls ?? []).map(
     (url) =>
       new PrometheusClient({
@@ -72,8 +86,14 @@ function createPrometheusClients(c: ConnectionConfig): PrometheusClient[] {
  * The Prometheus server is another service: it gets its own credentials only, and the system's
  * trusted certificates (plus `NODE_EXTRA_CA_CERTS`) rather than the broker's TLS settings.
  */
-function createPromqlClient(p: PrometheusServerConfig, timeoutMs?: number): PromqlClient {
+function createPromqlClient(
+  p: PrometheusServerConfig,
+  timeoutMs?: number,
+  observe?: CallObserver,
+): PromqlClient {
+  const fetch = fetchFor(undefined, observe);
   return new PromqlClient({
+    ...(fetch && { fetch }),
     url: p.url,
     auth: p.token
       ? { type: 'bearer', token: p.token }

@@ -37,6 +37,8 @@ import { registerEventStreams } from './platform/http/sse.js';
 import { KubeApi } from './platform/kubernetes/kube-api.js';
 import { serveUi } from './platform/static-ui.js';
 import { VERSION } from './platform/version.js';
+import { RequestLog } from './platform/request-log.js';
+import { registerRequestLog } from './platform/request-log.routes.js';
 import { WriteGuard } from './platform/write-guard.js';
 
 const MAX_PARAM_LENGTH = 1000; // broker object names can be long
@@ -66,7 +68,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.setErrorHandler((error, request, reply) => sendError(reply, error, request.log));
   registerEventStreams(app);
 
+  const requestLog = new RequestLog();
   const registry = new ConnectionRegistry(config.connections, {
+    requestLog,
     // Connections saved in the UI hold passwords; with broker sign-in nobody may borrow them.
     dataDir: config.auth.mode === 'rabbitmq' ? undefined : config.server.dataDir,
     allowEdit: config.server.allowConnectionEdit,
@@ -97,6 +101,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : undefined;
   // First: its hook guards every route registered below.
   registerAuth(app, config.auth, { access: config.access, brokerPasswords });
+  registerRequestLog(app, requestLog, guard);
 
   // Probes run every few seconds; logging each one would bury everything else.
   app.get('/healthz', { logLevel: 'warn' }, async () => ({ status: 'ok' }));

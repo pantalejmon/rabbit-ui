@@ -8,6 +8,7 @@ import type {
 import type { ImportConnectionsResult } from '@rabbit-ui/core/connections/transfer';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
+import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract';
 import { brokerScope, type BrokerLogin, type Caller } from '../../platform/auth/caller.js';
 import {
   connectionConfigSchema,
@@ -16,11 +17,13 @@ import {
   type PrometheusServerConfig,
 } from '../../platform/config/config.js';
 import { AppError } from '../../platform/http/app-error.js';
+import type { RequestLog } from '../../platform/request-log.js';
 import { ConnectionStore, type SecretVault } from './connection-store.js';
 import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
 import {
   createClient,
   createPrometheusSource,
+  type CallObserver,
   type PrometheusSource,
 } from './management-client-factory.js';
 
@@ -70,6 +73,8 @@ export interface RegistryOptions {
   allowEdit: boolean;
   /** Encrypts the saved connections (the desktop app's keychain). */
   vault?: SecretVault | undefined;
+  /** Where every broker call is recorded for the Requests panel. */
+  requestLog?: RequestLog | undefined;
 }
 
 /**
@@ -137,14 +142,23 @@ export class ConnectionRegistry {
     const e = this.entry(id);
     const key = brokerScope(caller);
     return (
-      e.clients.get(key) ?? remember(e.clients, key, createClient(configFor(e.config, caller)))
+      e.clients.get(key) ??
+      remember(
+        e.clients,
+        key,
+        createClient(
+          configFor(e.config, caller),
+          {},
+          this.observer(id, 'management', caller.brokerLogin?.username),
+        ),
+      )
     );
   }
 
   /** Where the graph's stats come from besides the management API; the same object until an edit. */
   prometheusSource(id: string): PrometheusSource {
     const e = this.entry(id);
-    e.prometheus ??= createPrometheusSource(e.config);
+    e.prometheus ??= createPrometheusSource(e.config, this.observer(id, 'prometheus', undefined));
     return e.prometheus;
   }
 
@@ -152,10 +166,19 @@ export class ConnectionRegistry {
   loginClient(id: string, login: BrokerLogin): ManagementClient {
     return createClient(
       configFor(this.entry(id).config, { principal: { name: login.username }, brokerLogin: login }),
-      {
-        retries: 0,
-      },
+      { retries: 0 },
+      this.observer(id, 'management', login.username),
     );
+  }
+
+  /** Records a client's calls in the requests log, when the server keeps one. */
+  private observer(
+    id: string,
+    service: RequestLogEntry['service'],
+    brokerUser: string | undefined,
+  ): CallObserver | undefined {
+    const log = this.options.requestLog;
+    return log && ((call) => log.record(id, service, call, brokerUser));
   }
 
   /** Whether writes to this connection are blocked by its own read-only flag. */
@@ -268,7 +291,12 @@ export class ConnectionRegistry {
 
   /** A throwaway client for "test connection" before saving. */
   testClient(input: ConnectionInput): ManagementClient {
-    return createClient(this.resolveInput(input), { retries: 0, timeoutMs: 8_000 });
+    const config = this.resolveInput(input);
+    return createClient(
+      config,
+      { retries: 0, timeoutMs: 8_000 },
+      this.observer(config.id, 'management', undefined),
+    );
   }
 
   async add(input: ConnectionInput): Promise<ConnectionSummary> {

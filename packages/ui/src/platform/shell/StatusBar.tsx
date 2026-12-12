@@ -1,8 +1,10 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { Activity } from 'lucide-react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import { useCapabilities } from '@platform/connections/queries';
 import { fmtTime } from '@platform/format/format';
+import { RequestsDrawer } from '@platform/requests/RequestsDrawer';
 import { StatusDot } from '@platform/ui/StatusDot';
 import type { Tone } from '@platform/ui/tone';
 import { POLL_INTERVALS, useSettings, type PollInterval } from './settings';
@@ -33,6 +35,7 @@ export function StatusBar({ connection }: { connection: ConnectionSummary | unde
         : 'connecting';
   const broker = caps.data?.broker;
   const user = caps.data?.user;
+  const [requestsOpen, setRequestsOpen] = useState(false);
 
   return (
     <footer className="statusbar">
@@ -58,8 +61,14 @@ export function StatusBar({ connection }: { connection: ConnectionSummary | unde
         </span>
       )}
       <span className="statusbar__spacer" />
+      <button className="statusbar__button" onClick={() => setRequestsOpen(true)}>
+        <Activity /> Requests
+      </button>
       <RefreshControl />
       <LastUpdate />
+      {requestsOpen && (
+        <RequestsDrawer connectionId={connection?.id} onClose={() => setRequestsOpen(false)} />
+      )}
     </footer>
   );
 }

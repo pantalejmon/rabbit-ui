@@ -429,3 +429,75 @@
     display: none;
   }
 }
+
+/* ------------------------------------------------------------- requests */
+
+.statusbar__button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.statusbar__button:hover {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+
+.statusbar__button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.requests__filters {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.requests-table {
+  table-layout: fixed;
+}
+
+/* time, request, result, took, for */
+.requests-table th:nth-child(1) {
+  width: 84px;
+}
+.requests-table th:nth-child(3) {
+  width: 112px;
+}
+.requests-table th:nth-child(4) {
+  width: 72px;
+}
+.requests-table th:nth-child(5) {
+  width: 132px;
+}
+
+.requests-table td {
+  vertical-align: top;
+}
+
+.requests-table td:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.requests-table__query {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-11);
+  color: var(--text-2);
+}
+
+.requests-table__method {
+  font-weight: 600;
+}
