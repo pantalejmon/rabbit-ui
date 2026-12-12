@@ -2,6 +2,11 @@
 
 One version for the whole app (`apps/server/package.json`). Newest first.
 
+## 0.35.1 – 2026-12-12
+
+- Topology: the side panel offers edit, bind, purge and delete only in edit mode; outside it a
+  _Turn on Edit_ button stands in their place (#129).
+
 ## 0.35.0 – 2026-12-12
 
 - Routing simulator: the trace names the bindings each exchange matched and where they lead (#132).

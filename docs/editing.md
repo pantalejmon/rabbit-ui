@@ -60,6 +60,10 @@ Edit mode is switched on in the topology toolbar (only on writable connections).
   [Editing queues and exchanges](#editing-queues-and-exchanges).
 - **Unbind, purge, delete** – in the node's or edge's side panel (danger zone).
 
+Outside edit mode the side panel only reads: it shows no edit, bind, purge or delete buttons, but
+on a writable connection a _Turn on Edit_ button where those would be, so nothing changes by a
+stray click while browsing (#129).
+
 ### Editing queues and exchanges
 
 RabbitMQ fixes an object's type, durability and arguments when it is declared; changing them
