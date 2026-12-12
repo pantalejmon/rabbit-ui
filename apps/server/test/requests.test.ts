@@ -1,16 +1,18 @@
+import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract';
+import type { FastifyInstance } from 'fastify';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { RequestLogPage } from '@rabbit-ui/core/platform/requests-contract';
 import { buildApp } from '../src/app.js';
-import { hashPassword } from '../src/platform/auth/password-hash.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { observedFetch, RequestLog, runAs } from '../src/platform/request-log.js';
+import { hashPassword } from '../src/platform/auth/password-hash.util.js';
+import { runAs } from '../src/platform/call-origin.util.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { observedFetch } from '../src/platform/observed-fetch.util.js';
 import type { ObservedCall } from '../src/platform/request-log.dto.js';
+import { RequestLog } from '../src/platform/request.log.js';
 
 const call = (path: string, over: Partial<ObservedCall> = {}): ObservedCall => ({
   at: '2026-12-12T10:00:00.000Z',

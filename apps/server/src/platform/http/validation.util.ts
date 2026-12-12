@@ -1,11 +1,5 @@
 import type { z } from 'zod';
-
-/** Request body / query that failed schema or domain validation. `details` lists `{ path, message }`. */
-export class ValidationError extends Error {
-  constructor(readonly details: unknown) {
-    super('Invalid request');
-  }
-}
+import { ValidationError } from './validation.error.js';
 
 export function parse<TValue>(schema: z.ZodType<TValue>, value: unknown): TValue {
   const parseResult = schema.safeParse(value);

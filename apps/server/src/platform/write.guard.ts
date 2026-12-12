@@ -6,7 +6,7 @@ import {
   type Role,
 } from '@rabbit-ui/core/platform/access';
 import type { Caller } from './auth/caller.dto.js';
-import { AppError } from './http/app-error.js';
+import { AppError } from './http/app.error.js';
 import type { AuditChange, WriteGuardOptions } from './write-guard.dto.js';
 
 /**

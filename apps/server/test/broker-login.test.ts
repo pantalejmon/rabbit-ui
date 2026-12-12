@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { ConfigError } from '../src/platform/config/config-error.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { ConfigError } from '../src/platform/config/config.error.js';
 
 /** Broker users: alice and carol may use the management API, bob lacks the tag. */
 const USERS: Record<string, { password: string; tags: string[] }> = {

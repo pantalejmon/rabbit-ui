@@ -5,15 +5,15 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
 import { buildApp } from '../src/app.js';
-import { LoginThrottle } from '../src/platform/auth/login-throttle.js';
+import { LoginThrottle } from '../src/platform/auth/login.throttle.js';
 import {
   hashPassword,
   parsePasswordHash,
   verifyPassword,
-} from '../src/platform/auth/password-hash.js';
-import { SessionStore } from '../src/platform/auth/session-store.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { ConfigError } from '../src/platform/config/config-error.js';
+} from '../src/platform/auth/password-hash.util.js';
+import { SessionStore } from '../src/platform/auth/session.store.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { ConfigError } from '../src/platform/config/config.error.js';
 
 const MINUTE_MS = 60_000;
 

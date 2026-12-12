@@ -10,11 +10,11 @@ import type {
 import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract';
 import { moveShovelName, moveShovelValue } from '@rabbit-ui/core/messages/move';
 import { normaliseGotMessage, PEEK_ACK_MODE, peekUnsupported } from '@rabbit-ui/core/messages/peek';
-import { AppError } from '../../platform/http/app-error.js';
-import { toProblem } from '../../platform/http/problem.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { AppError } from '../../platform/http/app.error.js';
+import { toProblem } from '../../platform/http/problem.logic.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** Publishing, fetching and moving messages through the Management API. All change the broker. */

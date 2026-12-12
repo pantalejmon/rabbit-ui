@@ -6,8 +6,9 @@ import {
 } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { ConnectionConfig } from '../../platform/config/config.dto.js';
-import { KubeApiError, type KubeApi } from '../../platform/kubernetes/kube-api.js';
-import type { ConnectionRegistry } from './connection-registry.js';
+import { KubeApiError } from '../../platform/kubernetes/kube-api.error.js';
+import { type KubeApi } from '../../platform/kubernetes/kube.api.js';
+import type { ConnectionRegistry } from './connection.registry.js';
 import type { DiscoveryOptions } from './kubernetes-discovery.dto.js';
 import { listManagedObjects } from './topology-resources.js';
 

@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { readCookie, setCookie } from '../http/cookies.js';
-import { SessionStore } from './session-store.js';
+import { readCookie, setCookie } from '../http/cookie.util.js';
+import { SessionStore } from './session.store.js';
 import type { SessionConfig } from '../config/auth-config.dto.js';
 import type { Caller } from './caller.dto.js';
 import type { Session } from './session-store.dto.js';

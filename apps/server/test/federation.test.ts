@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 /** Fake broker: runtime parameters by `component|vhost|name`, one policy, one link. */
 const params = new Map<string, unknown>();

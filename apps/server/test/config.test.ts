@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { interpolateEnv, loadConfig, slugify } from '../src/platform/config/config.js';
-import { ConfigError } from '../src/platform/config/config-error.js';
+import { interpolateEnv, loadConfig, slugify } from '../src/platform/config/config.logic.js';
+import { ConfigError } from '../src/platform/config/config.error.js';
 
 function tmpFile(name: string, content: string) {
   const dir = mkdtempSync(join(tmpdir(), 'rabbit-ui-'));

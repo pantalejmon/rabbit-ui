@@ -1,6 +1,6 @@
-import { AppError } from '../http/app-error.js';
+import { AppError } from '../http/app.error.js';
 import type { Caller } from './caller.dto.js';
-import { LoginThrottle } from './login-throttle.js';
+import { LoginThrottle } from './login.throttle.js';
 import type { PasswordVerifier } from './password-login.dto.js';
 
 const MS_PER_MINUTE = 60_000;

@@ -13,7 +13,7 @@ import { compareTopology, type TopologySnapshot } from '@rabbit-ui/core/definiti
 import { withVhost } from '@rabbit-ui/core/definitions/diff';
 import { ManagementClient } from '@rabbit-ui/core/management/client';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 const managementUrl = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const FIXTURE_VHOST = 'shop';

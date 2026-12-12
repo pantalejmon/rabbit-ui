@@ -1,8 +1,8 @@
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Caller } from '../../platform/auth/caller.dto.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { PolicyDraft, PolicyList } from './policy.dto.js';
 
 export class PolicyService {

@@ -4,7 +4,8 @@ import {
   type ManagedObject,
   type TopologyResource,
 } from '@rabbit-ui/core/kubernetes/topology-operator';
-import { KubeApiError, type KubeApi } from '../../platform/kubernetes/kube-api.js';
+import { KubeApiError } from '../../platform/kubernetes/kube-api.error.js';
+import { type KubeApi } from '../../platform/kubernetes/kube.api.js';
 import type { ManagedObjects } from './topology-resources.dto.js';
 
 const API = '/apis/rabbitmq.com/v1beta1';

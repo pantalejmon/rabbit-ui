@@ -130,7 +130,7 @@ packages/core/src/                  apps/server/src/                 packages/ui
 ├── shovels/                        │   definitions/ audit/           │   shovels/   list/ editor/
 ├── federation/                     └── platform/                     │   topology/  canvas/ details/
 ├── policies/                           auth/ config/ http/           │              editing/ explorer/ live/ simulator/
-├── definitions/                        write-guard, audit-log, …     │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
+├── definitions/                        write.guard, audit.log, …     │   messages/  publish/ peek/ stream/ tail/ move/ viewer/
 ├── messages/                           kubernetes/                   │   audit/
 ├── metrics/     prometheus                                           │
 ├── kubernetes/  rabbitmq-cluster (discovery)                         └── platform/
@@ -156,7 +156,7 @@ apps/desktop/src/   main.ts, embedded-server, app-protocol, main-window, menu, w
   where a timestamp is the output. That is what makes them testable with fixtures.
 - **Server routes are thin.** A route parses input (zod), calls a service, maps the result. Logic — validation
   beyond shape, existence checks, password restoring, merging lists — lives in the module's service.
-- **Every write goes through `WriteGuard.write`** (`platform/write-guard.ts`): read-only flags enforced
+- **Every write goes through `WriteGuard.write`** (`platform/write.guard.ts`): read-only flags enforced
   server-side and one `audit` log line per write. A write path without it is a bug.
 - **Secrets never reach the browser.** Connection summaries carry no passwords; shovel URIs are masked (`***`)
   and restored on save.
@@ -249,7 +249,7 @@ rabbit-ui holds broker credentials and can delete queues. **Treat every change a
 - **Secrets never live in the repo.** Config supports `${ENV}` and `*File` secrets; UI-added connections are stored
   with mode `0600`.
 - **Every `/api/` route needs a session** unless it is marked `config: { public: true }`; requests that are
-  not GETs also need the CSRF token (`platform/auth/auth.ts`). Without authentication the server refuses to
+  not GETs also need the CSRF token (`platform/auth/auth.routes.ts`). Without authentication the server refuses to
   listen anywhere but loopback.
 - **Dependencies:** `pnpm audit --prod` when adding or bumping packages; don't add a dependency for what a few lines
   of code do.

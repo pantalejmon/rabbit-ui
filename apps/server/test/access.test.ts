@@ -7,8 +7,8 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ConnectionSummary } from '@rabbit-ui/core/connections/contract';
 import { buildApp } from '../src/app.js';
-import { hashPassword } from '../src/platform/auth/password-hash.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { hashPassword } from '../src/platform/auth/password-hash.util.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 /** A broker that allows everything – so whatever is refused, rabbit-ui refused it. */
 let broker: Server;

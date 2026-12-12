@@ -3,15 +3,15 @@ import type { TopologyStreamEvent, UpdateSource } from '@rabbit-ui/core/topology
 import type { NodeStats, Topology } from '@rabbit-ui/core/topology/model';
 import { changedStats } from '@rabbit-ui/core/topology/stats-delta';
 import type { Caller } from '../../platform/auth/caller.dto.js';
-import { toProblem } from '../../platform/http/problem.js';
-import { runAs } from '../../platform/request-log.js';
+import { runAs } from '../../platform/call-origin.util.js';
+import { toProblem } from '../../platform/http/problem.logic.js';
 import type { PrometheusSource } from '../connections/management-client.dto.js';
-import { PrometheusStats } from './prometheus-stats.js';
-import { PromqlStats } from './promql-stats.js';
+import { PrometheusStats } from './prometheus.stats.js';
+import { PromqlStats } from './promql.stats.js';
 import type { StatsReader } from './stats-reader.dto.js';
 import type { Send } from './topology-feed.dto.js';
 import type { HubOptions } from './topology-hub.dto.js';
-import type { TopologyHub } from './topology-hub.js';
+import type { TopologyHub } from './topology.hub.js';
 import type { RawTopology } from './topology-source.dto.js';
 import { fetchRaw, toBuildInput } from './topology-source.js';
 

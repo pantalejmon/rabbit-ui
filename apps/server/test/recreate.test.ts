@@ -3,8 +3,8 @@ import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { RecreateJobs } from '../src/modules/topology/recreate-jobs.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { RecreateJobs } from '../src/modules/topology/recreate.jobs.js';
 
 /** Broker state the mock answers from, by Management API path. */
 const objects = new Map<string, unknown>();

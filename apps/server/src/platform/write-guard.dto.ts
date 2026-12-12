@@ -1,5 +1,5 @@
 import type { AccessPolicy } from '@rabbit-ui/core/platform/access';
-import type { AuditLog } from './audit-log.js';
+import type { AuditLog } from './audit.log.js';
 
 export interface WriteGuardOptions {
   /** Global switch from the server config. */

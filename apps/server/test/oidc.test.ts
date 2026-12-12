@@ -1,15 +1,15 @@
+import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
 import { buildApp } from '../src/app.js';
-import { safeReturnTo } from '../src/platform/auth/oidc-login.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { safeReturnTo } from '../src/platform/auth/return-to.logic.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 const PUBLIC_URL = 'https://rabbit-ui.example.com';
 const CLIENT_ID = 'rabbit-ui';

@@ -1,5 +1,5 @@
 import type { FastifyRequest } from 'fastify';
-import { AppError } from './app-error.js';
+import { AppError } from './app.error.js';
 
 /** `Sec-Fetch-Site` values browsers send for requests started by another site. */
 const FOREIGN_SITES = new Set(['cross-site', 'same-site']);

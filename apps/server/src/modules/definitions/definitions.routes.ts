@@ -1,7 +1,7 @@
 import type { Definitions } from '@rabbit-ui/core/management/resources';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import type { DefinitionsService } from './definitions.service.js';
 
 const importBody = z.object({

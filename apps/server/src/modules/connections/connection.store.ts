@@ -1,7 +1,7 @@
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { ConnectionConfig } from '../../platform/config/config.dto.js';
-import { connectionConfigSchema } from '../../platform/config/config.js';
+import { connectionConfigSchema } from '../../platform/config/config.schema.js';
 import type { SecretVault, StoredConnections } from './connection-store.dto.js';
 
 const FILE_NAME = 'connections.json';

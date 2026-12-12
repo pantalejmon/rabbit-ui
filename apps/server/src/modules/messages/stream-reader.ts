@@ -8,8 +8,8 @@ import {
   type StreamReadStop,
 } from '@rabbit-ui/core/messages/contract';
 import { StreamPage, type StreamMessage, type StreamOffset } from '@rabbit-ui/core/messages/stream';
-import { amqpError } from './amqp-error.js';
-import { toViewedMessage } from './amqp-delivery.js';
+import { amqpError } from './amqp-error.logic.js';
+import { toViewedMessage } from './amqp-delivery.logic.js';
 
 const CONNECT_TIMEOUT_MS = 8_000;
 /** No delivery for this long means the reader reached the end of the stream. */

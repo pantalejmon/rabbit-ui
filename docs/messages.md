@@ -174,7 +174,7 @@ streams.
 | Stream page, tail binding, move shovel   | `…/messages/stream.ts`, `tail.ts`, `move.ts`    |
 | Client calls                             | `ManagementClient.publish`, `getMessages`       |
 | Service and routes                       | `apps/server/src/modules/messages/`             |
-| AMQP: stream reader, tail                | `stream-reader.ts`, `exchange-tail.ts`          |
+| AMQP: stream reader, tail                | `stream-reader.ts`, `exchange.tail.ts`          |
 | Page                                     | `packages/ui/src/modules/messages/`             |
 | Publisher, templates                     | `…/messages/publish/`                           |
 | Peek / stream / tail / move              | `…/messages/peek/`, `stream/`, `tail/`, `move/` |

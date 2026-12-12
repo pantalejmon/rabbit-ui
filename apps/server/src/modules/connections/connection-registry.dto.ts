@@ -1,4 +1,4 @@
-import type { RequestLog } from '../../platform/request-log.js';
+import type { RequestLog } from '../../platform/request.log.js';
 import type { SecretVault } from './connection-store.dto.js';
 
 export interface RegistryOptions {

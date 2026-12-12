@@ -12,6 +12,7 @@ import {
 } from 'openid-client';
 import type { OidcConfig } from '../config/auth-config.dto.js';
 import type { OidcResult } from './oidc-login.dto.js';
+import { safeReturnTo } from './return-to.logic.js';
 
 export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 
@@ -21,7 +22,7 @@ export const FLOW_TTL_MS = 10 * 60_000;
 const MAX_PENDING_FLOWS = 1000;
 const DISCOVERY_TIMEOUT_SECONDS = 10;
 const FLOW_ID_BYTES = 32;
-const MAX_RETURN_TO_LENGTH = 2048;
+export const MAX_RETURN_TO_LENGTH = 2048;
 
 interface Flow {
   state: string;
@@ -29,20 +30,6 @@ interface Flow {
   verifier: string;
   returnTo: string;
   createdAt: number;
-}
-
-/** Only a path on this server – never another site (an open redirect) or `//host`. */
-export function safeReturnTo(value: unknown): string {
-  if (
-    typeof value !== 'string' ||
-    value.length > MAX_RETURN_TO_LENGTH ||
-    !value.startsWith('/') ||
-    value.startsWith('//') ||
-    value.includes('\\')
-  ) {
-    return '/';
-  }
-  return value;
 }
 
 function stringClaim(value: unknown): string | undefined {

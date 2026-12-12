@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { buildApp } from './app.js';
-import { hashPassword } from './platform/auth/password-hash.js';
-import { isLoopback } from './platform/config/auth-config.js';
-import { loadConfig } from './platform/config/config.js';
-import { ConfigError } from './platform/config/config-error.js';
-import { VERSION } from './platform/version.js';
+import { hashPassword } from './platform/auth/password-hash.util.js';
+import { ConfigError } from './platform/config/config.error.js';
+import { loadConfig } from './platform/config/config.logic.js';
+import { isLoopback } from './platform/config/loopback.util.js';
+import { VERSION } from './platform/version.constants.js';
 
 const HELP = `rabbit-ui ${VERSION} – a readable UI for RabbitMQ
 

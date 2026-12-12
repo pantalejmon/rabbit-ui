@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ConnectionStore } from '../src/modules/connections/connection-store.js';
+import { ConnectionStore } from '../src/modules/connections/connection.store.js';
 import type { SecretVault } from '../src/modules/connections/connection-store.dto.js';
 import type { ConnectionConfig } from '../src/platform/config/config.dto.js';
 

@@ -8,10 +8,10 @@ import {
   type EditIssue,
 } from '@rabbit-ui/core/topology/object-validation';
 import type { Caller } from '../../platform/auth/caller.dto.js';
-import { AppError } from '../../platform/http/app-error.js';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { AppError } from '../../platform/http/app.error.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { BindingRef, ExchangeDraft, QueueDraft } from './object-edit.dto.js';
 
 /** Creating and removing exchanges, queues and bindings – validated before the broker sees them. */

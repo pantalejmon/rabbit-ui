@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
 import { roleFor, type AccessPolicy } from '@rabbit-ui/core/platform/access';
-import { AppError } from '../http/app-error.js';
-import { sameSecret } from './same-secret.js';
+import { AppError } from '../http/app.error.js';
+import { sameSecret } from './same-secret.util.js';
 import type { DesktopAuthConfig } from '../config/auth-config.dto.js';
 
 const BEARER_PREFIX = 'Bearer ';

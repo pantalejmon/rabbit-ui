@@ -14,13 +14,13 @@ import {
 import type { ManagedObject } from '@rabbit-ui/core/kubernetes/topology-operator';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { MAX_PROMETHEUS_URLS, MAX_SELECTOR_LENGTH } from '../../platform/config/config.js';
-import { toProblem } from '../../platform/http/problem.js';
-import { parse } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from './connection-registry.js';
-import { portableConnection } from './connection-transfer.js';
-import type { KubernetesDiscovery } from './kubernetes-discovery.js';
+import { MAX_PROMETHEUS_URLS, MAX_SELECTOR_LENGTH } from '../../platform/config/config.schema.js';
+import { toProblem } from '../../platform/http/problem.logic.js';
+import { parse } from '../../platform/http/validation.util.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from './connection.registry.js';
+import { portableConnection } from './connection-transfer.logic.js';
+import type { KubernetesDiscovery } from './kubernetes.discovery.js';
 
 const connectionInput = z.object({
   id: z.string().optional(),

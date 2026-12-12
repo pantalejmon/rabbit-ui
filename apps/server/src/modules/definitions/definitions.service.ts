@@ -8,9 +8,9 @@ import { redactUris, type TopologySnapshot } from '@rabbit-ui/core/definitions/c
 import { withInternalExchanges } from '@rabbit-ui/core/definitions/internal-exchanges';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { Definitions, Policy, RuntimeParameter } from '@rabbit-ui/core/management/resources';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 
 /** The fields a definitions export has – the list endpoints return many more. */

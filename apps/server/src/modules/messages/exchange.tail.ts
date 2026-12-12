@@ -1,8 +1,8 @@
 import { connect, type Channel, type ChannelModel, type ConsumeMessage } from 'amqplib';
 import { DEFAULT_PEEK_TRUNCATE_BYTES } from '@rabbit-ui/core/messages/contract';
 import type { TailBinding, TailEvent } from '@rabbit-ui/core/messages/tail';
-import { amqpError } from './amqp-error.js';
-import { toViewedMessage } from './amqp-delivery.js';
+import { amqpError } from './amqp-error.logic.js';
+import { toViewedMessage } from './amqp-delivery.logic.js';
 
 const CONNECT_TIMEOUT_MS = 8_000;
 /** Most messages per second sent to the browser. */

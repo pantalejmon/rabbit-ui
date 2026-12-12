@@ -7,10 +7,10 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AuditEntry, AuditPage } from '@rabbit-ui/core/platform/audit-contract';
 import { buildApp } from '../src/app.js';
-import { AuditLog } from '../src/platform/audit-log.js';
-import { hashPassword } from '../src/platform/auth/password-hash.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { ConfigError } from '../src/platform/config/config-error.js';
+import { AuditLog } from '../src/platform/audit.log.js';
+import { hashPassword } from '../src/platform/auth/password-hash.util.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { ConfigError } from '../src/platform/config/config.error.js';
 
 const silent = { info() {}, warn() {}, error() {} } as unknown as ConstructorParameters<
   typeof AuditLog

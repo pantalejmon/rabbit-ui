@@ -10,7 +10,7 @@ import { ManagementClient } from '@rabbit-ui/core/management/client';
 import type { StreamReadResult } from '@rabbit-ui/core/messages/contract';
 import type { TailEvent } from '@rabbit-ui/core/messages/tail';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 const managementUrl = process.env.RABBIT_UI_IT_URL ?? 'http://localhost:15672';
 const amqpUrl = process.env.RABBIT_UI_IT_AMQP_URL ?? 'amqp://localhost:5672';

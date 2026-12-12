@@ -10,13 +10,16 @@ import type { RequestLogEntry } from '@rabbit-ui/core/platform/requests-contract
 import { parseAmqpUri } from '@rabbit-ui/core/shovels/amqp-uri';
 import type { KnownCredential } from '@rabbit-ui/core/shovels/secrets';
 import type { BrokerLogin, Caller } from '../../platform/auth/caller.dto.js';
-import { brokerScope } from '../../platform/auth/caller.js';
+import { brokerScope } from '../../platform/auth/caller.logic.js';
 import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.dto.js';
-import { connectionConfigSchema, slugify } from '../../platform/config/config.js';
-import { AppError } from '../../platform/http/app-error.js';
+import { slugify } from '../../platform/config/config.logic.js';
+import { connectionConfigSchema } from '../../platform/config/config.schema.js';
+import { AppError } from '../../platform/http/app.error.js';
+import { stripUndefined } from '../../platform/object.util.js';
 import type { RegistryOptions } from './connection-registry.dto.js';
-import { ConnectionStore } from './connection-store.js';
-import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-urls.js';
+import { ConnectionStore } from './connection.store.js';
+import { prometheusServerAuth } from './connection-summary.logic.js';
+import { amqpUrlForVhost, amqpUrlWithCredentials, redactUrl } from './connection-url.util.js';
 import { createClient, createPrometheusSource } from './management-client-factory.js';
 import type { CallObserver, PrometheusSource } from './management-client.dto.js';
 
@@ -498,22 +501,4 @@ function toSummary(entry: Entry): ConnectionSummary {
       hasClientCert: Boolean(config.tls.certFile && config.tls.keyFile),
     },
   }) as ConnectionSummary;
-}
-
-function stripUndefined<TObject extends object>(object: TObject): TObject {
-  return Object.fromEntries(
-    Object.entries(object).filter(([, value]) => value !== undefined),
-  ) as TObject;
-}
-
-/** How the Prometheus server is signed in to, without the secret. */
-export function prometheusServerAuth(
-  prometheusServer: PrometheusServerConfig,
-): NonNullable<ConnectionSummary['prometheusServer']>['auth'] {
-  if (prometheusServer.token) {
-    return { type: 'bearer' };
-  }
-  return prometheusServer.username
-    ? { type: 'basic', username: prometheusServer.username }
-    : { type: 'none' };
 }

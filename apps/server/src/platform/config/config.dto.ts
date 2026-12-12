@@ -1,7 +1,11 @@
 import type { AccessPolicy } from '@rabbit-ui/core/platform/access';
 import type { z } from 'zod';
 import type { AuthConfig } from './auth-config.dto.js';
-import type { configSchema, connectionConfigSchema, prometheusServerSchema } from './config.js';
+import type {
+  configSchema,
+  connectionConfigSchema,
+  prometheusServerSchema,
+} from './config.schema.js';
 
 export type PrometheusServerConfig = z.infer<typeof prometheusServerSchema>;
 

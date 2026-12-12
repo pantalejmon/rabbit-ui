@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import type { ObjectEditService } from './object-edit.service.js';
 
 const args = z.record(z.string(), z.unknown()).default({});

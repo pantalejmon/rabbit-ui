@@ -6,9 +6,9 @@ import { mergeShovels, redactShovelValue, SHOVEL_URI_KEYS } from '@rabbit-ui/cor
 import { restoreMaskedPasswords } from '@rabbit-ui/core/shovels/secrets';
 import { hasErrors } from '@rabbit-ui/core/platform/form-issue';
 import { validateShovel } from '@rabbit-ui/core/shovels/validation';
-import { ValidationError } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { ValidationError } from '../../platform/http/validation.error.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import { checkShovel } from './shovel-check.js';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 

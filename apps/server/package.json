@@ -14,9 +14,9 @@
       "default": "./dist/app.js"
     },
     "./config": {
-      "source": "./src/platform/config/config.ts",
-      "types": "./dist/platform/config/config.d.ts",
-      "default": "./dist/platform/config/config.js"
+      "source": "./src/platform/config/config.logic.ts",
+      "types": "./dist/platform/config/config.logic.d.ts",
+      "default": "./dist/platform/config/config.logic.js"
     },
     "./config.dto": {
       "source": "./src/platform/config/config.dto.ts",
@@ -24,9 +24,9 @@
       "default": "./dist/platform/config/config.dto.js"
     },
     "./version": {
-      "source": "./src/platform/version.ts",
-      "types": "./dist/platform/version.d.ts",
-      "default": "./dist/platform/version.js"
+      "source": "./src/platform/version.constants.ts",
+      "types": "./dist/platform/version.constants.d.ts",
+      "default": "./dist/platform/version.constants.js"
     },
     "./connection-store.dto": {
       "source": "./src/modules/connections/connection-store.dto.ts",

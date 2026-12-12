@@ -1,4 +1,4 @@
-import { verifyPassword } from './password-hash.js';
+import { verifyPassword } from './password-hash.util.js';
 import type { StaticUser } from '../config/auth-config.dto.js';
 import type { Caller } from './caller.dto.js';
 

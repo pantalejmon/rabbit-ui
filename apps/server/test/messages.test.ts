@@ -8,7 +8,7 @@ import {
   MAX_STREAM_READ_COUNT,
 } from '@rabbit-ui/core/messages/contract';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
 
 const calls: Array<{ method: string; url: string; body: unknown }> = [];
 /** Routing key that makes the fake broker answer 500, to test a run that stops halfway. */

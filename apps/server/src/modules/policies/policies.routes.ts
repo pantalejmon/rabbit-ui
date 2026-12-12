@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { parse } from '../../platform/http/validation.js';
+import { parse } from '../../platform/http/validation.util.js';
 import type { PolicyService } from './policy.service.js';
 
 const policyBody = z.object({

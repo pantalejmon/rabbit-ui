@@ -1,8 +1,8 @@
 import type { FastifyBaseLogger, FastifyReply } from 'fastify';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import type { ApiProblem } from '@rabbit-ui/core/platform/api-problem';
-import { AppError } from './app-error.js';
-import { ValidationError } from './validation.js';
+import { AppError } from './app.error.js';
+import { ValidationError } from './validation.error.js';
 
 export function toProblem(error: unknown): { status: number; body: ApiProblem } {
   if (isManagementApiError(error)) {

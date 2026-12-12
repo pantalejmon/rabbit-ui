@@ -1,7 +1,7 @@
 import { normaliseTags } from '@rabbit-ui/core/capabilities/capabilities';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
-import { AppError } from '../../platform/http/app-error.js';
-import type { ConnectionRegistry } from './connection-registry.js';
+import { AppError } from '../../platform/http/app.error.js';
+import type { ConnectionRegistry } from './connection.registry.js';
 import type { Caller } from '../../platform/auth/caller.dto.js';
 import type { PasswordVerifier } from '../../platform/auth/password-login.dto.js';
 

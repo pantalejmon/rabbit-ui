@@ -1,7 +1,7 @@
 import type { ConnectionInput } from '@rabbit-ui/core/connections/contract';
-import { prometheusServerAuth } from './connection-registry.js';
-import { withoutCredentials } from './connection-urls.js';
 import type { ConnectionConfig } from '../../platform/config/config.dto.js';
+import { prometheusServerAuth } from './connection-summary.logic.js';
+import { withoutCredentials } from './connection-url.util.js';
 
 /**
  * A connection as it goes into an export file: no password, token or URL credentials, and no

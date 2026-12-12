@@ -3,7 +3,7 @@ import type { Queue } from '@rabbit-ui/core/management/resources';
 import type { ShovelValue } from '@rabbit-ui/core/shovels/form';
 import { mergeShovels } from '@rabbit-ui/core/shovels/list';
 import type { Caller } from '../../platform/auth/caller.dto.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { RawTopology } from './topology-source.dto.js';
 
 /** Only the fields the graph uses – a big reduction on brokers with many queues. */

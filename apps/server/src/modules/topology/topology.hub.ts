@@ -3,12 +3,12 @@ import type { UpdateSource } from '@rabbit-ui/core/topology/contract';
 import type { Topology } from '@rabbit-ui/core/topology/model';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Caller } from '../../platform/auth/caller.dto.js';
-import { brokerScope } from '../../platform/auth/caller.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { brokerScope } from '../../platform/auth/caller.logic.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { EventWatcherState } from './event-watcher.dto.js';
-import { EventWatcher } from './event-watcher.js';
+import { EventWatcher } from './event.watcher.js';
 import type { Send } from './topology-feed.dto.js';
-import { TopologyFeed } from './topology-feed.js';
+import { TopologyFeed } from './topology.feed.js';
 import type { HubOptions } from './topology-hub.dto.js';
 import { fetchRaw, toBuildInput } from './topology-source.js';
 

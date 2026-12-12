@@ -1,9 +1,9 @@
-import type { FastifyInstance } from 'fastify';
-import { z } from 'zod';
 import { isManagementApiError } from '@rabbit-ui/core/management/errors';
 import { attentionOf, type Attention } from '@rabbit-ui/core/overview/attention';
-import { parse } from '../../platform/http/validation.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { parse } from '../../platform/http/validation.util.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 
 const VHOST_COLUMNS = [
   'name',

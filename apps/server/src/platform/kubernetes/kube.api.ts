@@ -1,20 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { Agent, fetch as undiciFetch, type Dispatcher } from 'undici';
 import type { KubeApiOptions } from './kube-api.dto.js';
+import { KubeApiError } from './kube-api.error.js';
 
 /** Where a pod finds its service account (mounted by Kubernetes). */
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
 const REQUEST_TIMEOUT_MS = 10_000;
-
-/** A failed Kubernetes API call, with the HTTP status (0 when the server was not reached). */
-export class KubeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 /**
  * The few read-only Kubernetes API calls rabbit-ui makes (docs/kubernetes.md#discovery). Inside

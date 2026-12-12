@@ -1,14 +1,14 @@
 import type { TailEvent } from '@rabbit-ui/core/messages/tail';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { toProblem } from '../../platform/http/problem.js';
-import { assertNotCrossSite } from '../../platform/http/same-origin.js';
-import { openEventStream } from '../../platform/http/sse.js';
-import { parse } from '../../platform/http/validation.js';
-import type { WriteGuard } from '../../platform/write-guard.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { toProblem } from '../../platform/http/problem.logic.js';
+import { assertNotCrossSite } from '../../platform/http/same-origin.util.js';
+import { openEventStream } from '../../platform/http/sse.util.js';
+import { parse } from '../../platform/http/validation.util.js';
+import type { WriteGuard } from '../../platform/write.guard.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import type { AmqpMessageService } from './amqp-message.service.js';
-import type { ExchangeTail } from './exchange-tail.js';
+import type { ExchangeTail } from './exchange.tail.js';
 
 /** Binding keys are AMQP short strings. */
 const PATTERN_MAX = 255;

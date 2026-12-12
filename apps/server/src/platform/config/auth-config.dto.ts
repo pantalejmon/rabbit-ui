@@ -1,4 +1,4 @@
-import type { authConfigSchema, sessionSchema } from './auth-config.js';
+import type { authConfigSchema, sessionSchema } from './auth-config.schema.js';
 import type { z } from 'zod';
 
 export type SessionConfig = z.infer<typeof sessionSchema>;

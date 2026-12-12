@@ -8,7 +8,8 @@ import { PromqlClient } from '@rabbit-ui/core/metrics/promql-client';
 import { readFileSync } from 'node:fs';
 import { Agent, fetch as undiciFetch } from 'undici';
 import type { ConnectionConfig, PrometheusServerConfig } from '../../platform/config/config.dto.js';
-import { observedFetch } from '../../platform/request-log.js';
+import { stripUndefined } from '../../platform/object.util.js';
+import { observedFetch } from '../../platform/observed-fetch.util.js';
 import type { CallObserver, PrometheusSource } from './management-client.dto.js';
 
 /** The TLS-aware fetch, reporting its calls when there is an observer. */
@@ -119,10 +120,4 @@ function tlsFetch(connection: ConnectionConfig): FetchLike | undefined {
   });
   return (input, init) =>
     undiciFetch(input, { ...(init as object), dispatcher }) as unknown as Promise<Response>;
-}
-
-function stripUndefined<TObject extends object>(object: TObject): TObject {
-  return Object.fromEntries(
-    Object.entries(object).filter(([, value]) => value !== undefined),
-  ) as TObject;
 }

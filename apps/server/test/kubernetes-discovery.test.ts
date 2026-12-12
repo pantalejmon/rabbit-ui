@@ -8,10 +8,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { RabbitmqClusterResource } from '@rabbit-ui/core/kubernetes/rabbitmq-cluster';
 import type { TopologyResource } from '@rabbit-ui/core/kubernetes/topology-operator';
 import { buildApp } from '../src/app.js';
-import { loadConfig } from '../src/platform/config/config.js';
-import { ConnectionRegistry } from '../src/modules/connections/connection-registry.js';
-import { KubernetesDiscovery } from '../src/modules/connections/kubernetes-discovery.js';
-import { KubeApi } from '../src/platform/kubernetes/kube-api.js';
+import { loadConfig } from '../src/platform/config/config.logic.js';
+import { ConnectionRegistry } from '../src/modules/connections/connection.registry.js';
+import { KubernetesDiscovery } from '../src/modules/connections/kubernetes.discovery.js';
+import { KubeApi } from '../src/platform/kubernetes/kube.api.js';
 
 /** Fake Kubernetes API: RabbitmqClusters and their default-user secrets. */
 const TOKEN = 'service-account-token';

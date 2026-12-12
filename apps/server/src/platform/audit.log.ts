@@ -2,7 +2,7 @@ import type { AuditEntry } from '@rabbit-ui/core/platform/audit-contract';
 import { closeSync, openSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import type { AuditLogOptions } from './audit-log.dto.js';
-import { ConfigError } from './config/config-error.js';
+import { ConfigError } from './config/config.error.js';
 
 /** Entries kept for the audit page; older ones are only in the log and the file. */
 export const AUDIT_MEMORY_ENTRIES = 1000;

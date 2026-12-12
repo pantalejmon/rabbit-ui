@@ -1,21 +1,21 @@
+import { roleFor, type AccessPolicy } from '@rabbit-ui/core/platform/access';
+import { CSRF_HEADER, type SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { CSRF_HEADER, type SessionInfo } from '@rabbit-ui/core/platform/auth-contract';
-import { roleFor, type AccessPolicy } from '@rabbit-ui/core/platform/access';
-import { ANONYMOUS } from './caller.js';
-import { AppError } from '../http/app-error.js';
-import { registerDesktopAuth } from './desktop-auth.js';
-import { parse } from '../http/validation.js';
-import { OidcLogin } from './oidc-login.js';
-import { registerOidcRoutes } from './oidc.routes.js';
-import { PasswordLogin } from './password-login.js';
-import { sameSecret } from './same-secret.js';
-import { SessionCookies } from './session-cookies.js';
-import { StaticUsers } from './static-users.js';
 import type { AuthConfig } from '../config/auth-config.dto.js';
+import { AppError } from '../http/app.error.js';
+import { parse } from '../http/validation.util.js';
 import type { Caller } from './caller.dto.js';
+import { ANONYMOUS } from './caller.logic.js';
+import { registerDesktopAuth } from './desktop-auth.routes.js';
+import { OidcLogin } from './oidc.login.js';
+import { registerOidcRoutes } from './oidc.routes.js';
 import type { PasswordVerifier } from './password-login.dto.js';
+import { PasswordLogin } from './password.login.js';
+import { sameSecret } from './same-secret.util.js';
+import { SessionCookies } from './session.cookies.js';
 import type { Session } from './session-store.dto.js';
+import { StaticUsers } from './static.users.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {

@@ -1,11 +1,11 @@
 import type { TopologyStreamEvent } from '@rabbit-ui/core/topology/contract';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { openEventStream } from '../../platform/http/sse.js';
-import { parse } from '../../platform/http/validation.js';
-import type { ConnectionRegistry } from '../connections/connection-registry.js';
+import { openEventStream } from '../../platform/http/sse.util.js';
+import { parse } from '../../platform/http/validation.util.js';
+import type { ConnectionRegistry } from '../connections/connection.registry.js';
 import { fetchClientLayer } from './client-source.js';
-import type { TopologyHub } from './topology-hub.js';
+import type { TopologyHub } from './topology.hub.js';
 
 const topologyQuery = z.object({
   vhost: z.string({ error: 'vhost is required' }),
