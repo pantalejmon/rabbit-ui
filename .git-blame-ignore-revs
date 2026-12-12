@@ -1,0 +1,26 @@
+# Commits that only rename identifiers or move code between files (the code-quality migration of
+# 2026-12-12). GitHub skips them in blame; locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Code-quality rules in CLAUDE.md; no single-letter names in the server
+a552a4f934de23a5328d60228a076e8fda96e99a
+
+# Server: exported types move into *.dto.ts
+513dab7271eee85c5782f531c74b0e19355eff5f
+
+# Server: files named after what they hold (name.role.ts)
+2bb449262ebd5c273ae98f6195cb90e080c16715
+
+# Core: no single-letter names
+c46e777d14614ad51858925eb3b586346eb9517a
+
+# Core: types in dto files, roles in file names, explicit boundary types
+dad2573049dedfb6d5bc7b0d9d44b7a5e9cbbe26
+
+# UI platform: one hook per file, types in dto files, roles in file names
+50128ae7be2b60b770b34e875f8a1c4e8ff020a5
+
+# UI modules and tests: no single-letter names
+b7b87b9ee4cdad32a0a1ec17a74a7a9e5ab61c07
+
+# UI modules: types in dto files, roles in file names; rules on every file
+b8c83949145ade0964ecde8832ab4375de4c5561
