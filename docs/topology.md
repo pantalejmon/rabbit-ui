@@ -284,7 +284,9 @@ as a title. The image is drawn from the model, not captured from the screen (`to
 - the alternate exchange when an exchange matched no binding;
 - `CC` / `BCC` routing keys.
 
-The matched path is highlighted on the graph. A delayed-message exchange routes like its
+The matched path is highlighted on the graph, and the trace lists under each exchange the bindings
+it matched – the key it was bound with (or "fanout, any key", "header match") and where it leads.
+A delayed-message exchange routes like its
 `x-delayed-type` (the delay itself is not shown). Other plugin exchange types (consistent hash,
 random, custom) cannot be modelled: the step says so and lists their bindings as possible. Dead-lettering is not simulated –
 it happens later, when a message is rejected or expires.

@@ -23,15 +23,21 @@ export function MovePanel({
   connId,
   vhost,
   initialQueue,
+  initialDestination,
 }: {
   connId: string;
   vhost: string;
   initialQueue: string | undefined;
+  /** A queue to move to, e.g. where a dead-lettered message came from (`?to=`). */
+  initialDestination?: string | undefined;
 }) {
   const access = useWriteAccess(connId, 'message.move');
   const shovels = useCapabilities(connId).data?.features['shovels.manage'];
   const [queueName, setQueueName] = useState(initialQueue ?? '');
-  const [destination, setDestination] = useState<MoveDestination>({ kind: 'queue', queue: '' });
+  const [destination, setDestination] = useState<MoveDestination>({
+    kind: 'queue',
+    queue: initialDestination ?? '',
+  });
   const [confirming, setConfirming] = useState(false);
 
   const queues = useQuery({

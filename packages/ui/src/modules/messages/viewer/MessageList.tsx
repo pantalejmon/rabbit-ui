@@ -16,6 +16,7 @@ export function MessageList<T extends ViewedMessage>({
   label = (_, i) => String(i + 1),
   keyOf = (_, i) => i,
   openFirst = true,
+  moveBackHref,
 }: {
   messages: readonly T[];
   emptyText: string;
@@ -25,6 +26,8 @@ export function MessageList<T extends ViewedMessage>({
   /** Stable key – needed when messages are added at the top. */
   keyOf?: (message: T, index: number) => string | number;
   openFirst?: boolean;
+  /** For messages of a queue: a link that moves its messages back to where one died. */
+  moveBackHref?: ((toQueue: string) => string) | undefined;
 }) {
   const [open, setOpen] = useState<string | number | null>(
     openFirst && messages.length > 0 ? keyOf(messages[0]!, 0) : null,
@@ -59,7 +62,7 @@ export function MessageList<T extends ViewedMessage>({
                   <span className="message-list__size">{fmtBytes(m.payload_bytes)}</span>
                 </span>
               </button>
-              {expanded && <MessageDetail message={m} />}
+              {expanded && <MessageDetail message={m} moveBackHref={moveBackHref} />}
             </li>
           );
         })}

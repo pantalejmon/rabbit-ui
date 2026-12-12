@@ -20,6 +20,23 @@ type Tab = (typeof TABS)[number]['id'];
 
 const isTab = (value: string | null): value is Tab => TABS.some((t) => t.id === value);
 
+/** What a link pre-fills in a tool – a change opens that tool afresh with it. */
+function linkedTo(
+  tab: Tab,
+  params: { queue: string | undefined; exchange: string | undefined; to: string | undefined },
+): string {
+  switch (tab) {
+    case 'publish':
+    case 'tail':
+      return params.exchange ?? '';
+    case 'move':
+      return `${params.queue ?? ''}\0${params.to ?? ''}`;
+    case 'peek':
+    case 'stream':
+      return params.queue ?? '';
+  }
+}
+
 /**
  * Publishing and reading messages in one vhost. `?tab=`, `?exchange=` and
  * `?queue=` let other pages (topology details) open it pre-filled.
@@ -31,6 +48,7 @@ export function MessagesPage({ connId }: { connId: string }) {
   const tab: Tab = isTab(requested) ? requested : 'publish';
   const exchange = search.get('exchange') ?? undefined;
   const queue = search.get('queue') ?? undefined;
+  const to = search.get('to') ?? undefined;
   // tabs stay mounted once opened, so a peek result or a draft survives a look at another tool
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set([tab]));
   const selectTab = (next: Tab) => {
@@ -68,13 +86,19 @@ export function MessagesPage({ connId }: { connId: string }) {
           {mounted.map((t) =>
             // the live tail stops when its tab is left: it holds a queue on the broker
             t.id === 'tail' && tab !== 'tail' ? null : (
-              <div key={t.id} role="tabpanel" hidden={t.id !== tab}>
+              // a link that names another object (?queue=, ?to=, ?exchange=) opens the tool afresh
+              <div
+                key={`${t.id}\0${linkedTo(t.id, { queue, exchange, to })}`}
+                role="tabpanel"
+                hidden={t.id !== tab}
+              >
                 <TabPanel
                   tab={t.id}
                   connId={connId}
                   vhost={vhost}
                   exchange={exchange}
                   queue={queue}
+                  to={to}
                 />
               </div>
             ),
@@ -91,12 +115,14 @@ function TabPanel({
   vhost,
   exchange,
   queue,
+  to,
 }: {
   tab: Tab;
   connId: string;
   vhost: string;
   exchange: string | undefined;
   queue: string | undefined;
+  to: string | undefined;
 }) {
   switch (tab) {
     case 'publish':
@@ -108,6 +134,8 @@ function TabPanel({
     case 'tail':
       return <TailPanel connId={connId} vhost={vhost} initialExchange={exchange} />;
     case 'move':
-      return <MovePanel connId={connId} vhost={vhost} initialQueue={queue} />;
+      return (
+        <MovePanel connId={connId} vhost={vhost} initialQueue={queue} initialDestination={to} />
+      );
   }
 }

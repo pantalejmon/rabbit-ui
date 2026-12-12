@@ -18,6 +18,9 @@ import { HeadersEditor } from './HeadersEditor';
 import { PayloadEditor } from './PayloadEditor';
 import { PropertiesSection } from './PropertiesSection';
 import { PublishOutcome } from './PublishOutcome';
+import { predictRoute } from './RoutePreview';
+import { useTopologySnapshot } from '../useTopologySnapshot';
+import { sectionHref } from '@platform/shell/navigation';
 import { TargetSection } from './TargetSection';
 import { TemplatesBar } from './TemplatesBar';
 import { randomUuid } from './uuid';
@@ -53,7 +56,12 @@ export function PublishPanel({
   const unknown = unknownPlaceholders(draft, variables);
   const countValid = Number.isInteger(count) && count >= 1 && count <= MAX_PUBLISH_BATCH;
 
+  // where the batch should land, by the topology at the moment of publishing
+  const topology = useTopologySnapshot(connId, vhost);
+  const [landedIn, setLandedIn] = useState<string[]>();
   const publish = useMutation({
+    onMutate: () =>
+      setLandedIn(topology.data ? predictRoute(topology.data, vhost, preview).names : undefined),
     mutationFn: () => {
       const now = new Date();
       const batch = renderBatch(draft, { count, variables, now, uuid: randomUuid });
@@ -124,7 +132,15 @@ export function PublishPanel({
           </button>
           {!access.writable && <p className="field__hint">{access.reason}</p>}
           {publish.isError && <p className="field__error">{problemText(publish.error)}</p>}
-          {publish.data && <PublishOutcome result={publish.data} />}
+          {publish.data && (
+            <PublishOutcome
+              result={publish.data}
+              landedIn={landedIn}
+              peekHref={(queue) =>
+                `${sectionHref(connId, 'messages')}?${new URLSearchParams({ vhost, tab: 'peek', queue })}`
+              }
+            />
+          )}
         </Panel>
       </aside>
 

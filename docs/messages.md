@@ -37,7 +37,9 @@ would be dropped.
 2. The server validates every message with zod (known property keys only, AMQP short-string
    limits, priority 0–255) and publishes them one by one in order, inside one
    `WriteGuard.write` (`message.publish`).
-3. The result counts routed messages and lists the positions no queue received. The API cannot
+3. The result counts routed messages and lists the positions no queue received. When all were
+   routed it names the queues they should have reached – the route preview's answer when the
+   batch was sent, since the API only says _routed_ – each a link to Peek. The API cannot
    unpublish, so a failure stops the run: messages before it stay published and the result says
    where it stopped. A failure on the first message is an ordinary error.
 
@@ -151,7 +153,9 @@ or to an exchange (with an optional routing key; empty keeps each message's own)
 - **Replay to original**: on a dead-letter queue the panel offers the queue the messages came
   from when exactly one queue's dead-letter exchange reaches it (`deadLetterSources`). With
   several candidates it offers one replay button per queue and leaves the choice to the user –
-  the message's `x-death` (first in the peek viewer) names the queue it died in.
+  the message's `x-death` (first in the peek viewer) names the queue it died in, and the viewer
+  offers _Move messages back to <that queue>_, which opens Move with both queues filled in
+  (`?tab=move&queue=…&to=…`). A link that names another object opens its tool afresh.
 
 Moving confirms; on `prod` the user types the source queue name.
 

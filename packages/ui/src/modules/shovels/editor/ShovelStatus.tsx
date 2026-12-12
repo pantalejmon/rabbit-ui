@@ -34,7 +34,11 @@ export function ShovelStatus({ row }: { row: ShovelRow }) {
               <li key={hint}>{hint}</li>
             ))}
           </ul>
-          {explanation.suggestCheck && <p>Run the connectivity check to narrow it down.</p>}
+          {explanation.suggestCheck && (
+            <p>
+              The connectivity check next to this form tests both ends from the rabbit-ui server.
+            </p>
+          )}
           <code className="notice__code">{status?.reason}</code>
         </Notice>
       )}

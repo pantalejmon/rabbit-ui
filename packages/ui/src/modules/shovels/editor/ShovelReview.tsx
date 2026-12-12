@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Plug } from 'lucide-react';
 import type { ShovelCheckRequest, ShovelCheckResult } from '@rabbit-ui/core/shovels/contract';
@@ -50,11 +51,22 @@ export function ShovelReview({ issues }: { issues: readonly FormIssue[] }) {
 export function ConnectivityCheck({
   connId,
   request,
+  runOnOpen = false,
 }: {
   connId: string;
   request: ShovelCheckRequest;
+  /** Check once when the editor opens – for a shovel that failed; it only reads. */
+  runOnOpen?: boolean;
 }) {
   const check = useMutation({ mutationFn: () => shovelsApi.check(connId, request) });
+  const { mutate } = check;
+  const started = useRef(false);
+  useEffect(() => {
+    if (runOnOpen && !started.current) {
+      started.current = true;
+      mutate();
+    }
+  }, [runOnOpen, mutate]);
   return (
     <section className="side-section">
       <header className="side-section__header">

@@ -217,6 +217,7 @@ export function ShovelEditor({
           <ShovelReview issues={issues} />
           <ConnectivityCheck
             connId={connId}
+            runOnOpen={row?.state === 'terminated'}
             request={{ vhost: form.vhost, ...(row ? { name: row.name } : {}), value }}
           />
           <DefinitionPreview
